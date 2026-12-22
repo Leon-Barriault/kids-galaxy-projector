@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   connection:
     name: Galaxy connection lint + tests
@@ -38,4 +42,4 @@ jobs:
 
       - name: Run connection JVM tests
         working-directory: android
-        run: ./gradlew :connection:testDebugUnitTest --no-daemon --stacktrace
+        run: ./gradlew :connection:testDebugUnitTest --build-cache --parallel --no-daemon --stacktrace

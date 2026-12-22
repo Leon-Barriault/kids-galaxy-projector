@@ -34,6 +34,10 @@ is cut, then leave a fresh `Unreleased` heading behind.
   checksums, and assemble signed release APKs on every pull request.
 - CI audits pinned Python dependencies with pip-audit. Dependabot watches
   GitHub Actions, pip, and Gradle.
+- Projector WebGL acceptance runs as three parallel shards behind the existing
+  `Manifest-driven WebGL acceptance` check. CI test, Docker, certificate, and
+  Android jobs start without waiting for lint, and stale pull-request runs
+  cancel automatically.
 
 ### Added
 
