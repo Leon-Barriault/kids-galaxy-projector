@@ -11,6 +11,7 @@ def app_settings(tmp_path, **overrides):
         "state_dir": tmp_path / "state",
         "static_dir": tmp_path / "static",
         "rate_limit_seconds": 0.0,
+        "authorization_enabled": False,
     }
     values.update(overrides)
     return Settings(**values)

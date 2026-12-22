@@ -40,6 +40,13 @@ compose() {
   docker compose -f "$COMPOSE_FILE" "$@"
 }
 
+# Read KEY=value without truncating values that themselves contain '='.
+card_value() {
+  local file="$1"
+  local key="$2"
+  sed -n "s/^${key}=//p" "$file" | head -n1
+}
+
 have_docker() {
   command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1
 }

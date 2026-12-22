@@ -52,7 +52,7 @@ done
 
 card="$STATE_DIR/room-card.txt"
 [[ -f "$card" ]] || die "The room card is missing. Run bash scripts/setup_room.sh first."
-address="$(awk -F= '/^ADDRESS=/{ print $2 }' "$card")"
+address="$(card_value "$card" ADDRESS)"
 [[ -n "$address" ]] || die "The room card has no address. Run setup again."
 
 started=$SECONDS

@@ -94,7 +94,7 @@ Pour un essai sans mTLS :
 cd pi-server
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8000
+INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 Ouvrir la page du projecteur en plein écran dans Chromium ou Chrome. Le profil visuel par défaut est `laptop-high`.
@@ -135,10 +135,14 @@ Lorsque l’application de dessin est propriétaire de l’appareil, elle entre 
 
 ## 5. Sécurité
 
+- L’autorisation est active par défaut. Le banc d’essai la désactive avec `INSECURE_DEV=1`
+- Les lectures d’une autre origine sont refusées, sauf si `ALLOWED_ORIGINS` est défini
 - Taille d’envoi rejetée avant la mise en mémoire du corps
 - Validation des octets magiques, puis réencodage avec Pillow
 - Noms de fichiers assainis et stockage par identifiant ; le nom affiché reste dans les métadonnées
 - Protection contre la traversée de chemin
+- Les fichiers `/uploads` demandent le rôle projecteur ou gestionnaire
+- Les journaux gardent l’identifiant de la planète, pas le nom tapé par l’enfant
 - Limite de débit par client
 - mTLS avec rôles dérivés du certificat, via la passerelle locale
 - Les constructions de publication refusent le HTTP en clair ; le débogage l’autorise pour le banc d’essai

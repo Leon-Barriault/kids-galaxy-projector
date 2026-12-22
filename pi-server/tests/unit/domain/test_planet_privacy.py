@@ -56,6 +56,8 @@ def test_clear_blanks_names_and_keeps_the_drawings(tmp_path: Path):
     )
     assert CHILD_NAME not in stored
     assert "SecondChild" not in stored
+    leftovers = [path.name for path in uploads.iterdir() if path.name.endswith(".tmp")]
+    assert leftovers == []
 
 
 def test_clear_names_is_safe_to_run_twice_and_the_list_is_blank(tmp_path: Path):

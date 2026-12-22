@@ -5,7 +5,13 @@ from app.factory import create_app
 
 
 def test_scene_is_empty_before_any_upload(tmp_path):
-    app = create_app(Settings(upload_dir=tmp_path / "uploads", static_dir=tmp_path / "static"))
+    app = create_app(
+        Settings(
+            upload_dir=tmp_path / "uploads",
+            static_dir=tmp_path / "static",
+            authorization_enabled=False,
+        )
+    )
     client = TestClient(app)
 
     response = client.get("/api/scene")
@@ -20,6 +26,7 @@ def test_scene_returns_the_projector_snapshot(tmp_path, make_png_bytes):
             upload_dir=tmp_path / "uploads",
             static_dir=tmp_path / "static",
             rate_limit_seconds=0.0,
+            authorization_enabled=False,
         )
     )
     client = TestClient(app)

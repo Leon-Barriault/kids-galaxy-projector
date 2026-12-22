@@ -50,18 +50,22 @@ fi
 
 password="$(openssl rand -hex 16)"
 umask 077
+password_file="$(mktemp)"
+printf '%s\n' "$password" >"$password_file"
+chmod 600 "$password_file"
 keytool_err="$(mktemp)"
 if ! keytool -genkeypair -keystore "$KEYSTORE" -alias "$ALIAS" \
   -keyalg RSA -keysize 2048 -validity 9125 \
-  -storepass "$password" -keypass "$password" \
+  -storepass:file "$password_file" -keypass:file "$password_file" \
   -dname "CN=Kids Galaxy Room, O=Kids Galaxy, C=CA" \
   >"/dev/null" 2>"$keytool_err"
 then
+  rm -f "$password_file"
   cat "$keytool_err" >&2
   rm -f "$keytool_err"
   exit 1
 fi
-rm -f "$keytool_err"
+rm -f "$password_file" "$keytool_err"
 cat >"$PROPS" <<EOF
 storeFile=release.keystore
 storePassword=${password}

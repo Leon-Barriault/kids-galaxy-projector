@@ -91,6 +91,8 @@ def settings(tmp_path):
         rate_limit_seconds=0.0,
         environment="development",
         advertise=False,
+        authorization_enabled=False,
+        allowed_origins=("*",),
     )
 
 

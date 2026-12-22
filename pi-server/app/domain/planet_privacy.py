@@ -16,6 +16,12 @@ DRAWING_SUFFIX = ".drawing.json"
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 
 
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_bytes(data)
+    temporary.replace(path)
+
+
 def clear_stored_planet_names(upload_dir: Path) -> int:
     """Remove child-typed names and keep the drawings.
 
@@ -33,7 +39,7 @@ def clear_stored_planet_names(upload_dir: Path) -> int:
     for path in _files(upload_dir):
         if _is_planet_file(path) or path.suffix.lower() in _IMAGE_SUFFIXES:
             continue
-        path.write_bytes(_scrub_plain_text(path.read_bytes(), fragments))
+        _atomic_write_bytes(path, _scrub_plain_text(path.read_bytes(), fragments))
     return len(groups)
 
 
@@ -72,20 +78,20 @@ def redact_planet_names_for_backup(source: Path, dest: Path) -> int:
                 continue
             target = dest / _renamed(path, new_stem)
             if path.name.endswith(DRAWING_SUFFIX):
-                target.write_bytes(_scrubbed_manifest(path, fragments))
+                _atomic_write_bytes(target, _scrubbed_manifest(path, fragments))
             elif path.suffix.lower() in _IMAGE_SUFFIXES:
-                target.write_bytes(path.read_bytes())
+                _atomic_write_bytes(target, path.read_bytes())
             else:
-                target.write_bytes(_scrub_plain_text(path.read_bytes(), fragments))
+                _atomic_write_bytes(target, _scrub_plain_text(path.read_bytes(), fragments))
 
     for path in _files(source):
         if path.resolve() in planet_paths:
             continue
         target = dest / path.name
         if path.suffix.lower() in _IMAGE_SUFFIXES:
-            target.write_bytes(path.read_bytes())
+            _atomic_write_bytes(target, path.read_bytes())
         else:
-            target.write_bytes(_scrub_plain_text(path.read_bytes(), fragments))
+            _atomic_write_bytes(target, _scrub_plain_text(path.read_bytes(), fragments))
     return len(groups)
 
 
@@ -124,7 +130,7 @@ def _clear_group(
             written[_renamed(path, new_stem)] = _scrub_plain_text(path.read_bytes(), fragments)
 
     for name, data in written.items():
-        (upload_dir / name).write_bytes(data)
+        _atomic_write_bytes(upload_dir / name, data)
     for path in paths:
         if path.name not in written:
             path.unlink(missing_ok=True)
@@ -209,7 +215,7 @@ def _load_object(path: Path) -> dict | None:
 
 
 def _write_json(path: Path, payload: dict) -> None:
-    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    _atomic_write_bytes(path, json.dumps(payload, ensure_ascii=False).encode("utf-8"))
 
 
 def _scrub(value: object, fragments: set[str]) -> object:

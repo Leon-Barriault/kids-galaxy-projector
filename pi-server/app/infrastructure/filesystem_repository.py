@@ -24,6 +24,25 @@ from app.ports import PlanetRepository
 logger = logging.getLogger(__name__)
 
 
+def planet_id_from_name(filename: str) -> str:
+    stem = Path(filename).name
+    if stem.endswith(".drawing.json"):
+        stem = stem[: -len(".drawing.json")]
+    elif "." in stem:
+        stem = stem.rsplit(".", 1)[0]
+    return stem.split("_", 1)[0] if "_" in stem else stem
+
+
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_bytes(data)
+    temporary.replace(path)
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    _atomic_write_bytes(path, text.encode("utf-8"))
+
+
 class FileSystemPlanetRepository(PlanetRepository):
     def __init__(self, directory: Path):
         self._directory = Path(directory)
@@ -113,7 +132,7 @@ class FileSystemPlanetRepository(PlanetRepository):
     ) -> Planet:
         filename = build_stored_filename(planet_id, display_name)
         image_path = self._directory / filename
-        image_path.write_bytes(image_bytes)
+        _atomic_write_bytes(image_path, image_bytes)
 
         planet = Planet(
             id=planet_id,
@@ -146,18 +165,19 @@ class FileSystemPlanetRepository(PlanetRepository):
         if planet.body_color is not None:
             payload["body_color"] = planet.body_color
         try:
-            with path.open("w", encoding="utf-8") as fh:
-                json.dump(payload, fh, ensure_ascii=False)
+            _atomic_write_text(path, json.dumps(payload, ensure_ascii=False))
         except OSError as e:
-            logger.warning("Could not write metadata for %s: %s", planet.filename, e)
+            logger.warning("Could not write metadata for %s: %s", planet.id, e)
 
     def _write_drawing_manifest(self, planet: Planet, manifest: dict) -> None:
         path = self._directory / planet.drawing_manifest_filename
         try:
-            with path.open("w", encoding="utf-8") as fh:
-                json.dump(manifest, fh, ensure_ascii=False, separators=(",", ":"))
+            _atomic_write_text(
+                path,
+                json.dumps(manifest, ensure_ascii=False, separators=(",", ":")),
+            )
         except OSError as e:
-            logger.warning("Could not write drawing manifest for %s: %s", planet.filename, e)
+            logger.warning("Could not write drawing manifest for %s: %s", planet.id, e)
             raise
 
     def latest(self) -> Planet | None:
@@ -255,7 +275,11 @@ class FileSystemPlanetRepository(PlanetRepository):
                 payload = json.load(fh)
             return payload if isinstance(payload, dict) else {}
         except (OSError, ValueError) as e:
-            logger.warning("Could not read metadata for %s: %s", image_path.name, e)
+            logger.warning(
+                "Could not read metadata for %s: %s",
+                planet_id_from_name(image_path.name),
+                e,
+            )
             return {}
 
     def _remove_sidecars(self, planet: Planet) -> None:
@@ -270,9 +294,9 @@ class FileSystemPlanetRepository(PlanetRepository):
             try:
                 image_path.unlink(missing_ok=True)
                 self._remove_sidecars(planet)
-                logger.info("Deleted planet %s (%s)", planet.id, planet.display_name)
+                logger.info("Deleted planet %s", planet.id)
             except OSError as e:
-                logger.warning("Could not delete %s: %s", image_path.name, e)
+                logger.warning("Could not delete %s: %s", planet.id, e)
                 return None
             return planet
         return None
@@ -289,7 +313,7 @@ class FileSystemPlanetRepository(PlanetRepository):
                 image_path.unlink(missing_ok=True)
                 self._remove_sidecars(planet)
             except OSError as e:
-                logger.warning("Could not clear %s: %s", image_path.name, e)
+                logger.warning("Could not clear %s: %s", planet.id, e)
                 continue
             removed.append(planet)
         if removed:
@@ -315,6 +339,6 @@ class FileSystemPlanetRepository(PlanetRepository):
             try:
                 stale.unlink(missing_ok=True)
                 self._remove_sidecars(planet)
-                logger.info("Pruned old planet: %s", stale.name)
+                logger.info("Pruned old planet: %s", planet.id)
             except OSError as e:
-                logger.warning("Could not prune %s: %s", stale.name, e)
+                logger.warning("Could not prune %s: %s", planet.id, e)

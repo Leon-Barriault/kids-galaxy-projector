@@ -111,7 +111,7 @@ if [[ -d "$UPLOAD_DIR" ]]; then
   fi
 fi
 
-newest="$(find "$BACKUP_DIR" -name 'kids-galaxy-*.tar.gz' -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 || true)"
+newest="$(find "$BACKUP_DIR" -name 'kids-galaxy-*.tar.gz.gpg' -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 || true)"
 if [[ -z "$newest" ]]; then
   note "Look soon. There is no safety copy yet."
 else

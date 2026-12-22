@@ -149,6 +149,7 @@ class Server:
             "RATE_LIMIT_SECONDS": "0",
             "ENVIRONMENT": "development",
             "ADVERTISE": "false",
+            "INSECURE_DEV": "1",
         }
         self._log = tempfile.NamedTemporaryFile(  # noqa: SIM115 - closed in __exit__
             mode="w+", suffix=".log", prefix="kg-server-", delete=False

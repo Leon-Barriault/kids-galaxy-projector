@@ -359,10 +359,9 @@ def build_router(
             raise HTTPException(status_code=_status_for(e), detail=_detail(request, e)) from e
 
         logger.info(
-            "Planet received from %s: %s (%s, %s)",
+            "Planet received from %s: %s (%s)",
             client_key(request, authorizer),
-            planet.filename,
-            planet.display_name,
+            planet.id,
             planet.style,
         )
         return {
@@ -399,9 +398,15 @@ def build_router(
             raise HTTPException(status_code=_status_for(e), detail=_detail(request, e)) from e
         return {"status": "deleted", "planet_id": planet.id, "name": planet.display_name}
 
-    @router.get("/uploads/{filename}")
+    @router.get("/uploads/{filename}", dependencies=[Depends(projector_or_manager)])
     async def serve_upload(filename: str, request: Request):
-        path = repository.resolve_image(filename)
+        safe_name = filename.rsplit("/", 1)[-1]
+        if not (safe_name.endswith(".png") or safe_name.endswith(".drawing.json")):
+            raise HTTPException(
+                status_code=404,
+                detail=_localized(request, "planet_not_found"),
+            )
+        path = repository.resolve_image(safe_name)
         if path is None:
             raise HTTPException(
                 status_code=404,

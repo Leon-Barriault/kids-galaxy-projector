@@ -71,6 +71,7 @@ def test_backup_room_leaves_planet_names_out_of_the_archive(tmp_path: Path):
     env["CERTS_DIR"] = str(certs)
     env["STATE_DIR"] = str(state)
     env["KIDS_GALAXY_BACKUP_DIR"] = str(backups)
+    env["BACKUP_PASSPHRASE"] = "test-backup-passphrase"
 
     subprocess.run(
         ["bash", "scripts/backup_room.sh"],
@@ -81,9 +82,30 @@ def test_backup_room_leaves_planet_names_out_of_the_archive(tmp_path: Path):
         text=True,
     )
 
-    archives = list(backups.glob("kids-galaxy-*.tar.gz"))
+    archives = list(backups.glob("kids-galaxy-*.tar.gz.gpg"))
     assert len(archives) == 1
-    with tarfile.open(archives[0], "r:gz") as archive:
+    plain = tmp_path / "opened.tar.gz"
+    passphrase = tmp_path / "backup.pass"
+    passphrase.write_text("test-backup-passphrase\n", encoding="utf-8")
+    subprocess.run(
+        [
+            "gpg",
+            "--batch",
+            "--yes",
+            "--pinentry-mode",
+            "loopback",
+            "--passphrase-file",
+            str(passphrase),
+            "--decrypt",
+            "--output",
+            str(plain),
+            str(archives[0]),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    with tarfile.open(plain, "r:gz") as archive:
         member_names = archive.getnames()
         payload = b"".join(
             archive.extractfile(member).read()

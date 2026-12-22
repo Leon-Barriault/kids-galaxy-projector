@@ -7,6 +7,17 @@ is cut, then leave a fresh `Unreleased` heading behind.
 
 ## Unreleased
 
+### Security
+
+- Authorization is on unless the process opts out with `INSECURE_DEV=1` or
+  `AUTHORIZATION_ENABLED=false`. Wildcard CORS is no longer the default.
+- Field `make pi-up` starts the mTLS gateway. Bench Compose binds loopback.
+- `/uploads` requires the projector or manager role. Logs keep planet IDs.
+- Request bodies are capped before buffering. Planet files are written atomically.
+- Room backups are encrypted. Restore checks the checksum and rejects links.
+- Certificate scripts keep passwords off the process list. The Windows firewall
+  opens 8443 and 5353 to the local subnet only.
+
 ### Changed
 
 - The galaxy wall runs faster and barely pauses when a drawing arrives.
