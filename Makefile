@@ -20,7 +20,7 @@ help:
 	@echo "  make check-render-math - bevel/environment/tone-curve checks, no GPU needed"
 	@echo "  make dev-up           - full debug environment: server + emulator"
 	@echo "  make docker-up        - start local stack (no hardware needed)"
-	@echo "  make pi-up            - deploy on the Pi, discoverable over mDNS"
+	@echo "  make pi-up            - deploy the secure mTLS gateway"
 	@echo "  make docker-down"
 	@echo "  make setup-room       - start the galaxy computer for a real room"
 	@echo "  make stop-room        - stop the galaxy program and keep the planets"
@@ -140,15 +140,17 @@ docker-up:
 docker-down:
 	docker compose down
 
-# The Pi deployment. The override switches to host networking, which is
-# what lets tablets discover this galaxy - mDNS is multicast and Docker's
-# default bridge does not carry it to the LAN. Set GALAXY_NAME to whatever
-# should appear in the tablet's picker.
+# Field deployment. FastAPI stays on loopback; nginx is the tablet door.
+# Certificates must already exist (make certs or scripts/setup_room.sh).
 pi-up:
-	docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d --build
+	@test -f pi-server/certs/ca.crt -a -f pi-server/certs/server.crt \
+		-a -f pi-server/certs/server.key -a -f pi-server/certs/ca.crl \
+		|| { echo "Generate certificates first: make certs SERVER_IP=<lan-ip>"; exit 1; }
+	docker compose -f docker-compose.secure.yml up -d --build
 
 certs:
-	cd pi-server/certs && chmod +x generate_certs.sh && ./generate_certs.sh
+	@test -n "$(SERVER_IP)" || { echo "Set SERVER_IP to this computer's LAN address."; exit 1; }
+	cd pi-server/certs && chmod +x generate_certs.sh && SERVER_IP="$(SERVER_IP)" ./generate_certs.sh
 
 # One first-time start for the computer that feeds the projector.
 setup-room:

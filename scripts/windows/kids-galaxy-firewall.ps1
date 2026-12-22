@@ -21,17 +21,16 @@ $Rules = @(
         Port = 8443
     },
     @{
-        Name = 'KidsGalaxy-WallPage'
-        Display = 'Kids Galaxy wall page'
-        Protocol = 'TCP'
-        Port = 8000
-    },
-    @{
         Name = 'KidsGalaxy-FindRoom'
         Display = 'Kids Galaxy find room'
         Protocol = 'UDP'
         Port = 5353
     }
+)
+
+$RetiredRules = @(
+    'KidsGalaxy-WallPage',
+    'KidsGalaxy-WallPage-HV'
 )
 
 function Test-KidsGalaxyPortMatch {
@@ -112,9 +111,30 @@ if ($Remove) {
         Remove-KidsGalaxyOwnedRule -Name $rule.Name
         Remove-KidsGalaxyOwnedHyperVRule -Name ($rule.Name + '-HV')
     }
+    foreach ($name in $RetiredRules) {
+        if ($name -like '*-HV') {
+            Remove-KidsGalaxyOwnedHyperVRule -Name $name
+        }
+        else {
+            Remove-KidsGalaxyOwnedRule -Name $name
+        }
+    }
     Write-Output 'Rules you created by hand were left in place.'
     Write-Output 'The Hyper-V inbound setting was left as it is.'
     exit 0
+}
+
+foreach ($name in $RetiredRules) {
+    if ($name -like '*-HV') {
+        Remove-KidsGalaxyOwnedHyperVRule -Name $name
+    }
+    else {
+        $existingRetired = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
+        if ($existingRetired) {
+            Remove-NetFirewallRule -Name $name
+            Write-Output "Removed retired rule $name for port 8000."
+        }
+    }
 }
 
 foreach ($rule in $Rules) {
@@ -122,7 +142,7 @@ foreach ($rule in $Rules) {
     if ($existing.Count -gt 0) {
         foreach ($item in $existing) {
             try {
-                Set-NetFirewallRule -Name $item.Name -Enabled True -Profile Private -Action Allow -Direction Inbound | Out-Null
+                Set-NetFirewallRule -Name $item.Name -Enabled True -Profile Private -Action Allow -Direction Inbound -RemoteAddress LocalSubnet | Out-Null
                 Write-Output "Left $($item.Name) in place for port $($rule.Port)."
             }
             catch {
@@ -139,13 +159,14 @@ foreach ($rule in $Rules) {
             -Action Allow `
             -Protocol $rule.Protocol `
             -LocalPort $rule.Port `
+            -RemoteAddress LocalSubnet `
             -Profile Private | Out-Null
         Write-Output "Added $($rule.Name) on port $($rule.Port)."
     }
     catch {
         $again = Get-NetFirewallRule -Name $rule.Name -ErrorAction SilentlyContinue
         if ($again) {
-            Set-NetFirewallRule -Name $rule.Name -Enabled True -Profile Private -Action Allow -Direction Inbound | Out-Null
+            Set-NetFirewallRule -Name $rule.Name -Enabled True -Profile Private -Action Allow -Direction Inbound -RemoteAddress LocalSubnet | Out-Null
             Write-Output "Left $($rule.Name) in place for port $($rule.Port)."
         }
         else {
@@ -154,58 +175,50 @@ foreach ($rule in $Rules) {
     }
 }
 
-if (Get-Command Set-NetFirewallHyperVVMSetting -ErrorAction SilentlyContinue) {
-    try {
-        Set-NetFirewallHyperVVMSetting -Name $WslCreatorId -DefaultInboundAction Allow
-        Write-Output 'Mirrored mode can reach Linux. The Hyper-V firewall allows inbound traffic.'
-    }
-    catch {
-        Write-Output "The Hyper-V inbound setting was left as it is. Windows said: $($_.Exception.Message)"
-    }
-    if (Get-Command Get-NetFirewallHyperVRule -ErrorAction SilentlyContinue) {
-        foreach ($rule in $Rules) {
-            $hvName = $rule.Name + '-HV'
-            $hvFound = $false
-            try {
-                $hvRules = @(Get-NetFirewallHyperVRule -ErrorAction SilentlyContinue | Where-Object {
-                        $_.Name -like '*KidsGalaxy*' -or $_.DisplayName -like '*KidsGalaxy*'
-                    })
-                foreach ($item in $hvRules) {
-                    $ports = $item.LocalPorts
-                    if (-not $ports) {
-                        $ports = $item.LocalPort
-                    }
-                    $proto = $item.Protocol
-                    if (Test-KidsGalaxyPortMatch -PortValue $ports -Protocol $proto -WantedProtocol $rule.Protocol -Port $rule.Port) {
-                        Write-Output "Left $($item.Name) in place for Hyper-V port $($rule.Port)."
-                        $hvFound = $true
-                    }
+if (Get-Command Get-NetFirewallHyperVRule -ErrorAction SilentlyContinue) {
+    foreach ($rule in $Rules) {
+        $hvName = $rule.Name + '-HV'
+        $hvFound = $false
+        try {
+            $hvRules = @(Get-NetFirewallHyperVRule -ErrorAction SilentlyContinue | Where-Object {
+                    $_.Name -like '*KidsGalaxy*' -or $_.DisplayName -like '*KidsGalaxy*'
+                })
+            foreach ($item in $hvRules) {
+                $ports = $item.LocalPorts
+                if (-not $ports) {
+                    $ports = $item.LocalPort
+                }
+                $proto = $item.Protocol
+                if (Test-KidsGalaxyPortMatch -PortValue $ports -Protocol $proto -WantedProtocol $rule.Protocol -Port $rule.Port) {
+                    Write-Output "Left $($item.Name) in place for Hyper-V port $($rule.Port)."
+                    $hvFound = $true
                 }
             }
-            catch {
-                Write-Output "Hyper-V rules were left alone. Windows said: $($_.Exception.Message)"
-                $hvFound = $true
-            }
-            if ($hvFound) {
-                continue
-            }
-            if (-not (Get-Command New-NetFirewallHyperVRule -ErrorAction SilentlyContinue)) {
-                continue
-            }
-            try {
-                New-NetFirewallHyperVRule `
-                    -Name $hvName `
-                    -DisplayName $rule.Display `
-                    -Direction Inbound `
-                    -VMCreatorId $WslCreatorId `
-                    -Protocol $rule.Protocol `
-                    -LocalPorts $rule.Port `
-                    -Action Allow | Out-Null
-                Write-Output "Added $hvName on port $($rule.Port)."
-            }
-            catch {
-                Write-Output "Left Hyper-V port $($rule.Port) alone. Windows said: $($_.Exception.Message)"
-            }
+        }
+        catch {
+            Write-Output "Hyper-V rules were left alone. Windows said: $($_.Exception.Message)"
+            $hvFound = $true
+        }
+        if ($hvFound) {
+            continue
+        }
+        if (-not (Get-Command New-NetFirewallHyperVRule -ErrorAction SilentlyContinue)) {
+            continue
+        }
+        try {
+            New-NetFirewallHyperVRule `
+                -Name $hvName `
+                -DisplayName $rule.Display `
+                -Direction Inbound `
+                -VMCreatorId $WslCreatorId `
+                -Protocol $rule.Protocol `
+                -LocalPorts $rule.Port `
+                -RemoteAddresses LocalSubnet `
+                -Action Allow | Out-Null
+            Write-Output "Added $hvName on port $($rule.Port)."
+        }
+        catch {
+            Write-Output "Left Hyper-V port $($rule.Port) alone. Windows said: $($_.Exception.Message)"
         }
     }
 }
@@ -231,6 +244,7 @@ foreach ($item in $profiles) {
 }
 
 Write-Output 'The galaxy firewall rules are in place for the Private profile.'
+Write-Output 'Only the local subnet can use ports 8443 and 5353.'
 if ($public.Count -eq 0) {
     Write-Output 'No connected adapter is set to Public.'
     exit 0

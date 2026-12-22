@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import AuthorizationPolicy
+from app.api.http_security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
 from app.api.projector_assets import BuildFingerprint, ProjectorStaticFiles
 from app.api.routes import build_router
 from app.api.sse import install_graceful_stream_shutdown
@@ -135,6 +136,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["*"],
+    )
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(
+        RequestSizeLimitMiddleware,
+        max_body_size=settings.max_request_bytes,
+        max_file_size=settings.max_file_size,
     )
 
     # Revalidated on every load and reachable under a per-build prefix, so the

@@ -85,6 +85,7 @@ class _Server:
             "RATE_LIMIT_SECONDS": "0",
             "ENVIRONMENT": "development",
             "ADVERTISE": "false",
+            "INSECURE_DEV": "1",
         }
         self.process = subprocess.Popen(
             [

@@ -50,7 +50,7 @@ def normalize_drawing_manifest(raw: bytes | None) -> dict | None:
 
     try:
         payload = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
         raise ValidationError(message_key="invalid_manifest_json") from error
 
     if not isinstance(payload, dict) or payload.get("version") != DRAWING_MANIFEST_VERSION:

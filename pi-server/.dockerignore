@@ -15,7 +15,10 @@ venv/
 *.log
 uploads/*
 !uploads/.gitkeep
-certs/*.key
-certs/*.p12
-certs/*.srl
+state/
+certs/
+**/*.key
+**/*.p12
+**/p12-password
+**/ca-db
 .coverage*

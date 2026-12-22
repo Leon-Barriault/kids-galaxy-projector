@@ -7,6 +7,27 @@ is cut, then leave a fresh `Unreleased` heading behind.
 
 ## Unreleased
 
+### Security
+
+- Authorization is on unless the process opts out with `INSECURE_DEV=1` or
+  `AUTHORIZATION_ENABLED=false`. Wildcard CORS is no longer the default.
+- Field `make pi-up` starts the mTLS gateway. Bench Compose binds loopback.
+- `/uploads` requires the projector or manager role. Logs keep planet IDs.
+- Request bodies are capped before buffering. Planet files are written atomically.
+- Room backups are encrypted. Restore checks the checksum and rejects links.
+- Certificate scripts keep passwords off the process list. The Windows firewall
+  opens 8443 and 5353 to the local subnet only.
+- Kid and manager ProGuard keep rules now name the real transport packages.
+- GitHub Actions workflows declare `permissions: contents: read`, pin
+  third-party actions to commit SHAs, verify downloaded ktlint and hadolint
+  checksums, and assemble signed release APKs on every pull request.
+- CI audits pinned Python dependencies with pip-audit. Dependabot watches
+  GitHub Actions, pip, and Gradle.
+- Projector WebGL acceptance runs as three parallel shards behind the existing
+  `Manifest-driven WebGL acceptance` check. CI test, Docker, certificate, and
+  Android jobs start without waiting for lint, and stale pull-request runs
+  cancel automatically.
+
 ### Changed
 
 - Release Android builds fail if the server host, client-certificate password,
@@ -25,19 +46,6 @@ is cut, then leave a fresh `Unreleased` heading behind.
     0.2–0.3 s: nine surface stages whose output was always replaced are gone
     (the finished surface is byte-for-byte identical without them), and the
     surface maps are built in a worker.
-
-### Security
-
-- Kid and manager ProGuard keep rules now name the real transport packages.
-- GitHub Actions workflows declare `permissions: contents: read`, pin
-  third-party actions to commit SHAs, verify downloaded ktlint and hadolint
-  checksums, and assemble signed release APKs on every pull request.
-- CI audits pinned Python dependencies with pip-audit. Dependabot watches
-  GitHub Actions, pip, and Gradle.
-- Projector WebGL acceptance runs as three parallel shards behind the existing
-  `Manifest-driven WebGL acceptance` check. CI test, Docker, certificate, and
-  Android jobs start without waiting for lint, and stale pull-request runs
-  cancel automatically.
 
 ### Added
 

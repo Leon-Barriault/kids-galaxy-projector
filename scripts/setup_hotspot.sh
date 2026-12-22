@@ -39,8 +39,11 @@ install -m 600 /dev/null "$PASSWORD_FILE"
 printf '%s\n' "$PASSWORD" >"$PASSWORD_FILE"
 chmod 600 "$PASSWORD_FILE"
 
-# Update
-apt update && apt full-upgrade -y
+# Install NetworkManager only when it is missing. Do not upgrade the whole system.
+if ! command -v nmcli >/dev/null 2>&1; then
+  apt-get update
+  apt-get install -y network-manager
+fi
 
 # Ensure NetworkManager is active
 systemctl enable NetworkManager
@@ -57,10 +60,10 @@ nmcli connection modify Hotspot connection.autoconnect yes
 echo ""
 echo "Hotspot created successfully!"
 echo "  SSID     : $SSID"
-echo "  Password : $PASSWORD"
 echo "  IP       : usually 10.42.0.1"
 echo ""
-echo "Write this password on the paper card. It is not printed in the guide."
-echo "Connect your tablet to this network and use http://10.42.0.1:8000/"
+echo "The Wi-Fi password is in ${PASSWORD_FILE} on this computer."
+echo "Write that password on the paper card. Do not paste it into chat or email."
+echo "Tablets use the installed drawing app. They do not open a browser address."
 echo ""
 nmcli connection show Hotspot

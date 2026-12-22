@@ -74,8 +74,8 @@ need_cmd adb "The tablet tool is missing. Install adb, then run this again."
 if [[ "$SKIP_BUILD" -eq 0 && -z "$APK" ]]; then
   card="$STATE_DIR/room-card.txt"
   [[ -f "$card" ]] || die "The room card is missing. Run bash scripts/setup_room.sh first."
-  address="$(awk -F= '/^ADDRESS=/{ print $2 }' "$card")"
-  password="$(awk -F= '/^PASSWORD=/{ print $2 }' "$card")"
+  address="$(card_value "$card" ADDRESS)"
+  password="$(card_value "$card" PASSWORD)"
   [[ -n "$address" && -n "$password" ]] || die "The room card has no address. Run setup again."
   if [[ ! -f "$CERT_DIR/tablets/${NAME}/client.p12" ]]; then
     SERVER_IP="$address" bash "$ROOT/scripts/production_certs.sh" issue-tablet --role kid --name "$NAME"
@@ -98,9 +98,9 @@ if [[ "$SKIP_BUILD" -eq 0 && -z "$APK" ]]; then
     if [[ "$DEBUG" -eq 1 ]]; then
       ./gradlew :app:assembleDebug -PkidsGalaxyServerHost="$address"
     else
+      export ORG_GRADLE_PROJECT_kidsGalaxyCertPassword="$password"
       ./gradlew :app:assembleRelease \
-        -PkidsGalaxyServerHost="$address" \
-        -PkidsGalaxyCertPassword="$password"
+        -PkidsGalaxyServerHost="$address"
     fi
   )
 fi

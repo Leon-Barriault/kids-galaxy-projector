@@ -404,9 +404,14 @@ issue_tablet() {
   run_ca -extensions client_ext -in "$dir/client.csr" -out "$dir/client.crt" \
     -days "$days" -notext
   chmod 644 "$dir/client.crt"
+  local password_file
+  password_file="$(mktemp)"
+  printf '%s\n' "$password" >"$password_file"
+  chmod 600 "$password_file"
   openssl pkcs12 -export -out "$dir/client.p12" \
     -inkey "$dir/client.key" -in "$dir/client.crt" -certfile "$CERT_DIR/ca.crt" \
-    -passout "pass:${password}"
+    -passout "file:${password_file}"
+  rm -f "$password_file"
   chmod 600 "$dir/client.p12"
   printf '%s\n' "$role" >"$dir/role.txt"
   rm -f "$dir/client.csr"

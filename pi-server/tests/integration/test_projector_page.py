@@ -33,6 +33,7 @@ def client_for(tmp_path):
         state_dir=tmp_path / "state",
         static_dir=static,
         rate_limit_seconds=0.0,
+        authorization_enabled=False,
     )
     return TestClient(create_app(settings))
 
