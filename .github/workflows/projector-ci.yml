@@ -39,6 +39,19 @@ jobs:
             echo "::error::Projector runtime must remain fully self-hosted."
             exit 1
           fi
+      - name: Projector lifecycle
+        run: node scripts/js/check_projector_lifecycle.mjs
+      - name: Install TypeScript for projector checkJs
+        run: |
+          curl -fsSL --retry 4 --retry-all-errors --retry-delay 2 \
+            https://registry.npmjs.org/typescript/-/typescript-5.7.3.tgz \
+            -o /tmp/typescript.tgz
+          echo "80cfca1254bab8e81d639178e42d6406d856fba6e34cad60d1ab50ee6e5f7ebb  /tmp/typescript.tgz" \
+            | sha256sum -c -
+          tar -xzf /tmp/typescript.tgz -C /tmp
+          echo "TSC_BIN=/tmp/package/bin/tsc" >> "${GITHUB_ENV}"
+      - name: Projector JSDoc checkJs
+        run: bash scripts/js/check_projector_static.sh
 
   browser-smoke-shard:
     name: WebGL acceptance (${{ matrix.shard }})

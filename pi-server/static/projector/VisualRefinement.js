@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 
-import { PlanetEntity } from './PlanetEntity.js';
-
 const FRONT_TARGET_WIDTH = 1.78;
 const FRONT_TARGET_HEIGHT = 1.72;
 const BACK_TARGET_WIDTH = 1.72;
@@ -142,7 +140,11 @@ function stretchHemisphere(meshes, targetWidth, targetHeight) {
   return combinedBounds(meshes);
 }
 
-function amplifyKidArtwork(entity) {
+/**
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @returns {boolean}
+ */
+export function amplifyKidArtwork(entity) {
   const group = entity.sculptedArtworkGroup;
   if (!group?.userData?.kidsGalaxySculptedArtworkGroup) return false;
   const front = patchMeshes(group, false);
@@ -171,18 +173,23 @@ function amplifyKidArtwork(entity) {
   return true;
 }
 
-function boostedCraterDefinitions(previous) {
-  return function deeperCraterDefinitions() {
-    return previous.call(this).map((definition) => ({
-      ...definition,
-      depth: definition.depth * 1.36,
-      rimHeight: definition.rimHeight ? definition.rimHeight * 1.28 : definition.rimHeight,
-      rimRadius: definition.rimRadius ? definition.rimRadius * 1.08 : definition.rimRadius,
-    }));
-  };
+/**
+ * @param {any[]} definitions
+ * @returns {any[]}
+ */
+export function boostCraterDefinitions(definitions) {
+  return definitions.map((definition) => ({
+    ...definition,
+    depth: definition.depth * 1.36,
+    rimHeight: definition.rimHeight ? definition.rimHeight * 1.28 : definition.rimHeight,
+    rimRadius: definition.rimRadius ? definition.rimRadius * 1.08 : definition.rimRadius,
+  }));
 }
 
-function tuneCraterMaterials(entity) {
+/**
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ */
+export function tuneCraterMaterials(entity) {
   if (entity.style !== 'cratered') return;
   entity.mesh.children.forEach((child) => {
     if (!child.userData?.kidsGalaxyCrater) return;
@@ -201,111 +208,3 @@ function tuneCraterMaterials(entity) {
   });
 }
 
-function detailedAstronaut() {
-  const group = new THREE.Group();
-  group.userData.kidsGalaxyDetailedAstronaut = true;
-  group.userData.kidsGalaxyFullVisorAstronaut = true;
-
-  const suit = new THREE.MeshPhysicalMaterial({
-    color: 0xf6f8fc,
-    roughness: 0.5,
-    metalness: 0.02,
-    clearcoat: 0.13,
-    clearcoatRoughness: 0.72,
-  });
-  const joint = new THREE.MeshStandardMaterial({ color: 0xd6dde7, roughness: 0.62, metalness: 0.05 });
-  const visor = new THREE.MeshPhysicalMaterial({
-    color: 0x173c63,
-    roughness: 0.08,
-    metalness: 0.28,
-    clearcoat: 1,
-    clearcoatRoughness: 0.06,
-  });
-  const visorHighlight = new THREE.MeshPhysicalMaterial({
-    color: 0x8edcff,
-    roughness: 0.1,
-    metalness: 0.08,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.08,
-  });
-  const boot = new THREE.MeshStandardMaterial({ color: 0xaab7c8, roughness: 0.62, metalness: 0.08 });
-  const accent = new THREE.MeshStandardMaterial({ color: 0x62c7ff, roughness: 0.44, metalness: 0.03 });
-  const panel = new THREE.MeshStandardMaterial({ color: 0x5b86b5, roughness: 0.42, metalness: 0.08 });
-
-  const add = (geometry, material, position, scale = null) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(...position);
-    if (scale) mesh.scale.set(...scale);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    return mesh;
-  };
-
-  add(new THREE.SphereGeometry(0.16, 32, 24), suit, [0, 0.245, 0]);
-  add(new THREE.SphereGeometry(0.128, 32, 24), visor, [0, 0.248, 0.086], [1.04, 0.8, 0.58]);
-  add(new THREE.BoxGeometry(0.105, 0.013, 0.012), visorHighlight, [-0.012, 0.292, 0.155]).rotation.z = -0.08;
-  add(new THREE.TorusGeometry(0.13, 0.009, 10, 32), joint, [0, 0.242, 0.091], [1.04, 0.82, 1]).rotation.x = Math.PI / 2;
-
-  add(new THREE.CapsuleGeometry(0.092, 0.135, 7, 16), suit, [0, 0.035, 0]);
-  add(new THREE.BoxGeometry(0.145, 0.11, 0.07), joint, [0, 0.04, -0.09]);
-  add(new THREE.BoxGeometry(0.112, 0.055, 0.018), panel, [0, 0.075, 0.086]);
-  add(new THREE.BoxGeometry(0.032, 0.016, 0.019), accent, [-0.032, 0.075, 0.099]);
-  add(new THREE.BoxGeometry(0.032, 0.016, 0.019), visorHighlight, [0.032, 0.075, 0.099]);
-  add(new THREE.BoxGeometry(0.185, 0.023, 0.13), boot, [0, -0.055, 0]);
-
-  const makeLimb = (side) => {
-    const shoulder = add(new THREE.SphereGeometry(0.045, 16, 12), joint, [side * 0.122, 0.105, 0]);
-    const upper = add(new THREE.CapsuleGeometry(0.034, 0.105, 6, 12), suit, [side * 0.158, 0.052, 0.008]);
-    upper.rotation.z = side * -0.4;
-    const elbow = add(new THREE.SphereGeometry(0.036, 16, 12), joint, [side * 0.187, 0.002, 0.012]);
-    const forearm = add(new THREE.CapsuleGeometry(0.03, 0.09, 6, 12), suit, [side * 0.196, -0.052, 0.02]);
-    forearm.rotation.z = side * 0.1;
-    add(new THREE.SphereGeometry(0.038, 16, 12), suit, [side * 0.2, -0.112, 0.025]);
-    shoulder.userData.kidsGalaxyAstronautJoint = true;
-    elbow.userData.kidsGalaxyAstronautJoint = true;
-  };
-  makeLimb(-1);
-  makeLimb(1);
-
-  const makeLeg = (side) => {
-    const hip = add(new THREE.SphereGeometry(0.042, 16, 12), joint, [side * 0.056, -0.088, 0]);
-    const thigh = add(new THREE.CapsuleGeometry(0.037, 0.095, 6, 12), suit, [side * 0.062, -0.15, 0]);
-    thigh.rotation.z = side * 0.055;
-    add(new THREE.SphereGeometry(0.035, 16, 12), joint, [side * 0.068, -0.214, 0]);
-    const shin = add(new THREE.CapsuleGeometry(0.032, 0.085, 6, 12), suit, [side * 0.073, -0.27, 0.008]);
-    shin.rotation.z = side * -0.035;
-    const foot = add(new THREE.BoxGeometry(0.07, 0.052, 0.095), boot, [side * 0.075, -0.334, 0.022]);
-    foot.rotation.x = -0.08;
-    hip.userData.kidsGalaxyAstronautJoint = true;
-  };
-  makeLeg(-1);
-  makeLeg(1);
-
-  group.scale.setScalar(0.86);
-  group.rotation.z = -0.045;
-  return group;
-}
-
-/** Final projector polish: balanced kid-art coverage, deeper craters, friendly astronaut. */
-export function installVisualRefinement() {
-  if (PlanetEntity.prototype.applyTexture?.kidsGalaxyVisualRefinement) return;
-
-  const previousApplyTexture = PlanetEntity.prototype.applyTexture;
-  const previousCraterDefinitions = PlanetEntity.prototype.craterDefinitions;
-  const previousAddCraterDetails = PlanetEntity.prototype.addCraterDetails;
-
-  PlanetEntity.prototype.craterDefinitions = boostedCraterDefinitions(previousCraterDefinitions);
-  PlanetEntity.prototype.addCraterDetails = function refinedCraterDetails() {
-    previousAddCraterDetails.call(this);
-    tuneCraterMaterials(this);
-  };
-  PlanetEntity.prototype.createAstronaut = detailedAstronaut;
-
-  function refinedTexture(texture) {
-    previousApplyTexture.call(this, texture);
-    amplifyKidArtwork(this);
-  }
-  refinedTexture.kidsGalaxyVisualRefinement = true;
-  PlanetEntity.prototype.applyTexture = refinedTexture;
-}
