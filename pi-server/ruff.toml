@@ -12,6 +12,7 @@ select = [
   "B",    # bugbear
   "SIM",  # simplify
   "RUF",  # ruff-specific
+  "S",    # flake8-bandit security
 ]
 ignore = [
   "B008",   # FastAPI Depends/File/Form in defaults is intentional
@@ -25,7 +26,7 @@ ignore = [
 ]
 
 [lint.isort]
-known-first-party = ["main"]
+known-first-party = ["app", "main"]
 
 [format]
 quote-style = "double"

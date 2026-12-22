@@ -17,6 +17,7 @@ Two things about the deployment are easy to get wrong and expensive to debug:
 
 import logging
 import socket
+from typing import Any
 
 from app.domain.galaxy import GALAXY_SERVICE_TYPE, Galaxy
 from app.ports import ServiceAdvertiser
@@ -46,8 +47,8 @@ class ZeroconfServiceAdvertiser(ServiceAdvertiser):
         self._port = port
         self._host_ip = host_ip
         self._scheme = scheme if scheme in {"http", "https"} else "http"
-        self._zeroconf = None
-        self._info = None
+        self._zeroconf: Any = None
+        self._info: Any = None
 
     def start(self) -> None:
         try:
