@@ -23,8 +23,6 @@ services:
       - ./pi-server/uploads:/app/uploads
       - ./pi-server/state:/app/state
       - ./pi-server/static:/app/static:ro
-      # Mount certs for optional mTLS development
-      - ./pi-server/certs:/app/certs:ro
     environment:
       - ENVIRONMENT=development
       - INSECURE_DEV=1

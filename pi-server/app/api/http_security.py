@@ -70,7 +70,7 @@ class RequestSizeLimitMiddleware:
             try:
                 length = int(raw_length)
             except ValueError:
-                await _send_json(send, 400, _too_large_detail(headers, self.max_file_size))
+                await _send_json(send, 400, _bad_request_detail(headers))
                 return
             if length < 0 or length > self.max_body_size:
                 await _send_json(send, 413, _too_large_detail(headers, self.max_file_size))
@@ -99,6 +99,13 @@ class RequestSizeLimitMiddleware:
         except RequestTooLarge:
             if not started:
                 await _send_json(send, 413, _too_large_detail(headers, self.max_file_size))
+
+
+def _bad_request_detail(headers: Headers) -> str:
+    return render(
+        negotiate(headers.get("accept-language")),
+        "invalid_content_length",
+    )
 
 
 def _too_large_detail(headers: Headers, max_file_size: int) -> str:

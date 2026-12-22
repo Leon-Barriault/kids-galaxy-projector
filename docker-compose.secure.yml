@@ -68,6 +68,9 @@ services:
       - CHOWN
       - SETGID
       - SETUID
+      # Bind-mounted server.key is mode 0600 and owned by the host user.
+      # After cap_drop ALL, container root needs this to read that key.
+      - DAC_READ_SEARCH
     logging:
       driver: json-file
       options:

@@ -129,6 +129,14 @@ def test_upload_logs_planet_id_without_the_child_name(tmp_path, make_png_bytes, 
     assert "ZebulonQuill" not in joined
 
 
+def test_malformed_content_length_is_a_bad_request(tmp_path):
+    client = _client(tmp_path, authorization_enabled=False)
+    response = client.get("/health", headers={"Content-Length": "not-a-number"})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid Content-Length header."
+    assert "too large" not in response.json()["detail"].lower()
+
+
 def test_oversized_content_length_is_rejected_before_the_handler(tmp_path):
     client = _client(tmp_path, authorization_enabled=False, max_file_size=1024)
     response = client.post(
