@@ -11,9 +11,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.KidsGalaxy"
         android:networkSecurityConfig="@xml/network_security_config">
-        <!-- Cleartext is scoped to the Pi hotspot host only (see
-             res/xml/network_security_config.xml); everything else is HTTPS-only.
-             Release builds talk HTTPS + mTLS. -->
+        <!-- Release policy is HTTPS-only (see res/xml/network_security_config.xml).
+             Debug overrides that file from src/debug and permits cleartext for
+             bench and LAN work. Release builds talk HTTPS + mTLS. -->
 
         <!--
           Orientation is deliberately NOT locked. Tablets are used in both
@@ -51,6 +51,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- exported=true is required: BOOT_COMPLETED, LOCKED_BOOT_COMPLETED
+             and MY_PACKAGE_REPLACED are protected system broadcasts delivered
+             from outside this app's UID. Other apps cannot send those actions.
+             BootReceiver ignores unknown actions and launches only when this
+             package is the device owner. -->
         <receiver
             android:name=".BootReceiver"
             android:directBootAware="true"

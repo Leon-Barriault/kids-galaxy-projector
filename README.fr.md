@@ -109,13 +109,15 @@ cd pi-server/certs && SERVER_IP=<ADRESSE_IP_LOCALE> ./generate_certs.sh
 
 Le certificat du serveur doit contenir un `subjectAltName` pour l’adresse IP : Android ne se fie pas au seul nom commun.
 
+En production, chaque tablette reçoit sa propre carte (`scripts/production_certs.sh`) et l’APK de cette tablette est reconstruit. Le laboratoire peut encore copier l’identité de rôle partagée :
+
 ```bash
 mkdir -p android/app/src/main/assets android/manager/src/main/assets
 cp pi-server/certs/client.p12 pi-server/certs/ca.crt android/app/src/main/assets/
 cp pi-server/certs/manager.p12 pi-server/certs/ca.crt android/manager/src/main/assets/
 ```
 
-Ces fichiers sont ignorés par Git et ne doivent jamais être commités. Les constructions de publication utilisent HTTPS et mTLS. Les constructions de débogage utilisent HTTP en clair, uniquement pour le laboratoire.
+Ces fichiers sont ignorés par Git et ne doivent jamais être commités. Les constructions de publication utilisent HTTPS et mTLS, et elles échouent si l’hôte, le mot de passe du certificat ou `android/keystore.properties` manque. Préférez `KIDS_GALAXY_CERT_PASSWORD` plutôt qu’un argument `-P`. Les constructions de débogage utilisent HTTP en clair, uniquement pour le laboratoire.
 
 ---
 

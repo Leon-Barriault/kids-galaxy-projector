@@ -9,6 +9,13 @@ is cut, then leave a fresh `Unreleased` heading behind.
 
 ### Changed
 
+- Release Android builds fail if the server host, client-certificate password,
+  or `android/keystore.properties` is missing. Debug builds keep the emulator
+  defaults. The certificate password may be supplied as
+  `KIDS_GALAXY_CERT_PASSWORD`.
+- `android/local.properties` is gitignored. Copy
+  `android/local.properties.example` for local SDK and debug-host settings.
+- Manager release builds now run R8, matching the kid app.
 - The galaxy wall runs faster and barely pauses when a drawing arrives.
   Measured with the real server and Chrome on an Intel Iris Xe, 12 planets at
   1920×1080:
@@ -18,6 +25,15 @@ is cut, then leave a fresh `Unreleased` heading behind.
     0.2–0.3 s: nine surface stages whose output was always replaced are gone
     (the finished surface is byte-for-byte identical without them), and the
     surface maps are built in a worker.
+
+### Security
+
+- Kid and manager ProGuard keep rules now name the real transport packages.
+- GitHub Actions workflows declare `permissions: contents: read`, pin
+  third-party actions to commit SHAs, verify downloaded ktlint and hadolint
+  checksums, and assemble signed release APKs on every pull request.
+- CI audits pinned Python dependencies with pip-audit. Dependabot watches
+  GitHub Actions, pip, and Gradle.
 
 ### Added
 

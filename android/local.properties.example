@@ -1,0 +1,32 @@
+# Copy this file to android/local.properties. That copy is gitignored so
+# Android Studio can write a machine-specific sdk.dir without leaking it.
+#
+# Gradle itself does not treat local.properties as project properties, except
+# for sdk.dir. The app and manager build scripts load the kidsGalaxy* keys
+# below explicitly.
+#
+# Resolution order is -P / gradle.properties, then the matching environment
+# variable when one exists, then this file, then the debug default.
+
+# Android Studio writes this. Terminal builds can use ANDROID_HOME instead.
+# sdk.dir=/path/to/Android/Sdk
+
+# Debug builds: emulator alias for the development machine's loopback.
+kidsGalaxyDebugServerHost=10.0.2.2
+
+# Physical tablet on the LAN:
+# kidsGalaxyDebugServerHost=192.168.1.50
+
+# Release builds must not inherit a silent host or certificate password.
+# Pass them explicitly, or set the environment variable so the password
+# does not appear in the process list:
+#
+#   export KIDS_GALAXY_CERT_PASSWORD=<install-time password>
+#   ./gradlew assembleRelease -PkidsGalaxyServerHost=10.42.0.1
+#
+# kidsGalaxyServerHost=
+# kidsGalaxyCertPassword=
+
+# Ports, rarely changed:
+# kidsGalaxyHttpPort=8000
+# kidsGalaxyHttpsPort=8443

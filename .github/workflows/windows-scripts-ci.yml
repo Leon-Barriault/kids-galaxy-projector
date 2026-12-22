@@ -27,7 +27,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Analyze Windows scripts and dry-run -WhatIf
         shell: pwsh
@@ -116,12 +116,17 @@ jobs:
               $scripts = @(Get-ChildItem -LiteralPath $directory -Filter '*.ps1' -File)
           }
 
+          $devUp = Join-Path $env:GITHUB_WORKSPACE 'scripts/dev-up.ps1'
+          if (Test-Path -LiteralPath $devUp) {
+              $scripts += @(Get-Item -LiteralPath $devUp)
+          }
+
           if ($scripts.Count -eq 0) {
-              Write-Output '::notice title=Windows scripts not present::No scripts/windows/*.ps1 files found. PSScriptAnalyzer and WhatIf dry runs are skipped until those scripts are added.'
+              Write-Output '::notice title=Windows scripts not present::No scripts/windows/*.ps1 or scripts/dev-up.ps1 files found. PSScriptAnalyzer and WhatIf dry runs are skipped until those scripts are added.'
               exit 0
           }
 
-          Write-Output "Checking $($scripts.Count) script(s) under scripts/windows."
+          Write-Output "Checking $($scripts.Count) PowerShell script(s)."
 
           $gallery = Get-PSRepository -Name PSGallery -ErrorAction SilentlyContinue
           if (-not $gallery) {

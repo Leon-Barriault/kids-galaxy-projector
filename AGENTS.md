@@ -77,9 +77,16 @@ it is an HTTP-only field app.
 
 Current release path:
 
-1. `pi-server/certs/generate_certs.sh` creates role-specific kid and manager
-   identities (`client.p12` and `manager.p12`).
-2. Release Android builds set `USE_MTLS=true` and HTTPS server URLs.
+1. Production rooms issue a **per-tablet** PKCS#12 with
+   `scripts/production_certs.sh` and copy that tablet's card into the matching
+   app assets before `assembleRelease`. `pi-server/certs/generate_certs.sh`
+   remains the lab/CI chain and still writes role-specific `client.p12` and
+   `manager.p12`.
+2. Release Android builds set `USE_MTLS=true` and HTTPS server URLs. They fail
+   if `kidsGalaxyServerHost`, the client certificate password, or
+   `android/keystore.properties` is missing. Debug keeps emulator defaults.
+   The certificate password may be supplied as `KIDS_GALAXY_CERT_PASSWORD`
+   instead of a `-P` argument.
 3. Shared `MutualTls` installs the client identity and project CA trust.
 4. Secure deployment advertises `https` on port `8443` over mDNS.
 5. nginx is the tablet-facing mTLS gateway; FastAPI listens on loopback `8000`.
@@ -133,6 +140,7 @@ shellcheck -x scripts/setup_hotspot.sh scripts/start_kiosk.sh \
  scripts/create_tablet_keystore.sh scripts/provision_kid_tablet.sh \
  scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
  scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
+ scripts/js/run-checks.sh \
  scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
  pi-server/certs/generate_certs.sh
 cd android && ktlint --relative --editorconfig=.editorconfig \
