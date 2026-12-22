@@ -28,6 +28,8 @@ class TestSave:
 
         sidecar = tmp_path / planet.metadata_filename
         assert json.loads(sidecar.read_text(encoding="utf-8"))["name"] == "My Planet"
+        leftovers = [path.name for path in tmp_path.iterdir() if path.name.endswith(".tmp")]
+        assert leftovers == []
 
     def test_display_name_survives_characters_the_filename_cannot(self, repo):
         planet = repo.save("abc123", "Alice's World!", PNG)

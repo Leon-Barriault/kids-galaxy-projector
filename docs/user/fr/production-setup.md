@@ -242,7 +242,7 @@ networkingMode=mirrored
 
 4. Dans la même fenêtre PowerShell administrateur, collez la ligne de pare-feu que l’aide a imprimée.
 
-   **Ce que vous devez voir.** Des règles pour `8443`, `8000` et `5353`.
+   **Ce que vous devez voir.** Des règles pour `8443` et `5353`.
    Sur Windows 11 en mode miroir, une ligne parle aussi du pare-feu Hyper-V.
    Une règle déjà nommée KidsGalaxy est conservée.
    Le script n’ajoute pas une deuxième copie pour le même port.
@@ -970,17 +970,18 @@ Refaites-le une fois par semaine.
 1. Collez cette ligne.
 
 ```bash
-bash scripts/backup_room.sh
+BACKUP_PASSPHRASE=choose-a-secret bash scripts/backup_room.sh
 ```
 
-   **Ce que vous devez voir.** Un chemin qui finit par `.tar.gz`.
+   **Ce que vous devez voir.** Un chemin qui finit par `.tar.gz.gpg`.
+   Gardez le secret hors de la clé USB.
 
    **Sinon.** Lancez l’installation une fois, puis cette ligne de nouveau.
 
 <!-- step: backup-usb -->
 
 2. Branchez la clé USB.
-   Copiez le fichier `.tar.gz` et le fichier `.sha256` à côté sur la clé.
+   Copiez le fichier `.tar.gz.gpg` et le fichier `.sha256` à côté sur la clé.
    Débranchez la clé.
 
    **Ce que vous devez voir.** Les deux fichiers sont sur la clé.
@@ -1007,7 +1008,7 @@ bash scripts/backup_room.sh
    Collez cette ligne avec le vrai nom de fichier.
 
 ```bash
-bash scripts/restore_room.sh --from /media/usb/kids-galaxy-DATE.tar.gz
+BACKUP_PASSPHRASE=choose-a-secret bash scripts/restore_room.sh --from /media/usb/kids-galaxy-DATE.tar.gz.gpg
 ```
 
    **Ce que vous devez voir.** Les mots `The files are back.`

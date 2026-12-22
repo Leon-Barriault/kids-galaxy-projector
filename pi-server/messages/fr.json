@@ -6,6 +6,7 @@
   "only_png_jpeg": "Seules les images PNG et JPEG sont acceptées.",
   "empty_file": "Fichier vide.",
   "file_too_large": "Fichier trop volumineux (maximum {megabytes} Mo).",
+  "invalid_content_length": "En-tête Content-Length invalide.",
   "dimensions_too_large": "Dimensions de l’image trop grandes (maximum {max_dimension} px).",
   "not_png_or_jpeg": "Le contenu du fichier n’est pas un PNG ou un JPEG valide.",
   "could_not_process_image": "Impossible de traiter l’image.",

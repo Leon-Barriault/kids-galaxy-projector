@@ -34,6 +34,7 @@ class TestHealthAndDiscovery:
                 static_dir=tmp_path / "static",
                 galaxy_name="Library Galaxy",
                 advertise=False,
+                authorization_enabled=False,
             )
         )
         assert TestClient(app).get("/api/galaxy").json()["name"] == "Library Galaxy"
@@ -63,6 +64,7 @@ class TestUploadValidation:
                 static_dir=tmp_path / "static",
                 rate_limit_seconds=60.0,
                 advertise=False,
+                authorization_enabled=False,
             )
         )
         client = TestClient(app)
@@ -127,6 +129,7 @@ class TestRetentionAndLifecycle:
             rate_limit_seconds=0.0,
             max_stored_planets=3,
             advertise=False,
+            authorization_enabled=False,
         )
         client = TestClient(create_app(settings))
         for index in range(6):

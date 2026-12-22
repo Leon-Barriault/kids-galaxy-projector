@@ -12,6 +12,7 @@ from app.config import (
     DEFAULT_ADVERTISE_SCHEME,
     DEFAULT_MAX_FILE_SIZE,
     DEFAULT_MAX_STORED_PLANETS,
+    DEFAULT_RATE_LIMIT_SECONDS,
     Settings,
 )
 
@@ -23,7 +24,8 @@ class TestDefaults:
         assert settings.static_dir == Path("static")
         assert settings.max_file_size == DEFAULT_MAX_FILE_SIZE
         assert settings.max_stored_planets == DEFAULT_MAX_STORED_PLANETS
-        assert settings.allowed_origins == ("*",)
+        assert settings.allowed_origins == ()
+        assert settings.authorization_enabled is True
 
     def test_defaults_to_production_mode(self):
         assert Settings.from_env({}).is_development is False
@@ -53,9 +55,20 @@ class TestOverrides:
         settings = Settings.from_env({"MAX_FILE_SIZE": "five megabytes"})
         assert settings.max_file_size == DEFAULT_MAX_FILE_SIZE
 
+    def test_rate_limit_accepts_fractional_seconds(self):
+        settings = Settings.from_env({"RATE_LIMIT_SECONDS": "0.5"})
+        assert settings.rate_limit_seconds == 0.5
+
+    def test_rate_limit_blank_and_invalid_keep_the_default(self):
+        assert Settings.from_env({}).rate_limit_seconds == DEFAULT_RATE_LIMIT_SECONDS
+        assert (
+            Settings.from_env({"RATE_LIMIT_SECONDS": "soon"}).rate_limit_seconds
+            == DEFAULT_RATE_LIMIT_SECONDS
+        )
+
 
 class TestAllowedOrigins:
-    def test_wildcard_by_default(self):
+    def test_wildcard_only_when_explicitly_requested(self):
         assert Settings.from_env({"ALLOWED_ORIGINS": "*"}).allowed_origins == ("*",)
 
     def test_comma_separated_list_is_split_and_trimmed(self):
@@ -80,6 +93,10 @@ class TestAllowedOrigins:
             {"AUTHORIZATION_ENABLED": "true", "ALLOWED_ORIGINS": "https://kids-galaxy.local"}
         )
         assert settings.allowed_origins == ("https://kids-galaxy.local",)
+
+    def test_default_is_not_a_wildcard(self):
+        assert Settings.from_env({}).allowed_origins == ()
+        assert Settings.from_env({"INSECURE_DEV": "1"}).allowed_origins == ()
 
 
 class TestEnvironmentFlag:
@@ -110,8 +127,15 @@ class TestDiscoveryAdvertisement:
 
 
 class TestAuthorizationSettings:
-    def test_authorization_is_off_by_default_for_existing_deployments(self):
-        assert Settings.from_env({}).authorization_enabled is False
+    def test_authorization_is_on_by_default(self):
+        assert Settings.from_env({}).authorization_enabled is True
+
+    def test_insecure_dev_is_an_explicit_opt_out(self):
+        assert Settings.from_env({"INSECURE_DEV": "1"}).authorization_enabled is False
+
+    def test_explicit_authorization_flag_wins_over_insecure_dev(self):
+        settings = Settings.from_env({"INSECURE_DEV": "1", "AUTHORIZATION_ENABLED": "true"})
+        assert settings.authorization_enabled is True
 
     def test_secure_deployment_can_enable_authorization(self):
         assert Settings.from_env({"AUTHORIZATION_ENABLED": "true"}).authorization_enabled is True

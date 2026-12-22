@@ -37,6 +37,15 @@ services:
       - ./pi-server/uploads:/app/uploads
       - ./pi-server/state:/app/state
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   mtls-gateway:
     image: nginx:stable-alpine
@@ -46,5 +55,24 @@ services:
         condition: service_healthy
     volumes:
       - ./deployment/nginx/kids-galaxy.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./pi-server/certs:/etc/nginx/certs:ro
+      - ./pi-server/certs/ca.crt:/etc/nginx/certs/ca.crt:ro
+      - ./pi-server/certs/server.crt:/etc/nginx/certs/server.crt:ro
+      - ./pi-server/certs/server.key:/etc/nginx/certs/server.key:ro
+      - ./pi-server/certs/ca.crl:/etc/nginx/certs/ca.crl:ro
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      # Bind-mounted server.key is mode 0600 and owned by the host user.
+      # After cap_drop ALL, container root needs this to read that key.
+      - DAC_READ_SEARCH
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

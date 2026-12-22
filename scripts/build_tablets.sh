@@ -16,8 +16,8 @@ if [[ ! -f "$card" ]]; then
   exit 1
 fi
 
-ADDRESS="$(awk -F= '/^ADDRESS=/{ print $2 }' "$card")"
-PASSWORD="$(awk -F= '/^PASSWORD=/{ print $2 }' "$card")"
+ADDRESS="$(sed -n 's/^ADDRESS=//p' "$card" | head -n1)"
+PASSWORD="$(sed -n 's/^PASSWORD=//p' "$card" | head -n1)"
 
 if [[ -z "$ADDRESS" || -z "$PASSWORD" ]]; then
   echo "The room card does not have an address and a password."
@@ -45,9 +45,9 @@ echo "Building both apps for ${ADDRESS}."
 echo "You should see BUILD SUCCESSFUL twice. Please wait."
 (
   cd android
+  export ORG_GRADLE_PROJECT_kidsGalaxyCertPassword="$PASSWORD"
   ./gradlew :app:assembleRelease :manager:assembleRelease \
-    -PkidsGalaxyServerHost="$ADDRESS" \
-    -PkidsGalaxyCertPassword="$PASSWORD"
+    -PkidsGalaxyServerHost="$ADDRESS"
 )
 
 echo "Both apps are built."

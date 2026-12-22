@@ -6,6 +6,7 @@
   "only_png_jpeg": "Only PNG and JPEG images are allowed.",
   "empty_file": "Empty file.",
   "file_too_large": "File too large (max {megabytes} MB).",
+  "invalid_content_length": "Invalid Content-Length header.",
   "dimensions_too_large": "Image dimensions too large (max {max_dimension}px).",
   "not_png_or_jpeg": "File content is not a valid PNG or JPEG.",
   "could_not_process_image": "Could not process the image.",

@@ -9,6 +9,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.domain.drawing_manifest import MAX_MANIFEST_BYTES
+
 DEFAULT_MAX_FILE_SIZE = 5 * 1024 * 1024
 DEFAULT_MAX_DIMENSION = 2048
 DEFAULT_TEXTURE_SIZE = 1024
@@ -19,8 +21,10 @@ DEFAULT_GALAXY_NAME = "Kids Galaxy"
 DEFAULT_ADVERTISE = True
 DEFAULT_ADVERTISE_SCHEME = "http"
 ADVERTISE_SCHEMES = ("http", "https")
-DEFAULT_AUTHORIZATION_ENABLED = False
+DEFAULT_AUTHORIZATION_ENABLED = True
 DEFAULT_TRUSTED_ROLE_PROXY_HOSTS = ("127.0.0.1", "::1")
+DEFAULT_ALLOWED_ORIGINS: tuple[str, ...] = ()
+MULTIPART_OVERHEAD_BYTES = 256 * 1024
 
 
 @dataclass(frozen=True)
@@ -40,12 +44,17 @@ class Settings:
     authorization_enabled: bool = DEFAULT_AUTHORIZATION_ENABLED
     trusted_role_proxy_hosts: tuple[str, ...] = DEFAULT_TRUSTED_ROLE_PROXY_HOSTS
     port: int = 8000
-    allowed_origins: tuple[str, ...] = ("*",)
+    allowed_origins: tuple[str, ...] = DEFAULT_ALLOWED_ORIGINS
     environment: str = "production"
 
     @property
     def is_development(self) -> bool:
         return self.environment.lower() in {"development", "dev", "local"}
+
+    @property
+    def max_request_bytes(self) -> int:
+        """Hard cap for any request body, including multipart framing."""
+        return self.max_file_size + MAX_MANIFEST_BYTES + MULTIPART_OVERHEAD_BYTES
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
@@ -59,6 +68,18 @@ class Settings:
                 return int(raw)
             except ValueError:
                 return default
+
+        def _float(key: str, default: float) -> float:
+            raw = source.get(key)
+            if raw is None or not raw.strip():
+                return default
+            try:
+                value = float(raw)
+            except ValueError:
+                return default
+            if value != value or value in {float("inf"), float("-inf")}:
+                return default
+            return value
 
         def _flag(key: str, *, default: bool) -> bool:
             raw = (source.get(key) or "").strip().lower()
@@ -77,16 +98,17 @@ class Settings:
             values = tuple(value.strip() for value in raw.split(",") if value.strip())
             return values or default
 
+        insecure_dev = _flag("INSECURE_DEV", default=False)
         authorization_enabled = _flag(
             "AUTHORIZATION_ENABLED",
-            default=DEFAULT_AUTHORIZATION_ENABLED,
+            default=False if insecure_dev else DEFAULT_AUTHORIZATION_ENABLED,
         )
         # A secure room serves the projector page and the API from one origin,
         # and the tablets are native apps, so no web page needs cross-origin
-        # reads there. The bench keeps "*". ALLOWED_ORIGINS overrides both.
+        # reads. Wildcard CORS is never the default. ALLOWED_ORIGINS overrides.
         origins_raw = (source.get("ALLOWED_ORIGINS") or "").strip()
         if not origins_raw:
-            origins: tuple[str, ...] = () if authorization_enabled else ("*",)
+            origins = DEFAULT_ALLOWED_ORIGINS
         elif origins_raw == "*":
             origins = ("*",)
         else:
@@ -99,7 +121,7 @@ class Settings:
             max_file_size=_int("MAX_FILE_SIZE", DEFAULT_MAX_FILE_SIZE),
             max_dimension=_int("MAX_DIMENSION", DEFAULT_MAX_DIMENSION),
             texture_size=_int("TEXTURE_SIZE", DEFAULT_TEXTURE_SIZE),
-            rate_limit_seconds=float(_int("RATE_LIMIT_SECONDS", int(DEFAULT_RATE_LIMIT_SECONDS))),
+            rate_limit_seconds=_float("RATE_LIMIT_SECONDS", DEFAULT_RATE_LIMIT_SECONDS),
             max_stored_planets=_int("MAX_STORED_PLANETS", DEFAULT_MAX_STORED_PLANETS),
             gallery_size=_int("GALLERY_SIZE", DEFAULT_GALLERY_SIZE),
             galaxy_name=(source.get("GALAXY_NAME") or DEFAULT_GALAXY_NAME).strip()

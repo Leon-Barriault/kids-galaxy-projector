@@ -102,7 +102,7 @@ fi
 
 SAVED=""
 if [[ -f pi-server/state/room-card.txt ]]; then
-  SAVED="$(awk -F= '/^ADDRESS=/{ print $2; exit }' pi-server/state/room-card.txt)"
+  SAVED="$(sed -n 's/^ADDRESS=//p' pi-server/state/room-card.txt | head -n1)"
 fi
 decision="$(decide_room_address "$SAVED" "$CURRENT" "$EXPLICIT")"
 ADDRESS="$(printf '%s\n' "$decision" | sed -n '1p')"

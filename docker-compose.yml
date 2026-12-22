@@ -4,10 +4,13 @@
 # Usage:
 #   docker compose up --build
 #
-# On the Pi, add the override so tablets can discover this galaxy:
-#   docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d
-#   Server: http://localhost:8000
-#   Health: http://localhost:8000/health
+# Field machines use the secure gateway instead:
+#   docker compose -f docker-compose.secure.yml up -d --build
+#   Server: http://127.0.0.1:8000
+#   Health: http://127.0.0.1:8000/health
+#
+# This file is the bench stack. It binds loopback only and opts into
+# INSECURE_DEV so a laptop can talk to the API without tablet certificates.
 
 services:
   pi-server:
@@ -15,25 +18,24 @@ services:
       context: ./pi-server
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./pi-server/uploads:/app/uploads
       - ./pi-server/state:/app/state
       - ./pi-server/static:/app/static:ro
-      # Mount certs for optional mTLS development
-      - ./pi-server/certs:/app/certs:ro
     environment:
       - ENVIRONMENT=development
+      - INSECURE_DEV=1
+      - AUTHORIZATION_ENABLED=false
       - UPLOAD_DIR=/app/uploads
       - STATE_DIR=/app/state
       - MAX_FILE_SIZE=5242880
       - MAX_STORED_PLANETS=${MAX_STORED_PLANETS:-30}
       - RATE_LIMIT_SECONDS=${RATE_LIMIT_SECONDS:-3}
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-*}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
       - GALAXY_NAME=${GALAXY_NAME:-Kids Galaxy}
-      # Bridged Docker cannot normally advertise mDNS to the LAN; the Pi
-      # override switches to host networking for real discovery.
-      - ADVERTISE=${ADVERTISE:-true}
+      # Bridged Docker cannot normally advertise mDNS to the LAN.
+      - ADVERTISE=${ADVERTISE:-false}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 10s
@@ -41,14 +43,30 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   projector-mock:
     image: nginx:alpine
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     volumes:
       - ./pi-server/static:/usr/share/nginx/html:ro
     depends_on:
       - pi-server
     profiles:
       - full
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

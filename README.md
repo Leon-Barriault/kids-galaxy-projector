@@ -139,7 +139,7 @@ cd pi-server
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 # Bench / development, cleartext, no role checks:
-uvicorn main:app --host 0.0.0.0 --port 8000
+INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 Field deployments use the local nginx mTLS gateway in
@@ -197,10 +197,14 @@ The app is designed to be the only foreground experience on the tablet (HOME cat
 
 ## 5. Security
 
+- Authorization is on by default. Bench work opts out with `INSECURE_DEV=1`
+- Cross-origin reads are denied unless `ALLOWED_ORIGINS` is set explicitly
 - Upload size rejected **before** the body is buffered (Content-Length + bounded read)
 - Magic-byte validation, then re-encoding with Pillow (drops smuggled metadata)
 - Filename sanitization + UUID storage; display name kept in sidecar metadata
 - Path-traversal protection (basename + containment check)
+- `/uploads` files require the projector or manager role
+- Logs record planet IDs, not child-typed names
 - Per-client rate limiting with bounded memory
 - mTLS – certificate-based tablet authentication, implemented on both ends, with
   IP/DNS SANs so Android actually accepts the chain

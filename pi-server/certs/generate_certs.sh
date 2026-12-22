@@ -7,10 +7,12 @@
 #   OU=manager  -> manager tablet, may inspect/delete/clear
 #
 # Usage:
-#   ./generate_certs.sh
-#   SERVER_IP=192.168.1.50 ./generate_certs.sh
-#   CLIENT_P12_PASSWORD=<secret> ./generate_certs.sh
-#   MANAGER_P12_PASSWORD=<secret> ./generate_certs.sh
+#   SERVER_IP=192.168.0.52 ./generate_certs.sh
+#   SERVER_IP=192.168.0.52 CLIENT_P12_PASSWORD=<secret> ./generate_certs.sh
+#   SERVER_IP=192.168.0.52 MANAGER_P12_PASSWORD=<secret> ./generate_certs.sh
+#
+# SERVER_IP is required. This lab script does not guess a hotspot address.
+# If CLIENT_P12_PASSWORD is unset, a random password is written to p12-password.
 #
 # Output includes:
 #   ca.crt / ca.key
@@ -19,13 +21,24 @@
 #   manager.crt / manager.key / manager.p12   (manager role)
 
 set -euo pipefail
+umask 077
 cd "$(dirname "$0")"
 
 DAYS="${DAYS:-825}"
-SERVER_IP="${SERVER_IP:-10.42.0.1}"
 SERVER_DNS="${SERVER_DNS:-kids-galaxy.local}"
-CLIENT_P12_PASSWORD="${CLIENT_P12_PASSWORD:-KidsGalaxy}"
+
+if [[ -z "${SERVER_IP:-}" ]]; then
+  echo "Set SERVER_IP to this computer's LAN address." >&2
+  echo "Example: SERVER_IP=192.168.0.52 ./generate_certs.sh" >&2
+  exit 1
+fi
+
+if [[ -z "${CLIENT_P12_PASSWORD:-}" ]]; then
+  CLIENT_P12_PASSWORD="$(openssl rand -hex 16)"
+fi
 MANAGER_P12_PASSWORD="${MANAGER_P12_PASSWORD:-$CLIENT_P12_PASSWORD}"
+printf '%s\n' "$CLIENT_P12_PASSWORD" > p12-password
+chmod 600 p12-password
 
 SUBJ_CA="/CN=KidsGalaxy-CA"
 SUBJ_SERVER="/CN=${SERVER_DNS}"
@@ -39,13 +52,16 @@ echo "    validity   : ${DAYS} days"
 echo ""
 
 openssl genrsa -out ca.key 4096
+chmod 600 ca.key
 openssl req -x509 -new -nodes -key ca.key -sha256 -days "$DAYS" \
   -out ca.crt -subj "$SUBJ_CA" \
   -addext "basicConstraints=critical,CA:TRUE" \
   -addext "keyUsage=critical,keyCertSign,cRLSign" \
   -addext "subjectKeyIdentifier=hash"
+chmod 644 ca.crt
 
 openssl genrsa -out server.key 2048
+chmod 600 server.key
 openssl req -new -key server.key -out server.csr -subj "$SUBJ_SERVER"
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -out server.crt -days "$DAYS" -sha256 \
@@ -57,13 +73,15 @@ extendedKeyUsage=serverAuth
 subjectAltName=IP:${SERVER_IP},DNS:${SERVER_DNS},DNS:localhost,IP:127.0.0.1
 EOF
   )
+chmod 644 server.crt
 
 issue_client() {
   local prefix="$1"
   local subject="$2"
-  local password="$3"
+  local password_file="$3"
 
   openssl genrsa -out "${prefix}.key" 2048
+  chmod 600 "${prefix}.key"
   openssl req -new -key "${prefix}.key" -out "${prefix}.csr" -subj "$subject"
   openssl x509 -req -in "${prefix}.csr" -CA ca.crt -CAkey ca.key -CAcreateserial \
     -out "${prefix}.crt" -days "$DAYS" -sha256 \
@@ -74,14 +92,23 @@ keyUsage=critical,digitalSignature
 extendedKeyUsage=clientAuth
 EOF
     )
+  chmod 644 "${prefix}.crt"
   openssl pkcs12 -export -out "${prefix}.p12" \
     -inkey "${prefix}.key" -in "${prefix}.crt" -certfile ca.crt \
-    -passout pass:"$password"
+    -passout "file:${password_file}"
+  chmod 600 "${prefix}.p12"
 }
 
+kid_password_file="$(mktemp)"
+manager_password_file="$(mktemp)"
+trap 'rm -f "$kid_password_file" "$manager_password_file"' EXIT
+printf '%s\n' "$CLIENT_P12_PASSWORD" > "$kid_password_file"
+printf '%s\n' "$MANAGER_P12_PASSWORD" > "$manager_password_file"
+chmod 600 "$kid_password_file" "$manager_password_file"
+
 # Keep `client.*` for compatibility with the drawing app and existing installs.
-issue_client "client" "$SUBJ_KID" "$CLIENT_P12_PASSWORD"
-issue_client "manager" "$SUBJ_MANAGER" "$MANAGER_P12_PASSWORD"
+issue_client "client" "$SUBJ_KID" "$kid_password_file"
+issue_client "manager" "$SUBJ_MANAGER" "$manager_password_file"
 
 rm -f ./*.csr ./ca.srl
 
@@ -120,6 +147,7 @@ echo "  ca.crt / ca.key                - Certificate Authority"
 echo "  server.crt / server.key        - TLS gateway certificate"
 echo "  client.crt / client.p12        - Drawing tablet (OU=kid)"
 echo "  manager.crt / manager.p12      - Manager tablet (OU=manager)"
+echo "  p12-password                   - Install password (mode 0600)"
 echo ""
 echo "Server certificate SANs:"
 openssl x509 -in server.crt -noout -ext subjectAltName | sed 's/^/  /'
@@ -134,5 +162,6 @@ echo "  cp client.p12 ca.crt ../../android/app/src/main/assets/"
 echo "  mkdir -p ../../android/manager/src/main/assets"
 echo "  cp manager.p12 ca.crt ../../android/manager/src/main/assets/"
 echo ""
+echo "The install password is in p12-password. Do not print it or email it."
 echo "Run the field deployment behind the mTLS gateway, not uvicorn TLS directly."
 echo "For a real room, use scripts/production_certs.sh so one lost tablet can be cancelled."

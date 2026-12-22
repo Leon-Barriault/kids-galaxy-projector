@@ -242,7 +242,7 @@ networkingMode=mirrored
 
 4. In the same admin PowerShell window, paste the firewall line the helper printed.
 
-   **What you should see.** Rules for `8443`, `8000`, and `5353`.
+   **What you should see.** Rules for `8443` and `5353`.
    On Windows 11 mirrored mode, a line also mentions the Hyper-V firewall.
    A rule you already named KidsGalaxy is kept.
    The script does not add a second copy for the same port.
@@ -970,17 +970,18 @@ Do it again once a week.
 1. Paste this line.
 
 ```bash
-bash scripts/backup_room.sh
+BACKUP_PASSPHRASE=choose-a-secret bash scripts/backup_room.sh
 ```
 
-   **What you should see.** A path that ends in `.tar.gz`.
+   **What you should see.** A path that ends in `.tar.gz.gpg`.
+   Keep the secret off the USB stick.
 
    **If not.** Run setup once, then this line again.
 
 <!-- step: backup-usb -->
 
 2. Plug in the USB stick.
-   Copy the `.tar.gz` file and the `.sha256` file beside it onto the stick.
+   Copy the `.tar.gz.gpg` file and the `.sha256` file beside it onto the stick.
    Unplug the stick.
 
    **What you should see.** Both files are on the stick.
@@ -1007,7 +1008,7 @@ bash scripts/backup_room.sh
    Paste this line with the real file name.
 
 ```bash
-bash scripts/restore_room.sh --from /media/usb/kids-galaxy-DATE.tar.gz
+BACKUP_PASSPHRASE=choose-a-secret bash scripts/restore_room.sh --from /media/usb/kids-galaxy-DATE.tar.gz.gpg
 ```
 
    **What you should see.** The words `The files are back.`

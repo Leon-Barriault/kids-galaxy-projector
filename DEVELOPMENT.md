@@ -15,11 +15,15 @@ The backend is platform-neutral and is referred to as the **server side**. The r
 docker compose up --build
 ```
 
-- API + galaxy page: http://localhost:8000  
-- Health: http://localhost:8000/health  
-- Optional projector mock: `docker compose --profile full up` → http://localhost:8080
+- API + galaxy page: http://127.0.0.1:8000  
+- Health: http://127.0.0.1:8000/health  
+- Optional projector mock: `docker compose --profile full up` → http://127.0.0.1:8080
 
-Point the Android emulator or a real tablet on the same network to `http://<your-host-ip>:8000/`.
+The bench Compose file binds loopback and sets `INSECURE_DEV=1`. Field machines
+use `docker-compose.secure.yml`. Do not publish an unauthenticated API on the LAN.
+
+Point the Android emulator at `http://10.0.2.2:8000/`. A physical tablet on the
+bench needs the host loopback forwarded, or the secure gateway.
 
 ## Running tests
 
@@ -114,12 +118,14 @@ have separate role-specific client identities.
 ```bash
 cd pi-server/certs
 chmod +x generate_certs.sh
-SERVER_IP=10.42.0.1 ./generate_certs.sh
+SERVER_IP=192.168.0.52 ./generate_certs.sh
+# SERVER_IP is required. The lab script does not guess 10.42.0.1.
 # Optional overrides:
 #   SERVER_DNS=kids-galaxy.local
 #   CLIENT_P12_PASSWORD=<kid-install-secret>
 #   MANAGER_P12_PASSWORD=<manager-install-secret>
 #   DAYS=825
+# If the password is omitted, a random one is written to p12-password.
 ```
 
 The generator creates:
@@ -152,7 +158,7 @@ For direct TLS testing, a server can be started with a required client
 certificate:
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8443 \
+uvicorn main:app --host 127.0.0.1 --port 8443 \
   --ssl-keyfile certs/server.key \
   --ssl-certfile certs/server.crt \
   --ssl-ca-certs certs/ca.crt \
@@ -179,13 +185,13 @@ Build release APKs with the matching password properties:
 
 ```bash
 cd android
+export ORG_GRADLE_PROJECT_kidsGalaxyCertPassword=<kid-install-secret>
 ./gradlew :app:assembleRelease \
-  -PkidsGalaxyServerHost=10.42.0.1 \
-  -PkidsGalaxyCertPassword=<kid-install-secret>
+  -PkidsGalaxyServerHost=192.168.0.52
 
+export ORG_GRADLE_PROJECT_kidsGalaxyCertPassword=<manager-install-secret>
 ./gradlew :manager:assembleRelease \
-  -PkidsGalaxyServerHost=10.42.0.1 \
-  -PkidsGalaxyCertPassword=<manager-install-secret>
+  -PkidsGalaxyServerHost=192.168.0.52
 ```
 
 Both modules inject `SERVER_BASE_URL`, `USE_MTLS` and the certificate password by
@@ -220,14 +226,14 @@ The scripts behind them:
 | `scripts/setup_host.sh` | Install Docker Engine inside Ubuntu, OpenSSL, and adb. On WSL it stops if Docker Desktop is running |
 | `scripts/wsl_bringup.sh` | Start Docker and the room after a Windows sign-in |
 | `scripts/print_windows_commands.sh` | Print the admin PowerShell lines with this distro name and user filled in |
-| `scripts/windows/kids-galaxy-firewall.ps1` | Private-profile firewall rules. Keeps an existing KidsGalaxy rule for the same port |
+| `scripts/windows/kids-galaxy-firewall.ps1` | Private-profile firewall rules for 8443 and 5353, limited to the local subnet |
 | `scripts/windows/kids-galaxy-portproxy.ps1` | NAT-mode forward of port 8443. The distro name is detected |
 | `scripts/windows/kids-galaxy-autostart.ps1` | Sign-in task. Distro and user default to the Windows default distro |
 | `scripts/windows/kids-galaxy-hotspot.ps1` | Windows hotspot plan. `-WhatIf` does not start it. No uplink means stop |
 | `scripts/production_certs.sh` | Idempotent CA, server renewal, extra server names, per-tablet cards, CRL revoke |
 | `scripts/setup_room.sh` | Calls `production_certs.sh init`, then the secure compose stack |
 | `scripts/check_room.sh` | Health, tablet door, certificate dates, disk, backup presence |
-| `scripts/backup_room.sh` / `restore_room.sh` | Planets, state, certificates, and the release keystore |
+| `scripts/backup_room.sh` / `restore_room.sh` | Encrypted safety copy of planets, state, certificates, and the release keystore |
 | `scripts/update_room.sh` / `rollback_room.sh` | Retag `kids-galaxy-pi-server:room` and `:previous` |
 | `scripts/create_tablet_keystore.sh` | Room signing key, gitignored |
 | `scripts/provision_kid_tablet.sh` | Install, device owner, lock task |
