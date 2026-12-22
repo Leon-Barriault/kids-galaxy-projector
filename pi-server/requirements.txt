@@ -1,7 +1,7 @@
 # Runtime dependencies only (used by Docker and production)
 fastapi==0.141.1
 uvicorn[standard]==0.35.0
-python-multipart==0.0.20
+python-multipart==0.0.37
 Pillow==11.3.0
 # Terrain styling classifies every texel against the palette and generates
 # eight procedural surfaces - array work that Pillow alone does slowly and
