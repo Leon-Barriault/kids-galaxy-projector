@@ -40,9 +40,11 @@ The computer may be rebuilt, and a tablet may be lost.
    The p12 password is generated once and stored in `pi-server/certs/p12-password` with mode `0600`.
    An older room that already has `client.p12` and no password file keeps the historical install password `KidsGalaxy`.
 
-5. Release APKs are signed when `android/keystore.properties` exists.
-   `scripts/create_tablet_keystore.sh` creates `android/release.keystore`.
-   Both files are gitignored. Debug and CI builds do not need them.
+5. Release APKs must be signed. `android/keystore.properties` is required;
+   a missing file fails the release build instead of producing an unsigned
+   APK. `scripts/create_tablet_keystore.sh` creates `android/release.keystore`.
+   Both files are gitignored. Debug builds do not need them. CI creates an
+   ephemeral keystore for the release smoke build.
 
 6. Kid lock mode is device owner plus Lock Task, started by `scripts/provision_kid_tablet.sh`.
    There is no paid MDM.

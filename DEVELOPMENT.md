@@ -167,9 +167,13 @@ uvicorn main:app --host 127.0.0.1 --port 8443 \
 
 ### Give each app its client certificate
 
-Both apps read their certificate from application assets rather than the Android
-system credential store. Copy the deployment-specific material before release
-builds:
+Both apps currently read their certificate from application assets rather than
+the Android system credential store. Production rooms issue a **per-tablet**
+card and rebuild that tablet's APK. `scripts/production_certs.sh` and
+`scripts/provision_kid_tablet.sh` are the default path; they copy that tablet's
+PKCS#12 into assets as `client.p12` or `manager.p12`.
+
+Lab and CI still use the shared role identities from `generate_certs.sh`:
 
 ```bash
 mkdir -p android/app/src/main/assets android/manager/src/main/assets
@@ -181,18 +185,24 @@ cp pi-server/certs/manager.p12 pi-server/certs/ca.crt \
 
 These files are gitignored and must never be committed.
 
-Build release APKs with the matching password properties:
+Release builds fail if the server host, certificate password, or
+`android/keystore.properties` is missing. Prefer the environment variable so
+the password does not appear in the process list:
 
 ```bash
 cd android
-export ORG_GRADLE_PROJECT_kidsGalaxyCertPassword=<kid-install-secret>
-./gradlew :app:assembleRelease \
-  -PkidsGalaxyServerHost=192.168.0.52
+export KIDS_GALAXY_CERT_PASSWORD=<kid-install-secret>
+./gradlew :app:assembleRelease -PkidsGalaxyServerHost=192.168.0.52
 
-export ORG_GRADLE_PROJECT_kidsGalaxyCertPassword=<manager-install-secret>
-./gradlew :manager:assembleRelease \
-  -PkidsGalaxyServerHost=192.168.0.52
+export KIDS_GALAXY_CERT_PASSWORD=<manager-install-secret>
+./gradlew :manager:assembleRelease -PkidsGalaxyServerHost=192.168.0.52
 ```
+
+Gradle's `ORG_GRADLE_PROJECT_kidsGalaxyCertPassword` environment variable also
+keeps the password off the process list.
+
+`-PkidsGalaxyCertPassword=...` still works. Debug builds keep the emulator
+host and lab certificate-password defaults.
 
 Both modules inject `SERVER_BASE_URL`, `USE_MTLS` and the certificate password by
 build type. **Debug** builds use cleartext HTTP for lab work and their debug-only
@@ -204,8 +214,11 @@ shared `MutualTls` implementation pins trust to the project CA and installs the
 client identity. Missing or invalid deployment assets fail setup rather than
 silently downgrading to unauthenticated transport.
 
-For production deployments, issue distinct certificates per tablet or batch and
-rotate/revoke them as operational needs require.
+Existing tablet provisioning stays on embedded `.p12` assets. A later enrollment
+path may install the identity into the Android Keystore through Device Owner
+APIs so a replacement no longer rebuilds the APK. That work must keep reading
+the current assets until every field tablet has been re-enrolled. See
+[docs/decisions/0003-tablet-certificate-enrollment.md](docs/decisions/0003-tablet-certificate-enrollment.md).
 
 The application-level mTLS boundary is independent of the Wi-Fi or LAN technology.
 The system may run on an existing private LAN, dedicated Wi-Fi, or another local

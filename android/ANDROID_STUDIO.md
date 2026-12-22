@@ -163,14 +163,10 @@ shows it):
 sdk.dir=C\:\\Users\\LONBAR~1\\AppData\\Local\\Android\\Sdk
 ```
 
-`android/local.properties` **is committed**, unusually — see section 4. It
-carries the local-debug server settings and deliberately contains no `sdk.dir`,
-which is the only genuinely machine-specific line in it. If Studio appends one
-and you'd rather not see it in `git status` on every branch:
-
-```bash
-git update-index --skip-worktree android/local.properties
-```
+`android/local.properties` is **gitignored**. Copy
+`android/local.properties.example` if you want the documented debug defaults,
+then let Studio write `sdk.dir` into the local copy. That keeps a machine path
+out of Git.
 
 Four suites, all fast:
 
@@ -201,16 +197,17 @@ The two variants read **different properties**, deliberately:
 | Variant | Property | Default |
 |---|---|---|
 | `debug` | `kidsGalaxyDebugServerHost` | `10.0.2.2` |
-| `release` | `kidsGalaxyServerHost` | `10.42.0.1` |
+| `release` | `kidsGalaxyServerHost` | none — the release build fails if it is unset |
 
 They used to share one, which meant a host set for local debugging silently
 followed a release build made on the same machine — and a release build gives
 no clue which address was compiled into it. Now a local value cannot leak into
 a field APK.
 
-Nothing needs configuring for local work. `android/local.properties` is
-committed with `kidsGalaxyDebugServerHost=10.0.2.2` already set, and that is
-where `devUp` starts the server, so a fresh clone runs as-is.
+Nothing needs configuring for local debug work. The debug host defaults to
+`10.0.2.2`, which is where `devUp` starts the server, so a fresh clone runs
+as-is. Copy `android/local.properties.example` to `android/local.properties`
+when you want a physical-tablet LAN address or a Studio `sdk.dir`.
 
 **`10.0.2.2` is how the Android emulator reaches your development machine's
 localhost.** Cleartext HTTP to it is permitted by
@@ -225,13 +222,17 @@ kidsGalaxyDebugServerHost=192.168.1.50
 ```
 
 Resolution order is `-P` on the command line, then `gradle.properties`, then
-`local.properties`, then the built-in default — so a release build passing the
-host explicitly always wins:
+`KIDS_GALAXY_CERT_PASSWORD` for the certificate password, then
+`local.properties`, then the debug default. Release builds have no host or
+password default, so a missing value fails the build:
 
 ```bash
-./gradlew assembleRelease -PkidsGalaxyServerHost=10.42.0.1 \
-    -PkidsGalaxyCertPassword=<install-time password>
+export KIDS_GALAXY_CERT_PASSWORD=<install-time password>
+./gradlew assembleRelease -PkidsGalaxyServerHost=10.42.0.1
 ```
+
+Release builds also need `android/keystore.properties`. They fail if the host,
+password, or keystore is missing. `-PkidsGalaxyCertPassword=...` still works.
 
 Worth knowing if you go looking: Gradle does **not** read `local.properties` as
 project properties — the Android plugin only takes `sdk.dir` from it. The app
@@ -410,8 +411,15 @@ cd pi-server/certs
 SERVER_IP=10.42.0.1 ./generate_certs.sh
 cp client.p12 ca.crt ../../android/app/src/main/assets/
 cd ../../android
-./gradlew assembleRelease -PkidsGalaxyCertPassword=<install-time password>
+export KIDS_GALAXY_CERT_PASSWORD=<install-time password>
+./gradlew assembleRelease -PkidsGalaxyServerHost=10.42.0.1
 ```
+
+Production tablets use a per-tablet card from `scripts/production_certs.sh`
+rather than this shared lab identity. The APK still embeds that PKCS#12 today.
+A later Device Owner / Android Keystore enrollment path is recorded in
+`docs/decisions/0003-tablet-certificate-enrollment.md` and must keep the
+current asset load working until field tablets are re-enrolled.
 
 Both asset files are gitignored — certificates are per-deployment and must not be
 committed. If either is missing, `ApiClient` raises `CertificateSetupException`

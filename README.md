@@ -165,15 +165,20 @@ The existing `scripts/start_kiosk.sh` helper can still be used on compatible Lin
 cd pi-server/certs && SERVER_IP=<SERVER_LAN_IP> ./generate_certs.sh
 ```
 
-Then give the app its identity, and build a release APK (which uses HTTPS + mTLS):
+Production rooms issue a per-tablet card and rebuild that tablet's APK
+(`scripts/production_certs.sh`, then `scripts/provision_kid_tablet.sh`). Lab
+builds can still copy the shared role identity:
 
 ```bash
 cp pi-server/certs/client.p12 pi-server/certs/ca.crt \
    android/app/src/main/assets/
-cd android && ./gradlew assembleRelease
+cd android
+export KIDS_GALAXY_CERT_PASSWORD=<install-time password>
+./gradlew assembleRelease -PkidsGalaxyServerHost=<SERVER_LAN_IP>
 ```
 
-Install `client.p12` + `ca.crt` on each tablet.
+Release builds also need `android/keystore.properties`. They refuse the old
+silent host and password defaults.
 **No passwords or tokens are exchanged at runtime.** The PKCS#12 import password
 is used only during installation.
 
@@ -209,6 +214,8 @@ The app is designed to be the only foreground experience on the tablet (HOME cat
 - mTLS – certificate-based tablet authentication, implemented on both ends, with
   IP/DNS SANs so Android actually accepts the chain
 - Release builds reject cleartext. Debug builds permit it for bench and LAN work
+- Release Gradle builds fail if the server host, certificate password, or
+  signing keystore is missing
 - Request logging disabled in release builds
 - Local network only by design
 
@@ -244,7 +251,9 @@ Every push and pull request to the protected development/release flow runs the a
 - **Projector WebGL** – real Chromium checks high-quality rendering, holiday substitutions,
   crater/ring geometry, live behavior changes, SSE and browser-console health
 - **Certificates** – the generated chain must validate and carry an IP SAN
-- **Android** – the apps compile and their JVM unit tests run
+- **Android** – the apps compile, their JVM unit tests run, and release APKs
+  assemble with R8 using ephemeral CI signing
+- **Dependency audit** – pinned Python packages are checked with pip-audit
 - **Docker** – image builds, health check passes, vendored Three.js is served
 
 A red pipeline blocks integration or release promotion.

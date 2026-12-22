@@ -58,6 +58,7 @@ lint-shell:
 		scripts/provision_kid_tablet.sh \
 		scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
 		scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
+		scripts/js/run-checks.sh \
 		scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
 		pi-server/certs/generate_certs.sh
 

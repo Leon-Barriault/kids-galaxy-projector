@@ -17,9 +17,26 @@ is cut, then leave a fresh `Unreleased` heading behind.
 - Room backups are encrypted. Restore checks the checksum and rejects links.
 - Certificate scripts keep passwords off the process list. The Windows firewall
   opens 8443 and 5353 to the local subnet only.
+- Kid and manager ProGuard keep rules now name the real transport packages.
+- GitHub Actions workflows declare `permissions: contents: read`, pin
+  third-party actions to commit SHAs, verify downloaded ktlint and hadolint
+  checksums, and assemble signed release APKs on every pull request.
+- CI audits pinned Python dependencies with pip-audit. Dependabot watches
+  GitHub Actions, pip, and Gradle.
+- Projector WebGL acceptance runs as three parallel shards behind the existing
+  `Manifest-driven WebGL acceptance` check. CI test, Docker, certificate, and
+  Android jobs start without waiting for lint, and stale pull-request runs
+  cancel automatically.
 
 ### Changed
 
+- Release Android builds fail if the server host, client-certificate password,
+  or `android/keystore.properties` is missing. Debug builds keep the emulator
+  defaults. The certificate password may be supplied as
+  `KIDS_GALAXY_CERT_PASSWORD`.
+- `android/local.properties` is gitignored. Copy
+  `android/local.properties.example` for local SDK and debug-host settings.
+- Manager release builds now run R8, matching the kid app.
 - The galaxy wall runs faster and barely pauses when a drawing arrives.
   Measured with the real server and Chrome on an Intel Iris Xe, 12 planets at
   1920×1080:

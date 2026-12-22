@@ -32,9 +32,10 @@
     Where it points
     ===============
     The debug variant builds its URL from `kidsGalaxyDebugServerHost`, which
-    is committed in android/local.properties as 10.0.2.2 - the emulator's
-    alias for this machine's loopback. That is also where devUp starts the
-    server, so the two match with nothing to configure.
+    defaults to 10.0.2.2 - the emulator's alias for this machine's loopback.
+    That is also where devUp starts the server, so the two match with nothing
+    to configure. Copy android/local.properties.example if you want a local
+    override; that file is gitignored.
 
     Release uses a separate property, `kidsGalaxyServerHost`, so a value set
     for local debugging cannot follow a field build.
@@ -60,7 +61,8 @@
         SERVER_IP=10.42.0.1 ./generate_certs.sh
         cp client.p12 ca.crt ../../android/app/src/main/assets/
         cd ../../android
-        ./gradlew assembleRelease -PkidsGalaxyServerHost=10.42.0.1 -PkidsGalaxyCertPassword=INSTALL_TIME_PASSWORD
+        export KIDS_GALAXY_CERT_PASSWORD=INSTALL_TIME_PASSWORD
+        ./gradlew assembleRelease -PkidsGalaxyServerHost=10.42.0.1
 
     That produces app/build/outputs/apk/release/app-release.apk, pinned to the
     project CA and presenting client.p12 on every request. Release builds
