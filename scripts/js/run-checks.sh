@@ -43,11 +43,11 @@ cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/ThemeAsteroidFactory.js" "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"
 
-# The surface modules import PlanetEntity only to extend its prototype at install
-# time, and PlanetEntity drags most of the projector behind it. The functions
-# under test touch none of that, so the import is stubbed rather than the whole
-# scene graph copied in. The stub keeps just enough of the lifecycle (id, order,
-# dispose) for the planet-rendering switch check to drive PlanetLoader.
+# PlanetLoader imports PlanetEntity, which pulls in the composed render helpers
+# and most of the projector. The functions under test touch none of that, so the
+# import is stubbed rather than the whole scene graph copied in. The stub keeps
+# just enough of the lifecycle (id, order, dispose) for the planet-rendering
+# switch check to drive PlanetLoader.
 cat > "${scratch}/PlanetEntity.js" <<'JS'
 export class PlanetEntity {
   constructor({ payload, order } = {}) {

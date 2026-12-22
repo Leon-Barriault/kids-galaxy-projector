@@ -196,6 +196,7 @@ function createBeltDust(theme) {
   return dust;
 }
 
+/** @this {any} */
 function themedBelt() {
   const theme = normalizeTheme(this.settings?.theme);
   const group = new THREE.Group();
@@ -234,6 +235,7 @@ function createFlybyDescriptors(theme, count) {
   });
 }
 
+/** @this {any} */
 function themedFlyby() {
   const theme = normalizeTheme(this.settings?.theme);
   const direction = randomDirection();
@@ -269,12 +271,13 @@ function themedFlyby() {
 
 /** Install registry-driven mixed holiday substitutions for belts and fly-bys. */
 export function installThemedGalaxyEnvironment() {
-  const originalApplyBehavior = GalaxyEnvironment.prototype.applyBehavior;
+  const originalApplyBehavior = /** @type {any} */ (GalaxyEnvironment.prototype.applyBehavior);
   if (originalApplyBehavior?.kidsGalaxyThemedEnvironment) return;
 
   GalaxyEnvironment.prototype.createAsteroidBelt = themedBelt;
   GalaxyEnvironment.prototype.spawnFlyby = themedFlyby;
 
+  /** @this {any} */
   function themedApplyBehavior(behavior) {
     const nextTheme = normalizeTheme(behavior?.theme);
     const previousTheme = normalizeTheme(this.settings?.theme);

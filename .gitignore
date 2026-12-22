@@ -71,3 +71,6 @@ htmlcov/
 # Hero-frame captures from scripts/capture_planet_look.py. Regenerable, and
 # rewritten on every run.
 artifacts/look/
+
+# Projector WebGL comparison frames. Regenerable; CI uploads them as artifacts.
+artifacts/*.png

@@ -1,17 +1,16 @@
 import * as THREE from 'three';
 
-import { PlanetEntity } from './PlanetEntity.js';
+import { enableShadows } from './PlanetShadows.js';
 import { createWhiteBunny, normalizeTheme } from './ThemeVisualFactory.js';
 
-function enableShadows(object) {
-  object?.traverse((child) => {
-    if (!child.isMesh) return;
-    child.castShadow = true;
-    child.receiveShadow = true;
-  });
-}
-
-function applyHandmadeSoftness(entity, geometry) {
+/**
+ * Almost-imperceptible molded body softness on the high-fidelity sphere.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @param {any} geometry
+ * @returns {any}
+ */
+export function applyHandmadeSoftness(entity, geometry) {
   if (geometry.userData.kidsGalaxyReferenceBody) return geometry;
   const position = geometry.getAttribute('position');
   const vertex = new THREE.Vector3();
@@ -39,9 +38,16 @@ function applyHandmadeSoftness(entity, geometry) {
   return geometry;
 }
 
-function syncEasterBunnies(theme) {
+/**
+ * Easter companion substitution. Christmas owns the Santa suit; Halloween
+ * replacement stays with the high-fidelity holiday pass.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @param {string | undefined} theme
+ */
+export function syncEasterBunnies(entity, theme) {
   const easter = normalizeTheme(theme) === 'easter';
-  this.companions.forEach((record) => {
+  entity.companions.forEach((record) => {
     if (record.type !== 'astronaut') return;
     // Christmas owns the Santa suit. This pass only swaps the Easter bunny.
     if (!easter && record.object?.userData?.kidsGalaxySanta) return;
@@ -49,47 +55,22 @@ function syncEasterBunnies(theme) {
     const isWitch = Boolean(record.object?.userData?.kidsGalaxyWitchOnBroom);
 
     if (easter && !isBunny) {
-      this.disposeObject(record.object);
+      entity.disposeObject(record.object);
       record.object = createWhiteBunny();
       enableShadows(record.object);
-      this.scene.add(record.object);
+      entity.scene.add(record.object);
       return;
     }
 
     if (!easter && isBunny) {
-      this.disposeObject(record.object);
-      record.object = this.createCompanion('astronaut');
+      entity.disposeObject(record.object);
+      record.object = entity.createCompanion('astronaut');
       enableShadows(record.object);
-      this.scene.add(record.object);
+      entity.scene.add(record.object);
       return;
     }
 
     // Halloween replacement is owned by HighFidelityPlanetFeatures.
     if (isWitch) enableShadows(record.object);
   });
-}
-
-/**
- * Final reference-art pass installed after the high-fidelity feature layer.
- * It adds only the almost-imperceptible molded body softness and Easter
- * companion substitution; surface colours/relief remain owned by PlanetSurface.
- */
-export function installReferencePlanetUpgrade() {
-  if (PlanetEntity.prototype.update?.kidsGalaxyReferencePlanetUpgrade) return;
-
-  const previousCreatePlanetGeometry = PlanetEntity.prototype.createPlanetGeometry;
-  PlanetEntity.prototype.createPlanetGeometry = function referencePlanetGeometry(radius = 1.05) {
-    return applyHandmadeSoftness(
-      this,
-      previousCreatePlanetGeometry.call(this, radius),
-    );
-  };
-
-  const previousUpdate = PlanetEntity.prototype.update;
-  function referencePlanetUpdate(t, behavior = {}) {
-    previousUpdate.call(this, t, behavior);
-    syncEasterBunnies.call(this, behavior?.theme);
-  }
-  referencePlanetUpdate.kidsGalaxyReferencePlanetUpgrade = true;
-  PlanetEntity.prototype.update = referencePlanetUpdate;
 }

@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 
-import { PlanetEntity } from './PlanetEntity.js';
-
 const INNER_RADIUS = 1.28;
 const OUTER_RADIUS = 2.2;
 
@@ -108,7 +106,16 @@ function recolorInstances(layer, selected, role) {
   return layer.count;
 }
 
-function preserveRingColour(entity) {
+/**
+ * Keep the accepted Saturn geometry/composition intact while making the colour
+ * chosen on the kid tablet the unmistakable dominant hue. Ice, dust, rocks and
+ * sparkles vary only in saturation/lightness around that selected hue; they no
+ * longer get neutralised toward grey/white.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @returns {boolean}
+ */
+export function preserveRingColour(entity) {
   const ring = entity.decorations?.find(
     (decoration) => decoration.userData?.kidsGalaxySaturnParticleRing,
   );
@@ -127,23 +134,4 @@ function preserveRingColour(entity) {
   ring.userData.kidsGalaxyRingColorTreatment = 'selected-hue-radial-variants';
   ring.userData.kidsGalaxyRecoloredParticleCount = recolored;
   return recolored > 0;
-}
-
-/**
- * Keep the accepted Saturn geometry/composition intact while making the colour
- * chosen on the kid tablet the unmistakable dominant hue. Ice, dust, rocks and
- * sparkles vary only in saturation/lightness around that selected hue; they no
- * longer get neutralised toward grey/white.
- */
-export function installRingColorFidelity() {
-  if (PlanetEntity.prototype.addPlanetRing?.kidsGalaxyRingColorFidelity) return;
-  const previousAddPlanetRing = PlanetEntity.prototype.addPlanetRing;
-
-  function colorFaithfulRing() {
-    previousAddPlanetRing.call(this);
-    preserveRingColour(this);
-  }
-
-  colorFaithfulRing.kidsGalaxyRingColorFidelity = true;
-  PlanetEntity.prototype.addPlanetRing = colorFaithfulRing;
 }
