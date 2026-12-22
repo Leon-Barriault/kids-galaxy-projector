@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,7 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,14 +48,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.kidsgalaxy.connection.GalaxyTarget
 import com.kidsgalaxy.connection.UiLanguage
 import com.kidsgalaxy.manager.ManagerError
 import com.kidsgalaxy.manager.ManagerStatus
 import com.kidsgalaxy.manager.ManagerUiState
+import com.kidsgalaxy.manager.ManagerViewModel
 import com.kidsgalaxy.manager.R
 import com.kidsgalaxy.manager.data.PlanetDto
+import okhttp3.OkHttpClient
 
 private val Background = Color(0xFF0A0E2A)
 private val CardBg = Color(0xFF141A3A)
@@ -70,6 +70,8 @@ fun ManagerScreen(
     state: ManagerUiState,
     galaxy: GalaxyTarget,
     language: UiLanguage,
+    httpClient: OkHttpClient,
+    viewModel: ManagerViewModel,
     onToggleLanguage: () -> Unit,
     onProjectorLanguageChange: (String) -> Unit,
     onConfigureGalaxy: () -> Unit,
@@ -79,6 +81,7 @@ fun ManagerScreen(
     onClearNames: () -> Unit,
     onClearError: () -> Unit,
 ) {
+    ManagerExportEffects(state = state, viewModel = viewModel)
     var pendingDelete by remember { mutableStateOf<PlanetDto?>(null) }
     var confirmClearAll by remember { mutableStateOf(false) }
     val languageDescription = stringResource(R.string.language_toggle_description)
@@ -182,7 +185,10 @@ fun ManagerScreen(
                         strokeWidth = 2.dp,
                     )
                 } else {
-                    Icon(Icons.Default.DeleteSweep, contentDescription = null)
+                    Icon(
+                        painter = painterResource(R.drawable.ic_delete_sweep),
+                        contentDescription = null,
+                    )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -223,7 +229,12 @@ fun ManagerScreen(
                         PlanetRow(
                             planet = planet,
                             galaxy = galaxy,
+                            httpClient = httpClient,
                             isDeleting = planet.id in state.deletingIds,
+                            isStlPreparing = planet.id in state.preparingStlIds,
+                            stlEnabled = state.preparingStlIds.isEmpty() && state.stlSave == null,
+                            onPrint = { viewModel.requestPrint(planet) },
+                            onDownloadStl = { viewModel.requestStl(planet) },
                             onDeleteClick = { pendingDelete = planet },
                         )
                     }
@@ -418,7 +429,12 @@ private fun managerErrorText(error: ManagerError): String =
 private fun PlanetRow(
     planet: PlanetDto,
     galaxy: GalaxyTarget,
+    httpClient: OkHttpClient,
     isDeleting: Boolean,
+    isStlPreparing: Boolean,
+    stlEnabled: Boolean,
+    onPrint: () -> Unit,
+    onDownloadStl: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
     val imageUrl =
@@ -438,10 +454,10 @@ private fun PlanetRow(
                 .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            model = imageUrl,
+        PlanetThumbnail(
+            imageUrl = imageUrl,
             contentDescription = planet.name.ifBlank { shape },
-            contentScale = ContentScale.Crop,
+            httpClient = httpClient,
             modifier =
                 Modifier
                     .size(72.dp)
@@ -475,7 +491,10 @@ private fun PlanetRow(
         }
         PlanetExportActions(
             planet = planet,
-            galaxy = galaxy,
+            isStlPreparing = isStlPreparing,
+            stlEnabled = stlEnabled && !isStlPreparing,
+            onPrint = onPrint,
+            onDownloadStl = onDownloadStl,
         )
         if (isDeleting) {
             CircularProgressIndicator(

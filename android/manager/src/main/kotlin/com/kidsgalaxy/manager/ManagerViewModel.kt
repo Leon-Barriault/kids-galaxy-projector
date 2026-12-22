@@ -8,11 +8,16 @@ import com.kidsgalaxy.manager.data.ApiFactory
 import com.kidsgalaxy.manager.data.BehaviorSettingsDto
 import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.PlanetDto
+import com.kidsgalaxy.manager.data.PlanetExportClient
+import com.kidsgalaxy.manager.data.PlanetExportHttpException
+import com.kidsgalaxy.manager.data.PlanetExportPayloadException
+import com.kidsgalaxy.manager.data.PlanetExports
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 sealed interface ManagerStatus {
     data class Stored(
@@ -62,6 +67,54 @@ sealed interface ManagerError {
     data object Network : ManagerError
 }
 
+sealed interface ExportError {
+    data class Server(
+        val statusCode: Int,
+    ) : ExportError
+
+    data class InvalidPayload(
+        val exportName: String,
+    ) : ExportError
+
+    data object Network : ExportError
+
+    data class Diagnostic(
+        val typeName: String,
+    ) : ExportError
+
+    data object PrintUnavailable : ExportError
+}
+
+sealed interface ExportNotice {
+    data object StlPreparing : ExportNotice
+
+    data class PrintFallbackSaving(
+        val detail: String,
+    ) : ExportNotice
+
+    data class PrintStartFailed(
+        val detail: String,
+    ) : ExportNotice
+
+    data object PrintFallbackSaved : ExportNotice
+}
+
+data class PrintJob(
+    val planetId: String,
+    val planetName: String,
+)
+
+data class PrintFallbackRequest(
+    val planetId: String,
+    val planetName: String,
+    val detail: String,
+)
+
+data class StlSaveRequest(
+    val planetId: String,
+    val planetName: String,
+)
+
 data class ManagerUiState(
     val planets: List<PlanetDto> = emptyList(),
     val isLoading: Boolean = false,
@@ -73,6 +126,13 @@ data class ManagerUiState(
     val isUpdatingBehavior: Boolean = false,
     val error: ManagerError? = null,
     val status: ManagerStatus? = null,
+    val preparingPrintId: String? = null,
+    val preparingStlIds: Set<String> = emptySet(),
+    val printJob: PrintJob? = null,
+    val printFallback: PrintFallbackRequest? = null,
+    val stlSave: StlSaveRequest? = null,
+    val exportError: ExportError? = null,
+    val exportNotice: ExportNotice? = null,
 ) {
     val canClearAll: Boolean get() = planets.isNotEmpty() && !isClearing && !isLoading
     val projectorLanguage: String get() = behaviorSettings.projectorLanguage
@@ -82,9 +142,14 @@ data class ManagerUiState(
 
 class ManagerViewModel(
     private val api: ManagerApi,
+    private val exports: PlanetExports,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ManagerUiState())
     val uiState: StateFlow<ManagerUiState> = _uiState.asStateFlow()
+
+    private var pendingPrintPdf: ByteArray? = null
+    private var pendingStl: ByteArray? = null
+    private var lastPrintFallbackDetail: String? = null
 
     init {
         refresh()
@@ -389,6 +454,174 @@ class ManagerViewModel(
         _uiState.update { it.copy(error = null) }
     }
 
+    fun requestPrint(planet: PlanetDto) {
+        if (_uiState.value.preparingPrintId != null) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    preparingPrintId = planet.id,
+                    exportError = null,
+                    exportNotice = null,
+                )
+            }
+            try {
+                pendingPrintPdf = exports.printPdf(planet.id)
+                _uiState.update {
+                    it.copy(
+                        preparingPrintId = null,
+                        printJob = PrintJob(planet.id, planet.name),
+                    )
+                }
+            } catch (error: Exception) {
+                pendingPrintPdf = null
+                _uiState.update {
+                    it.copy(
+                        preparingPrintId = null,
+                        printJob = null,
+                        exportError = error.toExportError(),
+                    )
+                }
+            }
+        }
+    }
+
+    fun pendingPrintPdf(): ByteArray? = pendingPrintPdf
+
+    fun markPrintLaunched() {
+        pendingPrintPdf = null
+        _uiState.update { it.copy(printJob = null, printFallback = null) }
+    }
+
+    fun requestPrintFallback(detail: String) {
+        val job = _uiState.value.printJob ?: return
+        if (pendingPrintPdf == null) return
+        lastPrintFallbackDetail = detail
+        _uiState.update {
+            it.copy(
+                printJob = null,
+                printFallback = PrintFallbackRequest(job.planetId, job.planetName, detail),
+                exportNotice = ExportNotice.PrintFallbackSaving(detail),
+            )
+        }
+    }
+
+    fun printFallbackDetail(): String? = lastPrintFallbackDetail
+
+    fun acknowledgePrintFallbackLaunch() {
+        _uiState.update { it.copy(printFallback = null, exportNotice = null) }
+    }
+
+    fun finishPrintFallback(
+        saved: Boolean,
+        cancelledDetail: String?,
+    ) {
+        pendingPrintPdf = null
+        lastPrintFallbackDetail = null
+        _uiState.update {
+            it.copy(
+                printFallback = null,
+                exportNotice =
+                    when {
+                        saved -> ExportNotice.PrintFallbackSaved
+                        cancelledDetail != null -> ExportNotice.PrintStartFailed(cancelledDetail)
+                        else -> null
+                    },
+            )
+        }
+    }
+
+    fun failPrintFallbackLaunch(detail: String) {
+        pendingPrintPdf = null
+        _uiState.update {
+            it.copy(
+                printJob = null,
+                printFallback = null,
+                exportNotice = ExportNotice.PrintStartFailed(detail),
+            )
+        }
+    }
+
+    fun requestStl(planet: PlanetDto) {
+        if (_uiState.value.preparingStlIds.isNotEmpty() || pendingStl != null) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    preparingStlIds = it.preparingStlIds + planet.id,
+                    exportError = null,
+                    exportNotice = ExportNotice.StlPreparing,
+                )
+            }
+            try {
+                pendingStl = exports.stl(planet.id)
+                _uiState.update {
+                    it.copy(
+                        preparingStlIds = it.preparingStlIds - planet.id,
+                        stlSave = StlSaveRequest(planet.id, planet.name),
+                    )
+                }
+            } catch (error: Exception) {
+                pendingStl = null
+                _uiState.update {
+                    it.copy(
+                        preparingStlIds = it.preparingStlIds - planet.id,
+                        stlSave = null,
+                        exportNotice = null,
+                        exportError = error.toExportError(),
+                    )
+                }
+            }
+        }
+    }
+
+    fun pendingStl(): ByteArray? = pendingStl
+
+    fun acknowledgeStlSaveLaunch() {
+        _uiState.update { it.copy(stlSave = null, exportNotice = null) }
+    }
+
+    fun finishStlSave() {
+        pendingStl = null
+        _uiState.update { it.copy(stlSave = null) }
+    }
+
+    fun reportPrintUnavailable() {
+        pendingPrintPdf = null
+        _uiState.update {
+            it.copy(
+                printJob = null,
+                printFallback = null,
+                exportError = ExportError.PrintUnavailable,
+            )
+        }
+    }
+
+    fun reportExportWriteFailure(error: Exception) {
+        pendingPrintPdf = null
+        pendingStl = null
+        lastPrintFallbackDetail = null
+        _uiState.update {
+            it.copy(
+                printFallback = null,
+                stlSave = null,
+                exportError = error.toExportError(),
+            )
+        }
+    }
+
+    fun clearExportError() {
+        _uiState.update { it.copy(exportError = null) }
+    }
+
+    fun clearExportNotice() {
+        _uiState.update { it.copy(exportNotice = null) }
+    }
+
+    override fun onCleared() {
+        pendingPrintPdf = null
+        pendingStl = null
+        super.onCleared()
+    }
+
     companion object {
         private val EVENT_FREQUENCIES = setOf("rare", "normal", "frequent")
         private val PLANET_RENDERINGS = setOf("classic", "front-view")
@@ -419,9 +652,20 @@ class ManagerViewModel(
                     require(modelClass.isAssignableFrom(ManagerViewModel::class.java)) {
                         "Unsupported ViewModel: ${modelClass.name}"
                     }
-                    return ManagerViewModel(ApiFactory.create(appContext, baseUrl)) as T
+                    return ManagerViewModel(
+                        api = ApiFactory.create(appContext, baseUrl),
+                        exports = PlanetExportClient(appContext, baseUrl),
+                    ) as T
                 }
             }
         }
     }
 }
+
+private fun Exception.toExportError(): ExportError =
+    when (this) {
+        is PlanetExportHttpException -> ExportError.Server(statusCode)
+        is PlanetExportPayloadException -> ExportError.InvalidPayload(exportName)
+        is IOException -> ExportError.Network
+        else -> ExportError.Diagnostic(javaClass.simpleName)
+    }

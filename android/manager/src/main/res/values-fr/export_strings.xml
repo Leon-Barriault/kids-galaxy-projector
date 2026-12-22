@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tab_export">Export</string>
+    <string name="tab_export">Exportation</string>
     <string name="export_title">Impression et export 3D</string>
     <string name="export_hint">Imprimez la planète rendue par le serveur ou enregistrez un STL lithophane sphérique de 80 mm.</string>
     <string name="print_planet">Imprimer</string>
