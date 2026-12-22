@@ -215,10 +215,6 @@ The application-level mTLS boundary is independent of the Wi-Fi or LAN technolog
 The system may run on an existing private LAN, dedicated Wi-Fi, or another local
 network topology without changing the server-side architecture.
 
-The application-level mTLS boundary is independent of the Wi-Fi or LAN technology.
-The system may run on an existing private LAN, dedicated Wi-Fi, or another local
-network topology without changing the server-side architecture.
-
 ## Production room
 
 Parents and teachers follow
