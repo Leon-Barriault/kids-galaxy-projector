@@ -1,5 +1,5 @@
 # Runtime dependencies only (used by Docker and production)
-fastapi==0.141.1
+fastapi==0.168.3
 uvicorn[standard]==0.35.0
 python-multipart==0.0.20
 Pillow==11.3.0
