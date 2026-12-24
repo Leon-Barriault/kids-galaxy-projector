@@ -17,7 +17,9 @@ import androidx.compose.ui.res.stringResource
 import com.kidsgalaxy.connection.GalaxyTarget
 import com.kidsgalaxy.connection.UiLanguage
 import com.kidsgalaxy.manager.ManagerUiState
+import com.kidsgalaxy.manager.ManagerViewModel
 import com.kidsgalaxy.manager.R
+import okhttp3.OkHttpClient
 
 private val TabsBackground = Color(0xFF0A0E2A)
 
@@ -26,6 +28,8 @@ fun ManagerTabbedScreen(
     state: ManagerUiState,
     galaxy: GalaxyTarget,
     language: UiLanguage,
+    httpClient: OkHttpClient,
+    viewModel: ManagerViewModel,
     onToggleLanguage: () -> Unit,
     onProjectorLanguageChange: (String) -> Unit,
     onConfigureGalaxy: () -> Unit,
@@ -72,6 +76,8 @@ fun ManagerTabbedScreen(
                 state = state,
                 galaxy = galaxy,
                 language = language,
+                httpClient = httpClient,
+                viewModel = viewModel,
                 onToggleLanguage = onToggleLanguage,
                 onProjectorLanguageChange = onProjectorLanguageChange,
                 onConfigureGalaxy = onConfigureGalaxy,

@@ -1,6 +1,6 @@
-package com.kidsgalaxy.manager.ui
+package com.kidsgalaxy.connection
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,20 +22,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.kidsgalaxy.connection.AndroidGalaxyDiscovery
-import com.kidsgalaxy.connection.DiscoveryFailure
-import com.kidsgalaxy.connection.DiscoveryProblem
-import com.kidsgalaxy.connection.GalaxyTarget
-import com.kidsgalaxy.connection.GalaxyTargetVerifier
-import com.kidsgalaxy.connection.GalaxyVerification
-import com.kidsgalaxy.connection.ProbeProblem
-import com.kidsgalaxy.manager.R
-import com.kidsgalaxy.manager.data.ApiFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 
 private enum class GalaxyHealth {
     CHECKING,
@@ -43,22 +36,33 @@ private enum class GalaxyHealth {
     UNREACHABLE,
 }
 
+/**
+ * Shared galaxy picker for the kid and manager tablets.
+ *
+ * [title] and [confirmAddressLabel] stay with each app so volunteer and child
+ * copy can differ. Discovery, health probes, and manual-address checks are
+ * identical and use the caller's OkHttp client so mTLS matches real traffic.
+ */
 @Composable
 fun GalaxyPickerDialog(
     current: GalaxyTarget,
     fallbackScheme: String,
+    httpClient: OkHttpClient,
+    title: String,
+    confirmAddressLabel: String,
     onSelect: (GalaxyTarget) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val discovery =
         remember(context, fallbackScheme) {
             AndroidGalaxyDiscovery(context, fallbackScheme)
         }
     val verifier =
-        remember(context) {
-            GalaxyTargetVerifier(ApiFactory.httpClient(context.applicationContext))
+        remember(httpClient) {
+            GalaxyTargetVerifier(httpClient)
         }
     var targets by remember { mutableStateOf(emptyList<GalaxyTarget>()) }
     var healthByUrl by remember { mutableStateOf<Map<String, GalaxyHealth>>(emptyMap()) }
@@ -101,7 +105,7 @@ fun GalaxyPickerDialog(
             if (result.reachable) {
                 onSelect(target)
             } else {
-                discoveryError = context.probeMessage(result)
+                discoveryError = resources.probeMessage(result)
             }
         }
     }
@@ -118,7 +122,7 @@ fun GalaxyPickerDialog(
                 }
 
                 override fun onError(failure: DiscoveryFailure) {
-                    discoveryError = context.discoveryMessage(failure)
+                    discoveryError = resources.discoveryMessage(failure)
                 }
             },
         )
@@ -127,7 +131,7 @@ fun GalaxyPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.choose_managed_galaxy)) },
+        title = { Text(title) },
         text = {
             Column(
                 modifier =
@@ -185,7 +189,7 @@ fun GalaxyPickerDialog(
                                     name = manualGalaxyName,
                                 )
                             } catch (_error: IllegalArgumentException) {
-                                manualError = context.getString(R.string.invalid_galaxy_address)
+                                manualError = resources.getString(R.string.invalid_galaxy_address)
                                 return@Button
                             }
 
@@ -197,7 +201,7 @@ fun GalaxyPickerDialog(
                             if (result.reachable) {
                                 onSelect(target)
                             } else {
-                                manualError = context.probeMessage(result)
+                                manualError = resources.probeMessage(result)
                             }
                         }
                     },
@@ -205,9 +209,11 @@ fun GalaxyPickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        stringResource(
-                            if (checkingManual) R.string.verifying else R.string.manage_this_address,
-                        ),
+                        if (checkingManual) {
+                            stringResource(R.string.verifying)
+                        } else {
+                            confirmAddressLabel
+                        },
                     )
                 }
             }
@@ -218,7 +224,7 @@ fun GalaxyPickerDialog(
     )
 }
 
-private fun Context.probeMessage(result: GalaxyVerification): String =
+private fun Resources.probeMessage(result: GalaxyVerification): String =
     when (result.problem) {
         ProbeProblem.HTTP_STATUS ->
             getString(R.string.galaxy_answered_http, result.statusCode ?: 0)
@@ -227,7 +233,7 @@ private fun Context.probeMessage(result: GalaxyVerification): String =
         ProbeProblem.UNREACHABLE, null -> getString(R.string.galaxy_could_not_be_reached)
     }
 
-private fun Context.discoveryMessage(failure: DiscoveryFailure): String =
+private fun Resources.discoveryMessage(failure: DiscoveryFailure): String =
     when (failure.problem) {
         DiscoveryProblem.SEARCH ->
             failure.errorCode?.let { getString(R.string.discovery_search_failed, it) }

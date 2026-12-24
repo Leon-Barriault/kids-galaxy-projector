@@ -71,6 +71,9 @@ branching and release lifecycle.
 kids-galaxy-projector/
 ├── android/                     # Native Android apps (Kotlin + Compose, kiosk-ready)
 │   ├── gradlew                  # Gradle wrapper (reproducible builds)
+│   ├── gradle/libs.versions.toml  # Shared Android dependency versions
+│   ├── connection/              # Shared discovery, mTLS, HTTP, galaxy picker
+│   ├── manager/                 # Volunteer manager app + JVM unit tests
 │   └── app/src/
 │       ├── main/kotlin/com/kidsgalaxy/
 │       │   ├── domain/          # Rules + entities (no Android imports)
@@ -218,6 +221,9 @@ The app is designed to be the only foreground experience on the tablet (HOME cat
   signing keystore is missing
 - Request logging disabled in release builds
 - Local network only by design
+- Print and STL export routes require the manager role in secure deployments.
+  App separation alone is not the boundary. Delete and clear-all stay protected
+  by the manager role when authorization is on
 
 ---
 
@@ -251,8 +257,8 @@ Every push and pull request to the protected development/release flow runs the a
 - **Projector WebGL** – real Chromium checks high-quality rendering, holiday substitutions,
   crater/ring geometry, live behavior changes, SSE and browser-console health
 - **Certificates** – the generated chain must validate and carry an IP SAN
-- **Android** – the apps compile, their JVM unit tests run, and release APKs
-  assemble with R8 using ephemeral CI signing
+- **Android** – the apps compile, their JVM unit tests run, Android lint runs,
+  and release APKs assemble with R8 using ephemeral CI signing
 - **Dependency audit** – pinned Python packages are checked with pip-audit
 - **Docker** – image builds, health check passes, vendored Three.js is served
 

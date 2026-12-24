@@ -10,12 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
 import com.kidsgalaxy.connection.SharedPreferencesUiLanguageStore
 import com.kidsgalaxy.connection.withUiLanguage
+import com.kidsgalaxy.data.remote.ApiClient
 import com.kidsgalaxy.kiosk.KioskEnforcer
-import com.kidsgalaxy.ui.GalaxyPickerDialog
 import com.kidsgalaxy.ui.PlanetDrawerScreen
 import com.kidsgalaxy.ui.theme.KidsGalaxyTheme
 import java.net.URI
@@ -58,9 +59,13 @@ class MainActivity : ComponentActivity() {
                 )
 
                 if (showGalaxyPicker) {
+                    val pickerClient = remember { ApiClient.httpClient(this) }
                     GalaxyPickerDialog(
                         current = selectedGalaxy,
                         fallbackScheme = fallbackScheme,
+                        httpClient = pickerClient,
+                        title = stringResource(R.string.choose_galaxy),
+                        confirmAddressLabel = stringResource(R.string.use_this_address),
                         onSelect = { target ->
                             store.save(target)
                             selectedGalaxy = target

@@ -303,12 +303,16 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-
 
       - name: Run JVM unit tests and assemble debug APKs
         working-directory: android
         run: ./gradlew testDebugUnitTest assembleDebug --build-cache --parallel --no-daemon --stacktrace
+
+      - name: Run Android lint
+        working-directory: android
+        run: ./gradlew lintDebug --build-cache --parallel --no-daemon --stacktrace
 
       - name: Create ephemeral release signing material
         working-directory: android
@@ -341,7 +345,21 @@ jobs:
         if: always()
         with:
           name: android-test-report
-          path: android/app/build/reports/tests/
+          path: |
+            android/app/build/reports/tests/
+            android/manager/build/reports/tests/
+            android/connection/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: Upload lint reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-lint-report
+          path: |
+            android/app/build/reports/lint-results-debug.html
+            android/manager/build/reports/lint-results-debug.html
+            android/connection/build/reports/lint-results-debug.html
           if-no-files-found: ignore
 
   docker-build:

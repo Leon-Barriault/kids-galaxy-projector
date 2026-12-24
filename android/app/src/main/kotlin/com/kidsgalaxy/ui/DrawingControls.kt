@@ -18,9 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -176,7 +175,10 @@ fun DrawingControls(
                         .weight(1f)
                         .heightIn(min = TOUCH_TARGET),
             ) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null)
+                Icon(
+                    painter = painterResource(R.drawable.ic_undo),
+                    contentDescription = null,
+                )
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.undo))
             }
@@ -224,7 +226,7 @@ fun DrawingControls(
                     Text(stringResource(R.string.sending_to_galaxy), fontSize = 18.sp)
                 } else {
                     Icon(
-                        Icons.Default.RocketLaunch,
+                        painter = painterResource(R.drawable.ic_rocket_launch),
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
                     )

@@ -1,5 +1,6 @@
 plugins {
-    id("com.android.library")
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
@@ -21,6 +22,10 @@ android {
         }
     }
 
+    buildFeatures {
+        compose = true
+    }
+
     sourceSets {
         getByName("main") { java.srcDirs("src/main/kotlin") }
         getByName("test") { java.srcDirs("src/test/kotlin") }
@@ -28,8 +33,18 @@ android {
 }
 
 dependencies {
-    implementation(platform("com.squareup.okhttp3:okhttp-bom:5.4.0"))
-    implementation("com.squareup.okhttp3:okhttp")
+    val composeBom = platform(libs.androidx.compose.bom)
+    implementation(composeBom)
 
-    testImplementation("junit:junit:4.13.2")
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+
+    implementation(platform(libs.okhttp.bom))
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+
+    testImplementation(libs.junit)
 }
