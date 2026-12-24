@@ -10,7 +10,12 @@ import dataclasses
 
 import pytest
 
-from app.domain.galaxy import GALAXY_SERVICE_TYPE, Galaxy
+from app.domain.galaxy import (
+    GALAXY_MDNS_ALIAS,
+    GALAXY_MDNS_HOSTNAME,
+    GALAXY_SERVICE_TYPE,
+    Galaxy,
+)
 
 
 class TestName:
@@ -57,6 +62,10 @@ class TestServiceType:
     def test_is_a_valid_mdns_service_type(self):
         assert GALAXY_SERVICE_TYPE == "_kidsgalaxy._tcp.local."
         assert GALAXY_SERVICE_TYPE.endswith(".local.")
+
+    def test_stable_local_names_are_mdns_hostnames(self):
+        assert GALAXY_MDNS_HOSTNAME == "kids-galaxy.local"
+        assert GALAXY_MDNS_ALIAS == "galaxy.local"
 
 
 class TestImmutability:

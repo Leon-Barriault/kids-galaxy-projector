@@ -161,6 +161,7 @@ export class PlanetLoader {
     entity.planetRendering = this.planetRendering;
     entity.sourcePayload = payload;
     this.kidPlanets.set(payload.id, entity);
+    this.ensureOrbitSlots();
 
     // The drawing manifest is the authoritative rendering contract. Do not
     // display the archival PNG until its intent sidecar has been validated.
@@ -181,12 +182,33 @@ export class PlanetLoader {
     if (!entry) return;
     this.kidPlanets.delete(id);
     entry.dispose();
+    this.ensureOrbitSlots();
   }
 
   clear() {
     for (const entry of this.kidPlanets.values()) entry.dispose();
     this.kidPlanets.clear();
     this.celebration.resetWaiting();
+  }
+
+  /**
+   * Keep every planet on its own lane. Server-assigned slots stay put so a
+   * deletion or reload does not reshuffle the sky; missing slots are filled
+   * from the planet id without taking a lane another planet already holds.
+   */
+  ensureOrbitSlots() {
+    if (typeof this.animator?.assignSlot !== 'function') return;
+    const occupied = new Set();
+    const entries = Array.from(this.kidPlanets.values()).sort((left, right) => left.order - right.order);
+    for (const entity of entries) {
+      if (Number.isInteger(entity.slot) && !occupied.has(entity.slot)) {
+        occupied.add(entity.slot);
+        continue;
+      }
+      const slot = this.animator.assignSlot(entity.id, occupied, this.gallerySize);
+      Object.assign(entity, this.animator.orbitParamsFor(entity.id, this.gallerySize, slot));
+      occupied.add(slot);
+    }
   }
 
   update(t) {

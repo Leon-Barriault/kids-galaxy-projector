@@ -54,6 +54,8 @@ data class BehaviorSettingsDto(
     @SerializedName("flyby_frequency") val flybyFrequency: String = "normal",
     /** "classic" or "front-view". Older servers omit it, which reads as classic. */
     @SerializedName("planet_rendering") val planetRendering: String = "classic",
+    @SerializedName("calm_mode") val calmMode: Boolean = false,
+    @SerializedName("clean_wall") val cleanWall: Boolean = false,
     @SerializedName("enabled_themes")
     val enabledThemes: List<String> =
         listOf(
@@ -67,7 +69,23 @@ data class BehaviorSettingsDto(
             "thanksgiving",
             "new-year",
             "family-day",
+            "night-sky",
         ),
+)
+
+data class RoomHealthErrorDto(
+    @SerializedName("status_code") val statusCode: Int = 0,
+    @SerializedName("path") val path: String = "",
+    @SerializedName("recorded_at") val recordedAt: Double = 0.0,
+)
+
+data class RoomHealthDto(
+    @SerializedName("server_reachable") val serverReachable: Boolean = false,
+    @SerializedName("wall_connected") val wallConnected: Boolean = false,
+    @SerializedName("wall_listeners") val wallListeners: Int = 0,
+    @SerializedName("kid_tablets") val kidTablets: Int = 0,
+    @SerializedName("manager_tablets") val managerTablets: Int = 0,
+    @SerializedName("recent_errors") val recentErrors: List<RoomHealthErrorDto> = emptyList(),
 )
 
 data class BehaviorStateDto(
@@ -111,4 +129,7 @@ interface ManagerApi {
     suspend fun updateBehavior(
         @Body settings: BehaviorSettingsDto,
     ): Response<BehaviorStateDto>
+
+    @GET("api/admin/room-health")
+    suspend fun roomHealth(): Response<RoomHealthDto>
 }

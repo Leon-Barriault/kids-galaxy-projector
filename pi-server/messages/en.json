@@ -51,6 +51,7 @@
   "not_allowed": "This client is not allowed to do that",
   "galaxy_page_missing": "Galaxy visualization not found",
   "upload_success": "Your planet is flying to the galaxy!",
+  "default_planet_name": "My Planet",
   "print_heading_webgl": "Projector WebGL render",
   "print_heading_preview": "Planet preview",
   "print_heading_mapped": "Projector-mapped planet",

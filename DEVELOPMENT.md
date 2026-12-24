@@ -15,6 +15,27 @@ The backend is platform-neutral and is referred to as the **server side**. The r
 docker compose up --build
 ```
 
+Field machines can pull the published image:
+
+```bash
+docker pull ghcr.io/leon-barriault/kids-galaxy-projector:develop
+bash scripts/install_room.sh --pull
+```
+
+`scripts/install_room.sh --dry-run` checks Docker, Compose, OpenSSL, curl,
+disk space, and ports 8000/8443 without writing certificates or starting
+containers. The Windows entry point is
+`scripts/windows/kids-galaxy-install.ps1`. A second run reuses the room CA
+and tablet cards. The installer never prints private keys or the PKCS#12
+password.
+
+The secure stack advertises `_kidsgalaxy._tcp` with hostnames
+`kids-galaxy.local` and `galaxy.local`. Tablets browse with `NsdManager`,
+connect by that name, and keep the last resolved address so `.local` lookup
+does not depend on the tablet DNS stack. Hostname verification and CA pinning
+stay on. A discovered name that is not a room name is dropped. If discovery
+fails, the picker still accepts a typed address.
+
 - API + galaxy page: http://127.0.0.1:8000  
 - Health: http://127.0.0.1:8000/health  
 - Optional projector mock: `docker compose --profile full up` → http://127.0.0.1:8080
@@ -245,6 +266,8 @@ The scripts behind them:
 | `scripts/windows/kids-galaxy-hotspot.ps1` | Windows hotspot plan. `-WhatIf` does not start it. No uplink means stop |
 | `scripts/production_certs.sh` | Idempotent CA, server renewal, extra server names, per-tablet cards, CRL revoke |
 | `scripts/setup_room.sh` | Calls `production_certs.sh init`, then the secure compose stack |
+| `scripts/install_room.sh` | Preflight, optional GHCR pull, firewall, then `setup_room.sh`. `--dry-run` changes nothing |
+| `scripts/windows/kids-galaxy-install.ps1` | Windows/WSL2 entry point for the same installer |
 | `scripts/check_room.sh` | Health, tablet door, certificate dates, disk, backup presence |
 | `scripts/backup_room.sh` / `restore_room.sh` | Encrypted safety copy of planets, state, certificates, and the release keystore |
 | `scripts/update_room.sh` / `rollback_room.sh` | Retag `kids-galaxy-pi-server:room` and `:previous` |

@@ -323,7 +323,7 @@ def user_guide_problems() -> list[str]:
 
 def collect_problems() -> list[str]:
     problems: list[str] = []
-    for module in ("app", "manager"):
+    for module in ("app", "manager", "connection"):
         base = ROOT / "android" / module / "src" / "main" / "res"
         english = android_strings(base / "values")
         french = android_strings(base / "values-fr")

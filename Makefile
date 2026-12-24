@@ -1,6 +1,6 @@
 .PHONY: help install-dev lint lint-python lint-docker lint-shell lint-kotlin \
         arch i18n test test-unit test-integration test-android build-android \
-        docker-up docker-down pi-up dev-up certs setup-room stop-room \
+        docker-up docker-down pi-up dev-up certs setup-room install-room stop-room \
         open-projector vendor-three verify check-projector
 
 help:
@@ -23,6 +23,7 @@ help:
 	@echo "  make pi-up            - deploy the secure mTLS gateway"
 	@echo "  make docker-down"
 	@echo "  make setup-room       - start the galaxy computer for a real room"
+	@echo "  make install-room     - preflight, certificates, and start the room"
 	@echo "  make stop-room        - stop the galaxy program and keep the planets"
 	@echo "  make open-projector   - open the galaxy page full screen"
 	@echo "  make certs            - generate mTLS certificates"
@@ -58,8 +59,10 @@ lint-shell:
 		scripts/provision_kid_tablet.sh \
 		scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
 		scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
+		scripts/install_room.sh scripts/check_install_room.sh \
 		scripts/js/run-checks.sh \
 		scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
+		scripts/lib/install_preflight.sh \
 		pi-server/certs/generate_certs.sh
 
 lint-kotlin:
@@ -155,6 +158,9 @@ certs:
 # One first-time start for the computer that feeds the projector.
 setup-room:
 	bash scripts/setup_room.sh
+
+install-room:
+	bash scripts/install_room.sh
 
 stop-room:
 	bash scripts/stop_room.sh

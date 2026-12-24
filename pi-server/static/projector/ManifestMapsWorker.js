@@ -16,7 +16,7 @@ self.addEventListener('message', ({ data }) => {
       return;
     }
     const { message, transfer } = mapsToTransferable(built);
-    self.postMessage({ id, ok: true, built: message }, transfer);
+    /** @type {any} */ (self).postMessage({ id, ok: true, built: message }, transfer);
   } catch (error) {
     self.postMessage({ id, ok: false, error: String(error?.message || error) });
   }

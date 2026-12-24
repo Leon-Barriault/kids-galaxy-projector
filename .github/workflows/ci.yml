@@ -30,7 +30,7 @@ jobs:
     name: Lint (all layers)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -77,8 +77,10 @@ jobs:
             scripts/create_tablet_keystore.sh scripts/provision_kid_tablet.sh \
             scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
             scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
+            scripts/install_room.sh scripts/check_install_room.sh \
             scripts/js/run-checks.sh \
             scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
+            scripts/lib/install_preflight.sh \
             pi-server/certs/generate_certs.sh
 
       - name: Set up Java (for ktlint)
@@ -109,7 +111,7 @@ jobs:
     name: Architecture boundaries
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin domain must not import Android or Compose
         run: |
@@ -154,7 +156,7 @@ jobs:
     name: Python dependency audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -194,7 +196,7 @@ jobs:
       run:
         working-directory: pi-server
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -227,7 +229,7 @@ jobs:
       run:
         working-directory: pi-server
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -260,7 +262,7 @@ jobs:
     name: mTLS certificates are valid
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Generate and verify the certificate chain
         working-directory: pi-server/certs
         run: |
@@ -276,17 +278,26 @@ jobs:
           # connects by address and Android ignores the Common Name.
           openssl x509 -in server.crt -noout -ext subjectAltName \
             | grep -q "IP Address:10.42.0.1"
+          openssl x509 -in server.crt -noout -ext subjectAltName \
+            | grep -q "DNS:kids-galaxy.local"
+          openssl x509 -in server.crt -noout -ext subjectAltName \
+            | grep -q "DNS:galaxy.local"
           test -s ca.crl
           echo "Server, kid, and manager certificate chains and SANs verified."
 
       - name: Room certificates keep the CA and can cancel one tablet
         run: bash scripts/check_production_certs.sh
 
+      - name: Address choice and installer preflight
+        run: |
+          bash scripts/check_wsl_detect.sh
+          bash scripts/check_install_room.sh
+
   android:
     name: Android build + unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
@@ -303,12 +314,16 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-
 
       - name: Run JVM unit tests and assemble debug APKs
         working-directory: android
         run: ./gradlew testDebugUnitTest assembleDebug --build-cache --parallel --no-daemon --stacktrace
+
+      - name: Run Android lint
+        working-directory: android
+        run: ./gradlew lintDebug --build-cache --parallel --no-daemon --stacktrace
 
       - name: Create ephemeral release signing material
         working-directory: android
@@ -341,14 +356,28 @@ jobs:
         if: always()
         with:
           name: android-test-report
-          path: android/app/build/reports/tests/
+          path: |
+            android/app/build/reports/tests/
+            android/manager/build/reports/tests/
+            android/connection/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: Upload lint reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-lint-report
+          path: |
+            android/app/build/reports/lint-results-debug.html
+            android/manager/build/reports/lint-results-debug.html
+            android/connection/build/reports/lint-results-debug.html
           if-no-files-found: ignore
 
   docker-build:
     name: Docker image builds
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build pi-server image (production deps only)

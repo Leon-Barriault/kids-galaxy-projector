@@ -1,11 +1,14 @@
 import { normalizePlanetRendering } from './FrontViewProjection.js';
+import { effectivePlanetSpeed, prefersReducedMotion } from './MotionPolicy.js';
+import { applyCleanWall } from './WallPresentation.js';
 
 /** Coordinates persisted galaxy behavior with the live projector scene. */
 export class ProjectorBehaviorController {
-  constructor({ scene, celebration, environment = null }) {
+  constructor({ scene, celebration, environment = null, cameraController = null }) {
     this.scene = scene;
     this.celebration = celebration;
     this.environment = environment;
+    this.cameraController = cameraController;
     this.current = null;
     this.planetRendering = null;
     this.planetRenderingListener = null;
@@ -32,11 +35,18 @@ export class ProjectorBehaviorController {
     if (!behavior || typeof behavior !== 'object') return false;
     if (ticket < this.appliedTicket) return false;
     this.appliedTicket = ticket;
-    this.current = behavior;
-    this.scene.applyBehavior(behavior);
-    this.celebration.setTheme(behavior.theme);
-    this.environment?.applyBehavior(behavior);
-    this.celebration.setLanguage(behavior.projector_language);
+    const reducedMotion = prefersReducedMotion();
+    const presented = {
+      ...behavior,
+      effective_planet_speed: effectivePlanetSpeed(behavior, reducedMotion),
+    };
+    this.current = presented;
+    this.scene.applyBehavior(presented);
+    this.celebration.setTheme(presented.theme);
+    this.environment?.applyBehavior(presented);
+    this.celebration.setLanguage(presented.projector_language);
+    applyCleanWall(presented.clean_wall === true);
+    this.cameraController?.applyMotion(presented, reducedMotion);
     // Behavior arrives on every poll and SSE frame; only an actual change of
     // rendering is worth rebuilding the wall for. A server that predates the
     // setting sends nothing, which reads as classic.

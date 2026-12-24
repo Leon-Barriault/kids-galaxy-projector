@@ -24,6 +24,7 @@ class GalaxyTheme(StrEnum):
     THANKSGIVING = "thanksgiving"
     NEW_YEAR = "new-year"
     FAMILY_DAY = "family-day"
+    NIGHT_SKY = "night-sky"
 
 
 class CanadianRegion(StrEnum):
@@ -84,7 +85,15 @@ DEFAULT_ENABLED_THEMES = (
     GalaxyTheme.THANKSGIVING,
     GalaxyTheme.NEW_YEAR,
     GalaxyTheme.FAMILY_DAY,
+    GalaxyTheme.NIGHT_SKY,
 )
+
+ALWAYS_ENABLED_THEMES = (
+    GalaxyTheme.DEFAULT,
+    GalaxyTheme.NIGHT_SKY,
+)
+
+CALM_PLANET_SPEED = 0.25
 
 FAMILY_DAY_REGIONS = frozenset(
     {
@@ -113,6 +122,8 @@ class GalaxyBehaviorSettings:
     flyby_asteroids_enabled: bool = False
     flyby_frequency: EventFrequency = EventFrequency.NORMAL
     planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
+    calm_mode: bool = False
+    clean_wall: bool = False
     enabled_themes: tuple[GalaxyTheme, ...] = DEFAULT_ENABLED_THEMES
 
     def __post_init__(self) -> None:
@@ -120,11 +131,14 @@ class GalaxyBehaviorSettings:
             raise ValueError("planet_speed must be between 0.25 and 2.0")
 
         # Default is the safe visual fallback and therefore cannot be disabled.
-        # De-duplicate values while preserving the operator's persisted order.
+        # Night sky is a look, not a seasonal holiday, and stays available even
+        # when it is absent from the persisted seasonal list.
         unique = tuple(dict.fromkeys(self.enabled_themes))
         if GalaxyTheme.DEFAULT not in unique:
             unique = (GalaxyTheme.DEFAULT, *unique)
         object.__setattr__(self, "enabled_themes", unique)
+        object.__setattr__(self, "calm_mode", bool(self.calm_mode))
+        object.__setattr__(self, "clean_wall", bool(self.clean_wall))
 
 
 @dataclass(frozen=True)
@@ -142,6 +156,8 @@ class GalaxyBehavior:
     flyby_asteroids_enabled: bool = False
     flyby_frequency: EventFrequency = EventFrequency.NORMAL
     planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
+    calm_mode: bool = False
+    clean_wall: bool = False
 
 
 class SeasonalThemeResolver:
@@ -230,10 +246,16 @@ class SeasonalThemeResolver:
             if settings.mode == BehaviorMode.AUTO
             else settings.manual_theme
         )
-        theme = candidate if candidate in settings.enabled_themes else GalaxyTheme.DEFAULT
+        allowed = set(settings.enabled_themes) | set(ALWAYS_ENABLED_THEMES)
+        theme = candidate if candidate in allowed else GalaxyTheme.DEFAULT
+        planet_speed = (
+            min(settings.planet_speed, CALM_PLANET_SPEED)
+            if settings.calm_mode
+            else settings.planet_speed
+        )
         return GalaxyBehavior(
             theme=theme,
-            planet_speed=settings.planet_speed,
+            planet_speed=planet_speed,
             ambient_effects=settings.ambient_effects,
             mode=settings.mode,
             projector_language=settings.projector_language,
@@ -243,4 +265,6 @@ class SeasonalThemeResolver:
             flyby_asteroids_enabled=settings.flyby_asteroids_enabled,
             flyby_frequency=settings.flyby_frequency,
             planet_rendering=settings.planet_rendering,
+            calm_mode=settings.calm_mode,
+            clean_wall=settings.clean_wall,
         )

@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import tarfile
 from pathlib import Path
@@ -11,6 +12,8 @@ from app.domain.naming import build_stored_filename
 REPO = Path(__file__).resolve().parents[3]
 CHILD_NAME = "ZebulonQuill"
 ARTWORK = b"\x89PNG\r\nPNGARTWORKMARKER"
+BASH = shutil.which("bash") or "/bin/bash"
+GPG = shutil.which("gpg") or "/usr/bin/gpg"
 
 
 def _write_planet(directory: Path) -> None:
@@ -35,8 +38,8 @@ def test_clear_planet_names_command_wipes_the_stored_list(tmp_path: Path):
     env = os.environ.copy()
     env["UPLOAD_DIR"] = str(uploads)
 
-    result = subprocess.run(
-        ["bash", "scripts/clear_planet_names.sh"],
+    result = subprocess.run(  # noqa: S603 - trusted repo script under test
+        [BASH, "scripts/clear_planet_names.sh"],
         cwd=REPO,
         env=env,
         check=True,
@@ -71,10 +74,10 @@ def test_backup_room_leaves_planet_names_out_of_the_archive(tmp_path: Path):
     env["CERTS_DIR"] = str(certs)
     env["STATE_DIR"] = str(state)
     env["KIDS_GALAXY_BACKUP_DIR"] = str(backups)
-    env["BACKUP_PASSPHRASE"] = "test-backup-passphrase"
+    env["BACKUP_PASSPHRASE"] = "test-backup-passphrase"  # noqa: S105 - fixture passphrase, not a secret
 
-    subprocess.run(
-        ["bash", "scripts/backup_room.sh"],
+    subprocess.run(  # noqa: S603 - trusted repo script under test
+        [BASH, "scripts/backup_room.sh"],
         cwd=REPO,
         env=env,
         check=True,
@@ -87,9 +90,9 @@ def test_backup_room_leaves_planet_names_out_of_the_archive(tmp_path: Path):
     plain = tmp_path / "opened.tar.gz"
     passphrase = tmp_path / "backup.pass"
     passphrase.write_text("test-backup-passphrase\n", encoding="utf-8")
-    subprocess.run(
+    subprocess.run(  # noqa: S603 - local gpg decrypt of the test archive
         [
-            "gpg",
+            GPG,
             "--batch",
             "--yes",
             "--pinentry-mode",

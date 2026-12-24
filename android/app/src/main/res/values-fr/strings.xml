@@ -11,7 +11,7 @@
     <string name="style_ringed">Avec anneau</string>
     <string name="style_cratered">Avec cratères</string>
     <string name="style_spiky">Pics montagneux</string>
-    <string name="style_spiky_help"></string>
+    <string name="style_spiky_help">Les planètes à pics ont des montagnes de la couleur choisie.</string>
     <string name="picked">✓ Choisi</string>
     <string name="tap_to_pick">Touche pour choisir</string>
     <string name="next_paint">Suivant\u00A0: Peins-la\u00A0!  🎨</string>
@@ -49,6 +49,11 @@
     <string name="brush_big">Grand</string>
     <string name="undo">Annuler</string>
     <string name="clear">Effacer</string>
+    <string name="clear_drawing_title">Effacer ce dessin\u00A0?</string>
+    <string name="clear_drawing_body">Cela efface la planète que tu as peinte. Tu peux continuer si tu touches Garder.</string>
+    <string name="clear_drawing_confirm">Effacer</string>
+    <string name="clear_drawing_keep">Garder</string>
+    <string name="launch_rocket_description">Fusée qui vole vers la galaxie</string>
     <string name="launch_into_galaxy">Lancer dans la galaxie\u00A0!</string>
     <string name="sending_to_galaxy">Envoi vers la galaxie…</string>
     <string name="drawing_canvas_description">Zone de dessin. Glisse ton doigt pour peindre ta planète.</string>
@@ -72,16 +77,6 @@
     <string name="color_custom">Couleur personnalisée</string>
 
     <string name="choose_galaxy">Choisis une galaxie</string>
-    <string name="current_galaxy">Actuelle\u00A0: %1$s</string>
-    <string name="searching_local_network">Recherche sur le réseau local…</string>
-    <string name="nearby_galaxies">Galaxies à proximité</string>
-    <string name="galaxy_checking">Vérification…</string>
-    <string name="galaxy_reachable">✓ Accessible</string>
-    <string name="galaxy_unreachable_retry">⚠ Inaccessible — touche pour réessayer</string>
-    <string name="or_enter_address">Ou entre une adresse</string>
-    <string name="invalid_galaxy_address">Adresse de galaxie invalide</string>
-    <string name="galaxy_could_not_be_reached">Impossible de joindre la galaxie</string>
-    <string name="verifying">Vérification…</string>
     <string name="use_this_address">Utiliser cette adresse</string>
     <string name="cancel">Annuler</string>
 
@@ -101,13 +96,6 @@
     <string name="language_toggle_english_selected">EN ●  FR</string>
     <string name="language_toggle_french_selected">EN  ● FR</string>
     <string name="default_galaxy_name">Galaxie par défaut</string>
-    <string name="manual_galaxy">Galaxie manuelle</string>
-    <string name="galaxy_address_placeholder">10.42.0.1:8000</string>
-    <string name="galaxy_not_projector">Cette adresse n’est pas un projecteur Kids Galaxy</string>
-    <string name="galaxy_answered_http">La galaxie a répondu avec HTTP %1$d</string>
-    <string name="discovery_search_failed">Impossible de chercher des galaxies (erreur %1$d)</string>
-    <string name="discovery_search_unavailable">Impossible de chercher des galaxies</string>
-    <string name="discovery_stop_failed">Impossible d’arrêter la recherche de galaxies (erreur %1$d)</string>
 
     <string name="adult_hold_language">Maintenez pour changer la langue. Pour un adulte.</string>
     <string name="adult_hold_galaxy">Maintenez pour changer la galaxie. Pour un adulte. Galaxie actuelle %1$s.</string>
