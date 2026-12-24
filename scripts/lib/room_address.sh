@@ -4,7 +4,9 @@
 DEFAULT_TABLET_ADDRESS="192.168.0.52"
 
 # Print the address to keep, then a status word.
-# Status is keep, change, blocked, or need-current.
+# Status is keep, change, follow, or need-current.
+# follow means the router handed this computer a new address. The room card
+# is renewed and tablets find the computer again by the local name.
 # The third argument is set only when the user asked to change the address.
 decide_room_address() {
   local saved="${1:-}"
@@ -26,5 +28,5 @@ decide_room_address() {
     printf '%s\nkeep\n' "$wanted"
     return 0
   fi
-  printf '%s\nblocked\n' "$wanted"
+  printf '%s\nfollow\n' "$current"
 }
