@@ -61,10 +61,14 @@ class PillowPlanetExportRenderer(PlanetExportRenderer):
             except TypeError:
                 return ImageFont.load_default()
 
+    def render_mapped_sphere_image(self, planet: Planet, image_path: Path) -> Image.Image:
+        """Return the projector-mapped sphere used by fallback print sheets."""
+        source = Image.open(image_path).convert("RGB")
+        return self._render_projector_mapped_sphere(source, planet)
+
     def render_preview(self, planet: Planet, image_path: Path) -> bytes:
         """Return a transparent PNG preview using the projector projection contract."""
-        source = Image.open(image_path).convert("RGB")
-        preview = self._render_projector_mapped_sphere(source, planet)
+        preview = self.render_mapped_sphere_image(planet, image_path)
         output = io.BytesIO()
         preview.save(output, format="PNG", compress_level=4)
         return output.getvalue()
@@ -138,8 +142,8 @@ class PillowPlanetExportRenderer(PlanetExportRenderer):
             latitude = opening_latitude + (math.pi / 2.0 - opening_latitude) * progress
             cos_lat = math.cos(latitude)
             sin_lat = math.sin(latitude)
-            outer_row = []
-            inner_row = []
+            outer_row: list[tuple[float, float, float]] = []
+            inner_row: list[tuple[float, float, float]] = []
             for lon_index in range(self.LON_SEGMENTS):
                 longitude = -math.pi + math.tau * lon_index / self.LON_SEGMENTS
                 artwork = self._sample_artwork_strength(strength, bounds, latitude, longitude)
@@ -152,8 +156,20 @@ class PillowPlanetExportRenderer(PlanetExportRenderer):
                     sin_lat,
                     math.cos(longitude) * cos_lat,
                 )
-                outer_row.append(tuple(component * outer_radius for component in direction))
-                inner_row.append(tuple(component * inner_radius for component in direction))
+                outer_row.append(
+                    (
+                        direction[0] * outer_radius,
+                        direction[1] * outer_radius,
+                        direction[2] * outer_radius,
+                    )
+                )
+                inner_row.append(
+                    (
+                        direction[0] * inner_radius,
+                        direction[1] * inner_radius,
+                        direction[2] * inner_radius,
+                    )
+                )
             outer_rows.append(outer_row)
             inner_rows.append(inner_row)
 

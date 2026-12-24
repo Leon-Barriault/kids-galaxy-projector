@@ -1,9 +1,10 @@
 /**
- * Install projector render stages in one explicit, auditable order.
+ * Record projector render stages in one explicit, auditable order.
  *
- * Several legacy stages still extend PlanetEntity at runtime. Keeping their
- * composition in this one pipeline makes ordering a declared dependency rather
- * than an incidental sequence of side effects in the composition root.
+ * Planet body, rings, craters, companions and holiday substitutions are
+ * composed in PlanetComposition.js. Stage names stay in this list because the
+ * projector smoke contract reads window.kidsGalaxy.renderPipeline. Scene-level
+ * installers such as the themed galaxy environment still run here.
  */
 export function installPlanetRenderPipeline(stages) {
   if (!Array.isArray(stages) || stages.length === 0) {

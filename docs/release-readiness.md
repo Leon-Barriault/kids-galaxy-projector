@@ -74,7 +74,7 @@ Severity is blocker, major, or minor. "Fixed" means this change addresses it.
 
 | Item | Status | Notes |
 |---|---|---|
-| `style_spiky_help` is an empty string | Fixed | The style step no longer reserves a blank line for it. |
+| `style_spiky_help` is an empty string | Fixed | English and French both explain the mountain colour. |
 | `tab_export` / `export_title` strings are unused | Open | Print and STL actions live on each planet row. The strings are harmless. Remove them when the export screen is deleted or wired. |
 | `docker-compose.yml` still says "On the Pi" in a comment | Open | The runtime is platform-neutral. The comment is historical. |
 | Connection fallbacks `Kids Galaxy` and `Manual Galaxy` | Open | Both apps now pass a localized name. The fallback remains if a future caller omits it. |

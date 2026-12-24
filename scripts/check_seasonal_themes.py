@@ -18,6 +18,7 @@ THEMES = {
     "thanksgiving": {"rock", "autumn-rock", "pumpkin", "maple-leaf"},
     "new-year": {"rock", "gold-orb", "silver-orb"},
     "family-day": {"rock", "snowball", "heart"},
+    "night-sky": {"rock"},
 }
 
 

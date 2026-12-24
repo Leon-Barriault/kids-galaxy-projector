@@ -114,15 +114,14 @@ case "$address_status" in
     echo "Join the room Wi-Fi, or plug in the network cable. Then run this again."
     exit 1
     ;;
-  blocked)
-    echo "The tablets use ${ADDRESS}."
-    echo "This computer is at ${CURRENT}."
-    echo "Join the KidsGalaxy router so this computer is at ${ADDRESS}."
-    echo "Then run this setup again."
-    echo "To move the room on purpose, run:"
-    echo "  CHANGE_ADDRESS=1 SERVER_IP=the.new.address bash scripts/setup_room.sh"
-    echo "Then build the tablet apps again."
-    exit 1
+  follow)
+    echo "This computer is now at ${ADDRESS}."
+    if [[ -n "$SAVED" ]]; then
+      echo "The last saved address was ${SAVED}."
+    fi
+    echo "The address card will include the new address."
+    echo "Tablets can find the room as kids-galaxy.local."
+    echo "The tablet apps do not need to be built again."
     ;;
   change)
     if [[ -n "$SAVED" && "$SAVED" != "$ADDRESS" ]]; then
@@ -180,7 +179,11 @@ EOF
 umask 022
 
 echo "Starting the galaxy program. The first time can take several minutes."
-docker compose -f docker-compose.secure.yml up -d --build
+if [[ "${KIDS_GALAXY_SKIP_BUILD:-}" == "1" ]]; then
+  docker compose -f docker-compose.secure.yml up -d
+else
+  docker compose -f docker-compose.secure.yml up -d --build
+fi
 
 ready=0
 for _ in $(seq 1 60); do

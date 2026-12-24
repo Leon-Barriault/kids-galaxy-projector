@@ -50,12 +50,15 @@ You will then have the full project tree (`android/`, `pi-server/`, `docker-comp
 |---------|----------|
 | High-fidelity projector runtime | Laptop/desktop GPU profile, native 1440p and up to 4K internal rendering |
 | Local development without projector hardware | Docker Compose (`docker compose up --build`) |
+| First-time room setup | `bash scripts/install_room.sh` (Windows: `scripts/windows/kids-galaxy-install.ps1`) |
+| Tablets find the room after a router address change | mDNS names `kids-galaxy.local` and `galaxy.local` |
 | Offline operation | Three.js is vendored locally — the projector needs no internet |
 | Live updates | Server-Sent Events push each planet instantly (polling fallback) |
 | Certificate authentication | Mutual TLS, wired on both server side **and** tablet |
 | Android as the only tablet app | Lock Task Mode + Device Owner / COSU support |
 | Architecture | Clean architecture on both sides; boundaries enforced in CI |
 | Projector visual QA | Real Chromium/WebGL smoke tests exercise geometry, themes, SSE and scene behavior |
+| Room controls | Manager tablet can calm the wall, hide the HUD, pick Night sky, and check room health |
 | SDLC alignment | Short-lived work → `develop` → `release/x.y.z` → `main`, with CI gating promotion |
 
 See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the layering and testing strategy,
@@ -71,6 +74,9 @@ branching and release lifecycle.
 kids-galaxy-projector/
 ├── android/                     # Native Android apps (Kotlin + Compose, kiosk-ready)
 │   ├── gradlew                  # Gradle wrapper (reproducible builds)
+│   ├── gradle/libs.versions.toml  # Shared Android dependency versions
+│   ├── connection/              # Shared discovery, mTLS, HTTP, galaxy picker
+│   ├── manager/                 # Volunteer manager app + JVM unit tests
 │   └── app/src/
 │       ├── main/kotlin/com/kidsgalaxy/
 │       │   ├── domain/          # Rules + entities (no Android imports)
@@ -112,6 +118,12 @@ docker compose up --build
 # → http://localhost:8000
 ```
 
+A field computer can pull the published image instead of building:
+
+```bash
+docker pull ghcr.io/leon-barriault/kids-galaxy-projector:develop
+```
+
 Run tests:
 
 ```bash
@@ -133,6 +145,22 @@ The runtime machine should be a modern laptop or desktop with hardware-accelerat
 Connect the server/projector machine and the Android tablets to the same private LAN/Wi-Fi. The application remains local-only and does not require internet access. A dedicated hotspot can still be used when useful, but the network topology is not tied to a particular server platform.
 
 ### Server side
+
+First-time room setup:
+
+```bash
+bash scripts/install_room.sh --dry-run
+bash scripts/install_room.sh --pull
+```
+
+On Windows, from the project folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-install.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-install.ps1 -Pull
+```
+
+The installer checks Docker, disk, and ports, reuses existing certificates, and starts the secure stack. Tablets look for `kids-galaxy.local`. If that name does not match the room certificate, the tablet refuses the connection and a volunteer can still type the address.
 
 ```bash
 cd pi-server
@@ -218,6 +246,9 @@ The app is designed to be the only foreground experience on the tablet (HOME cat
   signing keystore is missing
 - Request logging disabled in release builds
 - Local network only by design
+- Print and STL export routes require the manager role in secure deployments.
+  App separation alone is not the boundary. Delete and clear-all stay protected
+  by the manager role when authorization is on
 
 ---
 
@@ -251,10 +282,11 @@ Every push and pull request to the protected development/release flow runs the a
 - **Projector WebGL** – real Chromium checks high-quality rendering, holiday substitutions,
   crater/ring geometry, live behavior changes, SSE and browser-console health
 - **Certificates** – the generated chain must validate and carry an IP SAN
-- **Android** – the apps compile, their JVM unit tests run, and release APKs
-  assemble with R8 using ephemeral CI signing
+- **Android** – the apps compile, their JVM unit tests run, Android lint runs,
+  and release APKs assemble with R8 using ephemeral CI signing
 - **Dependency audit** – pinned Python packages are checked with pip-audit
 - **Docker** – image builds, health check passes, vendored Three.js is served
+- **Published image** – pushes to `develop` and `main` publish `ghcr.io/leon-barriault/kids-galaxy-projector`. Pull requests do not publish.
 
 A red pipeline blocks integration or release promotion.
 

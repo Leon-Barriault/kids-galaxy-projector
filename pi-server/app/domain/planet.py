@@ -30,6 +30,7 @@ class Planet:
     mountain_color: str = DEFAULT_MOUNTAIN_COLOR
     body_color: str | None = None
     has_drawing_manifest: bool = False
+    orbit_slot: int | None = None
 
     @property
     def url(self) -> str:
@@ -70,4 +71,6 @@ class Planet:
             payload["crater_color"] = self.crater_color
         if self.style == "spiky":
             payload["mountain_color"] = self.mountain_color
+        if self.orbit_slot is not None:
+            payload["orbit_slot"] = self.orbit_slot
         return payload

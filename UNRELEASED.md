@@ -49,6 +49,34 @@ is cut, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- The galaxy wall has a deeper starfield, a soft nebula wash, and a gentle
+  atmosphere rim around each kid planet. Night sky and Calm sky stay still:
+  stars do not twinkle, and a new planet appears already finished.
+- When a planet arrives, the child's own brush strokes paint themselves onto
+  the spinning planet over about three seconds, then settle into the exact
+  finished surface. Planets restored from the gallery skip that painting.
+- The kid tablet screens sit on a still starfield with clearer step chips.
+- The manager Galaxy tab can slow the wall with **Calm sky**, hide wall names
+  and messages with **Clean wall**, and choose a **Night sky** theme. The wall
+  also slows down when the projector asks for reduced motion.
+- Kid planets keep their own orbit lanes, so they no longer overlap on the wall.
+- The kid tablet asks before Clear wipes a drawing, plays a short rocket launch
+  with a haptic tap, and returns to the first step after a successful launch.
+- The manager Health tab shows whether the server, the wall, and the tablets
+  are talking, plus recent errors.
+- Tablets can find the room as `kids-galaxy.local` or `galaxy.local`. Discovery
+  keeps CA pinning and hostname checks. A name that is not a room name is
+  refused, and typing the address by hand still works. If the saved address
+  stops answering, the tablet looks for the same room again, so a router
+  address change does not require rebuilding the apps.
+- `bash scripts/install_room.sh` and
+  `scripts/windows/kids-galaxy-install.ps1` install or refresh a room in one
+  command. Both support a dry run, reuse existing certificates, and never print
+  private keys or certificate passwords.
+- Pushes to `develop` and `main` publish
+  `ghcr.io/leon-barriault/kids-galaxy-projector`. Pull requests do not publish
+  the image.
+
 - A small shuttle follows the mouse on the galaxy wall. The page hides the
   system cursor, which left anyone steering the wall with a mouse with nothing
   to follow. The shuttle's nose is the pointer; it turns toward where it is
@@ -66,6 +94,9 @@ is cut, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
+- Long planet names with no spaces stay visible on the wall.
+- The French connection prompt is again « Ou entrer une adresse ».
+- Spiky-planet help text is present in English and French.
 - Christmas mode on the galaxy wall reads as Christmas again. The astronaut
   wears a red suit with white fur trim, a white beard, and a red tuque with a
   white brim and pompom. The satellite carries a wrapped gift, ribbon and bow,

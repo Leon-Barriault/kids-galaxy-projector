@@ -8,20 +8,23 @@ import {
   createPolishedPlanetMaterial,
   POLISHED_SURFACE_PROFILE,
 } from './PlanetSurface.js';
+import {
+  composeApplyTexture,
+  composeAstronaut,
+  composeCraterDefinitions,
+  composeCraterDetails,
+  composeCraterShape,
+  composeMountainRanges,
+  composePlanetGeometry,
+  composePlanetRing,
+  composePlanetUpdate,
+} from './PlanetComposition.js';
 
 const VALID_STYLES = new Set(['classic', 'ringed', 'cratered', 'spiky']);
 const VALID_COMPANIONS = new Set(['moon', 'stars', 'satellite', 'astronaut']);
 const DEFAULT_RING_COLOR = '#d8a6ff';
 const DEFAULT_CRATER_COLOR = '#858c98';
 const DEFAULT_MOUNTAIN_COLOR = '#8d6e63';
-
-const CRATER_SPECS = [
-  { direction: [0.8, 0.25, 0.5], edge: 0.93, depth: 0.07, radius: 0.19 },
-  { direction: [-0.45, 0.75, 0.35], edge: 0.934, depth: 0.078, radius: 0.17 },
-  { direction: [0.2, -0.55, 0.82], edge: 0.938, depth: 0.086, radius: 0.21 },
-  { direction: [-0.8, -0.2, -0.45], edge: 0.942, depth: 0.094, radius: 0.15 },
-  { direction: [0.55, 0.65, -0.5], edge: 0.946, depth: 0.102, radius: 0.14 },
-];
 
 const MOUNTAIN_RANGE_SPECS = [
   [0.8, 0.2, 0.55, 0.68, 0.34, 0.31],
@@ -32,29 +35,9 @@ const MOUNTAIN_RANGE_SPECS = [
   [-0.75, -0.2, -0.62, 0.64, 0.36, 0.3],
 ];
 
-const RING_LIGHTNESS_STOPS = [
-  [0, -0.08],
-  [0.18, -0.03],
-  [0.43, 0.13],
-  [0.62, 0.07],
-  [0.82, -0.06],
-  [1, -0.2],
-];
-
 function shiftedColor(color, lightnessDelta, saturationDelta = 0) {
   const result = color?.isColor ? color.clone() : new THREE.Color(color);
   return result.offsetHSL(0, saturationDelta, lightnessDelta);
-}
-
-function ringLightnessAt(t) {
-  for (let index = 1; index < RING_LIGHTNESS_STOPS.length; index += 1) {
-    const [rightT, rightValue] = RING_LIGHTNESS_STOPS[index];
-    if (t > rightT) continue;
-    const [leftT, leftValue] = RING_LIGHTNESS_STOPS[index - 1];
-    const local = (t - leftT) / (rightT - leftT);
-    return THREE.MathUtils.lerp(leftValue, rightValue, local);
-  }
-  return RING_LIGHTNESS_STOPS[RING_LIGHTNESS_STOPS.length - 1][1];
 }
 
 /**
@@ -95,8 +78,33 @@ export class PlanetEntity {
       : [];
     this.decorations = [];
     this.companions = [];
+    this.surfaceReady = Promise.resolve(false);
+    this.drawingManifest = null;
+    this.planetRendering = 'classic';
+    this.bodyColor = null;
+    this.sourcePayload = null;
+    this.celebrate = Boolean(celebrate);
+    this.strokeReplayComplete = !celebrate;
+    this.atmosphereRim = null;
+    this.strokeReplayColourMap = null;
+    this.strokeReplayWorkingCanvas = null;
+    this.strokeReplayColourImage = null;
+    this.strokeReplayRevealImage = null;
+    this.strokeReplayBody = null;
+    this.strokeReplayAoMap = null;
+    this.strokeReplayRoughnessMap = null;
+    this.sculptedArtworkGroup = null;
+    this._themeTerrainFeatures = [];
+    this._themeHolidayDecorations = [];
+    this._kidsGalaxyVisualTheme = 'default';
+    this.a = 0;
+    this.e = 0;
+    this.i = 0;
+    this.spin = 0;
+    this.M0 = 0;
 
-    Object.assign(this, animator.orbitParamsFor(payload.id, gallerySize));
+    const orbitSlot = Number.isInteger(payload.orbit_slot) ? payload.orbit_slot : null;
+    Object.assign(this, animator.orbitParamsFor(payload.id, gallerySize, orbitSlot));
 
     this.mesh = new THREE.Mesh(this.createPlanetGeometry(), createPolishedPlanetMaterial());
     this.accentEdgeMesh = new THREE.Mesh(
@@ -122,8 +130,8 @@ export class PlanetEntity {
 
     this.ring = scene.createOrbitRing(this.a, this.e, this.i);
     scene.add(this.ring);
-
-    if (celebrate) animator.scaleIn(this.mesh);
+    // Scale-in waits until the manifest surface is on screen, so a celebrating
+    // planet does not finish growing while it is still hidden.
   }
 
   normalizeFeatureColor(value, fallback) {
@@ -131,118 +139,19 @@ export class PlanetEntity {
   }
 
   createPlanetGeometry(radius = 1.05) {
-    // Higher segment counts now that we are no longer constrained by Raspberry Pi.
-    // 128×96 gives the displacement/bump maps clean rounded shoulders even
-    // with the softer, wider SoftToy fillets.
-    const geometry = new THREE.SphereGeometry(radius, 128, 96);
-    if (this.style === 'cratered') this.applyCraterShape(geometry);
-    return geometry;
+    return composePlanetGeometry(this, radius);
   }
 
   craterDefinitions() {
-    return CRATER_SPECS.map((spec) => ({
-      ...spec,
-      direction: new THREE.Vector3(...spec.direction).normalize(),
-    }));
+    return composeCraterDefinitions(this);
   }
 
   applyCraterShape(geometry) {
-    const craters = this.craterDefinitions();
-    const position = geometry.attributes.position;
-    const vertex = new THREE.Vector3();
-    const normal = new THREE.Vector3();
-    for (let index = 0; index < position.count; index += 1) {
-      vertex.fromBufferAttribute(position, index);
-      normal.copy(vertex).normalize();
-      let depression = 0;
-      craters.forEach(({ direction, edge, depth }) => {
-        const dot = normal.dot(direction);
-        if (dot > edge) {
-          const x = (dot - edge) / (1 - edge);
-          const bowl = Math.pow(Math.sin((x * Math.PI) / 2), 1.7) * depth;
-          depression = Math.max(depression, bowl);
-        }
-      });
-      vertex.multiplyScalar(1 - depression);
-      position.setXYZ(index, vertex.x, vertex.y, vertex.z);
-    }
-    position.needsUpdate = true;
-    geometry.computeVertexNormals();
-  }
-
-  createCraterBowlGeometry(radius, depth) {
-    const radialSegments = 5;
-    const angularSegments = 28;
-    const positions = [0, 0, -depth];
-    const indices = [];
-
-    for (let ring = 1; ring <= radialSegments; ring += 1) {
-      const t = ring / radialSegments;
-      const ringRadius = radius * t;
-      const z = -depth * (1 - t * t);
-      for (let segment = 0; segment < angularSegments; segment += 1) {
-        const angle = (segment / angularSegments) * Math.PI * 2;
-        positions.push(Math.cos(angle) * ringRadius, Math.sin(angle) * ringRadius, z);
-      }
-    }
-
-    for (let segment = 0; segment < angularSegments; segment += 1) {
-      const next = (segment + 1) % angularSegments;
-      indices.push(0, 1 + next, 1 + segment);
-    }
-    for (let ring = 1; ring < radialSegments; ring += 1) {
-      const innerStart = 1 + (ring - 1) * angularSegments;
-      const outerStart = 1 + ring * angularSegments;
-      for (let segment = 0; segment < angularSegments; segment += 1) {
-        const next = (segment + 1) % angularSegments;
-        const inner = innerStart + segment;
-        const innerNext = innerStart + next;
-        const outer = outerStart + segment;
-        const outerNext = outerStart + next;
-        indices.push(inner, outerNext, outer, inner, innerNext, outerNext);
-      }
-    }
-
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    return geometry;
+    composeCraterShape(this, geometry);
   }
 
   addCraterDetails() {
-    const outward = new THREE.Vector3(0, 0, 1);
-    const bowlColor = shiftedColor(this.craterColor, -0.08, -0.02);
-    const bowlMaterial = createPolishedFeatureMaterial(bowlColor, {
-      roughness: 0.66,
-      clearcoat: 0.1,
-    });
-    const rimColor = shiftedColor(this.craterColor, 0.1, -0.04);
-    const rimMaterial = createPolishedFeatureMaterial(rimColor, {
-      roughness: 0.56,
-      clearcoat: 0.14,
-    });
-
-    this.craterDefinitions().forEach(({ direction, depth, radius }) => {
-      const crater = new THREE.Group();
-      crater.position.copy(direction).multiplyScalar(1.046);
-      crater.quaternion.setFromUnitVectors(outward, direction);
-
-      const bowl = new THREE.Mesh(
-        this.createCraterBowlGeometry(radius * 0.9, depth * 0.76),
-        bowlMaterial.clone(),
-      );
-      const rim = new THREE.Mesh(
-        new THREE.TorusGeometry(radius * 0.91, radius * 0.082, 9, 32),
-        rimMaterial.clone(),
-      );
-      rim.position.z = 0.006;
-      crater.add(bowl, rim);
-      this.mesh.add(crater);
-    });
-
-    bowlMaterial.dispose();
-    rimMaterial.dispose();
+    composeCraterDetails(this);
   }
 
   mountainDefinitions() {
@@ -343,6 +252,10 @@ export class PlanetEntity {
   }
 
   addMountainRanges() {
+    composeMountainRanges(this, () => this.addBaseMountainRanges());
+  }
+
+  addBaseMountainRanges() {
     const up = new THREE.Vector3(0, 1, 0);
     this.mountainDefinitions().forEach(({ direction, width, depth, height, seed }) => {
       const material = createPolishedFeatureMaterial(0xffffff, {
@@ -363,75 +276,8 @@ export class PlanetEntity {
     });
   }
 
-  createRingGradientGeometry(innerRadius = 1.17, outerRadius = 2.08) {
-    const geometry = new THREE.RingGeometry(innerRadius, outerRadius, 128, 8);
-    const position = geometry.attributes.position;
-    const colors = new Float32Array(position.count * 3);
-    const base = new THREE.Color(this.ringColor);
-    const seed = this.animator.hashId(`${this.id}-ring-wobble`);
-    const phaseA = this.seededUnit(seed, 2) * Math.PI * 2;
-    const phaseB = this.seededUnit(seed, 10) * Math.PI * 2;
-
-    for (let index = 0; index < position.count; index += 1) {
-      const x = position.getX(index);
-      const y = position.getY(index);
-      const radius = Math.hypot(x, y);
-      const angle = Math.atan2(y, x);
-      const t = THREE.MathUtils.clamp(
-        (radius - innerRadius) / (outerRadius - innerRadius),
-        0,
-        1,
-      );
-
-      // The reference ring has an unmistakably handmade silhouette. Vary the
-      // inner and outer edges independently, then interpolate through the band
-      // so the wobble belongs to the ring itself rather than the planet orbit.
-      const innerWave =
-        Math.sin(angle * 3 + phaseA) * 0.038 + Math.sin(angle * 6 + phaseB) * 0.014;
-      const outerWave =
-        Math.sin(angle * 3 + phaseA + 0.72) * 0.084 +
-        Math.sin(angle * 7 + phaseB) * 0.03;
-      const radialWobble = THREE.MathUtils.lerp(innerWave, outerWave, t);
-      const warpedRadius = radius + radialWobble;
-      const radialScale = warpedRadius / Math.max(radius, 0.001);
-      const verticalEnvelope = Math.sin(Math.PI * t);
-      const verticalWobble =
-        (Math.sin(angle * 2 + phaseB) * 0.012 + Math.sin(angle * 5 + phaseA) * 0.005) *
-        verticalEnvelope;
-      position.setXYZ(index, x * radialScale, y * radialScale, verticalWobble);
-
-      const color = shiftedColor(base, ringLightnessAt(t), -0.035);
-      colors[index * 3] = color.r;
-      colors[index * 3 + 1] = color.g;
-      colors[index * 3 + 2] = color.b;
-    }
-
-    position.needsUpdate = true;
-    geometry.computeVertexNormals();
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.userData.kidsGalaxyRingGradient = true;
-    geometry.userData.kidsGalaxyRingWobble = true;
-    geometry.userData.kidsGalaxyRingWobbleTarget = 'planet-decoration';
-    geometry.userData.innerRadius = innerRadius;
-    geometry.userData.outerRadius = outerRadius;
-    geometry.userData.wobbleAmplitude = 0.114;
-    return geometry;
-  }
-
   addPlanetRing() {
-    const material = createPolishedFeatureMaterial(0xffffff, {
-      roughness: 0.64,
-      clearcoat: 0.08,
-      side: THREE.DoubleSide,
-    });
-    material.vertexColors = true;
-    material.needsUpdate = true;
-
-    const ring = new THREE.Mesh(this.createRingGradientGeometry(), material);
-    ring.rotation.x = Math.PI / 2.45;
-    ring.rotation.z = 0.2;
-    this.scene.add(ring);
-    this.decorations.push(ring);
+    composePlanetRing(this);
   }
 
   addSelectedCompanions() {
@@ -518,41 +364,17 @@ export class PlanetEntity {
   }
 
   createAstronaut() {
-    const group = new THREE.Group();
-    const suit = new THREE.MeshStandardMaterial({
-      color: 0xf4f6ff,
-      roughness: 0.5,
-      metalness: 0.08,
-    });
-    const visor = new THREE.MeshStandardMaterial({
-      color: 0x18304f,
-      roughness: 0.18,
-      metalness: 0.7,
-    });
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 16), suit);
-    const face = new THREE.Mesh(new THREE.SphereGeometry(0.095, 18, 14), visor);
-    face.position.z = 0.075;
-    head.position.y = 0.18;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.23, 0.12), suit.clone());
-    const leftArm = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.035, 0.16, 4, 8),
-      suit.clone(),
-    );
-    const rightArm = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.035, 0.16, 4, 8),
-      suit.clone(),
-    );
-    leftArm.position.set(-0.14, 0.02, 0);
-    rightArm.position.set(0.14, 0.03, 0);
-    leftArm.rotation.z = 0.65;
-    rightArm.rotation.z = -0.8;
-    group.add(head, face, body, leftArm, rightArm);
-    group.scale.setScalar(0.9);
-    return group;
+    return composeAstronaut(this);
   }
 
   update(t, behavior = {}) {
-    const speed = Number(behavior.planet_speed) || 1;
+    composePlanetUpdate(this, t, behavior, (time, nextBehavior) =>
+      this.updateBase(time, nextBehavior),
+    );
+  }
+
+  updateBase(t, behavior = {}) {
+    const speed = Number(behavior.effective_planet_speed ?? behavior.planet_speed) || 1;
     const animatedTime = t * speed;
     this.mesh.position.copy(this.animator.positionOnOrbit(this, animatedTime));
     this.mesh.rotation.y += this.spin * 0.01 * speed;
@@ -607,6 +429,10 @@ export class PlanetEntity {
   }
 
   applyTexture(texture) {
+    composeApplyTexture(this, texture, (nextTexture) => this.applyBaseTexture(nextTexture));
+  }
+
+  applyBaseTexture(texture) {
     if (this.disposed) {
       texture.dispose();
       return;
@@ -649,6 +475,14 @@ export class PlanetEntity {
       else resource?.dispose?.();
     });
     this.retiredResources = [];
+    this.atmosphereRim = null;
+    this.strokeReplayColourMap = null;
+    this.strokeReplayWorkingCanvas = null;
+    this.strokeReplayColourImage = null;
+    this.strokeReplayRevealImage = null;
+    this.strokeReplayBody = null;
+    this.strokeReplayAoMap = null;
+    this.strokeReplayRoughnessMap = null;
     this.reliefMap = null;
     this.accentMask = null;
     this.decorations.forEach((object) => this.disposeObject(object));
