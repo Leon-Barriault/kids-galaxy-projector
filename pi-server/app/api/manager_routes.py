@@ -26,6 +26,10 @@ def build_manager_router(container: ApiContainer) -> APIRouter:
     async def update_galaxy_behavior(request: BehaviorUpdateRequest):
         return _behavior_state_payload(container.update_behavior.execute(request.to_domain()))
 
+    @router.get("/api/admin/room-health", dependencies=[Depends(manager_only)])
+    async def room_health():
+        return container.get_room_health.execute().to_payload()
+
     @router.get(
         "/api/admin/planets/{planet_id}/preview.png",
         dependencies=[Depends(manager_only)],

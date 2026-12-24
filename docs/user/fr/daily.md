@@ -119,6 +119,7 @@ Conseil. Chaque enfant peut avoir 30 minutes de temps d’écran par jour. Compt
 
 2. L’enfant touche une forme, dessine, et peut ajouter des amis de l’espace.
    Puis l’enfant touche Lancer.
+   Effacer demande avant d’enlever le dessin.
 
    **Ce que vous devez voir.** La planète sur le mur.
 
@@ -167,6 +168,26 @@ Elle n’est pas verrouillée.
    **Ce que vous devez voir.** Une liste vide.
 
    **Sinon.** Restez sur la tablette de gestion. L’application enfant ne peut pas effacer des planètes.
+
+<!-- step: manager-calm -->
+
+4. Ouvrez l’onglet Galaxie.
+   Activez Ciel calme pour ralentir le mur.
+   Activez Mur dégagé pour cacher les noms et les messages.
+   Ciel de nuit est un thème manuel dans cet onglet.
+
+   **Ce que vous devez voir.** Le mur bouge plus lentement, ou les noms se cachent.
+
+   **Sinon.** Restez sur la tablette de gestion et touchez Actualiser.
+
+<!-- step: manager-health -->
+
+5. Ouvrez l’onglet Santé.
+   Vérifiez que le serveur, le mur et les tablettes sont indiqués.
+
+   **Ce que vous devez voir.** Le serveur de la galaxie est accessible.
+
+   **Sinon.** Vérifiez le PC, le Wi-Fi et la page du mur.
 
 <!-- fix: manager -->
 

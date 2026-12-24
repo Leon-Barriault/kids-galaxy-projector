@@ -58,6 +58,7 @@ You will then have the full project tree (`android/`, `pi-server/`, `docker-comp
 | Android as the only tablet app | Lock Task Mode + Device Owner / COSU support |
 | Architecture | Clean architecture on both sides; boundaries enforced in CI |
 | Projector visual QA | Real Chromium/WebGL smoke tests exercise geometry, themes, SSE and scene behavior |
+| Room controls | Manager tablet can calm the wall, hide the HUD, pick Night sky, and check room health |
 | SDLC alignment | Short-lived work → `develop` → `release/x.y.z` → `main`, with CI gating promotion |
 
 See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the layering and testing strategy,

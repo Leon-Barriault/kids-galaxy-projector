@@ -1,5 +1,6 @@
 import { arrivalEffectForTheme, normalizeTheme } from './ThemeRegistry.js';
 import { formatProjectorMessage, projectorCopy } from './messages.js';
+import { fitPlanetName } from './WallPresentation.js';
 
 const FIREWORK_THEMES = new Set(['canada-day', 'fete-nationale', 'new-year']);
 
@@ -81,6 +82,7 @@ export class CelebrationEffect {
     if (!this.planetNameEl) return;
     this.planetNameEl.textContent = '🌍 ' + name;
     this.planetNameEl.classList.add('visible');
+    fitPlanetName(this.planetNameEl);
     if (!celebrate) return;
 
     this.planetNameEl.classList.remove('celebrate');
@@ -98,6 +100,7 @@ export class CelebrationEffect {
     if (this.planetNameEl) {
       this.planetNameEl.textContent = this.copy().waiting;
       this.planetNameEl.classList.remove('celebrate');
+      fitPlanetName(this.planetNameEl);
     }
     this.setStatus(this.copy().drawHint);
   }

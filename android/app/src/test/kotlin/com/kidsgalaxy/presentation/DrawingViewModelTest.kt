@@ -205,6 +205,7 @@ class DrawingViewModelTest {
 
             viewModel.dismissSuccess()
             assertFalse(viewModel.uiState.value.showSuccess)
+            assertTrue(viewModel.uiState.value.drawing.isEmpty)
         }
 
     @Test

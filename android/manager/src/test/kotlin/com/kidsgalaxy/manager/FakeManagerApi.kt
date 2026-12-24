@@ -9,6 +9,7 @@ import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.PlanetDto
 import com.kidsgalaxy.manager.data.PlanetExports
 import com.kidsgalaxy.manager.data.PlanetListResponse
+import com.kidsgalaxy.manager.data.RoomHealthDto
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -29,6 +30,15 @@ class FakeManagerApi : ManagerApi {
     var lastDeletedId: String? = null
     var lastPrintId: String? = null
     var lastStlId: String? = null
+    var roomHealthCode: Int = 200
+    var roomHealth: RoomHealthDto =
+        RoomHealthDto(
+            serverReachable = true,
+            wallConnected = true,
+            wallListeners = 1,
+            kidTablets = 1,
+            managerTablets = 1,
+        )
 
     override suspend fun listPlanets(limit: Int): Response<PlanetListResponse> {
         if (throwOnList) error("network down")
@@ -85,6 +95,13 @@ class FakeManagerApi : ManagerApi {
             Response.success(BehaviorStateDto(behavior))
         } else {
             Response.error(behaviorCode, "{}".toResponseBody(JSON))
+        }
+
+    override suspend fun roomHealth(): Response<RoomHealthDto> =
+        if (roomHealthCode in 200..299) {
+            Response.success(roomHealth)
+        } else {
+            Response.error(roomHealthCode, "{}".toResponseBody(JSON))
         }
 
     override suspend fun updateBehavior(settings: BehaviorSettingsDto): Response<BehaviorStateDto> =

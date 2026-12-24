@@ -36,11 +36,12 @@ echo '{ "type": "module" }' > "${scratch}/package.json"
 cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/ManifestStrokeSurface.js" "${projector}/ManifestMaps.js" \
    "${projector}/ManifestMapsClient.js" "${projector}/ReliefFields.js" \
-   "${projector}/FrontViewProjection.js" "${projector}/PlanetLoader.js" \
+   "${projector}/FrontViewProjection.js"    "${projector}/PlanetLoader.js" \
    "${projector}/LiveUpdates.js" "${projector}/ProjectorBehaviorController.js" \
    "${projector}/ProjectorBuildWatcher.js" "${projector}/ShuttlePointer.js" \
    "${projector}/PlanetEntity.js" "${projector}/ThemeVisualFactory.js" \
-   "${projector}/ThemeAsteroidFactory.js" "${scratch}/"
+   "${projector}/ThemeAsteroidFactory.js" "${projector}/MotionPolicy.js" \
+   "${projector}/WallPresentation.js" "${projector}/PlanetAnimator.js" "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"
 
 # PlanetLoader imports PlanetEntity, which pulls in the composed render helpers
@@ -72,6 +73,7 @@ for check in check_relief_geometry.mjs check_studio_environment.mjs \
              check_internal_gap_fill.mjs check_front_view_projection.mjs \
              check_planet_rendering_switch.mjs check_projector_build_watcher.mjs \
              check_shuttle_pointer.mjs check_christmas_visuals.mjs \
+             check_orbit_lanes.mjs check_wall_presentation.mjs \
              derive_tone_exposure.mjs; do
   echo "=============================================================="
   echo "  ${check}"

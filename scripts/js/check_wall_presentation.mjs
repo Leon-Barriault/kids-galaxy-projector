@@ -1,0 +1,47 @@
+/**
+ * Calm-sky speed, reduced motion, and the clean-wall HUD toggle.
+ */
+import { effectivePlanetSpeed, wallPrefersCalmMotion } from './MotionPolicy.js';
+import { applyCleanWall } from './WallPresentation.js';
+
+let failures = 0;
+const check = (name, ok, detail = '') => {
+  if (!ok) failures += 1;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+};
+
+console.log('\n1. calm sky and reduced motion slow the wall');
+check('normal speed stays at the manager value', effectivePlanetSpeed({ planet_speed: 1.5 }, false) === 1.5);
+check('calm mode caps speed at 0.25', effectivePlanetSpeed({ planet_speed: 1.5, calm_mode: true }, false) === 0.25);
+check(
+  'prefers-reduced-motion caps speed even when calm mode is off',
+  effectivePlanetSpeed({ planet_speed: 1.2 }, true) === 0.25,
+);
+check('calm mode is reported for camera damping', wallPrefersCalmMotion({ calm_mode: true }, false) === true);
+check('reduced motion is reported even without calm mode', wallPrefersCalmMotion({}, true) === true);
+
+console.log('\n2. clean wall hides HUD nodes');
+const hidden = [];
+const root = {
+  body: {
+    classList: {
+      toggle(name, enabled) {
+        hidden.push([name, enabled]);
+      },
+    },
+  },
+  querySelector(selector) {
+    return {
+      selector,
+      hidden: false,
+    };
+  },
+};
+applyCleanWall(true, root);
+check('clean wall marks the page', hidden.some(([name, enabled]) => name === 'clean-wall' && enabled === true));
+
+if (failures) {
+  console.log(`\n${failures} wall presentation check(s) failed`);
+  process.exit(1);
+}
+console.log('\nWall presentation checks passed');

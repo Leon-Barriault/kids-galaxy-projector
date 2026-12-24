@@ -135,6 +135,36 @@ class ManagerViewModelTest {
         }
 
     @Test
+    fun `calm mode and clean wall update through the behavior API`() =
+        runTest(dispatcher) {
+            advanceUntilIdle()
+            viewModel.setCalmMode(true)
+            advanceUntilIdle()
+            assertEquals(true, viewModel.uiState.value.behaviorSettings.calmMode)
+
+            viewModel.setCleanWall(true)
+            advanceUntilIdle()
+            assertEquals(true, viewModel.uiState.value.behaviorSettings.cleanWall)
+        }
+
+    @Test
+    fun `room health loads the latest snapshot`() =
+        runTest(dispatcher) {
+            advanceUntilIdle()
+            assertEquals(true, viewModel.uiState.value.roomHealthReachable)
+            assertEquals(
+                true,
+                viewModel.uiState.value.roomHealth
+                    ?.wallConnected,
+            )
+            assertEquals(
+                1,
+                viewModel.uiState.value.roomHealth
+                    ?.kidTablets,
+            )
+        }
+
+    @Test
     fun `print keeps PDF bytes in the ViewModel until the job is consumed`() =
         runTest(dispatcher) {
             advanceUntilIdle()

@@ -14,6 +14,7 @@ from app.application.behavior_use_cases import (
     GetGalaxyBehaviorUseCase,
     UpdateGalaxyBehaviorUseCase,
 )
+from app.application.room_health import GetRoomHealthUseCase
 from app.application.use_cases import (
     ClearPlanetNamesUseCase,
     ClearPlanetsUseCase,
@@ -41,6 +42,7 @@ class ApiContainer:
     clear_planet_names: ClearPlanetNamesUseCase
     get_behavior: GetGalaxyBehaviorUseCase
     update_behavior: UpdateGalaxyBehaviorUseCase
+    get_room_health: GetRoomHealthUseCase
     repository: PlanetRepository
     export_renderer: PlanetExportRenderer
     publisher: EventPublisher

@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
                         onRefresh = {
                             managerViewModel.refresh()
                             managerViewModel.refreshBehavior()
+                            managerViewModel.refreshRoomHealth()
                         },
                         onDelete = managerViewModel::deletePlanet,
                         onClearAll = managerViewModel::clearAll,
@@ -126,6 +127,9 @@ class MainActivity : ComponentActivity() {
                         onThemeEnabledChange = managerViewModel::setThemeEnabled,
                         onAmbientEffectsChange = managerViewModel::setAmbientEffects,
                         onPlanetRenderingChange = managerViewModel::setPlanetRendering,
+                        onCalmModeChange = managerViewModel::setCalmMode,
+                        onCleanWallChange = managerViewModel::setCleanWall,
+                        onRefreshRoomHealth = managerViewModel::refreshRoomHealth,
                     )
                 }
 

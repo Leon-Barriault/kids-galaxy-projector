@@ -93,6 +93,7 @@ const behaviorController = new ProjectorBehaviorController({
   scene: galaxyScene,
   celebration,
   environment,
+  cameraController,
 });
 const snapshotPublisher = new ProjectorSnapshotPublisher({ galaxyScene });
 // Reloads the wall once when the server starts serving a newer projector, so an

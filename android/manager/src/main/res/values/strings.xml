@@ -45,6 +45,7 @@
 
     <string name="tab_planets">Planets</string>
     <string name="tab_galaxy">Galaxy</string>
+    <string name="tab_health">Health</string>
     <string name="galaxy_controls_title">Galaxy controls</string>
     <string name="galaxy_controls_subtitle">Live environment for %1$s</string>
     <string name="planet_look">Planet look</string>
@@ -91,11 +92,27 @@
     <string name="theme_thanksgiving">Thanksgiving</string>
     <string name="theme_new_year">New Year</string>
     <string name="theme_family_day">Family Day</string>
+    <string name="theme_night_sky">Night sky</string>
     <string name="theme_easter_effects">Easter look: asteroid activity mixes pastel eggs with rocks and some astronaut companions become white bunnies.</string>
     <string name="theme_remembrance_effects">Remembrance Day is intentionally quiet: subdued light, poppy-red memorial motes, and no celebration burst.</string>
     <string name="enabled_seasonal_themes">Enabled seasonal themes</string>
     <string name="ambient_theme_effects">Ambient theme effects</string>
     <string name="ambient_theme_effects_hint">Enable the subtle particles and extra motion that belong to the active theme.</string>
+    <string name="calm_sky">Calm sky</string>
+    <string name="calm_sky_hint">Slow the wall so planets drift gently. The wall also slows down when the projector asks for reduced motion.</string>
+    <string name="clean_wall">Clean wall</string>
+    <string name="clean_wall_hint">Hide the names and messages on the wall so only the galaxy is showing.</string>
+    <string name="room_health_title">Room health</string>
+    <string name="room_health_subtitle">See whether this galaxy, the wall, and the tablets are talking.</string>
+    <string name="room_health_server_ok">Galaxy server is reachable</string>
+    <string name="room_health_server_down">Galaxy server is not reachable</string>
+    <string name="room_health_wall_ok">The wall is connected</string>
+    <string name="room_health_wall_down">The wall is not connected</string>
+    <string name="room_health_kid_tablets">Kid tablets seen recently: %1$d</string>
+    <string name="room_health_manager_tablets">Manager tablets seen recently: %1$d</string>
+    <string name="room_health_no_errors">No recent errors</string>
+    <string name="room_health_error_line">%1$d on %2$s</string>
+    <string name="room_health_refresh">Check again</string>
 
     <string name="choose_managed_galaxy">Choose managed galaxy</string>
     <string name="manage_this_address">Manage this address</string>

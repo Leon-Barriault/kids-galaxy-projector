@@ -2,6 +2,7 @@
 
 import contextlib
 import logging
+import time
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,12 +12,14 @@ from app.api.container import ApiContainer
 from app.api.http_errors import install_domain_error_handler
 from app.api.http_security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
 from app.api.projector_assets import BuildFingerprint, ProjectorStaticFiles
+from app.api.room_health_middleware import RoomHealthMiddleware
 from app.api.routes import build_router
 from app.api.sse import install_graceful_stream_shutdown
 from app.application.behavior_use_cases import (
     GetGalaxyBehaviorUseCase,
     UpdateGalaxyBehaviorUseCase,
 )
+from app.application.room_health import GetRoomHealthUseCase
 from app.application.use_cases import (
     ClearPlanetNamesUseCase,
     ClearPlanetsUseCase,
@@ -36,6 +39,7 @@ from app.infrastructure.event_publisher import InMemoryEventPublisher
 from app.infrastructure.filesystem_repository import FileSystemPlanetRepository
 from app.infrastructure.image_processor import PillowImageProcessor
 from app.infrastructure.rate_limiter import InMemoryRateLimiter
+from app.infrastructure.room_health import InMemoryRoomHealth
 from app.infrastructure.service_advertiser import (
     NullServiceAdvertiser,
     ZeroconfServiceAdvertiser,
@@ -49,7 +53,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     logging.basicConfig(level=logging.INFO)
 
-    repository = FileSystemPlanetRepository(settings.upload_dir)
+    repository = FileSystemPlanetRepository(
+        settings.upload_dir,
+        gallery_size=settings.gallery_size,
+    )
+    room_health = InMemoryRoomHealth()
     behavior_repository = JsonBehaviorRepository(settings.state_dir)
     publisher = InMemoryEventPublisher()
     rate_limiter = InMemoryRateLimiter(cooldown_seconds=settings.rate_limit_seconds)
@@ -97,6 +105,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         clock,
         seasonal_resolver,
     )
+    get_room_health = GetRoomHealthUseCase(
+        room_health,
+        publisher,
+        time.time,
+    )
 
     galaxy = Galaxy(name=settings.galaxy_name)
     advertiser = (
@@ -142,6 +155,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
+        RoomHealthMiddleware,
+        recorder=room_health,
+        authorizer=authorizer,
+    )
+    app.add_middleware(
         RequestSizeLimitMiddleware,
         max_body_size=settings.max_request_bytes,
         max_file_size=settings.max_file_size,
@@ -173,6 +191,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 clear_planet_names=clear_planet_names,
                 get_behavior=get_behavior,
                 update_behavior=update_behavior,
+                get_room_health=get_room_health,
                 repository=repository,
                 export_renderer=export_renderer,
                 publisher=publisher,
@@ -193,4 +212,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.advertiser = advertiser
     app.state.authorizer = authorizer
     app.state.export_renderer = export_renderer
+    app.state.room_health = room_health
     return app

@@ -12,6 +12,7 @@ import com.kidsgalaxy.manager.data.PlanetExportClient
 import com.kidsgalaxy.manager.data.PlanetExportHttpException
 import com.kidsgalaxy.manager.data.PlanetExportPayloadException
 import com.kidsgalaxy.manager.data.PlanetExports
+import com.kidsgalaxy.manager.data.RoomHealthDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,6 +66,10 @@ sealed interface ManagerError {
     ) : ManagerError
 
     data object Network : ManagerError
+
+    data class RoomHealthFailed(
+        val code: Int,
+    ) : ManagerError
 }
 
 sealed interface ExportError {
@@ -133,6 +138,9 @@ data class ManagerUiState(
     val stlSave: StlSaveRequest? = null,
     val exportError: ExportError? = null,
     val exportNotice: ExportNotice? = null,
+    val roomHealth: RoomHealthDto? = null,
+    val isRoomHealthLoading: Boolean = false,
+    val roomHealthReachable: Boolean = false,
 ) {
     val canClearAll: Boolean get() = planets.isNotEmpty() && !isClearing && !isLoading
     val projectorLanguage: String get() = behaviorSettings.projectorLanguage
@@ -154,6 +162,7 @@ class ManagerViewModel(
     init {
         refresh()
         refreshBehavior()
+        refreshRoomHealth()
     }
 
     fun refresh() {
@@ -277,7 +286,7 @@ class ManagerViewModel(
         enabled: Boolean,
     ) {
         val normalized = theme.lowercase()
-        if (normalized !in GALAXY_THEMES || normalized == "default") return
+        if (normalized !in GALAXY_THEMES || normalized == "default" || normalized == "night-sky") return
         updateBehavior { current ->
             val themes = current.enabledThemes.toMutableSet()
             themes += "default"
@@ -298,6 +307,48 @@ class ManagerViewModel(
         val normalized = rendering.lowercase()
         if (normalized !in PLANET_RENDERINGS) return
         updateBehavior { it.copy(planetRendering = normalized) }
+    }
+
+    fun setCalmMode(enabled: Boolean) {
+        updateBehavior { it.copy(calmMode = enabled) }
+    }
+
+    fun setCleanWall(enabled: Boolean) {
+        updateBehavior { it.copy(cleanWall = enabled) }
+    }
+
+    fun refreshRoomHealth() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRoomHealthLoading = true) }
+            try {
+                val response = api.roomHealth()
+                if (response.isSuccessful) {
+                    _uiState.update {
+                        it.copy(
+                            roomHealth = response.body(),
+                            isRoomHealthLoading = false,
+                            roomHealthReachable = true,
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isRoomHealthLoading = false,
+                            roomHealthReachable = false,
+                            error = ManagerError.RoomHealthFailed(response.code()),
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isRoomHealthLoading = false,
+                        roomHealthReachable = false,
+                        error = ManagerError.Network,
+                    )
+                }
+            }
+        }
     }
 
     private fun updateBehavior(
@@ -639,6 +690,7 @@ class ManagerViewModel(
                 "thanksgiving",
                 "new-year",
                 "family-day",
+                "night-sky",
             )
 
         fun factory(

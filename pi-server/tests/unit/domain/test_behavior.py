@@ -192,3 +192,31 @@ def test_planet_rendering_choice_reaches_the_effective_behavior(resolver):
 
 def test_planet_rendering_wire_values_are_stable():
     assert [rendering.value for rendering in PlanetRendering] == ["classic", "front-view"]
+
+
+def test_calm_mode_slows_the_effective_planet_speed(resolver):
+    settings = GalaxyBehaviorSettings(planet_speed=1.5, calm_mode=True)
+
+    behavior = resolver.effective(settings, date(2026, 8, 21))
+
+    assert behavior.calm_mode is True
+    assert behavior.planet_speed == 0.25
+
+
+def test_clean_wall_reaches_the_effective_behavior(resolver):
+    settings = GalaxyBehaviorSettings(clean_wall=True)
+
+    behavior = resolver.effective(settings, date(2026, 8, 21))
+
+    assert behavior.clean_wall is True
+
+
+def test_night_sky_can_be_selected_manually(resolver):
+    settings = GalaxyBehaviorSettings(
+        mode=BehaviorMode.MANUAL,
+        manual_theme=GalaxyTheme.NIGHT_SKY,
+    )
+
+    behavior = resolver.effective(settings, date(2026, 8, 21))
+
+    assert behavior.theme == GalaxyTheme.NIGHT_SKY
