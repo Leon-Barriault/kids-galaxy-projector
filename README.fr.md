@@ -63,6 +63,8 @@ L’arbre complet du projet est alors disponible (`android/`, `pi-server/`, `doc
 |---------|----------|
 | Rendu projecteur haute fidélité | Profil GPU portable/bureau, 1440p natif et rendu interne jusqu’à 4K |
 | Développement local sans projecteur | Docker Compose (`docker compose up --build`) |
+| Première installation de la salle | `bash scripts/install_room.sh` (Windows : `scripts/windows/kids-galaxy-install.ps1`) |
+| Les tablettes retrouvent la salle après un changement d’adresse | Noms mDNS `kids-galaxy.local` et `galaxy.local` |
 | Fonctionnement hors ligne | Three.js est fourni dans le dépôt — le projecteur n’a pas besoin d’Internet |
 | Mises à jour en direct | Server-Sent Events poussent chaque planète tout de suite (repli par interrogation) |
 | Authentification par certificat | TLS mutuel, câblé côté serveur **et** tablette |
@@ -128,6 +130,12 @@ docker compose up --build
 # → http://localhost:8000
 ```
 
+Un ordinateur de salle peut télécharger l’image publiée au lieu de la construire :
+
+```bash
+docker pull ghcr.io/leon-barriault/kids-galaxy-projector:develop
+```
+
 Lancer les tests :
 
 ```bash
@@ -149,6 +157,22 @@ La machine d’exécution doit être un portable ou un bureau moderne avec WebGL
 Relier la machine serveur/projecteur et les tablettes Android au même réseau local privé. L’application reste locale et n’a pas besoin d’Internet. Un point d’accès dédié reste possible ; la topologie n’est pas liée à une plateforme serveur particulière.
 
 ### Côté serveur
+
+Première installation de la salle :
+
+```bash
+bash scripts/install_room.sh --dry-run
+bash scripts/install_room.sh --pull
+```
+
+Sur Windows, depuis le dossier du projet :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-install.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-install.ps1 -Pull
+```
+
+L’installateur vérifie Docker, le disque et les ports, réutilise les certificats existants et démarre la pile sécurisée. Les tablettes cherchent `kids-galaxy.local`. Si ce nom ne correspond pas au certificat de la salle, la tablette refuse la connexion et un adulte peut encore taper l’adresse.
 
 ```bash
 cd pi-server
@@ -277,6 +301,7 @@ Chaque poussée et chaque pull request du flux protégé de développement ou de
   et les APK de publication s’assemblent avec R8 grâce à une signature CI éphémère
 - **Audit des dépendances** – les paquets Python épinglés sont vérifiés avec pip-audit
 - **Docker** – l’image se construit, le contrôle de santé passe, Three.js fourni est servi
+- **Image publiée** – les poussées vers `develop` et `main` publient `ghcr.io/leon-barriault/kids-galaxy-projector`. Les pull requests ne publient pas.
 
 Une pipeline rouge bloque l’intégration ou la promotion d’une publication.
 

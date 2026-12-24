@@ -49,6 +49,19 @@ is cut, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- Tablets can find the room as `kids-galaxy.local` or `galaxy.local`. Discovery
+  keeps CA pinning and hostname checks. A name that is not a room name is
+  refused, and typing the address by hand still works. If the saved address
+  stops answering, the tablet looks for the same room again, so a router
+  address change does not require rebuilding the apps.
+- `bash scripts/install_room.sh` and
+  `scripts/windows/kids-galaxy-install.ps1` install or refresh a room in one
+  command. Both support a dry run, reuse existing certificates, and never print
+  private keys or certificate passwords.
+- Pushes to `develop` and `main` publish
+  `ghcr.io/leon-barriault/kids-galaxy-projector`. Pull requests do not publish
+  the image.
+
 - A small shuttle follows the mouse on the galaxy wall. The page hides the
   system cursor, which left anyone steering the wall with a mouse with nothing
   to follow. The shuttle's nose is the pointer; it turns toward where it is

@@ -517,23 +517,23 @@ bash scripts/setup_host.sh
 
 <!-- step: onsite-address-keep -->
 
-3. Collez `bash scripts/setup_room.sh` seulement après que l’adresse correspond.
-   L’installation garde `192.168.0.52`.
-   Elle s’arrête quand le PC est sur un autre réseau.
-   L’adresse change seulement exprès, avec `CHANGE_ADDRESS=1` et un nouveau `SERVER_IP`.
-   Une personne-ressource fait cela, puis reconstruit les applications des tablettes.
+3. Collez `bash scripts/install_room.sh`.
+   Si le PC est à `192.168.0.52`, l’installation garde cette adresse.
+   Si le routeur a donné une nouvelle adresse, l’installation renouvelle la carte d’adresse.
+   Les tablettes peuvent trouver la salle sous le nom `kids-galaxy.local`.
+   Les applications des tablettes n’ont pas besoin d’être reconstruites.
 
    **Ce que vous devez voir.** `The galaxy computer is running.`
 
-   **Sinon.** Lisez la ligne qui dit que les tablettes utilisent `192.168.0.52`.
-   Joignez `KidsGalaxy` au lieu de taper une nouvelle adresse.
+   **Sinon.** Joignez `KidsGalaxy`, puis relancez la même ligne.
+   Si une tablette ne se connecte toujours pas, tapez l’adresse de la carte papier.
 
 <!-- fix: onsite-address -->
 
 > **Si cela ne fonctionne pas**
 >
-> N’utilisez pas `CHANGE_ADDRESS=1` pour suivre le réseau de la garderie.
-> Les tablettes restent sur `192.168.0.52`.
+> Ne joignez pas le Wi-Fi de la garderie pour suivre une nouvelle adresse.
+> Restez sur `KidsGalaxy` quand ce routeur est dans la salle.
 
 <!-- problem: onsite-tablet -->
 

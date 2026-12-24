@@ -104,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             galaxy,
             settings.port,
             scheme=settings.advertise_scheme,
+            hostname=settings.advertise_host,
         )
         if settings.advertise
         else NullServiceAdvertiser()

@@ -19,7 +19,12 @@ import logging
 import socket
 from typing import Any
 
-from app.domain.galaxy import GALAXY_SERVICE_TYPE, Galaxy
+from app.domain.galaxy import (
+    GALAXY_MDNS_ALIAS,
+    GALAXY_MDNS_HOSTNAME,
+    GALAXY_SERVICE_TYPE,
+    Galaxy,
+)
 from app.ports import ServiceAdvertiser
 
 logger = logging.getLogger(__name__)
@@ -42,11 +47,13 @@ class ZeroconfServiceAdvertiser(ServiceAdvertiser):
         port: int,
         host_ip: str | None = None,
         scheme: str = "http",
+        hostname: str | None = None,
     ):
         self._galaxy = galaxy
         self._port = port
         self._host_ip = host_ip
         self._scheme = scheme if scheme in {"http", "https"} else "http"
+        self._hostname = self._normalize_hostname(hostname)
         self._zeroconf: Any = None
         self._info: Any = None
 
@@ -67,8 +74,12 @@ class ZeroconfServiceAdvertiser(ServiceAdvertiser):
                     "name": self._galaxy.name,
                     "service": self._galaxy.to_payload()["service"],
                     "scheme": self._scheme,
+                    # Tablets connect by this name so a new DHCP address does
+                    # not break hostname verification against the room card.
+                    "host": self._hostname,
+                    "alias": GALAXY_MDNS_ALIAS,
                 },
-                server=f"{self._safe_hostname()}.local.",
+                server=f"{self._hostname}.",
             )
             self._zeroconf = Zeroconf()
             self._zeroconf.register_service(self._info)
@@ -120,6 +131,13 @@ class ZeroconfServiceAdvertiser(ServiceAdvertiser):
             return "127.0.0.1"
         finally:
             probe.close()
+
+    @staticmethod
+    def _normalize_hostname(raw: str | None) -> str:
+        host = (raw or GALAXY_MDNS_HOSTNAME).strip().lower().rstrip(".")
+        if host.endswith(".local") and host.replace(".", "").replace("-", "").isalnum():
+            return host
+        return GALAXY_MDNS_HOSTNAME
 
     @staticmethod
     def _safe_hostname() -> str:

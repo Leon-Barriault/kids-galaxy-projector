@@ -49,6 +49,9 @@ object GalaxyHttp {
         if (config.retryOnConnectionFailure) {
             builder.retryOnConnectionFailure(true)
         }
+        builder.dns(
+            GalaxyDiscoveryDns(SharedPreferencesGalaxyHostBindingStore(context.applicationContext)),
+        )
 
         if (config.enableDebugLogging) {
             builder.addInterceptor(

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import com.kidsgalaxy.connection.GalaxyAutoReconnect
 import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
@@ -47,6 +48,16 @@ class MainActivity : ComponentActivity() {
                 var showGalaxyPicker by remember { mutableStateOf(false) }
                 val fallbackScheme =
                     remember { URI(BuildConfig.SERVER_BASE_URL).scheme ?: "http" }
+                val reconnectClient = remember { ApiClient.httpClient(this) }
+                GalaxyAutoReconnect(
+                    current = selectedGalaxy,
+                    fallbackScheme = fallbackScheme,
+                    httpClient = reconnectClient,
+                    onUpdated = { target ->
+                        store.save(target)
+                        selectedGalaxy = target
+                    },
+                )
 
                 PlanetDrawerScreen(
                     galaxy = selectedGalaxy,

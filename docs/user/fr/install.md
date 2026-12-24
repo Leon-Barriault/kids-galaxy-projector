@@ -370,21 +370,21 @@ cd /home/omega/kids-galaxy-projector
 8. Collez cette ligne.
 
 ```bash
-bash scripts/setup_room.sh
+bash scripts/install_room.sh
 ```
 
    Attendez. Le premier passage peut prendre plusieurs minutes.
+   Pour regarder sans rien changer, collez `bash scripts/install_room.sh --dry-run`.
 
    **Ce que vous devez voir.** `The galaxy computer is running.`
    Vous devriez aussi voir `https://192.168.0.52:8443`.
    Écrivez cette adresse sur la carte papier.
+   Les tablettes peuvent aussi trouver la salle sous le nom `kids-galaxy.local`.
 
-   **Sinon.** Si le PC n’est pas à `192.168.0.52`, l’installation s’arrête.
-   Les tablettes gardent `192.168.0.52`.
-   Joignez `KidsGalaxy`, puis relancez la même ligne.
-   Ne changez pas l’adresse, sauf si une personne-ressource veut vraiment déplacer la salle.
-   Cette personne utilise `CHANGE_ADDRESS=1` et un nouveau `SERVER_IP`.
-   Ensuite, les applications des tablettes doivent être reconstruites.
+   **Sinon.** Lisez les dernières lignes. Elles nomment la pièce manquante.
+   Si le routeur donne une nouvelle adresse à ce PC, relancez la même ligne.
+   Les applications des tablettes n’ont pas besoin d’être reconstruites.
+   Si une tablette ne trouve pas le nom, tapez l’adresse de la carte papier.
 
 <!-- step: computer-spare -->
 

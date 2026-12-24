@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kidsgalaxy.connection.GalaxyAutoReconnect
 import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
@@ -63,6 +64,16 @@ class MainActivity : ComponentActivity() {
             var showGalaxyPicker by remember { mutableStateOf(false) }
             val fallbackScheme =
                 remember { URI(BuildConfig.SERVER_BASE_URL).scheme ?: "http" }
+            val reconnectClient = remember { ApiFactory.httpClient(this) }
+            GalaxyAutoReconnect(
+                current = selectedGalaxy,
+                fallbackScheme = fallbackScheme,
+                httpClient = reconnectClient,
+                onUpdated = { target ->
+                    store.save(target)
+                    selectedGalaxy = target
+                },
+            )
 
             val managerViewModel: ManagerViewModel =
                 viewModel(
