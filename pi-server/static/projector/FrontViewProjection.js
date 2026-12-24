@@ -97,6 +97,7 @@ export function sampleDiscOntoSphere(disc, { width, height, rimEase = FRONT_VIEW
   const owner = new Int32Array(width * height);
   const colour = new Uint8ClampedArray(width * height * 3);
   const coverage = new Float32Array(width * height);
+  const paintAt = disc.paintAt ? new Float32Array(width * height) : null;
   const toTexel = (value) =>
     Math.min(size - 1, Math.max(0, Math.floor((value * 0.5 + 0.5) * size)));
   for (let v = 0; v < height; v += 1) {
@@ -109,7 +110,8 @@ export function sampleDiscOntoSphere(disc, { width, height, rimEase = FRONT_VIEW
       colour[target * 3 + 1] = disc.colour[source * 3 + 1];
       colour[target * 3 + 2] = disc.colour[source * 3 + 2];
       coverage[target] = disc.coverage[source];
+      if (paintAt) paintAt[target] = disc.paintAt[source];
     }
   }
-  return { owner, colour, coverage };
+  return paintAt ? { owner, colour, coverage, paintAt } : { owner, colour, coverage };
 }

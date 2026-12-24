@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -46,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -114,134 +116,138 @@ fun PlanetDrawerScreen(
         adultGate = AdultGateState.started(AdultSum.random())
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.screen_title)) },
-                actions = {
-                    AdultHoldTarget(
-                        holdLabel = languageHold,
-                        onGranted = openAdultGate,
-                    ) {
-                        Text(
-                            stringResource(
-                                if (language == UiLanguage.ENGLISH) {
-                                    R.string.language_toggle_english_selected
-                                } else {
-                                    R.string.language_toggle_french_selected
-                                },
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp),
+    Box(modifier = Modifier.fillMaxSize()) {
+        SpaceBackdrop()
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.screen_title)) },
+                    actions = {
+                        AdultHoldTarget(
+                            holdLabel = languageHold,
+                            onGranted = openAdultGate,
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (language == UiLanguage.ENGLISH) {
+                                        R.string.language_toggle_english_selected
+                                    } else {
+                                        R.string.language_toggle_french_selected
+                                    },
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                        AdultHoldTarget(
+                            holdLabel = galaxyHold,
+                            onGranted = openAdultGate,
+                            modifier = Modifier.widthIn(max = 240.dp),
+                        ) {
+                            Text(
+                                text = "🌌 ${galaxy.name}",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                    },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color(0xCC12183A),
+                        ),
+                )
+            },
+        ) { padding ->
+            Column(
+                modifier =
+                    Modifier
+                        .padding(padding)
+                        .fillMaxSize(),
+            ) {
+                StepHeader(step)
+                when (step) {
+                    CreationStep.STYLE ->
+                        StyleStep(
+                            selected = state.planetStyle,
+                            onSelect = viewModel::choosePlanetStyle,
+                            onNext = { step = CreationStep.DRAW },
                         )
-                    }
-                    AdultHoldTarget(
-                        holdLabel = galaxyHold,
-                        onGranted = openAdultGate,
-                        modifier = Modifier.widthIn(max = 240.dp),
-                    ) {
-                        Text(
-                            text = "🌌 ${galaxy.name}",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp),
+
+                    CreationStep.DRAW ->
+                        DrawingStep(
+                            state = state,
+                            planetName = planetName,
+                            onNameChange = { planetName = it },
+                            viewModel = viewModel,
+                            onBack = { step = CreationStep.STYLE },
+                            onNext = { step = CreationStep.FRIENDS },
+                            confirmClear = confirmClear,
+                            onConfirmClearChange = { confirmClear = it },
                         )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .padding(padding)
-                    .fillMaxSize(),
-        ) {
-            StepHeader(step)
-            when (step) {
-                CreationStep.STYLE ->
-                    StyleStep(
-                        selected = state.planetStyle,
-                        onSelect = viewModel::choosePlanetStyle,
-                        onNext = { step = CreationStep.DRAW },
-                    )
 
-                CreationStep.DRAW ->
-                    DrawingStep(
-                        state = state,
-                        planetName = planetName,
-                        onNameChange = { planetName = it },
-                        viewModel = viewModel,
-                        onBack = { step = CreationStep.STYLE },
-                        onNext = { step = CreationStep.FRIENDS },
-                        confirmClear = confirmClear,
-                        onConfirmClearChange = { confirmClear = it },
-                    )
-
-                CreationStep.FRIENDS ->
-                    FriendsStep(
-                        state = state,
-                        onToggle = viewModel::toggleCompanion,
-                        onBack = { step = CreationStep.DRAW },
-                        onLaunch = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.sendPlanet(planetName.ifBlank { defaultName })
-                        },
-                    )
+                    CreationStep.FRIENDS ->
+                        FriendsStep(
+                            state = state,
+                            onToggle = viewModel::toggleCompanion,
+                            onBack = { step = CreationStep.DRAW },
+                            onLaunch = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.sendPlanet(planetName.ifBlank { defaultName })
+                            },
+                        )
+                }
             }
         }
-    }
 
-    state.error?.let { failure ->
-        AlertDialog(
-            onDismissRequest = viewModel::clearError,
-            title = { Text(stringResource(R.string.oops)) },
-            text = { Text(sendFailureText(failure)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::clearError) {
-                    Text(stringResource(R.string.ok))
-                }
-            },
-        )
-    }
+        state.error?.let { failure ->
+            AlertDialog(
+                onDismissRequest = viewModel::clearError,
+                title = { Text(stringResource(R.string.oops)) },
+                text = { Text(sendFailureText(failure)) },
+                confirmButton = {
+                    TextButton(onClick = viewModel::clearError) {
+                        Text(stringResource(R.string.ok))
+                    }
+                },
+            )
+        }
 
-    if (state.showSuccess) {
-        AlertDialog(
-            onDismissRequest = finishLaunch,
-            title = { Text(stringResource(R.string.launched_title)) },
-            text = { Text(stringResource(R.string.launched_body)) },
-            confirmButton = {
-                Button(onClick = finishLaunch) {
-                    Text(stringResource(R.string.awesome))
-                }
-            },
-        )
-    }
+        if (state.showSuccess) {
+            AlertDialog(
+                onDismissRequest = finishLaunch,
+                title = { Text(stringResource(R.string.launched_title)) },
+                text = { Text(stringResource(R.string.launched_body)) },
+                confirmButton = {
+                    Button(onClick = finishLaunch) {
+                        Text(stringResource(R.string.awesome))
+                    }
+                },
+            )
+        }
 
-    if (state.isSending) {
-        LaunchRocketOverlay()
-    }
+        if (state.isSending) {
+            LaunchRocketOverlay()
+        }
 
-    adultGate?.let { gate ->
-        AdultGateDialog(
-            state = gate,
-            nowEpochMillis = gateNow,
-            onStateChange = { adultGate = it },
-            onNowChange = { gateNow = it },
-            onToggleLanguage = {
-                adultGate = null
-                onToggleLanguage()
-            },
-            onConfigureGalaxy = {
-                adultGate = null
-                onConfigureGalaxy()
-            },
-            onDismiss = { adultGate = null },
-        )
+        adultGate?.let { gate ->
+            AdultGateDialog(
+                state = gate,
+                nowEpochMillis = gateNow,
+                onStateChange = { adultGate = it },
+                onNowChange = { gateNow = it },
+                onToggleLanguage = {
+                    adultGate = null
+                    onToggleLanguage()
+                },
+                onConfigureGalaxy = {
+                    adultGate = null
+                    onConfigureGalaxy()
+                },
+                onDismiss = { adultGate = null },
+            )
+        }
     }
 }
 
@@ -275,7 +281,17 @@ private fun StepHeader(step: CreationStep) {
             val active = index == step.ordinal
             Text(
                 text = if (active) "● $label" else label,
-                modifier = Modifier.weight(1f),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (active) {
+                                Color(0x334FC3F7)
+                            } else {
+                                Color(0x2212183A)
+                            },
+                        ).padding(vertical = 10.dp),
                 color =
                     if (active) {
                         MaterialTheme.colorScheme.primary

@@ -16,6 +16,8 @@ import {
 } from './BeveledPatchRelief.js';
 import { normalizePlanetRendering, PLANET_RENDERING_FRONT_VIEW } from './FrontViewProjection.js';
 import { requestSurfaceMaps } from './ManifestMapsClient.js';
+import { attachAtmosphereRim } from './AtmosphereRim.js';
+import { prepareArrivalReveal } from './ArrivalPresentation.js';
 import { studioEnvironment } from './StudioEnvironment.js';
 import {
   RELIEF_DISPLACEMENT,
@@ -154,6 +156,8 @@ function applyManifestSurface(entity, built, rendering) {
   entity.mesh.userData.kidsGalaxyDrawingManifest = true;
   entity.mesh.userData.kidsGalaxyManifestBackground = entity.drawingManifest.background_color;
   entity.mesh.userData.kidsGalaxyManifestStrokeCount = built.strokeCount;
+  if (built.reveal) material.userData.kidsGalaxyStrokeRevealMap = built.reveal;
+  attachAtmosphereRim(entity);
   return true;
 }
 
@@ -197,6 +201,8 @@ export function buildManifestSurface(entity) {
       return false;
     })
     .finally(() => {
-      if (!entity.disposed) entity.mesh.visible = true;
+      if (entity.disposed) return;
+      prepareArrivalReveal(entity);
+      entity.mesh.visible = true;
     });
 }

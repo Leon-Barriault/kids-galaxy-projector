@@ -83,6 +83,16 @@ export class PlanetEntity {
     this.planetRendering = 'classic';
     this.bodyColor = null;
     this.sourcePayload = null;
+    this.celebrate = Boolean(celebrate);
+    this.strokeReplayComplete = !celebrate;
+    this.atmosphereRim = null;
+    this.strokeReplayColourMap = null;
+    this.strokeReplayWorkingCanvas = null;
+    this.strokeReplayColourImage = null;
+    this.strokeReplayRevealImage = null;
+    this.strokeReplayBody = null;
+    this.strokeReplayAoMap = null;
+    this.strokeReplayRoughnessMap = null;
     this.sculptedArtworkGroup = null;
     this._themeTerrainFeatures = [];
     this._themeHolidayDecorations = [];
@@ -120,8 +130,8 @@ export class PlanetEntity {
 
     this.ring = scene.createOrbitRing(this.a, this.e, this.i);
     scene.add(this.ring);
-
-    if (celebrate) animator.scaleIn(this.mesh);
+    // Scale-in waits until the manifest surface is on screen, so a celebrating
+    // planet does not finish growing while it is still hidden.
   }
 
   normalizeFeatureColor(value, fallback) {
@@ -465,6 +475,14 @@ export class PlanetEntity {
       else resource?.dispose?.();
     });
     this.retiredResources = [];
+    this.atmosphereRim = null;
+    this.strokeReplayColourMap = null;
+    this.strokeReplayWorkingCanvas = null;
+    this.strokeReplayColourImage = null;
+    this.strokeReplayRevealImage = null;
+    this.strokeReplayBody = null;
+    this.strokeReplayAoMap = null;
+    this.strokeReplayRoughnessMap = null;
     this.reliefMap = null;
     this.accentMask = null;
     this.decorations.forEach((object) => this.disposeObject(object));

@@ -18,6 +18,7 @@ const THEMES = Object.freeze({
     starRotationSpeed: 0.00035,
     dustColor: 0xaaa094,
     asteroidMix: [['rock', 1]],
+    nebula: ['rgba(88, 132, 230, 0.46)', 'rgba(156, 92, 210, 0.3)', 'rgba(56, 118, 196, 0.34)'],
     arrival: DEFAULT_ARRIVAL,
   }),
   halloween: Object.freeze({
@@ -181,6 +182,7 @@ const THEMES = Object.freeze({
     starRotationSpeed: 0.00012,
     dustColor: 0x8b93a8,
     asteroidMix: [['rock', 1]],
+    nebula: ['rgba(40, 58, 98, 0.16)', 'rgba(28, 40, 72, 0.12)', 'rgba(70, 86, 120, 0.1)'],
     arrival: Object.freeze({
       celebrate: true,
       colors: ['#DDE7FF', '#9BB0D8', '#F4F7FF'],
