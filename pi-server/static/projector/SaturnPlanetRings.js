@@ -313,7 +313,7 @@ export function addSaturnPlanetRing(entity) {
  * Spin each Saturn ring layer at its own angular speed.
  *
  * @param {import('./PlanetEntity.js').PlanetEntity} entity
- * @param {{ planet_speed?: number }} [behavior]
+ * @param {{ planet_speed?: number, effective_planet_speed?: number }} [behavior]
  */
 export function rotateSaturnPlanetRings(entity, behavior = {}) {
   const speed = Number(behavior.effective_planet_speed ?? behavior.planet_speed) || 1;

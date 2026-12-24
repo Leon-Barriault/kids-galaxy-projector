@@ -2,17 +2,22 @@
 
 const HUD_SELECTORS = ['#ui', '#hint', '#celebration', '#sparkles'];
 
+/**
+ * @param {boolean} enabled
+ * @param {Document | { body?: HTMLElement, querySelector: (selector: string) => HTMLElement | null }} [root]
+ */
 export function applyCleanWall(enabled, root = globalThis.document) {
   const body = root?.body;
   if (!body) return;
   body.classList.toggle('clean-wall', enabled === true);
   for (const selector of HUD_SELECTORS) {
-    const element = root.querySelector(selector);
+    const element = /** @type {HTMLElement | null} */ (root.querySelector(selector));
     if (!element) continue;
     element.hidden = enabled === true;
   }
 }
 
+/** @param {HTMLElement | null | undefined} element */
 export function fitPlanetName(element) {
   if (!element) return;
   element.style.fontSize = '';
