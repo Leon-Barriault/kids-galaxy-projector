@@ -49,6 +49,9 @@ fun ManagerTabbedScreen(
     onThemeEnabledChange: (String, Boolean) -> Unit,
     onAmbientEffectsChange: (Boolean) -> Unit,
     onPlanetRenderingChange: (String) -> Unit,
+    onCalmModeChange: (Boolean) -> Unit,
+    onCleanWallChange: (Boolean) -> Unit,
+    onRefreshRoomHealth: () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
@@ -69,6 +72,14 @@ fun ManagerTabbedScreen(
                 onClick = { selectedTab = 1 },
                 text = { Text(stringResource(R.string.tab_galaxy)) },
             )
+            Tab(
+                selected = selectedTab == 2,
+                onClick = {
+                    selectedTab = 2
+                    onRefreshRoomHealth()
+                },
+                text = { Text(stringResource(R.string.tab_health)) },
+            )
         }
 
         if (selectedTab == 0) {
@@ -87,7 +98,7 @@ fun ManagerTabbedScreen(
                 onClearNames = onClearNames,
                 onClearError = onClearError,
             )
-        } else {
+        } else if (selectedTab == 1) {
             GalaxyAdminScreen(
                 state = state,
                 galaxy = galaxy,
@@ -106,6 +117,13 @@ fun ManagerTabbedScreen(
                 onThemeEnabledChange = onThemeEnabledChange,
                 onAmbientEffectsChange = onAmbientEffectsChange,
                 onPlanetRenderingChange = onPlanetRenderingChange,
+                onCalmModeChange = onCalmModeChange,
+                onCleanWallChange = onCleanWallChange,
+            )
+        } else {
+            RoomHealthScreen(
+                state = state,
+                onRefresh = onRefreshRoomHealth,
             )
         }
     }

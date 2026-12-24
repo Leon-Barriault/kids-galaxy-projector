@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
 const DEFAULT_MU = 40;
+export const INNER_ORBIT = 8.0;
+export const LANE_SPACING = 4.6;
+export const RING_CLEARANCE = 4.5;
 
 /** Orbit math and entry animation, independent from loading and scene ownership. */
 export class PlanetAnimator {
@@ -45,16 +48,34 @@ export class PlanetAnimator {
     return h >>> 0;
   }
 
-  /** Derive an orbit from stable planet identity, never from arrival order. */
-  orbitParamsFor(id, gallerySize) {
+  preferredSlot(id, gallerySize) {
+    return this.hashId(id) % gallerySize;
+  }
+
+  /**
+   * Pick a free lane for a planet. Prefer the hashed slot so a reload of the
+   * same gallery keeps the same sky; probe forward only when that lane is taken.
+   */
+  assignSlot(id, occupiedSlots, gallerySize) {
+    let slot = this.preferredSlot(id, gallerySize);
+    for (let step = 0; step < gallerySize; step += 1) {
+      if (!occupiedSlots.has(slot)) return slot;
+      slot = (slot + 1) % gallerySize;
+    }
+    return this.preferredSlot(id, gallerySize);
+  }
+
+  /** Derive an orbit from a stable lane, never from arrival order. */
+  orbitParamsFor(id, gallerySize, orbitSlot = null) {
     const h = this.hashId(id);
-    const slot = h % gallerySize;
-    const a = 6.5 + slot * 0.75;
+    const slot = Number.isInteger(orbitSlot) ? orbitSlot : h % gallerySize;
+    const a = INNER_ORBIT + slot * LANE_SPACING;
     const i = (((h >>> 8) % 5) - 2) * 0.08;
     return {
       a,
       e: 0,
       i,
+      slot,
       n: this.meanMotion(a),
       M0: ((h >>> 12) % 628) / 100,
       spin: 0.4 + ((h >>> 20) % 30) / 100,

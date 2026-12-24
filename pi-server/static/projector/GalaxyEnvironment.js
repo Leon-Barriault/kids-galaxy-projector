@@ -122,7 +122,7 @@ export class GalaxyEnvironment {
 
     for (let index = 0; index < BELT_ROCK_COUNT; index += 1) {
       const angle = Math.random() * Math.PI * 2;
-      const radius = randomBetween(17.5, 23.5);
+      const radius = randomBetween(64.0, 72.0);
       position.set(
         Math.cos(angle) * radius,
         randomBetween(-0.7, 0.7),
@@ -147,7 +147,7 @@ export class GalaxyEnvironment {
     const dustPositions = new Float32Array(BELT_DUST_COUNT * 3);
     for (let index = 0; index < BELT_DUST_COUNT; index += 1) {
       const angle = Math.random() * Math.PI * 2;
-      const radius = randomBetween(17.2, 23.8);
+      const radius = randomBetween(63.6, 72.4);
       dustPositions[index * 3] = Math.cos(angle) * radius;
       dustPositions[index * 3 + 1] = randomBetween(-0.85, 0.85);
       dustPositions[index * 3 + 2] = Math.sin(angle) * radius;

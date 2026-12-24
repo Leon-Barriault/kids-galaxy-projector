@@ -316,7 +316,7 @@ export function addSaturnPlanetRing(entity) {
  * @param {{ planet_speed?: number }} [behavior]
  */
 export function rotateSaturnPlanetRings(entity, behavior = {}) {
-  const speed = Number(behavior.planet_speed) || 1;
+  const speed = Number(behavior.effective_planet_speed ?? behavior.planet_speed) || 1;
   entity.decorations.forEach((decoration) => {
     if (!decoration.userData?.kidsGalaxySaturnParticleRing) return;
     decoration.children.forEach((layer) => {

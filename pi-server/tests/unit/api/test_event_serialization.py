@@ -116,5 +116,7 @@ def test_behavior_changed_has_its_own_typed_sse_channel():
             "flyby_asteroids_enabled": True,
             "flyby_frequency": "rare",
             "planet_rendering": "front-view",
+            "calm_mode": False,
+            "clean_wall": False,
         },
     )

@@ -6,7 +6,7 @@
     <string name="galaxy_checking">Vérification…</string>
     <string name="galaxy_reachable">✓ Accessible</string>
     <string name="galaxy_unreachable_retry">⚠ Inaccessible — touche pour réessayer</string>
-    <string name="or_enter_address">Ou entre une adresse</string>
+    <string name="or_enter_address">Ou entrer une adresse</string>
     <string name="invalid_galaxy_address">Adresse de galaxie invalide</string>
     <string name="galaxy_could_not_be_reached">Impossible de joindre la galaxie</string>
     <string name="verifying">Vérification…</string>

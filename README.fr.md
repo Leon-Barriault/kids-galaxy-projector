@@ -71,6 +71,7 @@ L’arbre complet du projet est alors disponible (`android/`, `pi-server/`, `doc
 | Android comme seule application tablette | Mode Lock Task + Device Owner / COSU |
 | Architecture | Architecture propre des deux côtés ; frontières vérifiées en CI |
 | Contrôle visuel du projecteur | Des tests Chromium/WebGL réels exercent la géométrie, les thèmes, SSE et la scène |
+| Contrôles de la salle | La tablette de gestion peut calmer le mur, cacher l’affichage, choisir Ciel de nuit et voir la santé de la salle |
 | Alignement SDLC | Travail court → `develop` → `release/x.y.z` → `main`, avec la CI qui bloque la promotion |
 
 Voir **[ARCHITECTURE.md](ARCHITECTURE.md)** pour le découpage et la stratégie de tests,

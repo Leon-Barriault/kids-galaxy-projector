@@ -93,7 +93,8 @@ export class PlanetEntity {
     this.spin = 0;
     this.M0 = 0;
 
-    Object.assign(this, animator.orbitParamsFor(payload.id, gallerySize));
+    const orbitSlot = Number.isInteger(payload.orbit_slot) ? payload.orbit_slot : null;
+    Object.assign(this, animator.orbitParamsFor(payload.id, gallerySize, orbitSlot));
 
     this.mesh = new THREE.Mesh(this.createPlanetGeometry(), createPolishedPlanetMaterial());
     this.accentEdgeMesh = new THREE.Mesh(
@@ -363,7 +364,7 @@ export class PlanetEntity {
   }
 
   updateBase(t, behavior = {}) {
-    const speed = Number(behavior.planet_speed) || 1;
+    const speed = Number(behavior.effective_planet_speed ?? behavior.planet_speed) || 1;
     const animatedTime = t * speed;
     this.mesh.position.copy(this.animator.positionOnOrbit(this, animatedTime));
     this.mesh.rotation.y += this.spin * 0.01 * speed;

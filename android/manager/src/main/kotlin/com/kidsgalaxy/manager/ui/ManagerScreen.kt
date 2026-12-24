@@ -422,6 +422,8 @@ private fun managerErrorText(error: ManagerError): String =
             stringResource(R.string.error_behavior_load_failed, error.code)
         is ManagerError.BehaviorUpdateFailed ->
             stringResource(R.string.error_behavior_update_failed, error.code)
+        is ManagerError.RoomHealthFailed ->
+            stringResource(R.string.room_health_server_down)
         ManagerError.Network -> stringResource(R.string.error_network)
     }
 
