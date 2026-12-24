@@ -140,7 +140,7 @@ class DrawingViewModel(
     }
 
     fun dismissSuccess() {
-        _uiState.update { it.copy(showSuccess = false) }
+        startNewPlanet()
     }
 
     /**

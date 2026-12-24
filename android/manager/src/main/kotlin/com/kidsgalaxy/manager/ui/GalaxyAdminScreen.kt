@@ -56,9 +56,11 @@ private val ManualThemeChoices =
         "thanksgiving" to R.string.theme_thanksgiving,
         "new-year" to R.string.theme_new_year,
         "family-day" to R.string.theme_family_day,
+        "night-sky" to R.string.theme_night_sky,
     )
 
-private val SeasonalThemeChoices = ManualThemeChoices.drop(1)
+private val SeasonalThemeChoices =
+    ManualThemeChoices.filter { (theme, _) -> theme != "default" && theme != "night-sky" }
 
 @Composable
 fun GalaxyAdminScreen(
@@ -79,6 +81,8 @@ fun GalaxyAdminScreen(
     onThemeEnabledChange: (String, Boolean) -> Unit,
     onAmbientEffectsChange: (Boolean) -> Unit,
     onPlanetRenderingChange: (String) -> Unit,
+    onCalmModeChange: (Boolean) -> Unit,
+    onCleanWallChange: (Boolean) -> Unit,
 ) {
     val settings = state.behaviorSettings
     LazyColumn(
@@ -104,6 +108,14 @@ fun GalaxyAdminScreen(
                 settings = settings,
                 enabled = !state.isBehaviorLoading && !state.isUpdatingBehavior,
                 onPlanetRenderingChange = onPlanetRenderingChange,
+            )
+        }
+        item {
+            WallMotionCard(
+                settings = settings,
+                enabled = !state.isBehaviorLoading && !state.isUpdatingBehavior,
+                onCalmModeChange = onCalmModeChange,
+                onCleanWallChange = onCleanWallChange,
             )
         }
         item {
@@ -192,6 +204,34 @@ private fun AdminHeader(
         TextButton(onClick = onRefresh) {
             Text(stringResource(R.string.refresh))
         }
+    }
+}
+
+@Composable
+private fun WallMotionCard(
+    settings: BehaviorSettingsDto,
+    enabled: Boolean,
+    onCalmModeChange: (Boolean) -> Unit,
+    onCleanWallChange: (Boolean) -> Unit,
+) {
+    SettingsCard(
+        title = stringResource(R.string.calm_sky),
+        subtitle = stringResource(R.string.calm_sky_hint),
+    ) {
+        ToggleSetting(
+            title = stringResource(R.string.calm_sky),
+            subtitle = stringResource(R.string.calm_sky_hint),
+            checked = settings.calmMode,
+            enabled = enabled,
+            onCheckedChange = onCalmModeChange,
+        )
+        ToggleSetting(
+            title = stringResource(R.string.clean_wall),
+            subtitle = stringResource(R.string.clean_wall_hint),
+            checked = settings.cleanWall,
+            enabled = enabled,
+            onCheckedChange = onCleanWallChange,
+        )
     }
 }
 

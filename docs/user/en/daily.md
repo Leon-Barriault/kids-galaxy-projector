@@ -119,8 +119,10 @@ Tip. Each child may have 30 minutes of screen time in a day. Count other screens
 
 2. The child taps a shape, draws, and can add space friends.
    Then the child taps Launch.
+   Clear asks before it wipes the drawing.
 
    **What you should see.** The planet on the wall.
+   The child's strokes paint themselves onto the spinning planet, then settle.
 
    **If not.** Read the message on the tablet.
 
@@ -167,6 +169,26 @@ It is not locked.
    **What you should see.** An empty list.
 
    **If not.** Stay on the manager tablet. The kid app cannot delete planets.
+
+<!-- step: manager-calm -->
+
+4. Open the Galaxy tab.
+   Turn on Calm sky to slow the wall.
+   Turn on Clean wall to hide names and messages.
+   Night sky is a manual theme on that tab.
+
+   **What you should see.** The wall moves more slowly, or the names hide.
+
+   **If not.** Stay on the manager tablet and tap Refresh.
+
+<!-- step: manager-health -->
+
+5. Open the Health tab.
+   Check that the server, the wall, and the tablets are listed.
+
+   **What you should see.** The galaxy server is reachable.
+
+   **If not.** Check the PC, the Wi-Fi, and the wall page.
 
 <!-- fix: manager -->
 
@@ -232,6 +254,7 @@ About 2 minutes.
 2. On the kid tablet, finish the drawing and tap Launch.
 
    **What you should see.** The new planet arrives.
+   The child's strokes paint themselves onto the spinning planet, then settle.
    A child can launch again after a short wait.
 
    **If not.** Join `KidsGalaxy`, then tap Launch once more.

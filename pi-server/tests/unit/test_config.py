@@ -125,6 +125,18 @@ class TestDiscoveryAdvertisement:
     def test_unknown_scheme_falls_back_instead_of_advertising_a_bad_url(self):
         assert Settings.from_env({"ADVERTISE_SCHEME": "ftp"}).advertise_scheme == "http"
 
+    def test_advertise_host_defaults_to_the_room_local_name(self):
+        assert Settings.from_env({}).advertise_host == "kids-galaxy.local"
+
+    def test_advertise_host_accepts_the_short_alias(self):
+        settings = Settings.from_env({"ADVERTISE_HOST": "galaxy.local"})
+        assert settings.advertise_host == "galaxy.local"
+
+    def test_advertise_host_rejects_a_public_name(self):
+        assert Settings.from_env({"ADVERTISE_HOST": "evil.example"}).advertise_host == (
+            "kids-galaxy.local"
+        )
+
 
 class TestAuthorizationSettings:
     def test_authorization_is_on_by_default(self):

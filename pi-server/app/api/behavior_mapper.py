@@ -16,6 +16,8 @@ def behavior_to_payload(behavior: GalaxyBehavior) -> dict:
         "flyby_asteroids_enabled": behavior.flyby_asteroids_enabled,
         "flyby_frequency": behavior.flyby_frequency.value,
         "planet_rendering": behavior.planet_rendering.value,
+        "calm_mode": behavior.calm_mode,
+        "clean_wall": behavior.clean_wall,
     }
 
 
@@ -33,5 +35,7 @@ def behavior_settings_to_payload(settings: GalaxyBehaviorSettings) -> dict:
         "flyby_asteroids_enabled": settings.flyby_asteroids_enabled,
         "flyby_frequency": settings.flyby_frequency.value,
         "planet_rendering": settings.planet_rendering.value,
+        "calm_mode": settings.calm_mode,
+        "clean_wall": settings.clean_wall,
         "enabled_themes": [theme.value for theme in settings.enabled_themes],
     }

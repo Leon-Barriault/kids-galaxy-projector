@@ -619,6 +619,14 @@ def main() -> int:
         removed_planet_ids.update(ids_before_fillers - set(ids))
         check(len(ids) == cap, f"sky is capped at {cap} planets (got {len(ids)})")
         check(oldest_remaining not in ids, "oldest planet is evicted at the gallery cap")
+        lanes = page.evaluate(
+            "Array.from(window.kidsGalaxy.kidPlanets.values()).map((planet) => planet.a)"
+        )
+        unique_lanes = len(set(round(radius, 5) for radius in lanes))
+        check(unique_lanes == cap, f"each planet owns a distinct orbit lane (got {unique_lanes})")
+        ordered = sorted(lanes)
+        gaps = [ordered[index] - ordered[index - 1] for index in range(1, len(ordered))]
+        check(min(gaps) >= 4.5, f"orbit lanes stay far enough apart (min gap {min(gaps):.2f})")
         removed_planet_ids.update(ids)
         check(server.clear() == 200, "clear-all returns 200 in development smoke server")
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 0")
@@ -626,6 +634,52 @@ def main() -> int:
         server.upload("After The Clear")
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 1")
         check(len(planet_ids(page)) == 1, "planets can arrive again after clear")
+
+        print("\nwall presentation")
+        page.evaluate(
+            """
+            () => {
+              window.kidsGalaxy.engine.celebration.setPlanetName(
+                'SupercalifragilisticexpialidociousPlanetNameWithoutSpaces',
+                false,
+              );
+            }
+            """
+        )
+        name_fit = page.evaluate(
+            """
+            () => {
+              const name = document.getElementById('planet-name');
+              return { scroll: name.scrollWidth, client: name.clientWidth };
+            }
+            """
+        )
+        check(
+            name_fit["scroll"] <= name_fit["client"] + 2,
+            "a long unspaced planet name stays inside the wall HUD",
+        )
+        server.update_behavior(calm_mode=True, clean_wall=True, mode="manual", manual_theme="night-sky")
+        wait_for(
+            page,
+            "() => window.kidsGalaxy.engine.behaviorController.current?.calm_mode === true",
+        )
+        presentation = page.evaluate(
+            """
+            () => ({
+              calm: window.kidsGalaxy.engine.behaviorController.current?.calm_mode === true,
+              speed: window.kidsGalaxy.engine.behaviorController.current?.effective_planet_speed,
+              clean: document.body.classList.contains('clean-wall'),
+              hudHidden: document.getElementById('ui')?.hidden === true,
+              theme: window.kidsGalaxy.engine.behaviorController.current?.theme,
+            })
+            """
+        )
+        check(presentation["calm"] is True, "calm mode reaches the wall")
+        check(presentation["speed"] <= 0.25, f"calm mode slows planet motion ({presentation['speed']})")
+        check(presentation["clean"] is True, "clean wall hides the HUD")
+        check(presentation["hudHidden"] is True, "the wall HUD nodes are hidden")
+        check(presentation["theme"] == "night-sky", "night sky theme reaches the wall")
+        server.update_behavior(calm_mode=False, clean_wall=False, mode="auto", manual_theme="default")
 
         print("\nconsole")
         # Deleting, evicting, or clearing a planet can race more than its snapshot

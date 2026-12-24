@@ -95,7 +95,7 @@ def install_graceful_stream_shutdown(publisher: EventPublisher) -> Callable[[], 
         return lambda: None
 
     loop = asyncio.get_running_loop()
-    restored: list[tuple[int, signal.Handlers | Callable[..., object] | None]] = []
+    restored: list[tuple[signal.Signals, signal.Handlers | Callable[..., object] | None]] = []
 
     def chain(
         previous: signal.Handlers | Callable[..., object] | None,
@@ -111,10 +111,15 @@ def install_graceful_stream_shutdown(publisher: EventPublisher) -> Callable[[], 
     for sig in (signal.SIGTERM, signal.SIGINT):
         try:
             previous = signal.getsignal(sig)
-            signal.signal(sig, chain(previous))
+            handler_previous: signal.Handlers | Callable[..., object] | None
+            if previous is None or callable(previous) or isinstance(previous, int):
+                handler_previous = previous  # type: ignore[assignment]
+            else:
+                handler_previous = None
+            signal.signal(sig, chain(handler_previous))
         except ValueError:
             continue
-        restored.append((sig, previous))
+        restored.append((sig, handler_previous))
 
     def restore() -> None:
         for sig, previous in restored:
