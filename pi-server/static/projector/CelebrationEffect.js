@@ -107,6 +107,20 @@ export class CelebrationEffect {
     this.setStatus(this.copy().textureFailed);
   }
 
+  showRecovering() {
+    this.setStatus(this.copy().recovering);
+  }
+
+  restoreStatus() {
+    if (this.state === 'waiting') {
+      this.setStatus(this.copy().drawHint);
+    } else if (this.state === 'texture-failed') {
+      this.setStatus(this.copy().textureFailed);
+    } else {
+      this.setStatus(this.copy().drawHint);
+    }
+  }
+
   sparkleShape(el, index) {
     if (this.theme === 'thanksgiving') {
       el.style.width = `${6 + Math.random() * 6}px`;

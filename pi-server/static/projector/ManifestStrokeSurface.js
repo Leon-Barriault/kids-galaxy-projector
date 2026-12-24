@@ -8,7 +8,6 @@
  */
 import * as THREE from 'three';
 
-import { PlanetEntity } from './PlanetEntity.js';
 import {
   attachReliefGeometry,
   bodyRadiusOf,
@@ -168,7 +167,7 @@ function reportFailure(entity, error) {
  * Build the manifest surface for a planet. Resolves true once it is on screen,
  * false if the planet went away first or there was nothing to build.
  */
-function buildManifestSurface(entity) {
+export function buildManifestSurface(entity) {
   if (typeof document === 'undefined' || !validManifest(entity?.drawingManifest)) {
     return Promise.resolve(false);
   }
@@ -200,16 +199,4 @@ function buildManifestSurface(entity) {
     .finally(() => {
       if (!entity.disposed) entity.mesh.visible = true;
     });
-}
-
-export function installManifestStrokeSurface() {
-  if (PlanetEntity.prototype.applyTexture?.kidsGalaxyManifestStrokeSurface) return;
-  const previousApplyTexture = PlanetEntity.prototype.applyTexture;
-  function manifestStrokeTexture(texture) {
-    previousApplyTexture.call(this, texture);
-    // PlanetLoader waits on this before capturing the planet's print snapshot.
-    this.surfaceReady = buildManifestSurface(this);
-  }
-  manifestStrokeTexture.kidsGalaxyManifestStrokeSurface = true;
-  PlanetEntity.prototype.applyTexture = manifestStrokeTexture;
 }

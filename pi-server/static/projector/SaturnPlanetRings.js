@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 
-import { PlanetEntity } from './PlanetEntity.js';
-
 const INNER_RADIUS = 1.28;
 const OUTER_RADIUS = 2.2;
 const CASSINI_INNER = 1.73;
@@ -240,7 +238,12 @@ function createSparkleLayer(entity) {
   return points;
 }
 
-function saturnAddPlanetRing() {
+/**
+ * Build the Saturn-like particle ring for a ringed planet.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ */
+export function addSaturnPlanetRing(entity) {
   const ring = new THREE.Group();
   ring.userData.kidsGalaxySaturnParticleRing = true;
   ring.userData.kidsGalaxyRingIsSolid = false;
@@ -252,7 +255,7 @@ function saturnAddPlanetRing() {
   ring.userData.cassiniGap = [CASSINI_INNER, CASSINI_OUTER];
 
   const layers = [
-    createPointLayer(this, {
+    createPointLayer(entity, {
       count: FINE_DUST_COUNT,
       size: 0.012,
       opacity: 0.78,
@@ -260,7 +263,7 @@ function saturnAddPlanetRing() {
       seedSuffix: 'saturn-fine-dust',
       rockChance: 0.055,
     }),
-    createPointLayer(this, {
+    createPointLayer(entity, {
       count: MICRO_DUST_COUNT,
       size: 0.0065,
       opacity: 0.62,
@@ -268,7 +271,7 @@ function saturnAddPlanetRing() {
       seedSuffix: 'saturn-micro-dust',
       rockChance: 0.035,
     }),
-    createChunkBand(this, {
+    createChunkBand(entity, {
       count: 420,
       minimum: INNER_RADIUS,
       maximum: 1.62,
@@ -276,7 +279,7 @@ function saturnAddPlanetRing() {
       speed: 0.00325,
       seedSuffix: 'saturn-inner-ice',
     }),
-    createChunkBand(this, {
+    createChunkBand(entity, {
       count: 520,
       minimum: 1.46,
       maximum: 1.99,
@@ -284,7 +287,7 @@ function saturnAddPlanetRing() {
       speed: 0.00255,
       seedSuffix: 'saturn-middle-ice',
     }),
-    createChunkBand(this, {
+    createChunkBand(entity, {
       count: 240,
       minimum: 1.84,
       maximum: OUTER_RADIUS,
@@ -292,7 +295,7 @@ function saturnAddPlanetRing() {
       speed: 0.0019,
       seedSuffix: 'saturn-outer-rock',
     }),
-    createSparkleLayer(this),
+    createSparkleLayer(entity),
   ];
 
   layers.forEach((object) => {
@@ -302,27 +305,23 @@ function saturnAddPlanetRing() {
 
   ring.rotation.x = Math.PI / 2.55;
   ring.rotation.z = 0.18;
-  this.scene.add(ring);
-  this.decorations.push(ring);
+  entity.scene.add(ring);
+  entity.decorations.push(ring);
 }
 
-/** Install a Saturn-like ring made from dense fine ice/dust and sparse small chunks. */
-export function installSaturnPlanetRings() {
-  if (PlanetEntity.prototype.addPlanetRing === saturnAddPlanetRing) return;
-  const previousUpdate = PlanetEntity.prototype.update;
-  PlanetEntity.prototype.addPlanetRing = saturnAddPlanetRing;
-
-  function saturnRingUpdate(t, behavior = {}) {
-    previousUpdate.call(this, t, behavior);
-    const speed = Number(behavior.planet_speed) || 1;
-    this.decorations.forEach((decoration) => {
-      if (!decoration.userData?.kidsGalaxySaturnParticleRing) return;
-      decoration.children.forEach((layer) => {
-        const angularSpeed = Number(layer.userData?.kidsGalaxyRingAngularSpeed) || 0;
-        layer.rotation.z += angularSpeed * speed;
-      });
+/**
+ * Spin each Saturn ring layer at its own angular speed.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @param {{ planet_speed?: number }} [behavior]
+ */
+export function rotateSaturnPlanetRings(entity, behavior = {}) {
+  const speed = Number(behavior.planet_speed) || 1;
+  entity.decorations.forEach((decoration) => {
+    if (!decoration.userData?.kidsGalaxySaturnParticleRing) return;
+    decoration.children.forEach((layer) => {
+      const angularSpeed = Number(layer.userData?.kidsGalaxyRingAngularSpeed) || 0;
+      layer.rotation.z += angularSpeed * speed;
     });
-  }
-  saturnRingUpdate.kidsGalaxySaturnParticleRings = true;
-  PlanetEntity.prototype.update = saturnRingUpdate;
+  });
 }

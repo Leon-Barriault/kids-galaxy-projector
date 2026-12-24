@@ -7,6 +7,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import AuthorizationPolicy
+from app.api.container import ApiContainer
+from app.api.http_errors import install_domain_error_handler
 from app.api.http_security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
 from app.api.projector_assets import BuildFingerprint, ProjectorStaticFiles
 from app.api.routes import build_router
@@ -156,25 +158,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     else:
         logger.warning("Static directory %s not found", settings.static_dir)
 
+    install_domain_error_handler(app)
     app.include_router(
         build_router(
-            submit_planet=submit_planet,
-            get_current_planet=get_current_planet,
-            get_current_scene=get_current_scene,
-            get_planet=get_planet,
-            list_recent_planets=list_recent_planets,
-            delete_planet=delete_planet,
-            clear_planets=clear_planets,
-            clear_planet_names=clear_planet_names,
-            get_behavior=get_behavior,
-            update_behavior=update_behavior,
-            repository=repository,
-            export_renderer=export_renderer,
-            publisher=publisher,
-            settings_galaxy=galaxy,
-            authorizer=authorizer,
-            settings=settings,
-            build_fingerprint=build_fingerprint,
+            ApiContainer(
+                submit_planet=submit_planet,
+                get_current_planet=get_current_planet,
+                get_current_scene=get_current_scene,
+                get_planet=get_planet,
+                list_recent_planets=list_recent_planets,
+                delete_planet=delete_planet,
+                clear_planets=clear_planets,
+                clear_planet_names=clear_planet_names,
+                get_behavior=get_behavior,
+                update_behavior=update_behavior,
+                repository=repository,
+                export_renderer=export_renderer,
+                publisher=publisher,
+                settings_galaxy=galaxy,
+                authorizer=authorizer,
+                settings=settings,
+                build_fingerprint=build_fingerprint,
+            )
         )
     )
 

@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 
-import { PlanetEntity } from './PlanetEntity.js';
-
 export const ASTRONAUT_VARIANTS = Object.freeze([
   Object.freeze({ id: 1, key: 'pixel-explorer', label: 'Pixel Explorer' }),
   Object.freeze({ id: 2, key: 'solar-scout', label: 'Solar Scout' }),
@@ -295,13 +293,12 @@ function createAstronautVariant(number) {
   return pixelExplorer();
 }
 
-/** Replace the old companion with selectable, kid-friendly pixel/chibi astronauts. */
-export function installFriendlyAstronautOptions() {
-  if (PlanetEntity.prototype.createAstronaut?.kidsGalaxyFriendlyAstronautOptions) return;
-
-  function friendlyAstronaut() {
-    return createAstronautVariant(variantNumberFor(this));
-  }
-  friendlyAstronaut.kidsGalaxyFriendlyAstronautOptions = true;
-  PlanetEntity.prototype.createAstronaut = friendlyAstronaut;
+/**
+ * Kid-friendly pixel/chibi astronaut for a planet companion slot.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @returns {any}
+ */
+export function createFriendlyAstronaut(entity) {
+  return createAstronautVariant(variantNumberFor(entity));
 }

@@ -8,17 +8,12 @@
 
 import * as THREE from 'three';
 
-import {
-  ASTRONAUT_VARIANTS,
-  installFriendlyAstronautOptions,
-} from './projector/AstronautCompanionOptions.js';
+import { ASTRONAUT_VARIANTS } from './projector/AstronautCompanionOptions.js';
 import { CameraController } from './projector/CameraController.js';
 import { CelebrationEffect } from './projector/CelebrationEffect.js';
 import { applyDesktopVisualUpgrade } from './projector/DesktopVisualUpgrade.js';
 import { GalaxyEnvironment } from './projector/GalaxyEnvironment.js';
 import { GalaxyScene } from './projector/GalaxyScene.js';
-import { installHighFidelityPlanetFeatures } from './projector/HighFidelityPlanetFeatures.js';
-import { installManifestStrokeSurface } from './projector/ManifestStrokeSurface.js';
 import { PlanetAnimator } from './projector/PlanetAnimator.js';
 import { PlanetLoader } from './projector/PlanetLoader.js';
 import { installPlanetRenderPipeline } from './projector/PlanetRenderPipeline.js';
@@ -29,23 +24,18 @@ import {
   ProjectorBuildWatcher,
   sessionStorageOrNull,
 } from './projector/ProjectorBuildWatcher.js';
+import {
+  ProjectorLifecycle,
+  restoreSceneGpuResources,
+} from './projector/ProjectorLifecycle.js';
 import { ProjectorSnapshotPublisher } from './projector/ProjectorSnapshotPublisher.js';
 import { ShuttlePointer } from './projector/ShuttlePointer.js';
-import { installReferenceFinish } from './projector/ReferenceFinish.js';
-import { installReferencePlanetUpgrade } from './projector/ReferencePlanetUpgrade.js';
-import { installReferenceSurfaceTuning } from './projector/ReferenceSurfaceTuning.js';
-import { installRingColorFidelity } from './projector/RingColorFidelity.js';
-import { installSaturnPlanetRings } from './projector/SaturnPlanetRings.js';
 import { installThemedGalaxyEnvironment } from './projector/ThemedGalaxyEnvironment.js';
-import { installVisualRefinement } from './projector/VisualRefinement.js';
 
 const GALLERY_SIZE = 12;
 
-function installVisualRefinementStage() {
-  installVisualRefinement();
-  installFriendlyAstronautOptions();
-}
-
+/** Planet helpers are composed on PlanetEntity; the name remains the contract. */
+function declareComposedPlanetStage() {}
 
 // Every planet is rendered from its drawing manifest by ManifestStrokeSurface,
 // which replaces the body material and geometry wholesale, so older surface
@@ -56,30 +46,17 @@ function installVisualRefinementStage() {
 // something on screen - rings, craters, mountains, companions, themes - and the
 // two reference stages now only finish the Saturn ring.
 const PLANET_RENDER_STAGES = Object.freeze([
-  { name: 'saturn-planet-rings', install: installSaturnPlanetRings },
-  { name: 'high-fidelity-planet-features', install: installHighFidelityPlanetFeatures },
-  { name: 'reference-surface-tuning', install: installReferenceSurfaceTuning },
-  { name: 'reference-finish', install: installReferenceFinish },
-  { name: 'ring-color-fidelity', install: installRingColorFidelity },
-  { name: 'reference-planet-upgrade', install: installReferencePlanetUpgrade },
+  { name: 'saturn-planet-rings', install: declareComposedPlanetStage },
+  { name: 'high-fidelity-planet-features', install: declareComposedPlanetStage },
+  { name: 'reference-surface-tuning', install: declareComposedPlanetStage },
+  { name: 'reference-finish', install: declareComposedPlanetStage },
+  { name: 'ring-color-fidelity', install: declareComposedPlanetStage },
+  { name: 'reference-planet-upgrade', install: declareComposedPlanetStage },
   { name: 'themed-galaxy-environment', install: installThemedGalaxyEnvironment },
-  { name: 'visual-refinement', install: installVisualRefinementStage },
+  { name: 'visual-refinement', install: declareComposedPlanetStage },
 ]);
 
 const installedPlanetRenderStages = installPlanetRenderPipeline(PLANET_RENDER_STAGES);
-// The manifest renderer owns every planet's body. Installing it after the
-// stages makes it the outermost applyTexture wrapper; it then builds the surface
-// maps off the main thread (ManifestMapsClient) and finishes the planet when
-// they arrive, so an arriving drawing no longer freezes the wall.
-//
-// The internal gap fill used to wrap this as a further stage. It runs inside
-// buildManifestMaps now, before the relief pass. As a post-processor it had to
-// reach back into finished textures, and when relief became geometry the
-// displacementMap it reached for stopped existing - so it silently stopped
-// bridging trenches while still reporting success, because every access was
-// null-guarded. Filling ownership before relief is computed means there is
-// nothing left to correct afterwards.
-installManifestStrokeSurface();
 // The polar twist, applied after the manifest renderer has produced the final
 // embossed sphere: every latitude ring is rotated around the real north/south
 // axis, by an amount that grows from pole to pole. Colour, relief and the raised
@@ -143,8 +120,6 @@ behaviorController.onPlanetRenderingChange((rendering) =>
 const timer = new THREE.Timer();
 
 function animate() {
-  requestAnimationFrame(animate);
-  timer.update();
   const t = timer.getElapsed();
   galaxyScene.update(t);
   environment.update(t);
@@ -152,6 +127,16 @@ function animate() {
   cameraController.update();
   galaxyScene.render(cameraController.camera);
 }
+
+const lifecycle = new ProjectorLifecycle({
+  canvas: galaxyScene.renderer.domElement,
+  timer,
+  onContextLost: () => celebration.showRecovering(),
+  onContextRestored: () => {
+    restoreSceneGpuResources(galaxyScene.scene);
+    celebration.restoreStatus();
+  },
+});
 
 /** Stable diagnostics contract used by projector QA and kiosk operators. */
 window.kidsGalaxy = {
@@ -172,8 +157,9 @@ window.kidsGalaxy = {
     snapshotPublisher,
     buildWatcher,
     shuttlePointer,
+    lifecycle,
   },
 };
 
-animate();
+lifecycle.start(animate);
 planetLoader.bootstrap();
