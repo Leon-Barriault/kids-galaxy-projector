@@ -87,7 +87,7 @@ class _Server:
             "ADVERTISE": "false",
             "INSECURE_DEV": "1",
         }
-        self.process = subprocess.Popen(
+        self.process = subprocess.Popen(  # noqa: S603 - trusted local uvicorn for the SSE contract
             [
                 sys.executable,
                 "-m",

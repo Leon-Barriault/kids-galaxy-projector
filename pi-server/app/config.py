@@ -21,6 +21,7 @@ DEFAULT_GALAXY_NAME = "Kids Galaxy"
 DEFAULT_ADVERTISE = True
 DEFAULT_ADVERTISE_SCHEME = "http"
 ADVERTISE_SCHEMES = ("http", "https")
+DEFAULT_ADVERTISE_HOST = "kids-galaxy.local"
 DEFAULT_AUTHORIZATION_ENABLED = True
 DEFAULT_TRUSTED_ROLE_PROXY_HOSTS = ("127.0.0.1", "::1")
 DEFAULT_ALLOWED_ORIGINS: tuple[str, ...] = ()
@@ -41,6 +42,7 @@ class Settings:
     galaxy_name: str = DEFAULT_GALAXY_NAME
     advertise: bool = DEFAULT_ADVERTISE
     advertise_scheme: str = DEFAULT_ADVERTISE_SCHEME
+    advertise_host: str = DEFAULT_ADVERTISE_HOST
     authorization_enabled: bool = DEFAULT_AUTHORIZATION_ENABLED
     trusted_role_proxy_hosts: tuple[str, ...] = DEFAULT_TRUSTED_ROLE_PROXY_HOSTS
     port: int = 8000
@@ -91,6 +93,14 @@ class Settings:
             raw = (source.get(key) or "").strip().lower()
             return raw if raw in allowed else default
 
+        def _advertise_host(raw: str | None) -> str:
+            host = (raw or "").strip().lower().rstrip(".")
+            if host.endswith(".local") and all(
+                part.replace("-", "").isalnum() for part in host.split(".") if part
+            ):
+                return host
+            return DEFAULT_ADVERTISE_HOST
+
         def _csv(key: str, default: tuple[str, ...]) -> tuple[str, ...]:
             raw = source.get(key)
             if raw is None or not raw.strip():
@@ -132,6 +142,7 @@ class Settings:
                 ADVERTISE_SCHEMES,
                 DEFAULT_ADVERTISE_SCHEME,
             ),
+            advertise_host=_advertise_host(source.get("ADVERTISE_HOST")),
             authorization_enabled=authorization_enabled,
             trusted_role_proxy_hosts=_csv(
                 "TRUSTED_ROLE_PROXY_HOSTS",

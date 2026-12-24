@@ -76,6 +76,7 @@ for needle in \
   'IP Address:192.168.137.1' \
   'IP Address:192.168.0.52' \
   'DNS:kids-galaxy.local' \
+  'DNS:galaxy.local' \
   'DNS:kids-galaxy.test'
 do
   if ! grep -q "$needle" <<<"$san"; then

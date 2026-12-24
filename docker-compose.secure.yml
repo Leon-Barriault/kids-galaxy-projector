@@ -24,6 +24,7 @@ services:
       PORT: "8443"
       ADVERTISE: "true"
       ADVERTISE_SCHEME: https
+      ADVERTISE_HOST: ${ADVERTISE_HOST:-kids-galaxy.local}
       AUTHORIZATION_ENABLED: "true"
       TRUSTED_ROLE_PROXY_HOSTS: 127.0.0.1,::1
       GALAXY_NAME: ${GALAXY_NAME:-Kids Galaxy}

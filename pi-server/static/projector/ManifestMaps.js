@@ -19,6 +19,11 @@ import {
   strokeWidthInDiscRadii,
 } from './FrontViewProjection.js';
 import { bevelProfile, buildCreaseAoCanvas, createCanvas, edgeSeedDistance } from './ReliefFields.js';
+import {
+  closestPathParameter,
+  createPaintTimeline,
+  paintTimeForStroke,
+} from './StrokePaintTimeline.js';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -237,7 +242,7 @@ function strokeProjection(stroke, strokeIndex) {
  * colour", which cannot distinguish unpainted body from a stroke the child
  * happened to paint in their background colour.
  */
-export function fillInternalBandGaps(owner, colour, coverage, projections) {
+export function fillInternalBandGaps(owner, colour, coverage, projections, paintAt = null) {
   const bandCentres = projections
     .filter((projection) => projection.wrapsLongitude)
     .map((projection) => projection.centerY);
@@ -288,6 +293,9 @@ export function fillInternalBandGaps(owner, colour, coverage, projections) {
         // Filled, not feathered: this texel is interior paint now, so it must
         // not be treated as a partly covered edge by the relief pass.
         coverage[texel] = 1;
+        // Gap fill is part of the finished surface, so it appears as the
+        // replay settles rather than while a neighbouring stroke is drawing.
+        if (paintAt) paintAt[texel] = 1;
         texels += 1;
       }
     }
@@ -317,7 +325,7 @@ function drawProjectedStroke(mask, projection) {
   return context.getImageData(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT).data;
 }
 
-function paintRows(owner, colour, projection, from, to) {
+function paintRows(owner, colour, projection, from, to, paintAt = null, strokeCount = 1, strokeOrder = 0) {
   const start = Math.max(0, Math.floor(from));
   const end = Math.min(TEXTURE_HEIGHT - 1, Math.ceil(to));
   for (let v = start; v <= end; v += 1) {
@@ -327,6 +335,7 @@ function paintRows(owner, colour, projection, from, to) {
       colour[texel * 3] = projection.colour[0];
       colour[texel * 3 + 1] = projection.colour[1];
       colour[texel * 3 + 2] = projection.colour[2];
+      if (paintAt) paintAt[texel] = paintTimeForStroke(strokeOrder, strokeCount, 1);
     }
   }
 }
@@ -355,9 +364,18 @@ function choosePoleOwners(projections) {
   return { north: north?.strokeIndex ?? -1, south: south?.strokeIndex ?? -1 };
 }
 
-function closePole(owner, colour, projection, poleOwners) {
+function closePole(owner, colour, projection, poleOwners, paintAt = null, strokeCount = 1, strokeOrder = 0) {
   if (projection.strokeIndex === poleOwners.north) {
-    paintRows(owner, colour, projection, 0, projection.bandTo * (TEXTURE_HEIGHT - 1));
+    paintRows(
+      owner,
+      colour,
+      projection,
+      0,
+      projection.bandTo * (TEXTURE_HEIGHT - 1),
+      paintAt,
+      strokeCount,
+      strokeOrder,
+    );
   }
   if (projection.strokeIndex === poleOwners.south) {
     paintRows(
@@ -366,6 +384,9 @@ function closePole(owner, colour, projection, poleOwners) {
       projection,
       projection.bandFrom * (TEXTURE_HEIGHT - 1),
       TEXTURE_HEIGHT - 1,
+      paintAt,
+      strokeCount,
+      strokeOrder,
     );
   }
 }
@@ -544,8 +565,10 @@ export function buildManifestMaps(manifest) {
   // rasteriser anti-aliases, so this is free - it was being thresholded away at
   // alpha 32 and discarded, which is what quantised every edge to whole texels.
   const coverage = new Float32Array(texels);
+  const paintAt = createPaintTimeline(texels);
+  const strokeCount = Math.max(1, projections.length);
 
-  projections.forEach((projection) => {
+  projections.forEach((projection, strokeOrder) => {
     const alpha = drawProjectedStroke(mask, projection);
     if (!alpha) return;
     for (let index = 0; index < texels; index += 1) {
@@ -567,14 +590,21 @@ export function buildManifestMaps(manifest) {
         colour[index * 3 + 2] = colour[index * 3 + 2] * keep + projection.colour[2] * covered;
       }
       if (covered > coverage[index]) coverage[index] = covered;
+      const u = (index % TEXTURE_WIDTH) / TEXTURE_WIDTH;
+      const v = Math.floor(index / TEXTURE_WIDTH) / Math.max(1, TEXTURE_HEIGHT - 1);
+      paintAt[index] = paintTimeForStroke(
+        strokeOrder,
+        strokeCount,
+        closestPathParameter(projection.points, u, v),
+      );
     }
-    closePole(owner, colour, projection, poleOwners);
+    closePole(owner, colour, projection, poleOwners, paintAt, strokeCount, strokeOrder);
     renderedStrokeCount += 1;
   });
 
   // Before the relief pass, so a bridged gap is raised by the same code that
   // raises everything else rather than by a later correction.
-  const gaps = fillInternalBandGaps(owner, colour, coverage, projections);
+  const gaps = fillInternalBandGaps(owner, colour, coverage, projections, paintAt);
 
   return finishManifestMaps({
     owner,
@@ -584,6 +614,7 @@ export function buildManifestMaps(manifest) {
     gaps,
     renderedStrokeCount,
     poleOwners,
+    paintAt,
   });
 }
 
@@ -594,7 +625,33 @@ export function buildManifestMaps(manifest) {
  * them: whichever way the drawing was laid onto the sphere, the paint is
  * raised, creased and coated by exactly the same code.
  */
-function finishManifestMaps({ owner, colour, coverage, profiles, gaps, renderedStrokeCount, poleOwners }) {
+function revealCanvasFromTimeline(paintAt) {
+  if (!paintAt) return null;
+  const canvas = createCanvas(TEXTURE_WIDTH, TEXTURE_HEIGHT);
+  const context = canvas?.getContext('2d', { alpha: false });
+  if (!context) return null;
+  const image = context.createImageData(TEXTURE_WIDTH, TEXTURE_HEIGHT);
+  for (let index = 0; index < paintAt.length; index += 1) {
+    const value = Math.round(clamp(paintAt[index], 0, 1) * 255);
+    image.data[index * 4] = value;
+    image.data[index * 4 + 1] = value;
+    image.data[index * 4 + 2] = value;
+    image.data[index * 4 + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
+function finishManifestMaps({
+  owner,
+  colour,
+  coverage,
+  profiles,
+  gaps,
+  renderedStrokeCount,
+  poleOwners,
+  paintAt = null,
+}) {
   const texels = TEXTURE_WIDTH * TEXTURE_HEIGHT;
   const { height, distance } = roundedRelief(owner, profiles, coverage);
   const colourCanvas = createCanvas(TEXTURE_WIDTH, TEXTURE_HEIGHT);
@@ -642,6 +699,7 @@ function finishManifestMaps({ owner, colour, coverage, profiles, gaps, renderedS
     strokeProfiles: diagnostics,
     northPoleStroke: poleOwners.north,
     southPoleStroke: poleOwners.south,
+    reveal: revealCanvasFromTimeline(paintAt),
   };
 }
 
@@ -660,6 +718,7 @@ function rasteriseDisc(manifest, projections) {
   const owner = new Int32Array(texels).fill(-1);
   const colour = new Uint8ClampedArray(texels * 3);
   const coverage = new Float32Array(texels);
+  const paintAt = createPaintTimeline(texels);
   for (let index = 0; index < texels; index += 1) {
     colour[index * 3] = body[0];
     colour[index * 3 + 1] = body[1];
@@ -677,7 +736,8 @@ function rasteriseDisc(manifest, projections) {
   };
 
   let strokeCount = 0;
-  projections.forEach((projection) => {
+  const strokeTotal = Math.max(1, projections.length);
+  projections.forEach((projection, strokeOrder) => {
     const points = normalizedPoints(manifest.strokes[projection.strokeIndex]).map(toPixel);
     if (points.length < 2) return;
     const lineWidth = Math.max(2, strokeWidthInDiscRadii(projection.widthNormalized) * half);
@@ -729,12 +789,17 @@ function rasteriseDisc(manifest, projections) {
           colour[index * 3 + 2] = colour[index * 3 + 2] * keep + projection.colour[2] * covered;
         }
         if (covered > coverage[index]) coverage[index] = covered;
+        paintAt[index] = paintTimeForStroke(
+          strokeOrder,
+          strokeTotal,
+          closestPathParameter(points, column, row),
+        );
       }
     }
     strokeCount += 1;
   });
 
-  return { size, owner, colour, coverage, strokeCount };
+  return { size, owner, colour, coverage, strokeCount, paintAt };
 }
 
 /**
@@ -753,7 +818,7 @@ export function buildFrontViewMaps(manifest) {
     .map((projection) => ({ ...projection, horizontalPoleCandidate: false }));
   const disc = rasteriseDisc(manifest, projections);
   if (!disc) return null;
-  const { owner, colour, coverage } = sampleDiscOntoSphere(disc, {
+  const { owner, colour, coverage, paintAt } = sampleDiscOntoSphere(disc, {
     width: TEXTURE_WIDTH,
     height: TEXTURE_HEIGHT,
   });
@@ -766,6 +831,7 @@ export function buildFrontViewMaps(manifest) {
     gaps: { texels: 0, widestRun: 0 },
     renderedStrokeCount: disc.strokeCount,
     poleOwners,
+    paintAt,
   });
 }
 
@@ -778,7 +844,7 @@ export function buildSurfaceMaps(manifest, rendering) {
     : buildManifestMaps(manifest);
 }
 
-const CANVAS_KEYS = ['colour', 'occlusion', 'roughness'];
+const CANVAS_KEYS = ['colour', 'occlusion', 'roughness', 'reveal'];
 
 /**
  * Turn built maps into something postMessage can transfer: canvases become raw

@@ -12,6 +12,7 @@ import logging
 from pathlib import Path
 
 from app.domain.naming import build_stored_filename
+from app.domain.orbit import GALLERY_LANE_COUNT, assign_orbit_slot, occupied_slots
 from app.domain.planet import Planet
 from app.domain.planet_customization import (
     DEFAULT_CRATER_COLOR,
@@ -44,9 +45,10 @@ def _atomic_write_text(path: Path, text: str) -> None:
 
 
 class FileSystemPlanetRepository(PlanetRepository):
-    def __init__(self, directory: Path):
+    def __init__(self, directory: Path, gallery_size: int = GALLERY_LANE_COUNT):
         self._directory = Path(directory)
         self._directory.mkdir(parents=True, exist_ok=True)
+        self._gallery_size = max(1, gallery_size)
 
     @property
     def directory(self) -> Path:
@@ -132,6 +134,7 @@ class FileSystemPlanetRepository(PlanetRepository):
     ) -> Planet:
         filename = build_stored_filename(planet_id, display_name)
         image_path = self._directory / filename
+        orbit_slot = self._next_orbit_slot(planet_id)
         _atomic_write_bytes(image_path, image_bytes)
 
         planet = Planet(
@@ -146,6 +149,7 @@ class FileSystemPlanetRepository(PlanetRepository):
             mountain_color=mountain_color,
             body_color=body_color,
             has_drawing_manifest=drawing_manifest is not None,
+            orbit_slot=orbit_slot,
         )
         self._write_metadata(planet)
         if drawing_manifest is not None:
@@ -164,6 +168,8 @@ class FileSystemPlanetRepository(PlanetRepository):
         }
         if planet.body_color is not None:
             payload["body_color"] = planet.body_color
+        if planet.orbit_slot is not None:
+            payload["orbit_slot"] = planet.orbit_slot
         try:
             _atomic_write_text(path, json.dumps(payload, ensure_ascii=False))
         except OSError as e:
@@ -189,7 +195,8 @@ class FileSystemPlanetRepository(PlanetRepository):
     def recent(self, limit: int) -> list[Planet]:
         if limit <= 0:
             return []
-        return [self._to_planet(image) for image in self._images_newest_first()[:limit]]
+        planets = [self._to_planet(image) for image in self._images_newest_first()[:limit]]
+        return self._backfill_orbit_slots(planets)
 
     def _images_newest_first(self) -> list[Path]:
         return sorted(
@@ -259,7 +266,54 @@ class FileSystemPlanetRepository(PlanetRepository):
             mountain_color=mountain_color,
             body_color=body_color,
             has_drawing_manifest=manifest_path.is_file(),
+            orbit_slot=self._metadata_orbit_slot(metadata),
         )
+
+    def _next_orbit_slot(self, planet_id: str) -> int:
+        current = self.recent(self._gallery_size)
+        if len(current) >= self._gallery_size:
+            survivors = current[: self._gallery_size - 1]
+        else:
+            survivors = current
+        taken = occupied_slots([planet.orbit_slot for planet in survivors])
+        return assign_orbit_slot(planet_id, taken, self._gallery_size)
+
+    def _backfill_orbit_slots(self, planets: list[Planet]) -> list[Planet]:
+        gallery = planets[: self._gallery_size]
+        if all(planet.orbit_slot is not None for planet in gallery):
+            return planets
+        assigned: list[Planet] = []
+        taken: set[int] = set()
+        for planet in reversed(gallery):
+            slot = planet.orbit_slot
+            if slot is None or slot in taken or not 0 <= slot < self._gallery_size:
+                slot = assign_orbit_slot(planet.id, taken, self._gallery_size)
+                planet = Planet(
+                    id=planet.id,
+                    filename=planet.filename,
+                    display_name=planet.display_name,
+                    created_at=planet.created_at,
+                    style=planet.style,
+                    companions=planet.companions,
+                    ring_color=planet.ring_color,
+                    crater_color=planet.crater_color,
+                    mountain_color=planet.mountain_color,
+                    body_color=planet.body_color,
+                    has_drawing_manifest=planet.has_drawing_manifest,
+                    orbit_slot=slot,
+                )
+                self._write_metadata(planet)
+            taken.add(slot)
+            assigned.append(planet)
+        assigned.reverse()
+        return assigned + planets[self._gallery_size :]
+
+    @staticmethod
+    def _metadata_orbit_slot(metadata: dict) -> int | None:
+        raw = metadata.get("orbit_slot")
+        if isinstance(raw, bool) or not isinstance(raw, int):
+            return None
+        return raw
 
     @staticmethod
     def _metadata_color(metadata: dict, key: str, default: str) -> str:

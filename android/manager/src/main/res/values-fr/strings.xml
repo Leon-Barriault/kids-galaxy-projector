@@ -45,6 +45,7 @@
 
     <string name="tab_planets">Planètes</string>
     <string name="tab_galaxy">Galaxie</string>
+    <string name="tab_health">Santé</string>
     <string name="galaxy_controls_title">Contrôles de la galaxie</string>
     <string name="galaxy_controls_subtitle">Environnement en direct pour %1$s</string>
     <string name="planet_look">Apparence des planètes</string>
@@ -91,34 +92,33 @@
     <string name="theme_thanksgiving">Action de grâce</string>
     <string name="theme_new_year">Nouvel An</string>
     <string name="theme_family_day">Jour de la famille</string>
+    <string name="theme_night_sky">Ciel de nuit</string>
     <string name="theme_easter_effects">Ambiance de Pâques\u00A0: l’activité spatiale mélange des œufs pastel et des rochers, et certains compagnons astronautes deviennent des lapins blancs.</string>
     <string name="theme_remembrance_effects">Le Jour du Souvenir reste volontairement sobre\u00A0: lumière tamisée, lueurs rouges rappelant le coquelicot et aucune explosion festive.</string>
     <string name="enabled_seasonal_themes">Thèmes saisonniers activés</string>
     <string name="ambient_theme_effects">Effets d’ambiance du thème</string>
     <string name="ambient_theme_effects_hint">Active les particules subtiles et les mouvements supplémentaires du thème actif.</string>
+    <string name="calm_sky">Ciel calme</string>
+    <string name="calm_sky_hint">Ralentit le mur pour que les planètes dérivent doucement. Le mur ralentit aussi quand le projecteur demande moins de mouvement.</string>
+    <string name="clean_wall">Mur dégagé</string>
+    <string name="clean_wall_hint">Cache les noms et les messages sur le mur pour ne montrer que la galaxie.</string>
+    <string name="room_health_title">Santé de la salle</string>
+    <string name="room_health_subtitle">Vérifiez si cette galaxie, le mur et les tablettes se parlent.</string>
+    <string name="room_health_server_ok">Le serveur de la galaxie est accessible</string>
+    <string name="room_health_server_down">Le serveur de la galaxie n’est pas accessible</string>
+    <string name="room_health_wall_ok">Le mur est connecté</string>
+    <string name="room_health_wall_down">Le mur n’est pas connecté</string>
+    <string name="room_health_kid_tablets">Tablettes enfants vues récemment\u00A0: %1$d</string>
+    <string name="room_health_manager_tablets">Tablettes de gestion vues récemment\u00A0: %1$d</string>
+    <string name="room_health_no_errors">Aucune erreur récente</string>
+    <string name="room_health_error_line">%1$d sur %2$s</string>
+    <string name="room_health_refresh">Vérifier encore</string>
 
     <string name="choose_managed_galaxy">Choisir la galaxie à gérer</string>
-    <string name="current_galaxy">Actuelle\u00A0: %1$s</string>
-    <string name="searching_local_network">Recherche sur le réseau local…</string>
-    <string name="nearby_galaxies">Galaxies à proximité</string>
-    <string name="galaxy_checking">Vérification…</string>
-    <string name="galaxy_reachable">✓ Accessible</string>
-    <string name="galaxy_unreachable_retry">⚠ Inaccessible — touche pour réessayer</string>
-    <string name="or_enter_address">Ou entrer une adresse</string>
-    <string name="invalid_galaxy_address">Adresse de galaxie invalide</string>
-    <string name="galaxy_could_not_be_reached">Impossible de joindre la galaxie</string>
-    <string name="verifying">Vérification…</string>
     <string name="manage_this_address">Gérer cette adresse</string>
-    <string name="manual_galaxy">Galaxie manuelle</string>
 
     <string name="ok">OK</string>
     <string name="language_toggle_english_selected">EN ●  FR</string>
     <string name="language_toggle_french_selected">EN  ● FR</string>
     <string name="default_galaxy_name">Galaxie par défaut</string>
-    <string name="galaxy_address_placeholder">10.42.0.1:8000</string>
-    <string name="galaxy_not_projector">Cette adresse n’est pas un projecteur Kids Galaxy</string>
-    <string name="galaxy_answered_http">La galaxie a répondu avec HTTP %1$d</string>
-    <string name="discovery_search_failed">Impossible de chercher des galaxies (erreur %1$d)</string>
-    <string name="discovery_search_unavailable">Impossible de chercher des galaxies</string>
-    <string name="discovery_stop_failed">Impossible d’arrêter la recherche de galaxies (erreur %1$d)</string>
 </resources>

@@ -326,6 +326,8 @@ The saved room address is already on the tablet.
 4. The tablet joins the saved Wi-Fi by itself.
    The first launch after boot may need a moment.
    If Launch fails at once, wait and tap Launch again.
+   After Launch, the tablet returns to the first step.
+   Clear asks before it wipes a drawing.
 
    **What you should see.** A new planet reaches the wall.
 

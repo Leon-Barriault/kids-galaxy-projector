@@ -126,6 +126,7 @@ ensure_recorded_names() {
   valid_dns "$dns" || die "Bad name: ${dns}"
   add_server_name ip "$ip"
   add_server_name dns "$dns"
+  add_server_name dns galaxy.local
   add_server_name dns localhost
   add_server_name ip 127.0.0.1
 }

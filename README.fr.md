@@ -1,6 +1,8 @@
 # Projecteur Kids Galaxy 🌍🚀
 
-Système pour les enfants : ils dessinent une planète sur une tablette Android et la voient apparaître en direct dans une galaxie 3D projetée, servie par l’application serveur et affichée dans un navigateur sur la machine du projecteur.
+Système complet et adapté aux enfants : ils dessinent une planète sur une tablette Android et la voient apparaître en direct dans une galaxie 3D projetée, rendue par un ordinateur portable ou de bureau relié à un projecteur.
+
+**English** : [README.md](README.md)
 
 **Parents, personnel enseignant et personnel de la garderie, commencez ici.** Ces pages utilisent des étapes courtes et des mots simples. Les notes des programmeurs restent dans ce fichier et dans [DEVELOPMENT.md](DEVELOPMENT.md).
 
@@ -11,14 +13,12 @@ Système pour les enfants : ils dessinent une planète sur une tablette Android
 - [Quand quelque chose ne va pas](docs/user/fr/troubleshooting.md)
 - [Fiche du jour](docs/user/fr/quick-start.md) ([PDF](docs/user/fr/quick-start.pdf))
 
-**Version anglaise** : [README.md](README.md)
-
 **Âge visé** : 4 à 10 ans  
-**Matériel** : tablette Android (kiosque / application unique) + ordinateur portable ou de bureau avec GPU moderne + projecteur HDMI/DisplayPort  
+**Matériel** : tablette Android (kiosque / application unique) + GPU d’ordinateur portable ou de bureau moderne + projecteur HDMI/DisplayPort  
 **Réseau** : local seulement  
 **Authentification** : certificats (mTLS) — aucun mot de passe, aucun compte, aucun jeton pendant l’utilisation
 
-Le côté serveur est indépendant de la plateforme. Le dossier `pi-server/` est un chemin historique conservé pour les scripts et l’outillage. Il ne décrit pas la machine de déploiement.
+Le côté serveur est indépendant de la plateforme. Le rendu du projecteur vise un GPU d’ordinateur portable ou de bureau moderne, afin d’utiliser une géométrie plus dense, un rendu natif haute résolution, des ombres en temps réel, des objets saisonniers plus riches et des détails de planète plus complexes. Le dossier `pi-server/` est un chemin historique conservé pour les scripts et l’outillage. Il ne décrit pas la machine de déploiement.
 
 **Dépôt** : https://github.com/Leon-Barriault/kids-galaxy-projector
 
@@ -37,30 +37,90 @@ Les chaînes françaises utilisent une espace insécable avant `:` `?` `!`. `mak
 
 ---
 
-## Obtenir le code
+## Obtenir le code (téléchargement)
+
+### Option A — Cloner avec Git (recommandé)
 
 ```bash
 git clone https://github.com/Leon-Barriault/kids-galaxy-projector.git
 cd kids-galaxy-projector
 ```
 
-On peut aussi télécharger l’archive ZIP depuis la page GitHub du dépôt.
+### Option B — Télécharger le ZIP (sans Git)
+
+1. Ouvrir le dépôt : [https://github.com/Leon-Barriault/kids-galaxy-projector](https://github.com/Leon-Barriault/kids-galaxy-projector)
+2. Cliquer sur le bouton vert **Code**
+3. Choisir **Download ZIP**
+4. Décompresser l’archive sur la machine
+
+L’arbre complet du projet est alors disponible (`android/`, `pi-server/`, `docker-compose.yml`, scripts, docs, etc.).
 
 ---
 
-## Structure
+## Points forts (orientés production, alignés SDLC)
+
+| Sujet | Approche |
+|---------|----------|
+| Rendu projecteur haute fidélité | Profil GPU portable/bureau, 1440p natif et rendu interne jusqu’à 4K |
+| Développement local sans projecteur | Docker Compose (`docker compose up --build`) |
+| Première installation de la salle | `bash scripts/install_room.sh` (Windows : `scripts/windows/kids-galaxy-install.ps1`) |
+| Les tablettes retrouvent la salle après un changement d’adresse | Noms mDNS `kids-galaxy.local` et `galaxy.local` |
+| Fonctionnement hors ligne | Three.js est fourni dans le dépôt — le projecteur n’a pas besoin d’Internet |
+| Mises à jour en direct | Server-Sent Events poussent chaque planète tout de suite (repli par interrogation) |
+| Authentification par certificat | TLS mutuel, câblé côté serveur **et** tablette |
+| Android comme seule application tablette | Mode Lock Task + Device Owner / COSU |
+| Architecture | Architecture propre des deux côtés ; frontières vérifiées en CI |
+| Contrôle visuel du projecteur | Des tests Chromium/WebGL réels exercent la géométrie, les thèmes, SSE et la scène |
+| Contrôles de la salle | La tablette de gestion peut calmer le mur, cacher l’affichage, choisir Ciel de nuit et voir la santé de la salle |
+| Alignement SDLC | Travail court → `develop` → `release/x.y.z` → `main`, avec la CI qui bloque la promotion |
+
+Voir **[ARCHITECTURE.md](ARCHITECTURE.md)** pour le découpage et la stratégie de tests,
+**[DEVELOPMENT.md](DEVELOPMENT.md)** pour les essais locaux, les certificats, le kiosque
+et la définition de terminé, et **[BRANCHING.md](BRANCHING.md)** pour le cycle
+de branches et de publications.
+
+---
+
+## Structure du projet
 
 ```
 kids-galaxy-projector/
-├── android/          # Applications tablette (Kotlin + Compose)
-├── pi-server/        # Serveur FastAPI + page Three.js
-├── scripts/          # Vérifications du projecteur et du réseau
-├── docs/             # Revue de préparation à la publication
-├── Makefile          # make verify reproduit les portes de la CI
-└── DEVELOPMENT.md    # Développement local, certificats, kiosque
+├── android/                     # Applications Android natives (Kotlin + Compose, kiosque)
+│   ├── gradlew                  # Wrapper Gradle (constructions reproductibles)
+│   ├── gradle/libs.versions.toml  # Versions Android partagées
+│   ├── connection/              # Découverte, mTLS, HTTP et sélecteur de galaxie
+│   ├── manager/                 # Application de gestion + tests JVM
+│   └── app/src/
+│       ├── main/kotlin/com/kidsgalaxy/
+│       │   ├── domain/          # Règles + entités (aucun import Android)
+│       │   ├── data/            # Retrofit, mTLS, rendu Bitmap
+│       │   ├── presentation/    # ViewModel + état d’interface
+│       │   ├── ui/              # Écrans Compose
+│       │   └── di/              # Racine de composition
+│       └── test/                # Tests unitaires JVM (sans émulateur)
+├── pi-server/                   # Chemin historique : serveur indépendant + galaxie Three.js
+│   ├── main.py                  # Point d’entrée ASGI (app = create_app())
+│   ├── app/
+│   │   ├── domain/              # Règles + entités (aucun import FastAPI)
+│   │   ├── application/         # Cas d’utilisation
+│   │   ├── ports.py             # Abstractions dont dépendent les cas d’utilisation
+│   │   ├── infrastructure/      # Fichiers, Pillow, pub/sub, limite de débit
+│   │   ├── api/                 # Routage + traduction des erreurs
+│   │   └── factory.py           # Racine de composition
+│   ├── tests/                   # unit/{domain,application,infrastructure} + integration
+│   ├── certs/                   # Génération des certificats mTLS (avec SAN)
+│   ├── static/                  # Page galaxie + Three.js fourni (hors ligne)
+│   └── uploads/
+├── scripts/                     # Aides projecteur/navigateur et réseau
+├── docker-compose.yml           # Pile locale complète
+├── Makefile                     # make verify lance tout ce que lance la CI
+├── .github/workflows/ci.yml     # CI : lint, architecture, tests, Android, Docker
+├── ARCHITECTURE.md              # Découpage + stratégie de tests
+├── BRANCHING.md                 # Branches SDLC + promotion des publications
+├── CHANGELOG.md                 # Notes des versions étiquetées
+├── UNRELEASED.md                # Journal en préparation (style keep-a-changelog)
+└── DEVELOPMENT.md               # Conseils locaux + SDLC
 ```
-
-Voir [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT.md](DEVELOPMENT.md) et [BRANCHING.md](BRANCHING.md). Le journal en préparation est [UNRELEASED.md](UNRELEASED.md). Les versions publiées sont dans [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -71,57 +131,103 @@ docker compose up --build
 # → http://localhost:8000
 ```
 
+Un ordinateur de salle peut télécharger l’image publiée au lieu de la construire :
+
+```bash
+docker pull ghcr.io/leon-barriault/kids-galaxy-projector:develop
+```
+
+Lancer les tests :
+
 ```bash
 make install-dev
-make test-unit
-make test-integration
-make test-android
-make i18n
-make verify
+make test-unit          # domaine / application / infrastructure (rapide)
+make test-integration   # de bout en bout via l’API HTTP
+make test-android       # tests JVM Kotlin (sans émulateur)
+make verify             # tout ce que lance la CI : lint + architecture + tous les tests
 ```
 
 ---
 
-## 2. Déploiement sur le terrain
+## 2. Déploiement sur ordinateur portable ou de bureau
 
-Relier la machine du projecteur et les tablettes au même réseau local privé. L’application ne dépend pas d’Internet. Three.js est fourni dans le dépôt.
+La machine d’exécution doit être un portable ou un bureau moderne avec WebGL accéléré. Un GPU discret est bienvenu, sans être obligatoire pour des résolutions modestes. Le rendu peut utiliser le 1440p natif et monter jusqu’à un tampon interne 3840×2160, avec un ratio de pixels jusqu’à 2.
 
-Le déploiement sécurisé passe par la passerelle nginx mTLS de [docker-compose.secure.yml](docker-compose.secure.yml). La passerelle vérifie le certificat client, déduit le rôle `kid` ou `manager` de l’OU du certificat, et transmet ce rôle à FastAPI en boucle locale. Lancer uvicorn directement en TLS sur une interface publique n’applique pas ces contrôles de rôle. Les détails sont dans [DEVELOPMENT.md](DEVELOPMENT.md).
+### Réseau
 
-Pour un essai sans mTLS :
+Relier la machine serveur/projecteur et les tablettes Android au même réseau local privé. L’application reste locale et n’a pas besoin d’Internet. Un point d’accès dédié reste possible ; la topologie n’est pas liée à une plateforme serveur particulière.
+
+### Côté serveur
+
+Première installation de la salle :
+
+```bash
+bash scripts/install_room.sh --dry-run
+bash scripts/install_room.sh --pull
+```
+
+Sur Windows, depuis le dossier du projet :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-install.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-install.ps1 -Pull
+```
+
+L’installateur vérifie Docker, le disque et les ports, réutilise les certificats existants et démarre la pile sécurisée. Les tablettes cherchent `kids-galaxy.local`. Si ce nom ne correspond pas au certificat de la salle, la tablette refuse la connexion et un adulte peut encore taper l’adresse.
 
 ```bash
 cd pi-server
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
+# Banc / développement, HTTP en clair, sans contrôle de rôle :
 INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Ouvrir la page du projecteur en plein écran dans Chromium ou Chrome. Le profil visuel par défaut est `laptop-high`.
+Les déploiements de terrain utilisent la passerelle nginx mTLS locale de
+[docker-compose.secure.yml](docker-compose.secure.yml). La passerelle vérifie le
+certificat client, déduit `kid` ou `manager` de l’OU du certificat, et transmet
+ce rôle à FastAPI en boucle locale. Lancer uvicorn lui-même en TLS sur une
+interface publique n’applique pas ces contrôles de rôle. Voir
+[DEVELOPMENT.md](DEVELOPMENT.md).
+
+### Navigateur du projecteur
+
+Ouvrir l’URL du projecteur en plein écran dans Chromium/Chrome sur le portable. Le rendu utilise le profil `laptop-high`, avec une géométrie de planète dense, des ombres douces en temps réel, des champs d’étoiles plus fournis et des objets de scène thématiques plus riches.
+
+L’aide existante `scripts/start_kiosk.sh` peut encore servir sur les déploiements Linux compatibles.
 
 ---
 
-## 3. Certificats (mTLS)
+## 3. Authentification par certificat (mTLS)
 
 ```bash
+# L’adresse IP du serveur doit être inscrite dans le certificat : Android ignore
+# le nom commun et exige un subjectAltName.
 cd pi-server/certs && SERVER_IP=<ADRESSE_IP_LOCALE> ./generate_certs.sh
 ```
 
-Le certificat du serveur doit contenir un `subjectAltName` pour l’adresse IP : Android ne se fie pas au seul nom commun.
-
-En production, chaque tablette reçoit sa propre carte (`scripts/production_certs.sh`) et l’APK de cette tablette est reconstruit. Le laboratoire peut encore copier l’identité de rôle partagée :
+Les salles de production émettent une carte par tablette et reconstruisent l’APK
+de cette tablette (`scripts/production_certs.sh`, puis `scripts/provision_kid_tablet.sh`).
+Les constructions de laboratoire peuvent encore copier l’identité de rôle partagée :
 
 ```bash
-mkdir -p android/app/src/main/assets android/manager/src/main/assets
-cp pi-server/certs/client.p12 pi-server/certs/ca.crt android/app/src/main/assets/
-cp pi-server/certs/manager.p12 pi-server/certs/ca.crt android/manager/src/main/assets/
+cp pi-server/certs/client.p12 pi-server/certs/ca.crt \
+   android/app/src/main/assets/
+cd android
+export KIDS_GALAXY_CERT_PASSWORD=<mot-de-passe-d-installation>
+./gradlew assembleRelease -PkidsGalaxyServerHost=<ADRESSE_IP_LOCALE>
 ```
 
-Ces fichiers sont ignorés par Git et ne doivent jamais être commités. Les constructions de publication utilisent HTTPS et mTLS, et elles échouent si l’hôte, le mot de passe du certificat ou `android/keystore.properties` manque. Préférez `KIDS_GALAXY_CERT_PASSWORD` plutôt qu’un argument `-P`. Les constructions de débogage utilisent HTTP en clair, uniquement pour le laboratoire.
+Les constructions de publication ont aussi besoin de `android/keystore.properties`.
+Elles refusent les anciennes valeurs d’hôte et de mot de passe silencieuses.
+**Aucun mot de passe ni jeton n’est échangé pendant l’utilisation.** Le mot de passe
+d’import PKCS#12 sert seulement à l’installation.
+
+Les détails complets sont dans [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ---
 
-## 4. Application Android (kiosque)
+## 4. Application Android (cœur / kiosque)
 
 1. Ouvrir `android/` dans Android Studio.
 2. Construire et installer.
@@ -131,32 +237,104 @@ Ces fichiers sont ignorés par Git et ne doivent jamais être commités. Les con
 adb shell dpm set-device-owner com.kidsgalaxy/.DeviceAdminReceiver
 ```
 
-Lorsque l’application de dessin est propriétaire de l’appareil, elle entre elle-même en mode verrouillé (Lock Task) et masque les barres système. Une installation de débogage ordinaire n’est pas épinglée.
+L’application est conçue pour être la seule expérience au premier plan sur la tablette (catégorie HOME + lockTaskMode).
 
 ---
 
 ## 5. Sécurité
 
 - L’autorisation est active par défaut. Le banc d’essai la désactive avec `INSECURE_DEV=1`
-- Les lectures d’une autre origine sont refusées, sauf si `ALLOWED_ORIGINS` est défini
-- Taille d’envoi rejetée avant la mise en mémoire du corps
-- Validation des octets magiques, puis réencodage avec Pillow
-- Noms de fichiers assainis et stockage par identifiant ; le nom affiché reste dans les métadonnées
-- Protection contre la traversée de chemin
+- Les lectures d’une autre origine sont refusées, sauf si `ALLOWED_ORIGINS` est défini explicitement
+- La taille d’envoi est rejetée **avant** la mise en mémoire du corps (Content-Length + lecture bornée)
+- Validation des octets magiques, puis réencodage avec Pillow (retire les métadonnées glissées)
+- Noms de fichiers assainis et stockage par UUID ; le nom affiché reste dans les métadonnées
+- Protection contre la traversée de chemin (nom de base + contrôle d’appartenance)
 - Les fichiers `/uploads` demandent le rôle projecteur ou gestionnaire
 - Les journaux gardent l’identifiant de la planète, pas le nom tapé par l’enfant
-- Limite de débit par client
-- mTLS avec rôles dérivés du certificat, via la passerelle locale
-- Les constructions de publication refusent le HTTP en clair ; le débogage l’autorise pour le banc d’essai
-- Réseau local seulement
+- Limite de débit par client, avec une mémoire bornée
+- mTLS — authentification de tablette par certificat, réalisée des deux côtés, avec
+  des SAN IP/DNS pour qu’Android accepte vraiment la chaîne
+- Les constructions de publication refusent le HTTP en clair. Le débogage l’autorise pour le banc et le réseau local
+- Les constructions Gradle de publication échouent si l’hôte, le mot de passe du certificat
+  ou le keystore de signature manque
+- La journalisation des requêtes est désactivée dans les constructions de publication
+- Réseau local seulement, par conception
 
-L’impression et l’export STL sont exposés par l’application de gestion. Ces deux actions non destructives ne sont pas verrouillées par un rôle côté serveur : la séparation des applications est la frontière choisie. La suppression et le vidage de la galerie restent protégés par le rôle gestionnaire quand l’autorisation est activée.
+L’impression et l’export STL sont exposés par l’application de gestion. Dans un
+déploiement sécurisé, ces routes d’export demandent le rôle gestionnaire. La
+séparation des applications ne remplace pas ce contrôle. La suppression et le
+vidage de la galerie restent protégés par le rôle gestionnaire quand
+l’autorisation est activée.
 
 ---
 
-## 6. Branches et publications
+## 6. Profil visuel du projecteur
 
-Le cycle est un GitFlow léger : travail court → `develop` → `release/x.y.z` → `main`, avec des étiquettes sur `main`. Voir [BRANCHING.md](BRANCHING.md).
+Le profil projecteur par défaut est **`laptop-high`** :
+
+- rendu interne jusqu’à 3840×2160
+- ratio de pixels jusqu’à 2
+- géométrie de sphère planétaire dense
+- ombres douces en temps réel depuis le soleil de la galaxie
+- cartes d’ombre du soleil en 2048×2048
+- champs d’étoiles et de particules saisonnières plus denses
+- anneaux de planète sculptés, plus épais et plus segmentés
+- cratères plus profonds, irréguliers et variés
+- substitutions d’astéroïdes et de détails de planète plus riches selon le thème
+
+La cible visuelle est une galaxie sculptée, jouet ou argile, plutôt qu’une simulation astronomique littérale.
+
+---
+
+## 7. CI / portes qualité (principe de la phase de test)
+
+Chaque poussée et chaque pull request du flux protégé de développement ou de publication lance les portes applicables :
+
+- **Lint** – Python (ruff), Dockerfile (hadolint), shell (shellcheck), Kotlin (ktlint, tout l’arbre)
+- **Architecture** – les couches domaine restent sans framework, les dépendances
+  pointent vers l’intérieur, et `static/` ne référence pas l’Internet public
+- **Tests unitaires** – domaine, application (avec des doubles), infrastructure
+- **Tests d’intégration** – de bout en bout via l’API HTTP
+- **WebGL du projecteur** – Chromium réel vérifie le rendu haute qualité, les substitutions de fêtes,
+  la géométrie des cratères et des anneaux, les changements de comportement, SSE et la console du navigateur
+- **Certificats** – la chaîne générée doit être valide et porter un SAN IP
+- **Android** – les applications compilent, leurs tests unitaires JVM s’exécutent, Android lint s’exécute,
+  et les APK de publication s’assemblent avec R8 grâce à une signature CI éphémère
+- **Audit des dépendances** – les paquets Python épinglés sont vérifiés avec pip-audit
+- **Docker** – l’image se construit, le contrôle de santé passe, Three.js fourni est servi
+- **Image publiée** – les poussées vers `develop` et `main` publient `ghcr.io/leon-barriault/kids-galaxy-projector`. Les pull requests ne publient pas.
+
+Une pipeline rouge bloque l’intégration ou la promotion d’une publication.
+
+---
+
+## 8. Branches et publications
+
+Le projet utilise un cycle GitFlow léger :
+
+```text
+feature/*  fix/*  docs/*  experiment/*
+                │
+                ▼
+             develop
+                │
+                ▼
+          release/x.y.z
+                │
+                ▼
+              main
+                │
+                ▼
+             vX.Y.Z
+```
+
+- `develop` est la branche d’intégration normale de la prochaine version.
+- `release/x.y.z` est temporaire et n’accepte que le travail de stabilisation.
+- `main` est le code de production prêt pour le terrain, étiqueté pour les publications.
+- `hotfix/x.y.z` part de `main` seulement pour une correction urgente déjà publiée.
+- Les branches courtes sont supprimées après fusion.
+
+Voir [BRANCHING.md](BRANCHING.md) pour le flux complet et les règles de fusion et de rétro-fusion.
 
 ---
 
@@ -174,6 +352,10 @@ Projecteur Kids Galaxy utilise une **double licence à source disponible**.
 | Service commercial hébergé | **Licence commerciale requise** |
 | Intégration OEM, redistribution, revente ou changement de marque | **Licence commerciale requise** |
 
-Voir [LICENSE](LICENSE) et [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+La licence publique est à source disponible plutôt qu’un code ouvert approuvé par l’OSI, parce qu’elle
+restreint l’usage commercial. Voir [LICENSE](LICENSE) pour les conditions de la licence publique et
+[COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) pour la licence commerciale.
 
-Les versions déjà distribuées sous la licence MIT restent soumises aux conditions MIT de ces copies.
+Les versions déjà distribuées sous la licence MIT restent soumises aux conditions MIT
+de ces copies. La nouvelle licence ne révoque pas rétroactivement
+ces permissions déjà accordées.

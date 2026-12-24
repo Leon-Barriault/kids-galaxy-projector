@@ -57,6 +57,8 @@ class JsonBehaviorRepository(BehaviorRepository):
                 planet_rendering=PlanetRendering(
                     raw.get("planet_rendering", PlanetRendering.CLASSIC.value)
                 ),
+                calm_mode=bool(raw.get("calm_mode", False)),
+                clean_wall=bool(raw.get("clean_wall", False)),
                 enabled_themes=tuple(GalaxyTheme(value) for value in raw_themes),
             )
         except (OSError, ValueError, TypeError, AttributeError, json.JSONDecodeError):
@@ -81,6 +83,8 @@ class JsonBehaviorRepository(BehaviorRepository):
             "flyby_asteroids_enabled": settings.flyby_asteroids_enabled,
             "flyby_frequency": settings.flyby_frequency.value,
             "planet_rendering": settings.planet_rendering.value,
+            "calm_mode": settings.calm_mode,
+            "clean_wall": settings.clean_wall,
             "enabled_themes": [theme.value for theme in settings.enabled_themes],
         }
         temporary = self._path.with_suffix(".tmp")
