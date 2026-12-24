@@ -122,6 +122,7 @@ Conseil. Chaque enfant peut avoir 30 minutes de temps d’écran par jour. Compt
    Effacer demande avant d’enlever le dessin.
 
    **Ce que vous devez voir.** La planète sur le mur.
+   Les traits de l’enfant se peignent sur la planète qui tourne, puis se posent.
 
    **Sinon.** Lisez le message sur la tablette.
 
@@ -253,6 +254,7 @@ Environ 2 minutes.
 2. Sur la tablette enfant, finissez le dessin et touchez Lancer.
 
    **Ce que vous devez voir.** La nouvelle planète arrive.
+   Les traits de l’enfant se peignent sur la planète qui tourne, puis se posent.
    Un enfant peut lancer de nouveau après une courte attente.
 
    **Sinon.** Joignez `KidsGalaxy`, puis touchez Lancer encore une fois.

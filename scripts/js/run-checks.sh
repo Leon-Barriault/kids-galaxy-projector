@@ -41,7 +41,10 @@ cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/ProjectorBuildWatcher.js" "${projector}/ShuttlePointer.js" \
    "${projector}/PlanetEntity.js" "${projector}/ThemeVisualFactory.js" \
    "${projector}/ThemeAsteroidFactory.js" "${projector}/MotionPolicy.js" \
-   "${projector}/WallPresentation.js" "${projector}/PlanetAnimator.js" "${scratch}/"
+   "${projector}/WallPresentation.js" "${projector}/PlanetAnimator.js" \
+   "${projector}/StrokePaintTimeline.js" "${projector}/StrokeReplay.js" \
+   "${projector}/ThemeRegistry.js" "${projector}/AtmosphereRim.js" \
+   "${projector}/ArrivalPresentation.js" "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"
 
 # PlanetLoader imports PlanetEntity, which pulls in the composed render helpers
@@ -74,7 +77,7 @@ for check in check_relief_geometry.mjs check_studio_environment.mjs \
              check_planet_rendering_switch.mjs check_projector_build_watcher.mjs \
              check_shuttle_pointer.mjs check_christmas_visuals.mjs \
              check_orbit_lanes.mjs check_wall_presentation.mjs \
-             derive_tone_exposure.mjs; do
+             check_stroke_replay.mjs derive_tone_exposure.mjs; do
   echo "=============================================================="
   echo "  ${check}"
   echo "=============================================================="

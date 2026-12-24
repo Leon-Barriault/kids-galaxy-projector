@@ -84,13 +84,11 @@ export class PlanetAnimator {
 
   scaleIn(mesh) {
     const start = performance.now();
-    const duration = 1000;
+    const duration = 1400;
 
     const tick = (now) => {
       const t = Math.min(1, (now - start) / duration);
-      const c1 = 1.70158;
-      const c3 = c1 + 1;
-      const eased = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      const eased = 1 - Math.pow(1 - t, 3);
       mesh.scale.setScalar(Math.max(0.01, eased));
       if (t < 1) requestAnimationFrame(tick);
       else mesh.scale.setScalar(1);

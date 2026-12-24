@@ -49,6 +49,13 @@ is cut, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- The galaxy wall has a deeper starfield, a soft nebula wash, and a gentle
+  atmosphere rim around each kid planet. Night sky and Calm sky stay still:
+  stars do not twinkle, and a new planet appears already finished.
+- When a planet arrives, the child's own brush strokes paint themselves onto
+  the spinning planet over about three seconds, then settle into the exact
+  finished surface. Planets restored from the gallery skip that painting.
+- The kid tablet screens sit on a still starfield with clearer step chips.
 - The manager Galaxy tab can slow the wall with **Calm sky**, hide wall names
   and messages with **Clean wall**, and choose a **Night sky** theme. The wall
   also slows down when the projector asks for reduced motion.

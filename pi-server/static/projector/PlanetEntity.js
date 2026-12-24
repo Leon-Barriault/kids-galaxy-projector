@@ -83,6 +83,8 @@ export class PlanetEntity {
     this.planetRendering = 'classic';
     this.bodyColor = null;
     this.sourcePayload = null;
+    this.celebrate = Boolean(celebrate);
+    this.strokeReplayComplete = !celebrate;
     this.sculptedArtworkGroup = null;
     this._themeTerrainFeatures = [];
     this._themeHolidayDecorations = [];
@@ -120,8 +122,8 @@ export class PlanetEntity {
 
     this.ring = scene.createOrbitRing(this.a, this.e, this.i);
     scene.add(this.ring);
-
-    if (celebrate) animator.scaleIn(this.mesh);
+    // Scale-in waits until the manifest surface is on screen, so a celebrating
+    // planet does not finish growing while it is still hidden.
   }
 
   normalizeFeatureColor(value, fallback) {

@@ -122,6 +122,7 @@ Tip. Each child may have 30 minutes of screen time in a day. Count other screens
    Clear asks before it wipes the drawing.
 
    **What you should see.** The planet on the wall.
+   The child's strokes paint themselves onto the spinning planet, then settle.
 
    **If not.** Read the message on the tablet.
 
@@ -253,6 +254,7 @@ About 2 minutes.
 2. On the kid tablet, finish the drawing and tap Launch.
 
    **What you should see.** The new planet arrives.
+   The child's strokes paint themselves onto the spinning planet, then settle.
    A child can launch again after a short wait.
 
    **If not.** Join `KidsGalaxy`, then tap Launch once more.

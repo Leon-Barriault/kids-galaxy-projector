@@ -17,11 +17,13 @@ import {
   syncThemeVisuals,
   trackMountainRanges,
 } from './HighFidelityPlanetFeatures.js';
+import { playArrivalPresentation } from './ArrivalPresentation.js';
 import { buildManifestSurface } from './ManifestStrokeSurface.js';
 import { tuneSaturnRing } from './ReferenceFinish.js';
 import { applyHandmadeSoftness, syncEasterBunnies } from './ReferencePlanetUpgrade.js';
 import { disableSaturnSpeckleShadows } from './ReferenceSurfaceTuning.js';
 import { preserveRingColour } from './RingColorFidelity.js';
+import { tuneAtmosphereRim } from './AtmosphereRim.js';
 import { addSaturnPlanetRing, rotateSaturnPlanetRings } from './SaturnPlanetRings.js';
 import {
   amplifyKidArtwork,
@@ -99,7 +101,12 @@ export function composeApplyTexture(entity, texture, applyBaseTexture) {
   enableBodyShadows(entity);
   amplifyKidArtwork(entity);
   // PlanetLoader waits on this before capturing the planet's print snapshot.
-  entity.surfaceReady = buildManifestSurface(entity);
+  // Arrival replay is part of that wait so a snapshot never catches a planet
+  // halfway through painting itself.
+  entity.surfaceReady = buildManifestSurface(entity).then((applied) => {
+    if (!applied || entity.disposed) return applied;
+    return playArrivalPresentation(entity).then(() => applied);
+  });
 }
 
 /**
@@ -113,6 +120,7 @@ export function composeApplyTexture(entity, texture, applyBaseTexture) {
  */
 export function composePlanetUpdate(entity, t, behavior, updateBase) {
   syncThemeVisuals(entity, behavior?.theme);
+  tuneAtmosphereRim(entity, behavior);
   updateBase(t, behavior);
   rotateSaturnPlanetRings(entity, behavior);
   syncEasterBunnies(entity, behavior?.theme);
