@@ -155,7 +155,7 @@ function createBeltDescriptors(theme) {
 
   return createDescriptors(theme, BELT_BODY_COUNT, (style) => {
     const angle = Math.random() * Math.PI * 2;
-    const orbitalRadius = randomBetween(17.5, 23.5);
+    const orbitalRadius = randomBetween(64.0, 72.0);
     position.set(
       Math.cos(angle) * orbitalRadius,
       randomBetween(-0.9, 0.9),
@@ -174,7 +174,7 @@ function createBeltDust(theme) {
   const dustPositions = new Float32Array(BELT_DUST_COUNT * 3);
   for (let index = 0; index < BELT_DUST_COUNT; index += 1) {
     const angle = Math.random() * Math.PI * 2;
-    const orbitalRadius = randomBetween(17.2, 23.8);
+    const orbitalRadius = randomBetween(63.6, 72.4);
     dustPositions[index * 3] = Math.cos(angle) * orbitalRadius;
     dustPositions[index * 3 + 1] = randomBetween(-1.0, 1.0);
     dustPositions[index * 3 + 2] = Math.sin(angle) * orbitalRadius;
@@ -196,6 +196,7 @@ function createBeltDust(theme) {
   return dust;
 }
 
+/** @this {any} */
 function themedBelt() {
   const theme = normalizeTheme(this.settings?.theme);
   const group = new THREE.Group();
@@ -234,6 +235,7 @@ function createFlybyDescriptors(theme, count) {
   });
 }
 
+/** @this {any} */
 function themedFlyby() {
   const theme = normalizeTheme(this.settings?.theme);
   const direction = randomDirection();
@@ -269,12 +271,13 @@ function themedFlyby() {
 
 /** Install registry-driven mixed holiday substitutions for belts and fly-bys. */
 export function installThemedGalaxyEnvironment() {
-  const originalApplyBehavior = GalaxyEnvironment.prototype.applyBehavior;
+  const originalApplyBehavior = /** @type {any} */ (GalaxyEnvironment.prototype.applyBehavior);
   if (originalApplyBehavior?.kidsGalaxyThemedEnvironment) return;
 
   GalaxyEnvironment.prototype.createAsteroidBelt = themedBelt;
   GalaxyEnvironment.prototype.spawnFlyby = themedFlyby;
 
+  /** @this {any} */
   function themedApplyBehavior(behavior) {
     const nextTheme = normalizeTheme(behavior?.theme);
     const previousTheme = normalizeTheme(this.settings?.theme);

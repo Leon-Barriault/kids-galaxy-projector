@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="current_galaxy">Actuelle\u00A0: %1$s</string>
+    <string name="searching_local_network">Recherche sur le réseau local…</string>
+    <string name="nearby_galaxies">Galaxies à proximité</string>
+    <string name="galaxy_checking">Vérification…</string>
+    <string name="galaxy_reachable">✓ Accessible</string>
+    <string name="galaxy_unreachable_retry">⚠ Inaccessible — touche pour réessayer</string>
+    <string name="or_enter_address">Ou entrer une adresse</string>
+    <string name="invalid_galaxy_address">Adresse de galaxie invalide</string>
+    <string name="galaxy_could_not_be_reached">Impossible de joindre la galaxie</string>
+    <string name="verifying">Vérification…</string>
+    <string name="cancel">Annuler</string>
+    <string name="manual_galaxy">Galaxie manuelle</string>
+    <string name="galaxy_address_placeholder">10.42.0.1:8000</string>
+    <string name="galaxy_not_projector">Cette adresse n’est pas un projecteur Kids Galaxy</string>
+    <string name="galaxy_answered_http">La galaxie a répondu avec HTTP %1$d</string>
+    <string name="discovery_search_failed">Impossible de chercher des galaxies (erreur %1$d)</string>
+    <string name="discovery_search_unavailable">Impossible de chercher des galaxies</string>
+    <string name="discovery_stop_failed">Impossible d’arrêter la recherche de galaxies (erreur %1$d)</string>
+</resources>

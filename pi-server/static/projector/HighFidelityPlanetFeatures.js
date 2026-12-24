@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { PlanetEntity } from './PlanetEntity.js';
+import { enableShadows } from './PlanetShadows.js';
 import {
   createChristmasTree,
   createGiftSatellite,
@@ -40,8 +40,11 @@ function craterBoundary(definition, angle) {
   );
 }
 
-function highFidelityCraterDefinitions() {
-  const seed = this.animator.hashId(`${this.id}-craters-v3`);
+/**
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ */
+export function highFidelityCraterDefinitions(entity) {
+  const seed = entity.animator.hashId(`${entity.id}-craters-v3`);
   const random = seededRandom(seed);
   const count = 9 + Math.floor(random() * 5);
   const phase = random() * Math.PI * 2;
@@ -82,20 +85,28 @@ function highFidelityCraterDefinitions() {
       rimHeight: 0.008 + random() * 0.018,
       u: frame.u,
       v: frame.v,
-      seed: this.animator.hashId(`${this.id}-crater-${index}`),
+      seed: entity.animator.hashId(`${entity.id}-crater-${index}`),
     });
   }
   return definitions;
 }
 
-function highFidelityPlanetGeometry(radius = 1.05) {
+/**
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @param {number} [radius]
+ */
+export function highFidelityPlanetGeometry(entity, radius = 1.05) {
   const geometry = new THREE.SphereGeometry(radius, 112, 84);
-  if (this.style === 'cratered') this.applyCraterShape(geometry);
+  if (entity.style === 'cratered') entity.applyCraterShape(geometry);
   return geometry;
 }
 
-function deepCraterShape(geometry) {
-  const craters = this.craterDefinitions();
+/**
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @param {any} geometry
+ */
+export function deepCraterShape(entity, geometry) {
+  const craters = /** @type {any[]} */ (entity.craterDefinitions());
   const position = geometry.getAttribute('position');
   const vertex = new THREE.Vector3();
   const normal = new THREE.Vector3();
@@ -208,11 +219,14 @@ function craterRimGeometry(definition) {
   return geometry;
 }
 
-function deepCraterDetails() {
+/**
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ */
+export function deepCraterDetails(entity) {
   const outward = new THREE.Vector3(0, 0, 1);
-  this.craterDefinitions().forEach((definition, index) => {
-    const bowlColor = new THREE.Color(this.craterColor).offsetHSL(0, -0.025, -0.12 - index * 0.003);
-    const rimColor = new THREE.Color(this.craterColor).offsetHSL(0, -0.035, 0.07);
+  /** @type {any[]} */ (entity.craterDefinitions()).forEach((definition, index) => {
+    const bowlColor = new THREE.Color(entity.craterColor).offsetHSL(0, -0.025, -0.12 - index * 0.003);
+    const rimColor = new THREE.Color(entity.craterColor).offsetHSL(0, -0.035, 0.07);
     const bowlMaterial = new THREE.MeshPhysicalMaterial({
       color: bowlColor,
       roughness: 0.72,
@@ -244,7 +258,7 @@ function deepCraterDetails() {
     rim.castShadow = true;
     rim.receiveShadow = true;
     crater.add(bowl, rim);
-    this.mesh.add(crater);
+    entity.mesh.add(crater);
   });
 }
 
@@ -258,32 +272,24 @@ function disposeChild(object) {
   });
 }
 
-function enableShadows(object) {
-  object?.traverse((child) => {
-    if (!child.isMesh) return;
-    child.castShadow = true;
-    child.receiveShadow = true;
-  });
-}
-
-function addChristmasTrees() {
+function addChristmasTrees(entity) {
   const up = new THREE.Vector3(0, 1, 0);
-  this._themeHolidayDecorations ||= [];
-  this.mountainDefinitions().slice(0, 6).forEach(({ direction, width, depth, seed }, rangeIndex) => {
+  entity._themeHolidayDecorations ||= [];
+  entity.mountainDefinitions().slice(0, 6).forEach(({ direction, width, depth, seed }, rangeIndex) => {
     const cluster = new THREE.Group();
     cluster.userData.kidsGalaxyChristmasTreeCluster = true;
     cluster.userData.kidsGalaxyChristmasPreservesTerrain = true;
     cluster.userData.treeCount = 0;
     cluster.position.copy(direction).multiplyScalar(1.015);
     cluster.quaternion.setFromUnitVectors(up, direction);
-    cluster.rotateY(this.seededUnit(seed, 3) * Math.PI * 2);
+    cluster.rotateY(entity.seededUnit(seed, 3) * Math.PI * 2);
 
     const random = seededRandom(seed);
     const treeCount = 3 + Math.floor(random() * 4);
     for (let index = 0; index < treeCount; index += 1) {
       const tree = createChristmasTree(
-        this.animator.hashId(`${this.id}-tree-${rangeIndex}-${index}`),
-        this.mountainColor,
+        entity.animator.hashId(`${entity.id}-tree-${rangeIndex}-${index}`),
+        entity.mountainColor,
       );
       const scale = 0.58 + random() * 0.62;
       tree.scale.multiplyScalar(scale);
@@ -297,8 +303,8 @@ function addChristmasTrees() {
       cluster.userData.treeCount += 1;
     }
     enableShadows(cluster);
-    this.mesh.add(cluster);
-    this._themeHolidayDecorations.push(cluster);
+    entity.mesh.add(cluster);
+    entity._themeHolidayDecorations.push(cluster);
   });
 }
 
@@ -332,87 +338,80 @@ function astronautReplacement(kind) {
   return null;
 }
 
-function replaceCompanion(record, next) {
-  this.disposeObject(record.object);
+function replaceCompanion(entity, record, next) {
+  entity.disposeObject(record.object);
   record.object = next;
   enableShadows(next);
-  this.scene.add(next);
+  entity.scene.add(next);
 }
 
-/** Install laptop-grade crater geometry and holiday planet substitutions. */
-export function installHighFidelityPlanetFeatures() {
-  if (PlanetEntity.prototype.update?.kidsGalaxyHighFidelity) return;
+/**
+ * Track newly added mountain meshes and let them cast shadows.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @param {() => void} addBaseMountainRanges
+ */
+export function trackMountainRanges(entity, addBaseMountainRanges) {
+  const before = new Set(entity.mesh.children);
+  addBaseMountainRanges();
+  entity._themeTerrainFeatures = entity.mesh.children.filter(
+    (child) => !before.has(child) && child.geometry?.userData?.kidsGalaxyMountainRange,
+  );
+  entity._themeTerrainFeatures.forEach(enableShadows);
+}
 
-  const originalAddMountainRanges = PlanetEntity.prototype.addMountainRanges;
-  const originalCreateCompanion = PlanetEntity.prototype.createCompanion;
-  const originalUpdate = PlanetEntity.prototype.update;
-  const originalApplyTexture = PlanetEntity.prototype.applyTexture;
-  const originalAddPlanetRing = PlanetEntity.prototype.addPlanetRing;
+/**
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ */
+export function enableRingShadows(entity) {
+  enableShadows(entity.decorations[entity.decorations.length - 1]);
+}
 
-  PlanetEntity.prototype.craterDefinitions = highFidelityCraterDefinitions;
-  PlanetEntity.prototype.createPlanetGeometry = highFidelityPlanetGeometry;
-  PlanetEntity.prototype.applyCraterShape = deepCraterShape;
-  PlanetEntity.prototype.addCraterDetails = deepCraterDetails;
+/**
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ */
+export function enableBodyShadows(entity) {
+  enableShadows(entity.mesh);
+}
 
-  PlanetEntity.prototype.addMountainRanges = function trackedMountainRanges() {
-    const before = new Set(this.mesh.children);
-    originalAddMountainRanges.call(this);
-    this._themeTerrainFeatures = this.mesh.children.filter(
-      (child) => !before.has(child) && child.geometry?.userData?.kidsGalaxyMountainRange,
-    );
-    this._themeTerrainFeatures.forEach(enableShadows);
-  };
+/**
+ * Holiday planet substitutions. Kid-authored mountains stay authoritative.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @param {string | undefined} theme
+ */
+export function syncThemeVisuals(entity, theme) {
+  const normalized = normalizeTheme(theme);
+  const previous = entity._kidsGalaxyVisualTheme || 'default';
+  if (normalized === previous) return;
 
-  PlanetEntity.prototype.addPlanetRing = function highQualityRing() {
-    originalAddPlanetRing.call(this);
-    enableShadows(this.decorations[this.decorations.length - 1]);
-  };
+  // Holiday scenery is additive. Kid-authored mountains remain authoritative
+  // and are never removed simply because a seasonal theme becomes active.
+  (entity._themeHolidayDecorations || []).forEach(disposeChild);
+  entity._themeHolidayDecorations = [];
+  if (entity.style === 'spiky' && normalized === 'christmas') {
+    addChristmasTrees(entity);
+  }
 
-  PlanetEntity.prototype.applyTexture = function highQualityTexture(texture) {
-    originalApplyTexture.call(this, texture);
-    enableShadows(this.mesh);
-  };
-
-  function syncThemeVisuals(theme) {
-    const normalized = normalizeTheme(theme);
-    const previous = this._kidsGalaxyVisualTheme || 'default';
-    if (normalized === previous) return;
-
-    // Holiday scenery is additive. Kid-authored mountains remain authoritative
-    // and are never removed simply because a seasonal theme becomes active.
-    (this._themeHolidayDecorations || []).forEach(disposeChild);
-    this._themeHolidayDecorations = [];
-    if (this.style === 'spiky' && normalized === 'christmas') {
-      addChristmasTrees.call(this);
+  entity.companions.forEach((record, index) => {
+    if (record.type === 'astronaut') {
+      const seed = entity.animator.hashId(`${entity.id}-easter-bunny-${index}`);
+      const desiredKind = holidayAstronautKind(normalized, seed);
+      if (companionKind(record.object) === desiredKind) return;
+      const next = astronautReplacement(desiredKind)
+        || entity.createCompanion('astronaut');
+      replaceCompanion(entity, record, next);
+      return;
     }
 
-    this.companions.forEach((record, index) => {
-      if (record.type === 'astronaut') {
-        const seed = this.animator.hashId(`${this.id}-easter-bunny-${index}`);
-        const desiredKind = holidayAstronautKind(normalized, seed);
-        if (companionKind(record.object) === desiredKind) return;
-        const next = astronautReplacement(desiredKind)
-          || originalCreateCompanion.call(this, 'astronaut');
-        replaceCompanion.call(this, record, next);
-        return;
-      }
+    if (record.type !== 'satellite') return;
+    const desiredSatellite = holidaySatelliteKind(normalized);
+    if (satelliteKind(record.object) === desiredSatellite) return;
+    const next = desiredSatellite === 'gift'
+      ? createGiftSatellite()
+      : entity.createCompanion('satellite');
+    replaceCompanion(entity, record, next);
+  });
 
-      if (record.type !== 'satellite') return;
-      const desiredSatellite = holidaySatelliteKind(normalized);
-      if (satelliteKind(record.object) === desiredSatellite) return;
-      const next = desiredSatellite === 'gift'
-        ? createGiftSatellite()
-        : originalCreateCompanion.call(this, 'satellite');
-      replaceCompanion.call(this, record, next);
-    });
-
-    this._kidsGalaxyVisualTheme = normalized;
-  }
-
-  function highFidelityUpdate(t, behavior = {}) {
-    syncThemeVisuals.call(this, behavior?.theme);
-    originalUpdate.call(this, t, behavior);
-  }
-  highFidelityUpdate.kidsGalaxyHighFidelity = true;
-  PlanetEntity.prototype.update = highFidelityUpdate;
+  entity._kidsGalaxyVisualTheme = normalized;
 }

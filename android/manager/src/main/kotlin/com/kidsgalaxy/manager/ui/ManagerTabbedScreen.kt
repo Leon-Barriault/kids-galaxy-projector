@@ -17,7 +17,9 @@ import androidx.compose.ui.res.stringResource
 import com.kidsgalaxy.connection.GalaxyTarget
 import com.kidsgalaxy.connection.UiLanguage
 import com.kidsgalaxy.manager.ManagerUiState
+import com.kidsgalaxy.manager.ManagerViewModel
 import com.kidsgalaxy.manager.R
+import okhttp3.OkHttpClient
 
 private val TabsBackground = Color(0xFF0A0E2A)
 
@@ -26,6 +28,8 @@ fun ManagerTabbedScreen(
     state: ManagerUiState,
     galaxy: GalaxyTarget,
     language: UiLanguage,
+    httpClient: OkHttpClient,
+    viewModel: ManagerViewModel,
     onToggleLanguage: () -> Unit,
     onProjectorLanguageChange: (String) -> Unit,
     onConfigureGalaxy: () -> Unit,
@@ -45,6 +49,9 @@ fun ManagerTabbedScreen(
     onThemeEnabledChange: (String, Boolean) -> Unit,
     onAmbientEffectsChange: (Boolean) -> Unit,
     onPlanetRenderingChange: (String) -> Unit,
+    onCalmModeChange: (Boolean) -> Unit,
+    onCleanWallChange: (Boolean) -> Unit,
+    onRefreshRoomHealth: () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
@@ -65,6 +72,14 @@ fun ManagerTabbedScreen(
                 onClick = { selectedTab = 1 },
                 text = { Text(stringResource(R.string.tab_galaxy)) },
             )
+            Tab(
+                selected = selectedTab == 2,
+                onClick = {
+                    selectedTab = 2
+                    onRefreshRoomHealth()
+                },
+                text = { Text(stringResource(R.string.tab_health)) },
+            )
         }
 
         if (selectedTab == 0) {
@@ -72,6 +87,8 @@ fun ManagerTabbedScreen(
                 state = state,
                 galaxy = galaxy,
                 language = language,
+                httpClient = httpClient,
+                viewModel = viewModel,
                 onToggleLanguage = onToggleLanguage,
                 onProjectorLanguageChange = onProjectorLanguageChange,
                 onConfigureGalaxy = onConfigureGalaxy,
@@ -81,7 +98,7 @@ fun ManagerTabbedScreen(
                 onClearNames = onClearNames,
                 onClearError = onClearError,
             )
-        } else {
+        } else if (selectedTab == 1) {
             GalaxyAdminScreen(
                 state = state,
                 galaxy = galaxy,
@@ -100,6 +117,13 @@ fun ManagerTabbedScreen(
                 onThemeEnabledChange = onThemeEnabledChange,
                 onAmbientEffectsChange = onAmbientEffectsChange,
                 onPlanetRenderingChange = onPlanetRenderingChange,
+                onCalmModeChange = onCalmModeChange,
+                onCleanWallChange = onCleanWallChange,
+            )
+        } else {
+            RoomHealthScreen(
+                state = state,
+                onRefresh = onRefreshRoomHealth,
             )
         }
     }

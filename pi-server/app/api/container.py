@@ -1,0 +1,52 @@
+"""HTTP-layer dependency container.
+
+``build_router`` used to take seventeen positional collaborators. Grouping them
+here keeps the composition root explicit without changing any route contract.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from app.api.auth import AuthorizationPolicy
+from app.api.projector_assets import BuildFingerprint
+from app.application.behavior_use_cases import (
+    GetGalaxyBehaviorUseCase,
+    UpdateGalaxyBehaviorUseCase,
+)
+from app.application.room_health import GetRoomHealthUseCase
+from app.application.use_cases import (
+    ClearPlanetNamesUseCase,
+    ClearPlanetsUseCase,
+    DeletePlanetUseCase,
+    GetCurrentPlanetUseCase,
+    GetCurrentSceneUseCase,
+    GetPlanetByIdUseCase,
+    ListRecentPlanetsUseCase,
+    SubmitPlanetUseCase,
+)
+from app.config import Settings
+from app.domain.galaxy import Galaxy
+from app.ports import EventPublisher, PlanetExportRenderer, PlanetRepository
+
+
+@dataclass(frozen=True)
+class ApiContainer:
+    submit_planet: SubmitPlanetUseCase
+    get_current_planet: GetCurrentPlanetUseCase
+    get_current_scene: GetCurrentSceneUseCase
+    get_planet: GetPlanetByIdUseCase
+    list_recent_planets: ListRecentPlanetsUseCase
+    delete_planet: DeletePlanetUseCase
+    clear_planets: ClearPlanetsUseCase
+    clear_planet_names: ClearPlanetNamesUseCase
+    get_behavior: GetGalaxyBehaviorUseCase
+    update_behavior: UpdateGalaxyBehaviorUseCase
+    get_room_health: GetRoomHealthUseCase
+    repository: PlanetRepository
+    export_renderer: PlanetExportRenderer
+    publisher: EventPublisher
+    settings_galaxy: Galaxy
+    authorizer: AuthorizationPolicy
+    settings: Settings
+    build_fingerprint: BuildFingerprint | None = None

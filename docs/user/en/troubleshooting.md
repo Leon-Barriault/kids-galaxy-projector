@@ -517,23 +517,23 @@ bash scripts/setup_host.sh
 
 <!-- step: onsite-address-keep -->
 
-3. Paste `bash scripts/setup_room.sh` only after the address matches.
-   Setup keeps `192.168.0.52`.
-   It stops when the PC is on a different network.
-   The address changes only on purpose, with `CHANGE_ADDRESS=1` and a new `SERVER_IP`.
-   A helper does that, then builds the tablet apps again.
+3. Paste `bash scripts/install_room.sh`.
+   If the PC is at `192.168.0.52`, setup keeps that address.
+   If the router gave a new address, setup renews the address card.
+   Tablets can find the room as `kids-galaxy.local`.
+   The tablet apps do not need to be built again.
 
    **What you should see.** `The galaxy computer is running.`
 
-   **If not.** Read the line that says the tablets use `192.168.0.52`.
-   Join `KidsGalaxy` instead of typing a new address.
+   **If not.** Join `KidsGalaxy`, then run the same line again.
+   If a tablet still cannot connect, type the address from the paper card.
 
 <!-- fix: onsite-address -->
 
 > **If this does not work**
 >
-> Do not use `CHANGE_ADDRESS=1` to chase the daycare network.
-> The tablets stay on `192.168.0.52`.
+> Do not join the daycare Wi-Fi to chase a new address.
+> Stay on `KidsGalaxy` when that router is in the room.
 
 <!-- problem: onsite-tablet -->
 
