@@ -12,6 +12,13 @@ from dataclasses import dataclass
 #: ".local." are required by the protocol, not decoration.
 GALAXY_SERVICE_TYPE = "_kidsgalaxy._tcp.local."
 
+#: Stable local name tablets use after discovery. The certificate carries this
+#: DNS SAN so a router address change does not require rebuilding the apps.
+GALAXY_MDNS_HOSTNAME = "kids-galaxy.local"
+
+#: Short alias kept so a room can also be reached as galaxy.local.
+GALAXY_MDNS_ALIAS = "galaxy.local"
+
 #: Marker in the HTTP payload. The subnet-scan fallback probes every address on
 #: the LAN, and without this it cannot tell a galaxy from any other web server
 #: that happens to answer - the picker would fill with routers and printers.
