@@ -67,7 +67,7 @@ export function paintTimeForStroke(strokeOrder, strokeCount, pathT) {
 }
 
 /**
- * @param {number} strokeCount
+ * @param {number} texelCount
  * @returns {Float32Array}
  */
 export function createPaintTimeline(texelCount) {
