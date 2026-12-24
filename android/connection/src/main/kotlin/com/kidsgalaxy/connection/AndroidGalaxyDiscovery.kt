@@ -36,6 +36,7 @@ class AndroidGalaxyDiscovery(
     }
 
     private val appContext = context.applicationContext
+    private val bindings = SharedPreferencesGalaxyHostBindingStore(appContext)
     private val nsdManager = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val wifiManager =
         appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
@@ -131,8 +132,9 @@ class AndroidGalaxyDiscovery(
 
                 override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
                     resolving = false
-                    targetFrom(serviceInfo)?.let { target ->
-                        targetsByServiceName[serviceInfo.serviceName] = target
+                    parsedFrom(serviceInfo)?.let { parsed ->
+                        parsed.binding?.let(bindings::save)
+                        targetsByServiceName[serviceInfo.serviceName] = parsed.target
                         publishTargets()
                     }
                     resolveNext()
@@ -141,17 +143,19 @@ class AndroidGalaxyDiscovery(
         )
     }
 
-    private fun targetFrom(serviceInfo: NsdServiceInfo): GalaxyTarget? {
-        if (attribute(serviceInfo, "service") != SERVICE_MARKER) return null
-        val host = serviceInfo.host?.hostAddress ?: return null
-        val name = attribute(serviceInfo, "name") ?: serviceInfo.serviceName
-        val scheme = attribute(serviceInfo, "scheme") ?: fallbackScheme
-        return try {
-            GalaxyTarget.fromEndpoint(name, scheme, host, serviceInfo.port)
-        } catch (_error: IllegalArgumentException) {
-            null
-        }
-    }
+    private fun parsedFrom(serviceInfo: NsdServiceInfo): ParsedDiscovery? =
+        DiscoveredGalaxyParser.parse(
+            DiscoveryAnnouncement(
+                serviceMarker = attribute(serviceInfo, "service"),
+                name = attribute(serviceInfo, "name") ?: serviceInfo.serviceName,
+                scheme = attribute(serviceInfo, "scheme"),
+                advertisedHost = attribute(serviceInfo, "host") ?: attribute(serviceInfo, "alias"),
+                resolvedAddress = serviceInfo.host?.hostAddress,
+                port = serviceInfo.port,
+                fallbackScheme = fallbackScheme,
+                fallbackName = serviceInfo.serviceName,
+            ),
+        )
 
     private fun attribute(
         serviceInfo: NsdServiceInfo,

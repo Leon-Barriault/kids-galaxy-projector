@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { applyPiRenderBudget } from './ProjectorQuality.js';
+import { SkyBackdrop } from './SkyBackdrop.js';
 import { normalizeTheme, themeDefinition } from './ThemeRegistry.js';
 
 /** Owns Three.js scene construction, ambient bodies, lights, and rendering. */
@@ -15,6 +16,7 @@ export class GalaxyScene {
     this.scene.fog = new THREE.FogExp2(defaultTheme.background, 0.001);
     this.seasonalParticles = null;
     this.starRotationSpeed = 0.0002;
+    this.sky = null;
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -49,8 +51,8 @@ export class GalaxyScene {
     container.appendChild(this.renderer.domElement);
 
     this.addLights();
-    this.stars = this.createStarField();
-    this.scene.add(this.stars);
+    this.sky = new SkyBackdrop(this.scene);
+    this.stars = this.sky.stars;
 
     this.sunGroup = new THREE.Group();
     this.scene.add(this.sunGroup);
@@ -133,9 +135,10 @@ export class GalaxyScene {
     this.sunGroup.add(sun);
 
     [
-      { r: 2.2, color: 0xffb020, opacity: 0.32 },
-      { r: 2.8, color: 0xff8800, opacity: 0.14 },
-      { r: 3.5, color: 0xff6600, opacity: 0.06 },
+      { r: 2.2, color: 0xffb020, opacity: 0.36 },
+      { r: 2.9, color: 0xff8800, opacity: 0.16 },
+      { r: 3.7, color: 0xff6600, opacity: 0.08 },
+      { r: 4.8, color: 0xffc266, opacity: 0.04 },
     ].forEach(({ r, color, opacity }) => {
       this.sunGroup.add(
         new THREE.Mesh(
@@ -185,7 +188,11 @@ export class GalaxyScene {
     geometry.userData.radius = a;
     return new THREE.LineLoop(
       geometry,
-      new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
+      new THREE.LineBasicMaterial({
+        color,
+        transparent: true,
+        opacity: Math.min(0.55, opacity + 0.12),
+      }),
     );
   }
 
@@ -226,6 +233,8 @@ export class GalaxyScene {
       : theme === 'remembrance-day'
         ? 0.00005
         : 0.0002;
+    this.sky?.applyBehavior(behavior);
+    this.stars = this.sky?.stars || this.stars;
 
     this.disposeSeasonalParticles();
     if (!ambientEnabled || !selected.particles?.length) return;
@@ -301,7 +310,7 @@ export class GalaxyScene {
       companion.mesh.rotation.y += 0.01;
     }
 
-    this.stars.rotation.y += this.starRotationSpeed;
+    this.sky?.update(t);
     if (this.seasonalParticles) {
       this.seasonalParticles.rotation.y -= 0.0008;
       this.seasonalParticles.rotation.x = Math.sin(t * 0.08) * 0.04;

@@ -8,7 +8,6 @@
  */
 import * as THREE from 'three';
 
-import { PlanetEntity } from './PlanetEntity.js';
 import {
   attachReliefGeometry,
   bodyRadiusOf,
@@ -17,6 +16,8 @@ import {
 } from './BeveledPatchRelief.js';
 import { normalizePlanetRendering, PLANET_RENDERING_FRONT_VIEW } from './FrontViewProjection.js';
 import { requestSurfaceMaps } from './ManifestMapsClient.js';
+import { attachAtmosphereRim } from './AtmosphereRim.js';
+import { prepareArrivalReveal } from './ArrivalPresentation.js';
 import { studioEnvironment } from './StudioEnvironment.js';
 import {
   RELIEF_DISPLACEMENT,
@@ -155,6 +156,8 @@ function applyManifestSurface(entity, built, rendering) {
   entity.mesh.userData.kidsGalaxyDrawingManifest = true;
   entity.mesh.userData.kidsGalaxyManifestBackground = entity.drawingManifest.background_color;
   entity.mesh.userData.kidsGalaxyManifestStrokeCount = built.strokeCount;
+  if (built.reveal) material.userData.kidsGalaxyStrokeRevealMap = built.reveal;
+  attachAtmosphereRim(entity);
   return true;
 }
 
@@ -168,7 +171,7 @@ function reportFailure(entity, error) {
  * Build the manifest surface for a planet. Resolves true once it is on screen,
  * false if the planet went away first or there was nothing to build.
  */
-function buildManifestSurface(entity) {
+export function buildManifestSurface(entity) {
   if (typeof document === 'undefined' || !validManifest(entity?.drawingManifest)) {
     return Promise.resolve(false);
   }
@@ -198,18 +201,8 @@ function buildManifestSurface(entity) {
       return false;
     })
     .finally(() => {
-      if (!entity.disposed) entity.mesh.visible = true;
+      if (entity.disposed) return;
+      prepareArrivalReveal(entity);
+      entity.mesh.visible = true;
     });
-}
-
-export function installManifestStrokeSurface() {
-  if (PlanetEntity.prototype.applyTexture?.kidsGalaxyManifestStrokeSurface) return;
-  const previousApplyTexture = PlanetEntity.prototype.applyTexture;
-  function manifestStrokeTexture(texture) {
-    previousApplyTexture.call(this, texture);
-    // PlanetLoader waits on this before capturing the planet's print snapshot.
-    this.surfaceReady = buildManifestSurface(this);
-  }
-  manifestStrokeTexture.kidsGalaxyManifestStrokeSurface = true;
-  PlanetEntity.prototype.applyTexture = manifestStrokeTexture;
 }

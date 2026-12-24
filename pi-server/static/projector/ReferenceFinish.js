@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 
-import { PlanetEntity } from './PlanetEntity.js';
-
 function brightenInstanceColours(mesh, lift) {
   if (!mesh?.isInstancedMesh || !mesh.instanceColor) return;
   const colour = new THREE.Color();
@@ -41,7 +39,15 @@ function clonePointLayer(layer, rotation, opacityScale) {
   return clone;
 }
 
-function tuneSaturnRing(entity) {
+/**
+ * Saturn ring finish: smaller, brighter, unshadowed particle chunks.
+ *
+ * The body-material half of this stage was removed; the manifest surface
+ * replaces that material wholesale.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ */
+export function tuneSaturnRing(entity) {
   const ring = entity.decorations?.find(
     (decoration) => decoration.userData?.kidsGalaxySaturnParticleRing,
   );
@@ -80,23 +86,4 @@ function tuneSaturnRing(entity) {
   ring.userData.kidsGalaxyReferenceRingFinish = true;
   ring.userData.kidsGalaxyUnresolvedParticleBands = true;
   ring.userData.kidsGalaxyVisibleChunkScale = 0.55;
-}
-
-/**
- * Saturn ring finish: smaller, brighter, unshadowed particle chunks.
- *
- * The body-material half of this stage was removed; the manifest surface
- * replaces that material wholesale.
- */
-export function installReferenceFinish() {
-  if (PlanetEntity.prototype.addPlanetRing?.kidsGalaxyReferenceFinish) return;
-  const previousAddPlanetRing = PlanetEntity.prototype.addPlanetRing;
-
-  function referenceFinishedRing() {
-    previousAddPlanetRing.call(this);
-    tuneSaturnRing(this);
-  }
-
-  referenceFinishedRing.kidsGalaxyReferenceFinish = true;
-  PlanetEntity.prototype.addPlanetRing = referenceFinishedRing;
 }

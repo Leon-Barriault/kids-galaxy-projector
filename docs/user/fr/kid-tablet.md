@@ -326,6 +326,8 @@ L’adresse de la salle est déjà enregistrée sur la tablette.
 4. La tablette rejoint le Wi-Fi enregistré toute seule.
    Le premier lancement après le démarrage peut demander un moment.
    Si Lancer échoue tout de suite, attendez et touchez Lancer de nouveau.
+   Après Lancer, la tablette revient à la première étape.
+   Effacer demande avant d’enlever un dessin.
 
    **Ce que vous devez voir.** Une nouvelle planète arrive au mur.
 

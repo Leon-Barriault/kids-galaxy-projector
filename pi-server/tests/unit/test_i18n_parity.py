@@ -7,7 +7,7 @@ from pathlib import Path
 
 def test_i18n_parity_script_passes():
     script = Path(__file__).resolve().parents[3] / "scripts" / "check_i18n_parity.py"
-    completed = subprocess.run(
+    completed = subprocess.run(  # noqa: S603 - trusted local interpreter and repo script
         [sys.executable, str(script)],
         check=False,
         capture_output=True,

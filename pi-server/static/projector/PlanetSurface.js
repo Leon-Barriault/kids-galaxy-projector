@@ -107,7 +107,7 @@ function softenedCanvas(source, blur) {
   if (!halfContext) return source;
   halfContext.imageSmoothingEnabled = true;
   halfContext.drawImage(source, 0, 0, half.width, half.height);
-  context.drawImage(half, 0, 0, output.width, output.height);
+  /** @type {CanvasRenderingContext2D} */ (context).drawImage(half, 0, 0, output.width, output.height);
   return output;
 }
 

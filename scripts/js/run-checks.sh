@@ -36,18 +36,22 @@ echo '{ "type": "module" }' > "${scratch}/package.json"
 cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/ManifestStrokeSurface.js" "${projector}/ManifestMaps.js" \
    "${projector}/ManifestMapsClient.js" "${projector}/ReliefFields.js" \
-   "${projector}/FrontViewProjection.js" "${projector}/PlanetLoader.js" \
+   "${projector}/FrontViewProjection.js"    "${projector}/PlanetLoader.js" \
    "${projector}/LiveUpdates.js" "${projector}/ProjectorBehaviorController.js" \
    "${projector}/ProjectorBuildWatcher.js" "${projector}/ShuttlePointer.js" \
    "${projector}/PlanetEntity.js" "${projector}/ThemeVisualFactory.js" \
-   "${projector}/ThemeAsteroidFactory.js" "${scratch}/"
+   "${projector}/ThemeAsteroidFactory.js" "${projector}/MotionPolicy.js" \
+   "${projector}/WallPresentation.js" "${projector}/PlanetAnimator.js" \
+   "${projector}/StrokePaintTimeline.js" "${projector}/StrokeReplay.js" \
+   "${projector}/ThemeRegistry.js" "${projector}/AtmosphereRim.js" \
+   "${projector}/ArrivalPresentation.js" "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"
 
-# The surface modules import PlanetEntity only to extend its prototype at install
-# time, and PlanetEntity drags most of the projector behind it. The functions
-# under test touch none of that, so the import is stubbed rather than the whole
-# scene graph copied in. The stub keeps just enough of the lifecycle (id, order,
-# dispose) for the planet-rendering switch check to drive PlanetLoader.
+# PlanetLoader imports PlanetEntity, which pulls in the composed render helpers
+# and most of the projector. The functions under test touch none of that, so the
+# import is stubbed rather than the whole scene graph copied in. The stub keeps
+# just enough of the lifecycle (id, order, dispose) for the planet-rendering
+# switch check to drive PlanetLoader.
 cat > "${scratch}/PlanetEntity.js" <<'JS'
 export class PlanetEntity {
   constructor({ payload, order } = {}) {
@@ -72,7 +76,8 @@ for check in check_relief_geometry.mjs check_studio_environment.mjs \
              check_internal_gap_fill.mjs check_front_view_projection.mjs \
              check_planet_rendering_switch.mjs check_projector_build_watcher.mjs \
              check_shuttle_pointer.mjs check_christmas_visuals.mjs \
-             derive_tone_exposure.mjs; do
+             check_orbit_lanes.mjs check_wall_presentation.mjs \
+             check_stroke_replay.mjs derive_tone_exposure.mjs; do
   echo "=============================================================="
   echo "  ${check}"
   echo "=============================================================="

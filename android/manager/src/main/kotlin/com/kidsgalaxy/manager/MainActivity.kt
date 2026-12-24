@@ -18,11 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kidsgalaxy.connection.GalaxyAutoReconnect
+import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
 import com.kidsgalaxy.connection.SharedPreferencesUiLanguageStore
 import com.kidsgalaxy.connection.withUiLanguage
-import com.kidsgalaxy.manager.ui.GalaxyPickerDialog
+import com.kidsgalaxy.manager.data.ApiFactory
 import com.kidsgalaxy.manager.ui.ManagerTabbedScreen
 import java.net.URI
 
@@ -62,6 +64,16 @@ class MainActivity : ComponentActivity() {
             var showGalaxyPicker by remember { mutableStateOf(false) }
             val fallbackScheme =
                 remember { URI(BuildConfig.SERVER_BASE_URL).scheme ?: "http" }
+            val reconnectClient = remember { ApiFactory.httpClient(this) }
+            GalaxyAutoReconnect(
+                current = selectedGalaxy,
+                fallbackScheme = fallbackScheme,
+                httpClient = reconnectClient,
+                onUpdated = { target ->
+                    store.save(target)
+                    selectedGalaxy = target
+                },
+            )
 
             val managerViewModel: ManagerViewModel =
                 viewModel(
@@ -73,6 +85,10 @@ class MainActivity : ComponentActivity() {
                         ),
                 )
             val state by managerViewModel.uiState.collectAsState()
+            val imageClient =
+                remember(selectedGalaxy.baseUrl) {
+                    ApiFactory.httpClient(this, readTimeoutSeconds = 20)
+                }
 
             MaterialTheme(colorScheme = ManagerColors) {
                 Surface(
@@ -83,6 +99,8 @@ class MainActivity : ComponentActivity() {
                         state = state,
                         galaxy = selectedGalaxy,
                         language = language,
+                        httpClient = imageClient,
+                        viewModel = managerViewModel,
                         onToggleLanguage = {
                             languageStore.save(language.toggled())
                             recreate()
@@ -92,6 +110,7 @@ class MainActivity : ComponentActivity() {
                         onRefresh = {
                             managerViewModel.refresh()
                             managerViewModel.refreshBehavior()
+                            managerViewModel.refreshRoomHealth()
                         },
                         onDelete = managerViewModel::deletePlanet,
                         onClearAll = managerViewModel::clearAll,
@@ -108,13 +127,20 @@ class MainActivity : ComponentActivity() {
                         onThemeEnabledChange = managerViewModel::setThemeEnabled,
                         onAmbientEffectsChange = managerViewModel::setAmbientEffects,
                         onPlanetRenderingChange = managerViewModel::setPlanetRendering,
+                        onCalmModeChange = managerViewModel::setCalmMode,
+                        onCleanWallChange = managerViewModel::setCleanWall,
+                        onRefreshRoomHealth = managerViewModel::refreshRoomHealth,
                     )
                 }
 
                 if (showGalaxyPicker) {
+                    val pickerClient = remember { ApiFactory.httpClient(this) }
                     GalaxyPickerDialog(
                         current = selectedGalaxy,
                         fallbackScheme = fallbackScheme,
+                        httpClient = pickerClient,
+                        title = stringResource(R.string.choose_managed_galaxy),
+                        confirmAddressLabel = stringResource(R.string.manage_this_address),
                         onSelect = { target ->
                             store.save(target)
                             selectedGalaxy = target

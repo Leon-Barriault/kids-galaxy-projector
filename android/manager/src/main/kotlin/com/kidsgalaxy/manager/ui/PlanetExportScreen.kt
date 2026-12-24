@@ -3,7 +3,7 @@ package com.kidsgalaxy.manager.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.net.Uri
+import android.content.res.Resources
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
@@ -17,31 +17,28 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.kidsgalaxy.connection.GalaxyTarget
+import com.kidsgalaxy.manager.ExportError
+import com.kidsgalaxy.manager.ExportNotice
+import com.kidsgalaxy.manager.ManagerUiState
+import com.kidsgalaxy.manager.ManagerViewModel
 import com.kidsgalaxy.manager.R
+import com.kidsgalaxy.manager.data.ExportDocumentWriter
 import com.kidsgalaxy.manager.data.PlanetDto
-import com.kidsgalaxy.manager.data.PlanetExportClient
-import com.kidsgalaxy.manager.data.PlanetExportHttpException
-import com.kidsgalaxy.manager.data.PlanetExportPayloadException
 import kotlinx.coroutines.launch
 import java.io.FileOutputStream
 import java.io.IOException
@@ -49,12 +46,12 @@ import java.io.IOException
 private const val EXPORT_LOG_TAG = "KidsGalaxyExport"
 private const val ANDROID_PRINT_FEATURE = "android.software.print"
 
-private enum class PrintFailureStage {
+internal enum class PrintFailureStage {
     UNAVAILABLE,
     LAUNCH,
 }
 
-private class PrintStageException(
+internal class PrintStageException(
     val stage: PrintFailureStage,
     message: String,
     cause: Throwable? = null,
@@ -112,134 +109,23 @@ private class ServerPdfPrintAdapter(
 @Composable
 fun PlanetExportActions(
     planet: PlanetDto,
-    galaxy: GalaxyTarget,
+    isStlPreparing: Boolean,
+    stlEnabled: Boolean,
+    onPrint: () -> Unit,
+    onDownloadStl: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val client = remember(galaxy.baseUrl) { PlanetExportClient(context, galaxy.baseUrl) }
     val stlPreparingDescription = stringResource(R.string.stl_preparing_accessibility)
-    var pendingPrintPdf by remember { mutableStateOf<ByteArray?>(null) }
-    var pendingPrintFailureDetail by remember { mutableStateOf<String?>(null) }
-    var pendingStl by remember { mutableStateOf<ByteArray?>(null) }
-    var isStlPreparing by remember { mutableStateOf(false) }
-
-    val printFallbackLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/pdf"),
-        ) { uri ->
-            val bytes = pendingPrintPdf
-            val failureDetail = pendingPrintFailureDetail
-            if (uri != null && bytes != null) {
-                try {
-                    writeExportDocument(context, uri, bytes)
-                    Toast
-                        .makeText(
-                            context,
-                            context.getString(R.string.print_fallback_saved),
-                            Toast.LENGTH_LONG,
-                        ).show()
-                } catch (error: Exception) {
-                    showExportError(context, error)
-                }
-            } else if (failureDetail != null) {
-                Toast
-                    .makeText(
-                        context,
-                        context.getString(R.string.print_start_failed, failureDetail),
-                        Toast.LENGTH_LONG,
-                    ).show()
-            }
-            pendingPrintPdf = null
-            pendingPrintFailureDetail = null
-        }
-
-    val stlLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("model/stl"),
-        ) { uri ->
-            val bytes = pendingStl
-            if (uri != null && bytes != null) {
-                try {
-                    writeExportDocument(context, uri, bytes)
-                } catch (error: Exception) {
-                    showExportError(context, error)
-                }
-            }
-            pendingStl = null
-        }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(
-            onClick = {
-                scope.launch {
-                    try {
-                        val pdfBytes = client.printPdf(planet.id)
-                        try {
-                            startAndroidPrint(
-                                context = context,
-                                jobName = context.getString(R.string.print_job_name, planet.name),
-                                pdfBytes = pdfBytes,
-                                writeFailedMessage = context.getString(R.string.print_write_failed),
-                            )
-                        } catch (error: PrintStageException) {
-                            if (error.stage != PrintFailureStage.LAUNCH) {
-                                throw error
-                            }
-
-                            val detail = error.diagnosticDetail()
-                            Log.e(EXPORT_LOG_TAG, "Android print dialog failed", error)
-                            pendingPrintPdf = pdfBytes
-                            pendingPrintFailureDetail = detail
-                            Toast
-                                .makeText(
-                                    context,
-                                    context.getString(R.string.print_start_failed_saving, detail),
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            try {
-                                printFallbackLauncher.launch(printPdfFilename(planet))
-                            } catch (fallbackError: RuntimeException) {
-                                pendingPrintPdf = null
-                                pendingPrintFailureDetail = null
-                                Log.e(EXPORT_LOG_TAG, "Print fallback picker failed", fallbackError)
-                                showExportError(context, error)
-                            }
-                        }
-                    } catch (error: Exception) {
-                        showExportError(context, error)
-                    }
-                }
-            },
-        ) {
+        IconButton(onClick = onPrint) {
             Icon(
-                Icons.Default.Print,
+                painter = painterResource(R.drawable.ic_print),
                 contentDescription = stringResource(R.string.print_planet),
             )
         }
         IconButton(
-            enabled = !isStlPreparing,
-            onClick = {
-                if (!isStlPreparing) {
-                    isStlPreparing = true
-                    Toast
-                        .makeText(
-                            context,
-                            context.getString(R.string.stl_preparing),
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    scope.launch {
-                        try {
-                            pendingStl = client.stl(planet.id)
-                            stlLauncher.launch(stlFilename(planet))
-                        } catch (error: Exception) {
-                            pendingStl = null
-                            showExportError(context, error)
-                        } finally {
-                            isStlPreparing = false
-                        }
-                    }
-                }
-            },
+            enabled = stlEnabled,
+            onClick = onDownloadStl,
         ) {
             if (isStlPreparing) {
                 CircularProgressIndicator(
@@ -251,7 +137,7 @@ fun PlanetExportActions(
                 )
             } else {
                 Icon(
-                    Icons.Default.Download,
+                    painter = painterResource(R.drawable.ic_download),
                     contentDescription = stringResource(R.string.download_stl),
                 )
             }
@@ -259,7 +145,7 @@ fun PlanetExportActions(
     }
 }
 
-private fun startAndroidPrint(
+internal fun startAndroidPrint(
     context: Context,
     jobName: String,
     pdfBytes: ByteArray,
@@ -306,7 +192,7 @@ private fun startAndroidPrint(
     }
 }
 
-private fun Context.findActivity(): Activity? {
+internal fun Context.findActivity(): Activity? {
     var current: Context? = this
     while (current is ContextWrapper) {
         if (current is Activity) return current
@@ -317,7 +203,7 @@ private fun Context.findActivity(): Activity? {
     return current as? Activity
 }
 
-private fun PrintStageException.diagnosticDetail(): String {
+internal fun PrintStageException.diagnosticDetail(): String {
     val source = cause ?: this
     val message = source.message?.trim().orEmpty()
     return if (message.isBlank()) {
@@ -327,57 +213,150 @@ private fun PrintStageException.diagnosticDetail(): String {
     }
 }
 
-private fun writeExportDocument(
-    context: Context,
-    uri: Uri,
-    bytes: ByteArray,
-) {
-    val output = context.contentResolver.openOutputStream(uri)
-    if (output == null) {
-        error("Could not open export document")
-    }
-    output.use { stream -> stream.write(bytes) }
-}
+internal fun printPdfFilename(
+    planetId: String,
+    planetName: String,
+): String = "${safePlanetName(planetName)}_${planetId}_print.pdf"
 
-private fun showExportError(
-    context: Context,
-    error: Exception,
-) {
-    Log.e(EXPORT_LOG_TAG, "Planet export failed", error)
-    val message =
-        when (error) {
-            is PlanetExportHttpException ->
-                context.getString(R.string.export_server_failed, error.statusCode)
-            is PlanetExportPayloadException ->
-                context.getString(R.string.export_payload_invalid, error.exportName)
-            is PrintStageException ->
-                when (error.stage) {
-                    PrintFailureStage.UNAVAILABLE ->
-                        context.getString(R.string.print_unavailable)
-                    PrintFailureStage.LAUNCH ->
-                        context.getString(
-                            R.string.print_start_failed,
-                            error.diagnosticDetail(),
-                        )
-                }
-            is IOException ->
-                context.getString(R.string.export_network_failed)
-            else ->
-                context.getString(
-                    R.string.export_failed_diagnostic,
-                    error.javaClass.simpleName,
-                )
-        }
-    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-}
+internal fun stlFilename(
+    planetId: String,
+    planetName: String,
+): String = "${safePlanetName(planetName)}_$planetId.stl"
 
-private fun printPdfFilename(planet: PlanetDto): String = "${safePlanetName(planet)}_${planet.id}_print.pdf"
-
-private fun stlFilename(planet: PlanetDto): String = "${safePlanetName(planet)}_${planet.id}.stl"
-
-private fun safePlanetName(planet: PlanetDto): String =
-    planet.name
+internal fun safePlanetName(planetName: String): String =
+    planetName
         .trim()
         .replace(Regex("[^A-Za-z0-9._-]+"), "_")
         .trim('_')
         .ifBlank { "planet" }
+
+@Composable
+fun ManagerExportEffects(
+    state: ManagerUiState,
+    viewModel: ManagerViewModel,
+) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+
+    val printFallbackLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/pdf"),
+        ) { uri ->
+            val bytes = viewModel.pendingPrintPdf()
+            val detail = viewModel.printFallbackDetail()
+            if (uri != null && bytes != null) {
+                scope.launch {
+                    try {
+                        ExportDocumentWriter.write(context.contentResolver, uri, bytes)
+                        viewModel.finishPrintFallback(saved = true, cancelledDetail = null)
+                    } catch (error: Exception) {
+                        viewModel.reportExportWriteFailure(error)
+                    }
+                }
+            } else {
+                viewModel.finishPrintFallback(saved = false, cancelledDetail = detail)
+            }
+        }
+
+    val stlLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("model/stl"),
+        ) { uri ->
+            val bytes = viewModel.pendingStl()
+            if (uri != null && bytes != null) {
+                scope.launch {
+                    try {
+                        ExportDocumentWriter.write(context.contentResolver, uri, bytes)
+                        viewModel.finishStlSave()
+                    } catch (error: Exception) {
+                        viewModel.reportExportWriteFailure(error)
+                    }
+                }
+            } else {
+                viewModel.finishStlSave()
+            }
+        }
+
+    LaunchedEffect(state.printJob) {
+        val job = state.printJob ?: return@LaunchedEffect
+        val pdfBytes = viewModel.pendingPrintPdf() ?: return@LaunchedEffect
+        try {
+            startAndroidPrint(
+                context = context,
+                jobName = resources.getString(R.string.print_job_name, job.planetName),
+                pdfBytes = pdfBytes,
+                writeFailedMessage = resources.getString(R.string.print_write_failed),
+            )
+            viewModel.markPrintLaunched()
+        } catch (error: PrintStageException) {
+            if (error.stage != PrintFailureStage.LAUNCH) {
+                viewModel.reportPrintUnavailable()
+                return@LaunchedEffect
+            }
+            val detail = error.diagnosticDetail()
+            Log.e(EXPORT_LOG_TAG, "Android print dialog failed", error)
+            viewModel.requestPrintFallback(detail)
+        } catch (error: Exception) {
+            viewModel.reportExportWriteFailure(error)
+        }
+    }
+
+    LaunchedEffect(state.printFallback) {
+        val fallback = state.printFallback ?: return@LaunchedEffect
+        viewModel.acknowledgePrintFallbackLaunch()
+        try {
+            printFallbackLauncher.launch(printPdfFilename(fallback.planetId, fallback.planetName))
+        } catch (error: RuntimeException) {
+            Log.e(EXPORT_LOG_TAG, "Print fallback picker failed", error)
+            viewModel.failPrintFallbackLaunch(fallback.detail)
+        }
+    }
+
+    LaunchedEffect(state.stlSave) {
+        val save = state.stlSave ?: return@LaunchedEffect
+        viewModel.acknowledgeStlSaveLaunch()
+        stlLauncher.launch(stlFilename(save.planetId, save.planetName))
+    }
+
+    LaunchedEffect(state.exportNotice) {
+        val notice = state.exportNotice ?: return@LaunchedEffect
+        val message =
+            when (notice) {
+                ExportNotice.StlPreparing -> resources.getString(R.string.stl_preparing)
+                is ExportNotice.PrintFallbackSaving ->
+                    resources.getString(R.string.print_start_failed_saving, notice.detail)
+                is ExportNotice.PrintStartFailed ->
+                    resources.getString(R.string.print_start_failed, notice.detail)
+                ExportNotice.PrintFallbackSaved -> resources.getString(R.string.print_fallback_saved)
+            }
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        if (notice != ExportNotice.StlPreparing && notice !is ExportNotice.PrintFallbackSaving) {
+            viewModel.clearExportNotice()
+        }
+    }
+
+    LaunchedEffect(state.exportError) {
+        val error = state.exportError ?: return@LaunchedEffect
+        Log.e(EXPORT_LOG_TAG, "Planet export failed")
+        Toast.makeText(context, exportErrorText(resources, error), Toast.LENGTH_LONG).show()
+        viewModel.clearExportError()
+    }
+}
+
+private fun exportErrorText(
+    resources: Resources,
+    error: ExportError,
+): String =
+    when (error) {
+        is ExportError.Server ->
+            resources.getString(R.string.export_server_failed, error.statusCode)
+        is ExportError.InvalidPayload ->
+            resources.getString(R.string.export_payload_invalid, error.exportName)
+        ExportError.Network ->
+            resources.getString(R.string.export_network_failed)
+        ExportError.PrintUnavailable ->
+            resources.getString(R.string.print_unavailable)
+        is ExportError.Diagnostic ->
+            resources.getString(R.string.export_failed_diagnostic, error.typeName)
+    }
