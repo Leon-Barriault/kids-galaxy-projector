@@ -51,6 +51,8 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
         "flyby_asteroids_enabled": False,
         "flyby_frequency": "normal",
         "planet_rendering": "classic",
+        "calm_mode": False,
+        "clean_wall": False,
         "enabled_themes": [
             "default",
             "halloween",
@@ -62,10 +64,13 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
             "thanksgiving",
             "new-year",
             "family-day",
+            "night-sky",
         ],
     }
     assert body["effective"]["mode"] == "auto"
     assert body["effective"]["planet_speed"] == 1.0
+    assert body["effective"]["calm_mode"] is False
+    assert body["effective"]["clean_wall"] is False
     assert body["effective"]["projector_language"] == "en"
     assert body["effective"]["asteroid_belt_enabled"] is False
     assert body["effective"]["comets_enabled"] is False
@@ -111,6 +116,8 @@ def test_manager_can_configure_theme_region_motion_language_and_space_activity(t
         "flyby_asteroids_enabled": True,
         "flyby_frequency": "rare",
         "planet_rendering": "front-view",
+        "calm_mode": False,
+        "clean_wall": False,
     }
 
 
@@ -124,6 +131,7 @@ def test_manager_can_select_every_new_theme_manually(tmp_path):
         "thanksgiving",
         "new-year",
         "family-day",
+        "night-sky",
     ):
         response = client.put(
             "/api/behavior",
@@ -260,6 +268,21 @@ def test_older_manager_builds_that_omit_planet_rendering_get_classic(tmp_path):
 
     assert body["settings"]["planet_rendering"] == "classic"
     assert body["effective"]["planet_rendering"] == "classic"
+
+
+def test_manager_can_enable_calm_mode_and_clean_wall(tmp_path):
+    client = TestClient(create_app(app_settings(tmp_path)))
+
+    body = client.put(
+        "/api/behavior",
+        json={"mode": "auto", "planet_speed": 1.5, "calm_mode": True, "clean_wall": True},
+    ).json()
+
+    assert body["settings"]["calm_mode"] is True
+    assert body["settings"]["clean_wall"] is True
+    assert body["effective"]["calm_mode"] is True
+    assert body["effective"]["clean_wall"] is True
+    assert body["effective"]["planet_speed"] == 0.25
 
 
 def test_unknown_planet_rendering_is_rejected_by_http_contract(tmp_path):

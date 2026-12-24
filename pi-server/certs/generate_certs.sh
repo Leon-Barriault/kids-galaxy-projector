@@ -70,7 +70,7 @@ openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
 basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
-subjectAltName=IP:${SERVER_IP},DNS:${SERVER_DNS},DNS:localhost,IP:127.0.0.1
+subjectAltName=IP:${SERVER_IP},DNS:${SERVER_DNS},DNS:galaxy.local,DNS:localhost,IP:127.0.0.1
 EOF
   )
 chmod 644 server.crt

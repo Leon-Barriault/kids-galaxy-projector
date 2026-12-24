@@ -88,6 +88,38 @@ class TestAdvertising:
         assert properties["name"] == "Attic"
         assert properties["service"] == "kids-galaxy-projector"
         assert properties["scheme"] == "https"
+        assert properties["host"] == "kids-galaxy.local"
+        assert properties["alias"] == "galaxy.local"
+
+    def test_advertises_the_stable_local_hostname(self, fake_zeroconf):
+        ZeroconfServiceAdvertiser(Galaxy(), 8443, "10.0.0.5", scheme="https").start()
+
+        info = FakeZeroconf.instances[0].registered[0]
+        assert info.server == "kids-galaxy.local."
+        assert info.properties["host"] == "kids-galaxy.local"
+
+    def test_custom_advertise_host_is_kept_when_it_is_a_local_name(self, fake_zeroconf):
+        ZeroconfServiceAdvertiser(
+            Galaxy(),
+            8443,
+            "10.0.0.5",
+            scheme="https",
+            hostname="galaxy.local",
+        ).start()
+
+        info = FakeZeroconf.instances[0].registered[0]
+        assert info.server == "galaxy.local."
+        assert info.properties["host"] == "galaxy.local"
+
+    def test_unsafe_advertise_host_falls_back_to_the_room_name(self, fake_zeroconf):
+        ZeroconfServiceAdvertiser(
+            Galaxy(),
+            8443,
+            "10.0.0.5",
+            hostname="evil.example",
+        ).start()
+
+        assert FakeZeroconf.instances[0].registered[0].properties["host"] == "kids-galaxy.local"
 
     def test_unknown_scheme_falls_back_to_http(self, fake_zeroconf):
         ZeroconfServiceAdvertiser(Galaxy(), 8000, "10.0.0.5", scheme="gopher").start()

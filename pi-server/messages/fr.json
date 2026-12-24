@@ -51,6 +51,7 @@
   "not_allowed": "Cette action n’est pas permise pour cette tablette",
   "galaxy_page_missing": "La visualisation de la galaxie est introuvable",
   "upload_success": "Ta planète s’envole vers la galaxie\u00a0!",
+  "default_planet_name": "Ma planète",
   "print_heading_webgl": "Rendu WebGL du projecteur",
   "print_heading_preview": "Aperçu de la planète",
   "print_heading_mapped": "Planète telle que projetée",

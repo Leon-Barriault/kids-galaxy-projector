@@ -35,6 +35,29 @@ def test_french_accept_language_localizes_validation_text(client):
     assert response.json()["detail"] == "Seules les images PNG et JPEG sont acceptées."
 
 
+def test_blank_planet_name_uses_the_french_catalog_default(client, make_png_bytes):
+    response = client.post(
+        "/api/upload",
+        files={"file": ("planet.png", make_png_bytes(), "image/png")},
+        data={"name": "   "},
+        headers={"Accept-Language": "fr-CA"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["name"] == "Ma planète"
+
+
+def test_blank_planet_name_keeps_the_english_catalog_default(client, make_png_bytes):
+    response = client.post(
+        "/api/upload",
+        files={"file": ("planet.png", make_png_bytes(), "image/png")},
+        data={"name": ""},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["name"] == "My Planet"
+
+
 def test_upload_success_message_follows_the_tablet_language(client):
     response = client.post(
         "/api/upload",

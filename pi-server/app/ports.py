@@ -159,6 +159,22 @@ class BehaviorRepository(ABC):
         """Persist operator-selected behavior settings or their defaults."""
 
 
+class RoomHealthRecorder(ABC):
+    """Records tablet/wall presence and recent request failures."""
+
+    @abstractmethod
+    def note_client(self, role: str, client_key: str, seen_at: float) -> None:
+        """Remember that a kid, manager, or projector client just spoke."""
+
+    @abstractmethod
+    def note_error(self, status_code: int, path: str, recorded_at: float) -> None:
+        """Remember a failed request the manager may need to see."""
+
+    @abstractmethod
+    def snapshot(self, *, wall_listeners: int, now: float):
+        """Return the current room-health snapshot."""
+
+
 class Clock(ABC):
     """Abstraction over the system calendar."""
 

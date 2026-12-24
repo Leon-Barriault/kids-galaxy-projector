@@ -77,8 +77,10 @@ jobs:
             scripts/create_tablet_keystore.sh scripts/provision_kid_tablet.sh \
             scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
             scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
+            scripts/install_room.sh scripts/check_install_room.sh \
             scripts/js/run-checks.sh \
             scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
+            scripts/lib/install_preflight.sh \
             pi-server/certs/generate_certs.sh
 
       - name: Set up Java (for ktlint)
@@ -276,11 +278,20 @@ jobs:
           # connects by address and Android ignores the Common Name.
           openssl x509 -in server.crt -noout -ext subjectAltName \
             | grep -q "IP Address:10.42.0.1"
+          openssl x509 -in server.crt -noout -ext subjectAltName \
+            | grep -q "DNS:kids-galaxy.local"
+          openssl x509 -in server.crt -noout -ext subjectAltName \
+            | grep -q "DNS:galaxy.local"
           test -s ca.crl
           echo "Server, kid, and manager certificate chains and SANs verified."
 
       - name: Room certificates keep the CA and can cancel one tablet
         run: bash scripts/check_production_certs.sh
+
+      - name: Address choice and installer preflight
+        run: |
+          bash scripts/check_wsl_detect.sh
+          bash scripts/check_install_room.sh
 
   android:
     name: Android build + unit tests
@@ -303,12 +314,16 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-
 
       - name: Run JVM unit tests and assemble debug APKs
         working-directory: android
         run: ./gradlew testDebugUnitTest assembleDebug --build-cache --parallel --no-daemon --stacktrace
+
+      - name: Run Android lint
+        working-directory: android
+        run: ./gradlew lintDebug --build-cache --parallel --no-daemon --stacktrace
 
       - name: Create ephemeral release signing material
         working-directory: android
@@ -341,7 +356,21 @@ jobs:
         if: always()
         with:
           name: android-test-report
-          path: android/app/build/reports/tests/
+          path: |
+            android/app/build/reports/tests/
+            android/manager/build/reports/tests/
+            android/connection/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: Upload lint reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-lint-report
+          path: |
+            android/app/build/reports/lint-results-debug.html
+            android/manager/build/reports/lint-results-debug.html
+            android/connection/build/reports/lint-results-debug.html
           if-no-files-found: ignore
 
   docker-build:

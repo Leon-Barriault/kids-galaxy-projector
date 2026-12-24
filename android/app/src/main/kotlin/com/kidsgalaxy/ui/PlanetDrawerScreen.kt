@@ -1,7 +1,15 @@
 package com.kidsgalaxy.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,9 +47,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -92,138 +104,150 @@ fun PlanetDrawerScreen(
     val galaxyHold = stringResource(R.string.adult_hold_galaxy, galaxy.name)
     var adultGate by remember { mutableStateOf<AdultGateState?>(null) }
     var gateNow by remember { mutableLongStateOf(0L) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val finishLaunch = {
+        viewModel.startNewPlanet()
+        planetName = ""
+        step = CreationStep.STYLE
+    }
     val openAdultGate = {
         gateNow = System.currentTimeMillis()
         adultGate = AdultGateState.started(AdultSum.random())
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.screen_title)) },
-                actions = {
-                    AdultHoldTarget(
-                        holdLabel = languageHold,
-                        onGranted = openAdultGate,
-                    ) {
-                        Text(
-                            stringResource(
-                                if (language == UiLanguage.ENGLISH) {
-                                    R.string.language_toggle_english_selected
-                                } else {
-                                    R.string.language_toggle_french_selected
-                                },
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp),
+    Box(modifier = Modifier.fillMaxSize()) {
+        SpaceBackdrop()
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.screen_title)) },
+                    actions = {
+                        AdultHoldTarget(
+                            holdLabel = languageHold,
+                            onGranted = openAdultGate,
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (language == UiLanguage.ENGLISH) {
+                                        R.string.language_toggle_english_selected
+                                    } else {
+                                        R.string.language_toggle_french_selected
+                                    },
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                        AdultHoldTarget(
+                            holdLabel = galaxyHold,
+                            onGranted = openAdultGate,
+                            modifier = Modifier.widthIn(max = 240.dp),
+                        ) {
+                            Text(
+                                text = "🌌 ${galaxy.name}",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                    },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color(0xCC12183A),
+                        ),
+                )
+            },
+        ) { padding ->
+            Column(
+                modifier =
+                    Modifier
+                        .padding(padding)
+                        .fillMaxSize(),
+            ) {
+                StepHeader(step)
+                when (step) {
+                    CreationStep.STYLE ->
+                        StyleStep(
+                            selected = state.planetStyle,
+                            onSelect = viewModel::choosePlanetStyle,
+                            onNext = { step = CreationStep.DRAW },
                         )
-                    }
-                    AdultHoldTarget(
-                        holdLabel = galaxyHold,
-                        onGranted = openAdultGate,
-                        modifier = Modifier.widthIn(max = 240.dp),
-                    ) {
-                        Text(
-                            text = "🌌 ${galaxy.name}",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp),
+
+                    CreationStep.DRAW ->
+                        DrawingStep(
+                            state = state,
+                            planetName = planetName,
+                            onNameChange = { planetName = it },
+                            viewModel = viewModel,
+                            onBack = { step = CreationStep.STYLE },
+                            onNext = { step = CreationStep.FRIENDS },
+                            confirmClear = confirmClear,
+                            onConfirmClearChange = { confirmClear = it },
                         )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .padding(padding)
-                    .fillMaxSize(),
-        ) {
-            StepHeader(step)
-            when (step) {
-                CreationStep.STYLE ->
-                    StyleStep(
-                        selected = state.planetStyle,
-                        onSelect = viewModel::choosePlanetStyle,
-                        onNext = { step = CreationStep.DRAW },
-                    )
 
-                CreationStep.DRAW ->
-                    DrawingStep(
-                        state = state,
-                        planetName = planetName,
-                        onNameChange = { planetName = it },
-                        viewModel = viewModel,
-                        onBack = { step = CreationStep.STYLE },
-                        onNext = { step = CreationStep.FRIENDS },
-                    )
-
-                CreationStep.FRIENDS ->
-                    FriendsStep(
-                        state = state,
-                        onToggle = viewModel::toggleCompanion,
-                        onBack = { step = CreationStep.DRAW },
-                        onLaunch = {
-                            viewModel.sendPlanet(planetName.ifBlank { defaultName })
-                        },
-                    )
+                    CreationStep.FRIENDS ->
+                        FriendsStep(
+                            state = state,
+                            onToggle = viewModel::toggleCompanion,
+                            onBack = { step = CreationStep.DRAW },
+                            onLaunch = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.sendPlanet(planetName.ifBlank { defaultName })
+                            },
+                        )
+                }
             }
         }
-    }
 
-    state.error?.let { failure ->
-        AlertDialog(
-            onDismissRequest = viewModel::clearError,
-            title = { Text(stringResource(R.string.oops)) },
-            text = { Text(sendFailureText(failure)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::clearError) {
-                    Text(stringResource(R.string.ok))
-                }
-            },
-        )
-    }
+        state.error?.let { failure ->
+            AlertDialog(
+                onDismissRequest = viewModel::clearError,
+                title = { Text(stringResource(R.string.oops)) },
+                text = { Text(sendFailureText(failure)) },
+                confirmButton = {
+                    TextButton(onClick = viewModel::clearError) {
+                        Text(stringResource(R.string.ok))
+                    }
+                },
+            )
+        }
 
-    if (state.showSuccess) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissSuccess,
-            title = { Text(stringResource(R.string.launched_title)) },
-            text = { Text(stringResource(R.string.launched_body)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.startNewPlanet()
-                        planetName = ""
-                        step = CreationStep.STYLE
-                    },
-                ) {
-                    Text(stringResource(R.string.awesome))
-                }
-            },
-        )
-    }
+        if (state.showSuccess) {
+            AlertDialog(
+                onDismissRequest = finishLaunch,
+                title = { Text(stringResource(R.string.launched_title)) },
+                text = { Text(stringResource(R.string.launched_body)) },
+                confirmButton = {
+                    Button(onClick = finishLaunch) {
+                        Text(stringResource(R.string.awesome))
+                    }
+                },
+            )
+        }
 
-    adultGate?.let { gate ->
-        AdultGateDialog(
-            state = gate,
-            nowEpochMillis = gateNow,
-            onStateChange = { adultGate = it },
-            onNowChange = { gateNow = it },
-            onToggleLanguage = {
-                adultGate = null
-                onToggleLanguage()
-            },
-            onConfigureGalaxy = {
-                adultGate = null
-                onConfigureGalaxy()
-            },
-            onDismiss = { adultGate = null },
-        )
+        if (state.isSending) {
+            LaunchRocketOverlay()
+        }
+
+        adultGate?.let { gate ->
+            AdultGateDialog(
+                state = gate,
+                nowEpochMillis = gateNow,
+                onStateChange = { adultGate = it },
+                onNowChange = { gateNow = it },
+                onToggleLanguage = {
+                    adultGate = null
+                    onToggleLanguage()
+                },
+                onConfigureGalaxy = {
+                    adultGate = null
+                    onConfigureGalaxy()
+                },
+                onDismiss = { adultGate = null },
+            )
+        }
     }
 }
 
@@ -257,7 +281,17 @@ private fun StepHeader(step: CreationStep) {
             val active = index == step.ordinal
             Text(
                 text = if (active) "● $label" else label,
-                modifier = Modifier.weight(1f),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (active) {
+                                Color(0x334FC3F7)
+                            } else {
+                                Color(0x2212183A)
+                            },
+                        ).padding(vertical = 10.dp),
                 color =
                     if (active) {
                         MaterialTheme.colorScheme.primary
@@ -422,6 +456,8 @@ private fun DrawingStep(
     viewModel: DrawingViewModel,
     onBack: () -> Unit,
     onNext: () -> Unit,
+    confirmClear: Boolean,
+    onConfirmClearChange: (Boolean) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
@@ -514,7 +550,7 @@ private fun DrawingStep(
                     canLaunch = state.canLaunch,
                     canUndo = state.canUndo,
                     onUndo = viewModel::undo,
-                    onClear = viewModel::clear,
+                    onClear = { onConfirmClearChange(true) },
                     onLaunch = onNext,
                     modifier = controlsModifier,
                 )
@@ -582,6 +618,29 @@ private fun DrawingStep(
                 Text(stringResource(R.string.next_friends))
             }
         }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { onConfirmClearChange(false) },
+            title = { Text(stringResource(R.string.clear_drawing_title)) },
+            text = { Text(stringResource(R.string.clear_drawing_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.clear()
+                        onConfirmClearChange(false)
+                    },
+                ) {
+                    Text(stringResource(R.string.clear_drawing_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onConfirmClearChange(false) }) {
+                    Text(stringResource(R.string.clear_drawing_keep))
+                }
+            },
+        )
     }
 }
 
@@ -779,6 +838,50 @@ private fun FullMoonIcon() {
             color = Color(0xFF7C838E),
             radius = radius * 0.11f,
             center = craterThree,
+        )
+    }
+}
+
+@Composable
+private fun LaunchRocketOverlay() {
+    val motion = rememberInfiniteTransition(label = "launch-rocket")
+    val travel =
+        motion.animateFloat(
+            initialValue = 0.85f,
+            targetValue = 0.12f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 900, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "launch-rocket-travel",
+        )
+    val description = stringResource(R.string.launch_rocket_description)
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(Color(0xCC050818)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "🚀",
+            fontSize = 72.sp,
+            modifier =
+                Modifier
+                    .align(Alignment.Center)
+                    .padding(bottom = (travel.value * 180).dp),
+        )
+        Text(
+            text = stringResource(R.string.launching),
+            color = Color.White,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 48.dp)
+                    .semantics { contentDescription = description },
         )
     }
 }

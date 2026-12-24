@@ -58,13 +58,16 @@ export function applyDesktopVisualUpgrade(galaxyScene) {
   sunLight.shadow.bias = -0.00035;
   sunLight.shadow.normalBias = 0.035;
 
-  if (galaxyScene.stars) {
+  if (galaxyScene.sky) {
+    galaxyScene.sky.rebuild('default', 7200);
+    galaxyScene.stars = galaxyScene.sky.stars;
+  } else if (galaxyScene.stars) {
     scene.remove(galaxyScene.stars);
-    galaxyScene.stars.geometry.dispose();
-    galaxyScene.stars.material.dispose();
+    galaxyScene.stars.geometry?.dispose();
+    galaxyScene.stars.material?.dispose();
+    galaxyScene.stars = galaxyScene.createStarField(7200);
+    scene.add(galaxyScene.stars);
   }
-  galaxyScene.stars = galaxyScene.createStarField(7200);
-  scene.add(galaxyScene.stars);
 
   const originalSeasonalParticles = galaxyScene.createSeasonalParticles.bind(galaxyScene);
   galaxyScene.createSeasonalParticles = (palette, count = 1200) =>

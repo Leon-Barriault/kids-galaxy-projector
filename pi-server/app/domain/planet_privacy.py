@@ -71,7 +71,10 @@ def redact_planet_names_for_backup(source: Path, dest: Path) -> int:
         if metadata_payload is None:
             metadata_payload = {}
         metadata_payload["name"] = NEUTRAL_NAME
-        _write_json(dest / f"{new_stem}.json", _scrub(metadata_payload, fragments))
+        scrubbed = _scrub(metadata_payload, fragments)
+        if not isinstance(scrubbed, dict):
+            scrubbed = {"name": NEUTRAL_NAME}
+        _write_json(dest / f"{new_stem}.json", scrubbed)
 
         for path in paths:
             if path.resolve() == (metadata_path.resolve() if metadata_path else None):
@@ -112,9 +115,8 @@ def _clear_group(
     if payload.get(NAME_CLEARED) is True and stem == new_stem:
         return
 
-    payload = _scrub(payload, fragments)
-    if not isinstance(payload, dict):
-        payload = {}
+    scrubbed = _scrub(payload, fragments)
+    payload = scrubbed if isinstance(scrubbed, dict) else {}
     payload["name"] = ""
     payload[NAME_CLEARED] = True
 

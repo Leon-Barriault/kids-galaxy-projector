@@ -13,21 +13,28 @@ export class CameraController {
       0.1,
       1000,
     );
-    this.camera.position.set(0, 11, 26);
+    this.camera.position.set(0, 24, 58);
     this.camera.lookAt(0, 0, 0);
 
     this.controls = new OrbitControls(this.camera, renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.05;
     this.controls.enablePan = false;
-    this.controls.minDistance = 9;
-    this.controls.maxDistance = 40;
+    this.controls.minDistance = 14;
+    this.controls.maxDistance = 96;
+    this.defaultAutoRotateSpeed = 0.2;
     this.controls.target.set(0, 0, 0);
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.2;
 
     this.onResize = this.onResize.bind(this);
     window.addEventListener('resize', this.onResize);
+  }
+
+  applyMotion(behavior, reducedMotion = false) {
+    const calm = Boolean(behavior?.calm_mode) || reducedMotion;
+    this.controls.autoRotate = !reducedMotion;
+    this.controls.autoRotateSpeed = calm ? 0.05 : this.defaultAutoRotateSpeed;
   }
 
   update() {

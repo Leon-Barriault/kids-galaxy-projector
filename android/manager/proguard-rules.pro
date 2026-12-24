@@ -1,4 +1,4 @@
-# Keep Retrofit, Gson, Coil, and the manager transport types that R8 would
+# Keep Retrofit, Gson, and the manager transport types that R8 would
 # otherwise strip or rename.
 
 -keepattributes Signature
@@ -28,4 +28,3 @@
 -dontwarn okio.**
 -dontwarn retrofit2.**
 -dontwarn javax.annotation.**
--dontwarn coil.**
