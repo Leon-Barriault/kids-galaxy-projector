@@ -78,7 +78,7 @@ plan() {
   say "Plan: $1"
 }
 
-GHCR_IMAGE="${KIDS_GALAXY_IMAGE:-ghcr.io/leon-barriault/kids-galaxy-projector:develop}"
+GHCR_IMAGE="${KIDS_GALAXY_IMAGE:-ghcr.io/leon-barriault/kids-galaxy-projector:latest}"
 
 say "Kids Galaxy room installer"
 if [[ "$DRY_RUN" -eq 1 ]]; then

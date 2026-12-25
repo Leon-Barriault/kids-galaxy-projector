@@ -1,6 +1,12 @@
 # Release readiness
 
-Audit date: 2026-10-26. Branch base: `develop`.
+Audit date: 2026-10-26. Branch base at the time of the audit: `develop`.
+
+Note added 2026-12-25: the project now uses AI-DLC and trunk-based flow on
+`main`. The release-branch steps in this audit are superseded. Tag `vX.Y.Z`
+on `main` after the physical checklist below. The checklist itself remains
+the Operations gate before a room is updated. See [AI-DLC.md](../AI-DLC.md)
+and [BRANCHING.md](../BRANCHING.md).
 
 This review covers the kid tablet (`android/app`), the manager tablet
 (`android/manager`), the shared connection module, the server in `pi-server/`,
@@ -8,9 +14,9 @@ and the projector page. It is a code and documentation review plus the
 automated gates. It is not a physical field trial.
 
 **Verdict:** the bilingual product path and the issues fixed below are in the
-tree, but this is not yet a tagged field release. A `release/x.y.z` branch
-should wait until the remaining blockers are exercised on the real tablets,
-gateway, and projector.
+tree, but this is not yet a tagged field release. Do not tag a field release
+until the remaining blockers are exercised on the real tablets, gateway, and
+projector.
 
 ## What changed in this pass
 
@@ -47,7 +53,7 @@ Severity is blocker, major, or minor. "Fixed" means this change addresses it.
 
 | Item | Status | Notes |
 |---|---|---|
-| No physical release validation | Open | CI cannot prove mTLS enrollment, Lock Task on a factory-reset tablet, HDMI projection, print, or STL. Cut `release/x.y.z` only after that checklist in DEVELOPMENT.md. |
+| No physical release validation | Open | CI cannot prove mTLS enrollment, Lock Task on a factory-reset tablet, HDMI projection, print, or STL. Tag `vX.Y.Z` on `main` only after that checklist in DEVELOPMENT.md. |
 | Secure field path was documented as uvicorn TLS on `0.0.0.0` | Fixed | That path requires a client certificate but does not derive kid/manager roles. Operators are now pointed at `docker-compose.secure.yml` and DEVELOPMENT.md. |
 | Kid launch errors ignored the language toggle | Fixed | The ViewModel now emits a failure code. The screen maps it to `strings.xml` / `values-fr`. |
 | Device-admin policy allowed wipe and password reset on a children's tablet | Fixed | Only `force-lock` remains, and the app does not call wipe. |
@@ -105,4 +111,4 @@ Severity is blocker, major, or minor. "Fixed" means this change addresses it.
    or clear, and a manager certificate can.
 4. Project one English planet and one French arrival on the field GPU.
 5. Print one PDF and export one STL from the manager app.
-6. Only then branch `release/x.y.z` from `develop`.
+6. Only then tag `vX.Y.Z` on `main`.

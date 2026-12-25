@@ -57,7 +57,7 @@ L’arbre complet du projet est alors disponible (`android/`, `pi-server/`, `doc
 
 ---
 
-## Points forts (orientés production, alignés SDLC)
+## Points forts (orientés production, AI-DLC)
 
 | Sujet | Approche |
 |---------|----------|
@@ -72,12 +72,12 @@ L’arbre complet du projet est alors disponible (`android/`, `pi-server/`, `doc
 | Architecture | Architecture propre des deux côtés ; frontières vérifiées en CI |
 | Contrôle visuel du projecteur | Des tests Chromium/WebGL réels exercent la géométrie, les thèmes, SSE et la scène |
 | Contrôles de la salle | La tablette de gestion peut calmer le mur, cacher l’affichage, choisir Ciel de nuit et voir la santé de la salle |
-| Alignement SDLC | Travail court → `develop` → `release/x.y.z` → `main`, avec la CI qui bloque la promotion |
+| AI-DLC | Branche courte depuis `main`, pull request vers `main`, fusion après une CI verte et l’approbation de Léon |
 
 Voir **[ARCHITECTURE.md](ARCHITECTURE.md)** pour le découpage et la stratégie de tests,
 **[DEVELOPMENT.md](DEVELOPMENT.md)** pour les essais locaux, les certificats, le kiosque
-et la définition de terminé, et **[BRANCHING.md](BRANCHING.md)** pour le cycle
-de branches et de publications.
+et la définition de terminé, **[AI-DLC.md](AI-DLC.md)** pour le cycle de livraison,
+et **[BRANCHING.md](BRANCHING.md)** pour le cycle de branches et de publications.
 
 ---
 
@@ -116,10 +116,11 @@ kids-galaxy-projector/
 ├── Makefile                     # make verify lance tout ce que lance la CI
 ├── .github/workflows/ci.yml     # CI : lint, architecture, tests, Android, Docker
 ├── ARCHITECTURE.md              # Découpage + stratégie de tests
-├── BRANCHING.md                 # Branches SDLC + promotion des publications
+├── AI-DLC.md                    # Inception, Construction, Operations
+├── BRANCHING.md                 # Flux direct sur main
 ├── CHANGELOG.md                 # Notes des versions étiquetées
 ├── UNRELEASED.md                # Journal en préparation (style keep-a-changelog)
-└── DEVELOPMENT.md               # Conseils locaux + SDLC
+└── DEVELOPMENT.md               # Conseils locaux et définition de terminé
 ```
 
 ---
@@ -134,7 +135,7 @@ docker compose up --build
 Un ordinateur de salle peut télécharger l’image publiée au lieu de la construire :
 
 ```bash
-docker pull ghcr.io/leon-barriault/kids-galaxy-projector:develop
+docker pull ghcr.io/leon-barriault/kids-galaxy-projector:latest
 ```
 
 Lancer les tests :
@@ -286,9 +287,9 @@ La cible visuelle est une galaxie sculptée, jouet ou argile, plutôt qu’une s
 
 ---
 
-## 7. CI / portes qualité (principe de la phase de test)
+## 7. CI / portes qualité
 
-Chaque poussée et chaque pull request du flux protégé de développement ou de publication lance les portes applicables :
+Chaque poussée et chaque pull request vers `main` lance les portes applicables :
 
 - **Lint** – Python (ruff), Dockerfile (hadolint), shell (shellcheck), Kotlin (ktlint, tout l’arbre)
 - **Architecture** – les couches domaine restent sans framework, les dépendances
@@ -302,39 +303,36 @@ Chaque poussée et chaque pull request du flux protégé de développement ou de
   et les APK de publication s’assemblent avec R8 grâce à une signature CI éphémère
 - **Audit des dépendances** – les paquets Python épinglés sont vérifiés avec pip-audit
 - **Docker** – l’image se construit, le contrôle de santé passe, Three.js fourni est servi
-- **Image publiée** – les poussées vers `develop` et `main` publient `ghcr.io/leon-barriault/kids-galaxy-projector`. Les pull requests ne publient pas.
+- **Image publiée** : les poussées vers `main` publient `ghcr.io/leon-barriault/kids-galaxy-projector`, y compris `latest`. Les pull requests ne publient pas.
 
-Une pipeline rouge bloque l’intégration ou la promotion d’une publication.
+Une pipeline rouge bloque la fusion.
 
 ---
 
 ## 8. Branches et publications
 
-Le projet utilise un cycle GitFlow léger :
+Le projet suit l’AI-DLC et un flux direct sur `main` :
 
 ```text
-feature/*  fix/*  docs/*  experiment/*
-                │
-                ▼
-             develop
-                │
-                ▼
-          release/x.y.z
-                │
-                ▼
-              main
-                │
-                ▼
-             vX.Y.Z
+branche courte depuis main
+        │
+        ▼
+pull request vers main
+        │
+        ▼
+      main
+        │
+        ▼
+     vX.Y.Z
 ```
 
-- `develop` est la branche d’intégration normale de la prochaine version.
-- `release/x.y.z` est temporaire et n’accepte que le travail de stabilisation.
+- Le travail part d’une branche courte créée depuis `main` et revient par une pull request vers `main`.
+- Léon approuve la fusion après une CI verte et la relecture.
 - `main` est le code de production prêt pour le terrain, étiqueté pour les publications.
-- `hotfix/x.y.z` part de `main` seulement pour une correction urgente déjà publiée.
+- Une correction urgente suit le même chemin de branche courte vers `main`.
 - Les branches courtes sont supprimées après fusion.
 
-Voir [BRANCHING.md](BRANCHING.md) pour le flux complet et les règles de fusion et de rétro-fusion.
+Voir [AI-DLC.md](AI-DLC.md) pour le cycle de livraison et [BRANCHING.md](BRANCHING.md) pour le flux complet.
 
 ---
 

@@ -29,9 +29,9 @@ Deployable pieces:
 | Projector page | `pi-server/static/` | Three.js r185, vendored, offline |
 
 `README.md` covers setup, `ARCHITECTURE.md` the layering and projector
-composition rules, `DEVELOPMENT.md` local/field workflow, `BRANCHING.md` the
-SDLC branch and release model, and `android/ANDROID_STUDIO.md` Android Studio
-usage.
+composition rules, `DEVELOPMENT.md` local/field workflow, `AI-DLC.md` the
+delivery lifecycle, `BRANCHING.md` the trunk-based branch and release model,
+and `android/ANDROID_STUDIO.md` Android Studio usage.
 
 ---
 
@@ -52,8 +52,10 @@ Do not re-litigate these unless the owner explicitly asks to change them.
   protected by the role/auth layer in secure deployments.
 - STL v1 is one slicer-friendly radial planet mesh. Rings and orbiting
   companions are intentionally omitted; kid artwork becomes raised relief.
-- The production branch model is GitFlow-lite: short-lived work → `develop` →
-  `release/x.y.z` → `main`, with release tags on `main`.
+- The production branch model is trunk-based: short-lived work opens a pull
+  request directly to `main`, and release tags are cut on `main`. Owner
+  decision, December 25, 2026. See [AI-DLC.md](AI-DLC.md) and
+  [docs/decisions/0004-adopt-ai-dlc.md](docs/decisions/0004-adopt-ai-dlc.md).
 
 ---
 
@@ -321,20 +323,21 @@ Do not start or leave unrelated work while CI is red. For projector work, use
 the real browser acceptance suite rather than reasoning from screenshots or
 module syntax alone.
 
-Follow [BRANCHING.md](BRANCHING.md):
+Follow [AI-DLC.md](AI-DLC.md) and [BRANCHING.md](BRANCHING.md):
 
-- branch normal work from `develop` using `feature/*`, `fix/*`, `docs/*`, or
-  `experiment/*`;
-- merge short-lived work back into `develop` through a pull request after green
-  CI;
-- create `release/x.y.z` from `develop` only when the feature set is frozen;
-- permit only stabilization, release metadata, documentation, and validation
-  fixes on a release branch;
-- promote a validated release branch to `main`, tag it, merge release fixes back
-  to `develop`, and delete the release branch;
-- use `hotfix/x.y.z` from `main` only for urgent released-version fixes, and
-  back-merge those fixes into `develop`;
-- delete short-lived feature/fix/docs/experiment branches after merge.
+- AI proposes. Léon decides. Each activity follows plan, ask, approve, build.
+- A feature starts with Inception: intent, specialist review, stories, units,
+  and a Bolt plan. Do not write product code for a feature until Léon records
+  Gate 1.
+- A Bolt lasts hours to a day. Implement it on a short branch from `main`.
+- Open the pull request into `main`. Keep CI green. Run specialist reviews in
+  parallel.
+- Merge to `main` only after Gate 2: Léon's approval, or a written delegation
+  of that approval.
+- Tag releases on `main` as `vX.Y.Z` after Léon's release decision.
+- Treat an urgent fix as a normal short branch to `main`.
+- Never block a Bolt on an unrelated Dependabot pull request.
+- Keep English and French user-facing text in the same pull request.
+- Delete the short-lived branch after merge.
 
-`main` is field-ready code, not an integration branch. `develop` is the normal
-integration target for ongoing work.
+`main` is both the integration branch and the field-ready branch.

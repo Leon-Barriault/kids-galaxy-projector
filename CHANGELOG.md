@@ -1,8 +1,8 @@
 # Changelog
 
 Released versions of Kids Galaxy Projector, in
-[Keep a Changelog](https://keepachangelog.com/) form. Work on `develop` that
-is not released yet is staged in [UNRELEASED.md](UNRELEASED.md).
+[Keep a Changelog](https://keepachangelog.com/) form. Work merged to `main`
+that is not tagged yet is staged in [UNRELEASED.md](UNRELEASED.md).
 
 ## [1.3.0] - 2026-11-04
 

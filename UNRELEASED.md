@@ -1,9 +1,9 @@
 # Unreleased
 
-Work integrated on `develop` and not yet promoted through a release branch.
+Work merged to `main` and not yet tagged.
 Keep this file in [Keep a Changelog](https://keepachangelog.com/) form.
-Move a version section into [CHANGELOG.md](CHANGELOG.md) when `release/x.y.z`
-is cut, then leave a fresh `Unreleased` heading behind.
+Move a version section into [CHANGELOG.md](CHANGELOG.md) when `vX.Y.Z` is
+tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ## Unreleased
 
@@ -73,9 +73,18 @@ is cut, then leave a fresh `Unreleased` heading behind.
   `scripts/windows/kids-galaxy-install.ps1` install or refresh a room in one
   command. Both support a dry run, reuse existing certificates, and never print
   private keys or certificate passwords.
-- Pushes to `develop` and `main` publish
-  `ghcr.io/leon-barriault/kids-galaxy-projector`. Pull requests do not publish
-  the image.
+- Pushes to `main` publish
+  `ghcr.io/leon-barriault/kids-galaxy-projector`, including the `latest` tag.
+  Pull requests do not publish the image.
+- Documentation: the project adopted AI-DLC. Process docs now describe
+  Inception, Construction, and Operations, and trunk-based pull requests to
+  `main`. See [AI-DLC.md](AI-DLC.md) and
+  [docs/decisions/0004-adopt-ai-dlc.md](docs/decisions/0004-adopt-ai-dlc.md).
+- Dependabot now groups weekly updates by ecosystem: GitHub Actions, pip,
+  and Gradle.
+- The room installer default published image is
+  `ghcr.io/leon-barriault/kids-galaxy-projector:latest`. A room that needs a
+  pin uses a published `X.Y.Z` image tag or a `sha-<commit>` tag.
 
 - A small shuttle follows the mouse on the galaxy wall. The page hides the
   system cursor, which left anyone steering the wall with a mouse with nothing
