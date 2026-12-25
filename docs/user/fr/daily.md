@@ -172,8 +172,9 @@ Elle n’est pas verrouillée.
 
 <!-- step: manager-calm -->
 
-4. Ouvrez l’onglet Galaxie.
-   Activez Ciel calme pour ralentir le mur.
+4. Ouvrez l’onglet Système.
+   Ciel calme est déjà activé, donc le mur bouge déjà lentement.
+   Désactivez Ciel calme si le mur doit bouger plus vite.
    Activez Mur dégagé pour cacher les noms et les messages.
    Ciel de nuit est un thème manuel dans cet onglet.
 

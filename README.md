@@ -14,7 +14,7 @@ A complete, kid-friendly system where children draw a planet on an Android table
 - [Day-of card](docs/user/en/quick-start.md) ([PDF](docs/user/en/quick-start.pdf))
 
 **Target age**: 4–10 years  
-**Hardware**: Android tablet (kiosk / single-app) + modern laptop/desktop GPU + HDMI/DisplayPort projector  
+**Hardware**: Android tablet (kiosk / single-app) or Android phone (Android 8+, normal app) + modern laptop/desktop GPU + HDMI/DisplayPort projector  
 **Network**: Local only  
 **Auth**: Certificate-based (mTLS) – no password, no user, no token at runtime
 

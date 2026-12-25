@@ -54,7 +54,7 @@ data class BehaviorSettingsDto(
     @SerializedName("flyby_frequency") val flybyFrequency: String = "normal",
     /** "classic" or "front-view". Older servers omit it, which reads as classic. */
     @SerializedName("planet_rendering") val planetRendering: String = "classic",
-    @SerializedName("calm_mode") val calmMode: Boolean = false,
+    @SerializedName("calm_mode") val calmMode: Boolean = true,
     @SerializedName("clean_wall") val cleanWall: Boolean = false,
     @SerializedName("enabled_themes")
     val enabledThemes: List<String> =

@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -44,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -427,22 +430,30 @@ fun TabletEnrollmentFlow(
     }
 }
 
+internal object EnrollmentTestTags {
+    const val WELCOME_CARD = "enrollment_welcome_card"
+    const val PRIMARY_BUTTON = "enrollment_primary_button"
+}
+
 @Composable
 private fun CenterCard(content: @Composable () -> Unit) {
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+                .testTag(EnrollmentTestTags.WELCOME_CARD),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
             modifier =
                 Modifier
+                    .fillMaxWidth()
                     .widthIn(max = 640.dp)
                     .background(Card, RoundedCornerShape(16.dp))
-                    .padding(24.dp),
+                    .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             content()
@@ -457,11 +468,20 @@ private fun PrimaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .testTag(EnrollmentTestTags.PRIMARY_BUTTON),
         colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
         shape = RoundedCornerShape(999.dp),
     ) {
-        Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(
+            label,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -472,10 +492,19 @@ private fun SecondaryButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp),
         shape = RoundedCornerShape(999.dp),
     ) {
-        Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextMain)
+        Text(
+            label,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextMain,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -544,12 +573,19 @@ private fun QrScanPane(
                 fontSize = 16.sp,
             )
             Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                SecondaryButton(stringResource(R.string.scan_torch)) {
-                    torchOn = !torchOn
-                    cameraControl?.enableTorch(torchOn)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(Modifier.weight(1f)) {
+                    SecondaryButton(stringResource(R.string.scan_torch)) {
+                        torchOn = !torchOn
+                        cameraControl?.enableTorch(torchOn)
+                    }
                 }
-                SecondaryButton(stringResource(R.string.cancel), onCancel)
+                Box(Modifier.weight(1f)) {
+                    SecondaryButton(stringResource(R.string.cancel), onCancel)
+                }
             }
         }
     }

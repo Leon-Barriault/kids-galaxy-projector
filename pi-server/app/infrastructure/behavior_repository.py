@@ -57,7 +57,7 @@ class JsonBehaviorRepository(BehaviorRepository):
                 planet_rendering=PlanetRendering(
                     raw.get("planet_rendering", PlanetRendering.CLASSIC.value)
                 ),
-                calm_mode=bool(raw.get("calm_mode", False)),
+                calm_mode=bool(raw.get("calm_mode", True)),
                 clean_wall=bool(raw.get("clean_wall", False)),
                 enabled_themes=tuple(GalaxyTheme(value) for value in raw_themes),
             )

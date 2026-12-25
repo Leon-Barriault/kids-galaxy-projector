@@ -51,7 +51,7 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
         "flyby_asteroids_enabled": False,
         "flyby_frequency": "normal",
         "planet_rendering": "classic",
-        "calm_mode": False,
+        "calm_mode": True,
         "clean_wall": False,
         "enabled_themes": [
             "default",
@@ -68,8 +68,8 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
         ],
     }
     assert body["effective"]["mode"] == "auto"
-    assert body["effective"]["planet_speed"] == 1.0
-    assert body["effective"]["calm_mode"] is False
+    assert body["effective"]["planet_speed"] == 0.25
+    assert body["effective"]["calm_mode"] is True
     assert body["effective"]["clean_wall"] is False
     assert body["effective"]["projector_language"] == "en"
     assert body["effective"]["asteroid_belt_enabled"] is False
@@ -88,6 +88,7 @@ def test_manager_can_configure_theme_region_motion_language_and_space_activity(t
             "manual_theme": "halloween",
             "region": "ca-on",
             "planet_speed": 1.5,
+            "calm_mode": False,
             "ambient_effects": False,
             "projector_language": "fr",
             "asteroid_belt_enabled": True,
@@ -177,7 +178,7 @@ def test_behavior_settings_survive_app_recreation(tmp_path):
     assert body["settings"]["flyby_asteroids_enabled"] is True
     assert body["settings"]["enabled_themes"] == ["default", "christmas"]
     assert body["effective"]["theme"] == "christmas"
-    assert body["effective"]["planet_speed"] == 0.75
+    assert body["effective"]["planet_speed"] == 0.25
     assert body["effective"]["projector_language"] == "fr"
 
 

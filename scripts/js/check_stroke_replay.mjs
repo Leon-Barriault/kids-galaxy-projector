@@ -46,16 +46,24 @@ const ready = {
   drawingManifest: { strokes: [{}, {}] },
   mesh: { material: { userData: { kidsGalaxyStrokeRevealMap: {} } } },
 };
-check('a new drawing replays', shouldReplayStrokes(ready, { theme: 'default' }, false) === true);
+check(
+  'a new drawing replays when calm sky is off',
+  shouldReplayStrokes(ready, { theme: 'default', calm_mode: false }, false) === true,
+);
+check(
+  'missing calm_mode skips replay because calm sky is the default',
+  shouldReplayStrokes(ready, { theme: 'default' }, false) === false,
+);
 check(
   'a restored planet does not replay',
-  shouldReplayStrokes({ ...ready, celebrate: false }, { theme: 'default' }, false) === false,
+  shouldReplayStrokes({ ...ready, celebrate: false }, { theme: 'default', calm_mode: false }, false) ===
+    false,
 );
 check(
   'a planet without strokes does not replay',
   shouldReplayStrokes(
     { ...ready, drawingManifest: { strokes: [] } },
-    { theme: 'default' },
+    { theme: 'default', calm_mode: false },
     false,
   ) === false,
 );

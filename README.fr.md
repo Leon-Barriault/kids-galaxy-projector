@@ -14,7 +14,7 @@ Système complet et adapté aux enfants : ils dessinent une planète sur une ta
 - [Fiche du jour](docs/user/fr/quick-start.md) ([PDF](docs/user/fr/quick-start.pdf))
 
 **Âge visé** : 4 à 10 ans  
-**Matériel** : tablette Android (kiosque / application unique) + GPU d’ordinateur portable ou de bureau moderne + projecteur HDMI/DisplayPort  
+**Matériel** : tablette Android (kiosque / application unique) ou téléphone Android (Android 8+, application normale) + GPU d’ordinateur portable ou de bureau moderne + projecteur HDMI/DisplayPort  
 **Réseau** : local seulement  
 **Authentification** : certificats (mTLS) — aucun mot de passe, aucun compte, aucun jeton pendant l’utilisation
 

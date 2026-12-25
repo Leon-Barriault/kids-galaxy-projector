@@ -2,8 +2,11 @@ package com.kidsgalaxy.manager.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -153,56 +156,62 @@ private fun AdminHeader(
     onConfigureGalaxy: () -> Unit,
     onRefresh: () -> Unit,
 ) {
-    Row(
+    BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        val compact = maxWidth < 600.dp
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.galaxy_controls_title),
                 color = AdminText,
-                fontSize = 22.sp,
+                fontSize = if (compact) 20.sp else 22.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = stringResource(R.string.galaxy_controls_subtitle, galaxy.name),
                 color = AdminMuted,
                 fontSize = 14.sp,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                color = AdminAccent,
-                strokeWidth = 2.dp,
-            )
-        }
-        val configureGalaxy = stringResource(R.string.choose_managed_galaxy)
-        TextButton(onClick = onToggleLanguage) {
-            Text(
-                stringResource(
-                    if (language == UiLanguage.ENGLISH) {
-                        R.string.language_toggle_english_selected
-                    } else {
-                        R.string.language_toggle_french_selected
-                    },
-                ),
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        TextButton(
-            onClick = onConfigureGalaxy,
-            modifier = Modifier.semantics { contentDescription = configureGalaxy },
-        ) {
-            Text("🌌")
-        }
-        TextButton(onClick = onRefresh) {
-            Text(stringResource(R.string.refresh))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = AdminAccent,
+                        strokeWidth = 2.dp,
+                    )
+                }
+                val configureGalaxy = stringResource(R.string.choose_managed_galaxy)
+                TextButton(onClick = onToggleLanguage) {
+                    Text(
+                        stringResource(
+                            if (language == UiLanguage.ENGLISH) {
+                                R.string.language_toggle_english_selected
+                            } else {
+                                R.string.language_toggle_french_selected
+                            },
+                        ),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                TextButton(
+                    onClick = onConfigureGalaxy,
+                    modifier = Modifier.semantics { contentDescription = configureGalaxy },
+                ) {
+                    Text("🌌")
+                }
+                TextButton(onClick = onRefresh) {
+                    Text(stringResource(R.string.refresh), maxLines = 1)
+                }
+            }
         }
     }
 }
@@ -246,7 +255,7 @@ private fun PlanetLookCard(
         title = stringResource(R.string.planet_look),
         subtitle = stringResource(R.string.planet_look_hint),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChoiceRow {
             ChoiceButton(
                 selected = !frontView,
                 enabled = enabled,
@@ -369,7 +378,7 @@ private fun ThemeCard(
         )
         RegionSelector(settings.region, enabled, onRegionChange)
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChoiceRow {
             ChoiceButton(
                 selected = settings.mode == "auto",
                 enabled = enabled,
@@ -390,17 +399,15 @@ private fun ThemeCard(
                 color = AdminMuted,
                 fontSize = 13.sp,
             )
-            ManualThemeChoices.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    pair.forEach { (theme, labelResource) ->
-                        ThemeChoice(
-                            theme = theme,
-                            labelResource = labelResource,
-                            settings = settings,
-                            enabled = enabled,
-                            onSelect = onManualThemeChange,
-                        )
-                    }
+            ChoiceRow {
+                ManualThemeChoices.forEach { (theme, labelResource) ->
+                    ThemeChoice(
+                        theme = theme,
+                        labelResource = labelResource,
+                        settings = settings,
+                        enabled = enabled,
+                        onSelect = onManualThemeChange,
+                    )
                 }
             }
             if (settings.manualTheme == "easter") {
@@ -451,16 +458,12 @@ private fun RegionSelector(
     enabled: Boolean,
     onSelect: (String) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    ChoiceRow {
         RegionButton("ca-qc", R.string.region_quebec, selected, enabled, onSelect)
         RegionButton("ca-on", R.string.region_ontario, selected, enabled, onSelect)
         RegionButton("ca-other", R.string.region_other_canada, selected, enabled, onSelect)
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         RegionButton("ca-ab", R.string.region_alberta, selected, enabled, onSelect)
         RegionButton("ca-bc", R.string.region_british_columbia, selected, enabled, onSelect)
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         RegionButton("ca-sk", R.string.region_saskatchewan, selected, enabled, onSelect)
         RegionButton("ca-nb", R.string.region_new_brunswick, selected, enabled, onSelect)
     }
@@ -542,13 +545,22 @@ private fun FrequencySelector(
     enabled: Boolean,
     onSelect: (String) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    ChoiceRow {
         FrequencyButton("rare", R.string.frequency_rare, selected, enabled, onSelect)
         FrequencyButton("normal", R.string.frequency_normal, selected, enabled, onSelect)
         FrequencyButton("frequent", R.string.frequency_frequent, selected, enabled, onSelect)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChoiceRow(content: @Composable () -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        content()
     }
 }
 
@@ -622,7 +634,7 @@ private fun ChoiceButton(
         }
     } else {
         OutlinedButton(onClick = onClick, enabled = enabled) {
-            Text(label)
+            Text(label, color = AdminText)
         }
     }
 }

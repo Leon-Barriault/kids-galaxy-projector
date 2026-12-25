@@ -44,9 +44,9 @@
     <string name="remove_named">Supprimer %1$s</string>
 
     <string name="tab_planets">Planètes</string>
-    <string name="tab_galaxy">Galaxie</string>
+    <string name="tab_galaxy">Système</string>
     <string name="tab_health">Santé</string>
-    <string name="galaxy_controls_title">Contrôles de la galaxie</string>
+    <string name="galaxy_controls_title">Contrôles du système</string>
     <string name="galaxy_controls_subtitle">Environnement en direct pour %1$s</string>
     <string name="planet_look">Apparence des planètes</string>
     <string name="planet_look_hint">Choisissez comment les dessins des enfants sont posés sur leurs planètes. Les planètes déjà dans la galaxie sont redessinées tout de suite.</string>
@@ -120,7 +120,7 @@
     <string name="ok">OK</string>
     <string name="language_toggle_english_selected">EN ●  FR</string>
     <string name="language_toggle_french_selected">EN  ● FR</string>
-    <string name="default_galaxy_name">Galaxie par défaut</string>
+    <string name="default_galaxy_name">Système par défaut</string>
     <string name="tab_tablets">Tablettes</string>
     <string name="tablets_title">Tablettes de la salle</string>
     <string name="tablets_add">Ajouter une tablette</string>

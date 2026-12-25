@@ -44,9 +44,9 @@
     <string name="remove_named">Remove %1$s</string>
 
     <string name="tab_planets">Planets</string>
-    <string name="tab_galaxy">Galaxy</string>
+    <string name="tab_galaxy">System</string>
     <string name="tab_health">Health</string>
-    <string name="galaxy_controls_title">Galaxy controls</string>
+    <string name="galaxy_controls_title">System controls</string>
     <string name="galaxy_controls_subtitle">Live environment for %1$s</string>
     <string name="planet_look">Planet look</string>
     <string name="planet_look_hint">Choose how the kids’ drawings are wrapped onto their planets. Planets already in the galaxy are redrawn right away.</string>
@@ -120,7 +120,7 @@
     <string name="ok">OK</string>
     <string name="language_toggle_english_selected">EN ●  FR</string>
     <string name="language_toggle_french_selected">EN  ● FR</string>
-    <string name="default_galaxy_name">Default Galaxy</string>
+    <string name="default_galaxy_name">Default system</string>
     <string name="tab_tablets">Tablets</string>
     <string name="tablets_title">Room tablets</string>
     <string name="tablets_add">Add a tablet</string>

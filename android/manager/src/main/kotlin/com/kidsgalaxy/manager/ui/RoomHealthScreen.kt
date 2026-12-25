@@ -3,15 +3,20 @@ package com.kidsgalaxy.manager.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -44,12 +49,26 @@ fun RoomHealthScreen(
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = stringResource(R.string.room_health_title),
-            color = HealthText,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-        )
+        val refreshLabel = stringResource(R.string.room_health_refresh)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.room_health_title),
+                color = HealthText,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onRefresh) {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = refreshLabel,
+                    tint = Color(0xFF4FC3F7),
+                )
+            }
+        }
         Text(
             text = stringResource(R.string.room_health_subtitle),
             color = HealthMuted,
@@ -95,9 +114,6 @@ fun RoomHealthScreen(
                     color = HealthBad,
                 )
             }
-        }
-        Button(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.room_health_refresh))
         }
     }
 }

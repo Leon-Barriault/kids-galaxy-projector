@@ -122,7 +122,7 @@ class GalaxyBehaviorSettings:
     flyby_asteroids_enabled: bool = False
     flyby_frequency: EventFrequency = EventFrequency.NORMAL
     planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
-    calm_mode: bool = False
+    calm_mode: bool = True
     clean_wall: bool = False
     enabled_themes: tuple[GalaxyTheme, ...] = DEFAULT_ENABLED_THEMES
 
@@ -156,7 +156,7 @@ class GalaxyBehavior:
     flyby_asteroids_enabled: bool = False
     flyby_frequency: EventFrequency = EventFrequency.NORMAL
     planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
-    calm_mode: bool = False
+    calm_mode: bool = True
     clean_wall: bool = False
 
 

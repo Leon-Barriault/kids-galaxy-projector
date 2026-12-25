@@ -55,6 +55,9 @@ Ces faits viennent de la construction de l’application.
    La verticale et l’horizontale fonctionnent.
    Un écran de 10 pouces est plus facile pour les petites mains.
    Un écran de 8 pouces peut convenir.
+   Un téléphone Android avec Android 8 ou plus récent peut aussi lancer l’application.
+   Un téléphone fonctionne comme une application normale.
+   Le mode verrouillé reste pour une tablette effacée qui reste dans la salle.
 
    **Ce que vous devez voir.** L’enfant peut atteindre le dessin avec une main sur l’étui.
 

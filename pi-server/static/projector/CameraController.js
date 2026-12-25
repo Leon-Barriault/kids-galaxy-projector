@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+import { wallPrefersCalmMotion } from './MotionPolicy.js';
 import { applyDesktopRenderBudget } from './ProjectorQuality.js';
 
 /** Owns projector camera, user controls, and viewport resize handling. */
@@ -32,7 +33,7 @@ export class CameraController {
   }
 
   applyMotion(behavior, reducedMotion = false) {
-    const calm = Boolean(behavior?.calm_mode) || reducedMotion;
+    const calm = wallPrefersCalmMotion(behavior, reducedMotion);
     this.controls.autoRotate = !reducedMotion;
     this.controls.autoRotateSpeed = calm ? 0.05 : this.defaultAutoRotateSpeed;
   }

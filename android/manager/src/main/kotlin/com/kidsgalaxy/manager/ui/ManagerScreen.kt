@@ -3,6 +3,7 @@ package com.kidsgalaxy.manager.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -89,154 +90,169 @@ fun ManagerScreen(
         state.status?.let { managerStatusText(it) }
             ?: stringResource(R.string.planets_stored_on, galaxy.name)
 
-    Column(
+    BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
-                .padding(16.dp),
+                .background(Background),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        val compact = maxWidth < 600.dp
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(if (compact) 12.dp else 16.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.manager_title),
                     color = TextPrimary,
-                    fontSize = 22.sp,
+                    fontSize = if (compact) 20.sp else 22.sp,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
                     color = TextMuted,
                     fontSize = 14.sp,
-                )
-            }
-            TextButton(
-                onClick = onToggleLanguage,
-                modifier = Modifier.semantics { contentDescription = languageDescription },
-            ) {
-                Text(
-                    if (language == UiLanguage.ENGLISH) {
-                        "EN ●  FR"
-                    } else {
-                        "EN  ● FR"
-                    },
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            TextButton(onClick = onConfigureGalaxy) {
-                Text(
-                    text = "🌌 ${galaxy.name}",
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(
+                        onClick = onToggleLanguage,
+                        modifier = Modifier.semantics { contentDescription = languageDescription },
+                    ) {
+                        Text(
+                            if (language == UiLanguage.ENGLISH) {
+                                "EN ●  FR"
+                            } else {
+                                "EN  ● FR"
+                            },
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    TextButton(
+                        onClick = onConfigureGalaxy,
+                        modifier = Modifier.weight(1f, fill = false),
+                    ) {
+                        Text(
+                            text = "🌌 ${galaxy.name}",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    IconButton(onClick = onRefresh, enabled = !state.isLoading) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.refresh),
+                            tint = Accent,
+                        )
+                    }
+                }
             }
-            IconButton(onClick = onRefresh, enabled = !state.isLoading) {
-                Icon(
-                    Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.refresh),
-                    tint = Accent,
-                )
-            }
-        }
 
-        Spacer(modifier = Modifier.height(10.dp))
-        Button(
-            onClick = onClearNames,
-            enabled = !state.isClearingNames,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-        ) {
-            if (state.isClearingNames) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.dp,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            Text(stringResource(R.string.before_you_leave))
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-        ProjectorLanguageControl(
-            selectedLanguage = state.projectorLanguage,
-            loading = state.isProjectorLanguageLoading,
-            updating = state.isUpdatingProjectorLanguage,
-            onSelect = onProjectorLanguageChange,
-        )
-
-        if (state.planets.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedButton(
-                onClick = { confirmClearAll = true },
-                enabled = state.canClearAll,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger),
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = onClearNames,
+                enabled = !state.isClearingNames,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
             ) {
-                if (state.isClearing) {
+                if (state.isClearingNames) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = Danger,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp,
                     )
-                } else {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_delete_sweep),
-                        contentDescription = null,
-                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    if (state.isClearing) {
-                        stringResource(R.string.clearing)
-                    } else {
-                        stringResource(R.string.clear_all_count, state.planets.size)
-                    },
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        when {
-            state.isLoading && state.planets.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Accent)
-                }
+                Text(stringResource(R.string.before_you_leave))
             }
 
-            state.planets.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.no_planets),
-                        color = TextMuted,
-                        fontSize = 16.sp,
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(10.dp))
+            ProjectorLanguageControl(
+                selectedLanguage = state.projectorLanguage,
+                loading = state.isProjectorLanguageLoading,
+                updating = state.isUpdatingProjectorLanguage,
+                onSelect = onProjectorLanguageChange,
+            )
 
-            else -> {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+            if (state.planets.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = { confirmClearAll = true },
+                    enabled = state.canClearAll,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger),
                 ) {
-                    items(state.planets, key = { it.id }) { planet ->
-                        PlanetRow(
-                            planet = planet,
-                            galaxy = galaxy,
-                            httpClient = httpClient,
-                            isDeleting = planet.id in state.deletingIds,
-                            isStlPreparing = planet.id in state.preparingStlIds,
-                            stlEnabled = state.preparingStlIds.isEmpty() && state.stlSave == null,
-                            onPrint = { viewModel.requestPrint(planet) },
-                            onDownloadStl = { viewModel.requestStl(planet) },
-                            onDeleteClick = { pendingDelete = planet },
+                    if (state.isClearing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = Danger,
+                            strokeWidth = 2.dp,
                         )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_delete_sweep),
+                            contentDescription = null,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        if (state.isClearing) {
+                            stringResource(R.string.clearing)
+                        } else {
+                            stringResource(R.string.clear_all_count, state.planets.size)
+                        },
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            when {
+                state.isLoading && state.planets.isEmpty() -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Accent)
+                    }
+                }
+
+                state.planets.isEmpty() -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            stringResource(R.string.no_planets),
+                            color = TextMuted,
+                            fontSize = 16.sp,
+                        )
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                    ) {
+                        items(state.planets, key = { it.id }) { planet ->
+                            PlanetRow(
+                                planet = planet,
+                                galaxy = galaxy,
+                                httpClient = httpClient,
+                                isDeleting = planet.id in state.deletingIds,
+                                isStlPreparing = planet.id in state.preparingStlIds,
+                                stlEnabled = state.preparingStlIds.isEmpty() && state.stlSave == null,
+                                onPrint = { viewModel.requestPrint(planet) },
+                                onDownloadStl = { viewModel.requestStl(planet) },
+                                onDeleteClick = { pendingDelete = planet },
+                            )
+                        }
                     }
                 }
             }
@@ -462,11 +478,11 @@ private fun PlanetRow(
             httpClient = httpClient,
             modifier =
                 Modifier
-                    .size(72.dp)
+                    .size(56.dp)
                     .clip(CircleShape)
                     .background(Color(0xFF1E2748)),
         )
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             if (planet.name.isNotBlank()) {
                 Text(
