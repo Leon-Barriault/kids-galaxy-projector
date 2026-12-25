@@ -185,6 +185,28 @@ def test_legacy_relink_issues_a_tablet_uuid(tmp_path):
     assert result["tablet_id"].startswith("tablet-")
 
 
+def test_enroll_rejects_expired_token(tmp_path):
+    from app.domain.enrollment_errors import TokenExpiredError
+
+    cases, store, _signer = _cases(tmp_path)
+    now = datetime.now(UTC)
+    store.save_tokens(
+        [
+            EnrollmentToken(
+                hash_token("expired-token-value-123"),
+                TabletRole.KID,
+                now - timedelta(minutes=1),
+            )
+        ]
+    )
+    try:
+        cases.enroll("expired-token-value-123", "-----BEGIN CERTIFICATE REQUEST-----\nOK\n")
+        raise AssertionError("expired token must fail")
+    except TokenExpiredError:
+        pass
+    assert store.load_tokens()[0].burned is True
+
+
 def test_expired_token_and_store_roundtrip(tmp_path):
     store = JsonEnrollmentStore(tmp_path)
     now = datetime.now(UTC)

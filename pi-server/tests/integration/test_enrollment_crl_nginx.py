@@ -182,20 +182,16 @@ def test_enrolled_certificate_is_rejected_by_nginx_after_revocation(tmp_path):
         assert serial in crl_text.replace(":", "").upper()
         combined = (cert_dir / "ca.crl").read_text(encoding="utf-8")
         assert combined.count("BEGIN X509 CRL") >= 2
-        # Reload can race on a busy runner. Restart so nginx rereads ca.crl.
-        subprocess.run(
-            ["nginx", "-c", str(conf), "-s", "quit"],
+        master_pid = proc.pid
+        reload = subprocess.run(
+            ["nginx", "-c", str(conf), "-s", "reload"],
             check=False,
             capture_output=True,
+            text=True,
         )
-        proc.wait(timeout=5)
-        proc = subprocess.Popen(
-            ["nginx", "-c", str(conf), "-g", "daemon off;"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
+        assert reload.returncode == 0, reload.stderr
         after = None
-        for _ in range(20):
+        for _ in range(25):
             time.sleep(0.2)
             after = subprocess.run(
                 [
@@ -213,6 +209,8 @@ def test_enrolled_certificate_is_rejected_by_nginx_after_revocation(tmp_path):
             )
             if after.returncode != 0 or "ok" not in after.stdout:
                 break
+        assert proc.poll() is None
+        assert proc.pid == master_pid
         assert after is not None
         assert after.returncode != 0 or "ok" not in after.stdout
     finally:

@@ -57,25 +57,32 @@ ensure_enrollment_runtime() {
   mkdir -p "$STATE_DIR"
   chmod 770 "$STATE_DIR" || true
   local log_file="$STATE_DIR/enroll-signer.log"
+  local use_systemd=0
+  if command -v systemctl >/dev/null 2>&1 && [[ -d /etc/systemd/system ]]; then
+    if [[ -w /etc/systemd/system ]] || sudo -n true 2>/dev/null; then
+      use_systemd=1
+    fi
+  fi
   if [[ -f "$STATE_DIR/enroll-signer.pid" ]]; then
     old_pid="$(cat "$STATE_DIR/enroll-signer.pid" || true)"
     if [[ -n "${old_pid}" ]] && kill -0 "$old_pid" 2>/dev/null; then
       kill "$old_pid" || true
     fi
   fi
-  umask 007
-  python3 "$ROOT/scripts/enroll_signer.py" \
-    --socket "$STATE_DIR/enroll-signer.sock" \
-    --cert-dir "$CERT_DIR" \
-    --state-dir "$STATE_DIR" \
-    >>"$log_file" 2>&1 &
-  echo $! >"$STATE_DIR/enroll-signer.pid"
-  chmod 600 "$log_file" "$STATE_DIR/enroll-signer.pid" || true
-  umask 022
-  if command -v systemctl >/dev/null 2>&1 && [[ -d /etc/systemd/system ]]; then
+  if [[ "$use_systemd" -eq 0 ]]; then
+    umask 007
+    python3 "$ROOT/scripts/enroll_signer.py" \
+      --socket "$STATE_DIR/enroll-signer.sock" \
+      --cert-dir "$CERT_DIR" \
+      --state-dir "$STATE_DIR" \
+      >>"$log_file" 2>&1 &
+    echo $! >"$STATE_DIR/enroll-signer.pid"
+    chmod 600 "$log_file" "$STATE_DIR/enroll-signer.pid" || true
+    umask 022
+  fi
+  if [[ "$use_systemd" -eq 1 ]]; then
     local unit="/etc/systemd/system/kids-galaxy-enroll-signer.service"
-    if [[ -w /etc/systemd/system ]] || sudo -n true 2>/dev/null; then
-      sudo tee "$unit" >/dev/null <<EOF
+    sudo tee "$unit" >/dev/null <<EOF
 [Unit]
 Description=Kids Galaxy enrollment signer
 After=network.target
@@ -95,8 +102,7 @@ StandardError=append:${STATE_DIR}/enroll-signer.log
 [Install]
 WantedBy=multi-user.target
 EOF
-      sudo systemctl daemon-reload || true
-      sudo systemctl enable --now kids-galaxy-enroll-signer.service || true
-    fi
+    sudo systemctl daemon-reload || true
+    sudo systemctl enable --now kids-galaxy-enroll-signer.service || true
   fi
 }

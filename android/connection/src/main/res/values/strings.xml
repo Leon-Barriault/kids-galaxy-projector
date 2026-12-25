@@ -37,6 +37,8 @@
     <string name="qr_expired_title">This QR code has expired.</string>
     <string name="qr_scan_expired_body">Ask for a new code, then scan it.</string>
     <string name="qr_unknown_title">This QR code is not a Kids Galaxy code.</string>
+    <string name="qr_rejected_title">This code is invalid, already used, or expired.</string>
+    <string name="qr_rejected_body">Ask for a new QR code, then scan it.</string>
     <string name="galaxy_not_found_title">The galaxy cannot be found</string>
     <string name="galaxy_not_found_body">Check that this tablet is connected to the %1$s Wi-Fi, then try again.</string>
     <string name="retry">Try again</string>

@@ -7,19 +7,6 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ## Unreleased
 
-### Added
-
-- Tablets can join a room by scanning a one-time QR code. The standard kid and
-  manager apps no longer need a cable for that pairing. Locked kiosk mode still
-  needs a factory reset and USB.
-- The manager app has a Tablets tab to add, remove, and link a tablet again.
-- Dependabot also groups weekly Docker updates for `/pi-server`.
-
-### Changed
-
-- Kid launch copy now says system / système. The app name Kids Galaxy and the
-  Wi-Fi name KidsGalaxy stay the same.
-
 ### Security
 
 - Authorization is on unless the process opts out with `INSECURE_DEV=1` or
@@ -45,6 +32,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Changed
 
+- Kid launch copy now says system / système. The app name Kids Galaxy and the
+  Wi-Fi name KidsGalaxy stay the same.
 - Release Android builds fail if the server host, client-certificate password,
   or `android/keystore.properties` is missing. Debug builds keep the emulator
   defaults. The certificate password may be supplied as
@@ -64,6 +53,11 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- Tablets can join a room by scanning a one-time QR code. The standard kid and
+  manager apps no longer need a cable for that pairing. Locked kiosk mode still
+  needs a factory reset and USB.
+- The manager app has a Tablets tab to add, remove, and link a tablet again.
+- Dependabot also groups weekly Docker updates for `/pi-server`.
 - The galaxy wall has a deeper starfield, a soft nebula wash, and a gentle
   atmosphere rim around each kid planet. Night sky and Calm sky stay still:
   stars do not twinkle, and a new planet appears already finished.

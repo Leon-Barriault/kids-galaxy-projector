@@ -66,6 +66,28 @@ def test_enroll_mints_kid_certificate_and_burns_token(tmp_path):
     assert reused.status_code == 403
 
 
+def test_enroll_rejects_an_expired_token(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    from app.domain.enrollment import EnrollmentToken, TabletRole, hash_token
+
+    settings = _secure_settings(tmp_path)
+    app = _app(settings)
+    raw = "expired-token-value-123456"
+    app.state.enrollment_store.save_tokens(
+        [
+            EnrollmentToken(
+                hash_token(raw),
+                TabletRole.KID,
+                datetime.now(UTC) - timedelta(minutes=1),
+            )
+        ]
+    )
+    client = TestClient(app)
+    denied = client.post("/api/enroll", json={"token": raw, "csr": make_csr(tmp_path)})
+    assert denied.status_code == 403
+
+
 def test_projector_cannot_mint_tokens(tmp_path):
     settings = _secure_settings(tmp_path)
     client = TestClient(_app(settings))

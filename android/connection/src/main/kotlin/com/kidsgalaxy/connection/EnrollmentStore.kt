@@ -4,10 +4,14 @@ import android.content.Context
 import java.io.File
 
 /** Files that survive process death after a successful QR enrollment. */
-class EnrollmentStore(
-    context: Context,
+class EnrollmentStore private constructor(
+    private val dir: File,
 ) {
-    private val dir = File(context.applicationContext.filesDir, "enrollment")
+    constructor(context: Context) : this(File(context.applicationContext.filesDir, "enrollment"))
+
+    companion object {
+        fun forDirectory(dir: File): EnrollmentStore = EnrollmentStore(dir)
+    }
 
     fun isEnrolled(): Boolean = clientCertFile().isFile && caCertFile().isFile
 

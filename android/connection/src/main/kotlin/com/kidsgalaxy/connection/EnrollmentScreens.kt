@@ -336,6 +336,12 @@ fun TabletEnrollmentFlow(
                                             primaryRes = R.string.retry,
                                             retryable = true,
                                         )
+                                    EnrollmentFailure.UNKNOWN_CODE ->
+                                        EnrollUi.Message(
+                                            titleRes = R.string.qr_rejected_title,
+                                            bodyRes = R.string.qr_rejected_body,
+                                            primaryRes = R.string.scan_again,
+                                        )
                                     EnrollmentFailure.NETWORK ->
                                         EnrollUi.Message(
                                             titleRes = R.string.galaxy_not_found_title,
