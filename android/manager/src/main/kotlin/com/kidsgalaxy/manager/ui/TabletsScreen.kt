@@ -236,7 +236,7 @@ fun TabletsScreen(baseUrl: String) {
                     .fillMaxSize()
                     .background(Color(0xFF0A0E2A)),
         ) {
-            val qrSize = minOf(280.dp, maxWidth - 48.dp)
+            val qrSize = minOf(280.dp, maxWidth - 64.dp)
             Column(
                 modifier =
                     Modifier
@@ -279,8 +279,8 @@ fun TabletsScreen(baseUrl: String) {
                             modifier =
                                 Modifier
                                     .background(Color.White, RoundedCornerShape(24.dp))
-                                    .padding(16.dp)
-                                    .size(qrSize),
+                                    .size(qrSize)
+                                    .padding(16.dp),
                         )
                     } else {
                         Text(stringResource(R.string.qr_expired_body), color = Muted)

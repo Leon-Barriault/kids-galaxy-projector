@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -255,8 +256,9 @@ private fun KidTopBar(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
                     .background(Color(0xCC12183A))
+                    .statusBarsPadding()
+                    .height(56.dp)
                     .padding(horizontal = 8.dp)
                     .testTag(KidTestTags.TOP_BAR),
             verticalAlignment = Alignment.CenterVertically,

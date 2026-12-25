@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,16 @@ class CompactKidLayoutTest {
             composeRule.onNodeWithTag(KidTestTags.STYLE_NEXT).performClick()
             composeRule.onNodeWithText("Mountain color").assertIsDisplayed()
             assertCanvasUsable(screen)
+            goToFriends()
+            assertFriendsStep(
+                title = "Add space friends",
+                moon = "Moon",
+                stars = "Stars",
+                satellite = "Satellite",
+                astronaut = "Astronaut",
+                back = "Paint",
+                launch = "Launch",
+            )
         }
     }
 
@@ -90,6 +103,16 @@ class CompactKidLayoutTest {
             composeRule.onNodeWithTag(KidTestTags.STYLE_NEXT).performClick()
             composeRule.onNodeWithText("Couleur des montagnes").assertIsDisplayed()
             assertCanvasUsable(screen)
+            goToFriends()
+            assertFriendsStep(
+                title = "Ajoute des amis",
+                moon = "Lune",
+                stars = "Étoiles",
+                satellite = "Satellite",
+                astronaut = "Astronaute",
+                back = "Peindre",
+                launch = "Lancer",
+            )
         }
     }
 
@@ -168,6 +191,38 @@ class CompactKidLayoutTest {
         composeRule.onNodeWithTag(KidTestTags.DRAW_BACK).assertIsDisplayed()
         composeRule.onNodeWithTag(KidTestTags.DRAW_NEXT).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(red).assertExists()
+    }
+
+    private fun goToFriends() {
+        composeRule.onNodeWithTag(KidTestTags.DRAWING_CANVAS).performTouchInput {
+            swipe(
+                start = Offset(center.x - 28f, center.y - 12f),
+                end = Offset(center.x + 28f, center.y + 18f),
+                durationMillis = 240,
+            )
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(KidTestTags.DRAW_NEXT).performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun assertFriendsStep(
+        title: String,
+        moon: String,
+        stars: String,
+        satellite: String,
+        astronaut: String,
+        back: String,
+        launch: String,
+    ) {
+        composeRule.onNodeWithText(title, substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(moon).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(stars).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(satellite).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(astronaut).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(moon).performScrollTo().performClick()
+        composeRule.onNodeWithText(back, substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(launch, substring = true).performScrollTo().assertIsDisplayed()
     }
 
     private fun assertCanvasUsable(screen: ScreenSize) {
