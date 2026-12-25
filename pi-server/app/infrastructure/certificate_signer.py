@@ -23,10 +23,10 @@ from app.domain.enrollment import (
     normalize_serial,
 )
 from app.infrastructure.openssl_csr import fingerprint_sha256, inspect_csr_pem
-from app.ports import CertificateSigner
+from app.ports import CertificateSigner, CertificateSignerUnavailable
 
 
-class SignerUnavailable(RuntimeError):
+class SignerUnavailable(CertificateSignerUnavailable):
     """The signing sidecar or enrollment CA is not ready."""
 
 

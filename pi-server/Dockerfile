@@ -6,6 +6,7 @@ WORKDIR /app
 # hadolint ignore=DL3008 - slim image; pin drifts with Debian point releases
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
+    openssl \
     libjpeg62-turbo \
     zlib1g \
     && rm -rf /var/lib/apt/lists/*
@@ -19,7 +20,7 @@ COPY . .
 
 # Non-root user for security
 RUN useradd -m -u 1000 appuser \
-    && mkdir -p /app/uploads \
+    && mkdir -p /app/uploads /app/certs \
     && chown -R appuser:appuser /app
 USER appuser
 

@@ -32,6 +32,11 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Changed
 
+- Local Docker / `INSECURE_DEV` starts now mint a self-signed CA and server
+  certificate when none exist or the local cards are expired, so Manager QR
+  enrollment works on a laptop bench. Secure rooms still refuse missing or
+  expired certificates with a structured error, and the Manager QR screen
+  shows a localized retry message.
 - Kid launch copy now says system / système. The app name Kids Galaxy and the
   Wi-Fi name KidsGalaxy stay the same.
 - Release Android builds fail if the server host, client-certificate password,

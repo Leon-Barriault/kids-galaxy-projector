@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from app.domain.certificate_validity import CertificateValidity
 from app.domain.enrollment import (
     TABLET_ID_RE,
     EnrollmentToken,
@@ -27,17 +28,24 @@ from app.domain.enrollment import (
     tokens_match,
 )
 from app.domain.enrollment_errors import (
+    EnrollmentCertificatesUnavailableError,
     EnrollmentRateLimitedError,
     EnrollmentValidationError,
     LastManagerError,
     ManagerAlreadyLinkedError,
+    RoomCertificateExpiredError,
     SetupLockedError,
     TabletNotFoundError,
     TokenExpiredError,
     TokenUnknownError,
     TokenUsedError,
 )
-from app.ports import CertificateSigner, EnrollmentStore
+from app.ports import (
+    CertificateInspector,
+    CertificateSigner,
+    CertificateSignerUnavailable,
+    EnrollmentStore,
+)
 
 SETUP_UNLOCK_SECONDS = 15 * 60
 
@@ -52,10 +60,12 @@ class EnrollmentUseCases:
         store: EnrollmentStore,
         signer: CertificateSigner,
         clock=_now,
+        certificates: CertificateInspector | None = None,
     ):
         self._store = store
         self._signer = signer
         self._clock = clock
+        self._certificates = certificates
 
     def mint_token(
         self,
@@ -65,6 +75,7 @@ class EnrollmentUseCases:
         cancel_existing_for_role: bool = False,
     ) -> dict:
         role = self._role(role_value)
+        fingerprint = self._ready_fingerprint()
         now = self._clock()
         with self._store.locked():
             tokens = self._store.load_tokens()
@@ -97,7 +108,7 @@ class EnrollmentUseCases:
             "role": role.value,
             "expires_at": record.expires_at.isoformat(),
             "ttl_seconds": int(token_ttl(role).total_seconds()),
-            "ca_fingerprint": self._signer.ca_fingerprint_sha256(),
+            "ca_fingerprint": fingerprint,
         }
 
     def enroll(self, token: str, csr_pem: str) -> dict:
@@ -108,6 +119,7 @@ class EnrollmentUseCases:
         except ValueError as error:
             raise EnrollmentValidationError() from error
 
+        self._ensure_room_certificates()
         now = self._clock()
         with self._store.locked():
             tokens = self._store.load_tokens()
@@ -144,6 +156,8 @@ class EnrollmentUseCases:
             ensure_public_key(key_info)
         except ValueError as error:
             raise EnrollmentValidationError() from error
+        except CertificateSignerUnavailable as error:
+            raise EnrollmentCertificatesUnavailableError() from error
 
         reserved_id = matched.reserved_tablet_id
         tablet_id = (
@@ -151,14 +165,17 @@ class EnrollmentUseCases:
         )
         serial = normalize_serial(new_serial_hex())
         not_before, not_after = certificate_window(now, matched.role)
-        certificate = self._signer.sign_tablet(
-            csr_pem,
-            role=matched.role,
-            common_name=tablet_id,
-            serial_hex=serial,
-            not_before=not_before.strftime("%Y%m%d%H%M%SZ"),
-            not_after=not_after.strftime("%Y%m%d%H%M%SZ"),
-        )
+        try:
+            certificate = self._signer.sign_tablet(
+                csr_pem,
+                role=matched.role,
+                common_name=tablet_id,
+                serial_hex=serial,
+                not_before=not_before.strftime("%Y%m%d%H%M%SZ"),
+                not_after=not_after.strftime("%Y%m%d%H%M%SZ"),
+            )
+        except CertificateSignerUnavailable as error:
+            raise EnrollmentCertificatesUnavailableError() from error
         with self._store.locked():
             tablets = self._store.load_tablets()
             existing = next(
@@ -211,8 +228,8 @@ class EnrollmentUseCases:
             "role": record.role.value,
             "display_index": record.display_index,
             "certificate": certificate,
-            "ca_certificate": self._signer.room_ca_pem(),
-            "enrollment_ca_certificate": self._signer.enrollment_ca_pem(),
+            "ca_certificate": self._room_ca_pem(),
+            "enrollment_ca_certificate": self._enrollment_ca_pem(),
             "serial": serial,
         }
 
@@ -404,3 +421,42 @@ class EnrollmentUseCases:
             return ensure_role(value)
         except ValueError as error:
             raise EnrollmentValidationError() from error
+
+    def ensure_certificates_ready(self) -> str:
+        return self._ready_fingerprint()
+
+    def room_ca_pem(self) -> str:
+        return self._room_ca_pem()
+
+    def enrollment_ca_pem(self) -> str:
+        return self._enrollment_ca_pem()
+
+    def _ensure_room_certificates(self) -> None:
+        if self._certificates is None:
+            return
+        status = self._certificates.room_certificate_status()
+        if status in {CertificateValidity.EXPIRED, CertificateValidity.NOT_YET_VALID}:
+            raise RoomCertificateExpiredError()
+        if status is not CertificateValidity.VALID:
+            raise EnrollmentCertificatesUnavailableError()
+
+    def _ready_fingerprint(self) -> str:
+        self._ensure_room_certificates()
+        try:
+            return self._signer.ca_fingerprint_sha256()
+        except CertificateSignerUnavailable as error:
+            raise EnrollmentCertificatesUnavailableError() from error
+        except OSError as error:
+            raise EnrollmentCertificatesUnavailableError() from error
+
+    def _room_ca_pem(self) -> str:
+        try:
+            return self._signer.room_ca_pem()
+        except (CertificateSignerUnavailable, OSError) as error:
+            raise EnrollmentCertificatesUnavailableError() from error
+
+    def _enrollment_ca_pem(self) -> str:
+        try:
+            return self._signer.enrollment_ca_pem()
+        except (CertificateSignerUnavailable, OSError) as error:
+            raise EnrollmentCertificatesUnavailableError() from error

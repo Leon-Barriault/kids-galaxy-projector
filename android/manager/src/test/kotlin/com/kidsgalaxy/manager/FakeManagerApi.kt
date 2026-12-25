@@ -18,6 +18,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Response
+import java.io.IOException
 
 class FakeManagerApi : ManagerApi {
     var planets: List<PlanetDto> = emptyList()
@@ -34,6 +35,8 @@ class FakeManagerApi : ManagerApi {
     var lastDeletedId: String? = null
     var lastPrintId: String? = null
     var lastStlId: String? = null
+    var mintFailure: MintFailure? = null
+    var lastMintRole: String? = null
     var roomHealthCode: Int = 200
     var roomHealth: RoomHealthDto =
         RoomHealthDto(
@@ -106,16 +109,23 @@ class FakeManagerApi : ManagerApi {
     override suspend fun cancelEnrollTokens(role: String?): Response<ResponseBody> =
         Response.success("{}".toResponseBody(JSON))
 
-    override suspend fun mintEnrollToken(body: MintTokenDto): Response<MintedTokenDto> =
-        Response.success(
-            MintedTokenDto(
-                token = "token",
-                role = body.role,
-                ttlSeconds = 300,
-                qrPngBase64 = "",
-                qrPayload = "KG1",
-            ),
-        )
+    override suspend fun mintEnrollToken(body: MintTokenDto): Response<MintedTokenDto> {
+        lastMintRole = body.role
+        return when (val failure = mintFailure) {
+            is MintFailure.Http -> mintFailureResponse(failure)
+            MintFailure.Network -> throw IOException("network down")
+            null ->
+                Response.success(
+                    MintedTokenDto(
+                        token = "token",
+                        role = body.role,
+                        ttlSeconds = 300,
+                        qrPngBase64 = "ZmFrZQ==",
+                        qrPayload = "KG1",
+                    ),
+                )
+        }
+    }
 
     override suspend fun removeTablet(id: String): Response<TabletStatusDto> =
         Response.success(TabletStatusDto(id, "removed"))

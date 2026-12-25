@@ -78,5 +78,7 @@
   "setup_page_title": "Préparer la salle Kids Galaxy",
   "setup_first_manager_title": "Préparer la première tablette de gestion",
   "setup_manager_exists_title": "Une tablette de gestion est déjà associée.",
-  "setup_manager_exists_body": "Ajoutez les autres tablettes depuis celle-ci."
+  "setup_manager_exists_body": "Ajoutez les autres tablettes depuis celle-ci.",
+  "enrollment_certs_unavailable": "Les certificats d’association ne sont pas disponibles.",
+  "room_certificate_expired": "Le certificat de la salle a expiré."
 }

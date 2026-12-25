@@ -327,3 +327,13 @@ class CertificateSigner(ABC):
     @abstractmethod
     def revoke_serial(self, serial_hex: str, *, legacy: bool) -> None:
         """Add a serial to the matching cancel list and refresh nginx's CRL."""
+
+
+class CertificateSignerUnavailable(RuntimeError):
+    """The signing sidecar or enrollment CA is not ready."""
+
+
+class CertificateInspector(ABC):
+    @abstractmethod
+    def room_certificate_status(self):
+        """Return whether the room CA and related cards are currently usable."""

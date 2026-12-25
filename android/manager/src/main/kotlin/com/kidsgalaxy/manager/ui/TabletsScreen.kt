@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,10 +44,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kidsgalaxy.connection.keepScreenSecure
+import com.kidsgalaxy.manager.QrMintError
 import com.kidsgalaxy.manager.R
+import com.kidsgalaxy.manager.TabletsViewModel
 import com.kidsgalaxy.manager.data.ApiFactory
-import com.kidsgalaxy.manager.data.MintTokenDto
-import com.kidsgalaxy.manager.data.MintedTokenDto
 import com.kidsgalaxy.manager.data.TabletDto
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -63,10 +64,12 @@ private val Muted = Color(0xFFB0BEC5)
 fun TabletsScreen(baseUrl: String) {
     val context = LocalContext.current
     val api = remember(baseUrl) { ApiFactory.create(context, baseUrl) }
+    val tabletsViewModel = remember(baseUrl) { TabletsViewModel(api) }
+    val tabletsState by tabletsViewModel.uiState.collectAsState()
+    val minted = tabletsState.minted
     val scope = rememberCoroutineScope()
     var tablets by remember { mutableStateOf<List<TabletDto>>(emptyList()) }
     var choosing by remember { mutableStateOf(false) }
-    var minted by remember { mutableStateOf<MintedTokenDto?>(null) }
     var pendingRemove by remember { mutableStateOf<TabletDto?>(null) }
     var remaining by remember { mutableIntStateOf(0) }
 
@@ -156,12 +159,7 @@ fun TabletsScreen(baseUrl: String) {
                     } else {
                         Button(
                             onClick = {
-                                scope.launch {
-                                    val response = api.relinkTablet(tablet.tabletId)
-                                    if (response.isSuccessful) {
-                                        minted = response.body()
-                                    }
-                                }
+                                tabletsViewModel.relink(tablet.tabletId, tablet.role)
                             },
                             modifier = Modifier.heightIn(min = 48.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
@@ -188,19 +186,13 @@ fun TabletsScreen(baseUrl: String) {
             confirmButton = {
                 TextButton(onClick = {
                     choosing = false
-                    scope.launch {
-                        val response = api.mintEnrollToken(MintTokenDto("kid"))
-                        if (response.isSuccessful) minted = response.body()
-                    }
+                    tabletsViewModel.mint("kid")
                 }) { Text(stringResource(R.string.tablet_role_kid)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     choosing = false
-                    scope.launch {
-                        val response = api.mintEnrollToken(MintTokenDto("manager"))
-                        if (response.isSuccessful) minted = response.body()
-                    }
+                    tabletsViewModel.mint("manager")
                 }) { Text(stringResource(R.string.tablet_role_manager)) }
             },
         )
@@ -226,6 +218,40 @@ fun TabletsScreen(baseUrl: String) {
                 }
             },
         )
+    }
+
+    tabletsState.mintError?.let { error ->
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF0A0E2A))
+                    .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                stringResource(qrMintErrorMessage(error)),
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = { tabletsViewModel.retry() },
+                modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
+            ) {
+                Text(stringResource(R.string.qr_mint_retry))
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { tabletsViewModel.clearError() },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.cancel), color = Color.White)
+            }
+        }
     }
 
     minted?.let { token ->
@@ -297,10 +323,7 @@ fun TabletsScreen(baseUrl: String) {
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = {
-                        scope.launch {
-                            val response = api.mintEnrollToken(MintTokenDto(token.role))
-                            if (response.isSuccessful) minted = response.body()
-                        }
+                        tabletsViewModel.mint(token.role)
                     },
                     modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
@@ -311,7 +334,7 @@ fun TabletsScreen(baseUrl: String) {
                     onClick = {
                         scope.launch {
                             api.cancelEnrollTokens(token.role)
-                            minted = null
+                            tabletsViewModel.clearMinted()
                             (context as? androidx.activity.ComponentActivity)?.keepScreenSecure(false)
                             refresh()
                         }
@@ -324,3 +347,10 @@ fun TabletsScreen(baseUrl: String) {
         }
     }
 }
+
+private fun qrMintErrorMessage(error: QrMintError): Int =
+    when (error) {
+        QrMintError.CertificateExpired -> R.string.qr_room_certificate_expired
+        QrMintError.CertificatesUnavailable -> R.string.qr_certs_unavailable
+        QrMintError.Network, is QrMintError.Server -> R.string.qr_mint_failed
+    }

@@ -50,6 +50,7 @@ class Settings:
     environment: str = "production"
     cert_dir: Path = Path("certs")
     enroll_signer_socket: Path | None = None
+    insecure_dev: bool = False
 
     @property
     def is_development(self) -> bool:
@@ -159,4 +160,5 @@ class Settings:
                 if (source.get("ENROLL_SIGNER_SOCKET") or "").strip()
                 else None
             ),
+            insecure_dev=insecure_dev,
         )
