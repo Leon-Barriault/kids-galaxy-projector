@@ -166,26 +166,54 @@ def test_enrolled_certificate_is_rejected_by_nginx_after_revocation(tmp_path):
         assert "ok" in before.stdout
         signer.revoke_serial(serial, legacy=False)
         write_nginx_crl(cert_dir)
-        subprocess.run(
-            ["nginx", "-c", str(conf), "-s", "reload"],
-            check=False,
-            capture_output=True,
-        )
-        time.sleep(0.4)
-        after = subprocess.run(
+        crl_text = subprocess.run(
             [
-                "curl",
-                "-sk",
-                "--cert",
-                str(client_cert),
-                "--key",
-                str(client_key),
-                f"https://127.0.0.1:{port}/",
+                "openssl",
+                "crl",
+                "-in",
+                str(cert_dir / "enrollment-ca.crl"),
+                "-noout",
+                "-text",
             ],
+            check=True,
             capture_output=True,
             text=True,
+        ).stdout
+        assert serial in crl_text.replace(":", "").upper()
+        combined = (cert_dir / "ca.crl").read_text(encoding="utf-8")
+        assert combined.count("BEGIN X509 CRL") >= 2
+        # Reload can race on a busy runner. Restart so nginx rereads ca.crl.
+        subprocess.run(
+            ["nginx", "-c", str(conf), "-s", "quit"],
             check=False,
+            capture_output=True,
         )
+        proc.wait(timeout=5)
+        proc = subprocess.Popen(
+            ["nginx", "-c", str(conf), "-g", "daemon off;"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        after = None
+        for _ in range(20):
+            time.sleep(0.2)
+            after = subprocess.run(
+                [
+                    "curl",
+                    "-sk",
+                    "--cert",
+                    str(client_cert),
+                    "--key",
+                    str(client_key),
+                    f"https://127.0.0.1:{port}/",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if after.returncode != 0 or "ok" not in after.stdout:
+                break
+        assert after is not None
         assert after.returncode != 0 or "ok" not in after.stdout
     finally:
         proc.terminate()
