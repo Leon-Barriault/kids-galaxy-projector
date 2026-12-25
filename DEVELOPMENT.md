@@ -23,7 +23,11 @@ bash scripts/install_room.sh --pull
 ```
 
 `:latest` is published from `main`. A room that needs a pinned version can set
-`KIDS_GALAXY_IMAGE` to a `vX.Y.Z` tag.
+`KIDS_GALAXY_IMAGE` to a published `X.Y.Z` image tag, or to a `sha-<commit>`
+tag from a `main` push. Git release tags stay `vX.Y.Z`. The GHCR semver tag
+drops the leading `v`. A pin must name a tag that has already been published.
+If the named image cannot be pulled, `scripts/install_room.sh --pull` falls
+back to a local build.
 
 `scripts/install_room.sh --dry-run` checks Docker, Compose, OpenSSL, curl,
 disk space, and ports 8000/8443 without writing certificates or starting

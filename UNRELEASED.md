@@ -37,8 +37,6 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - `android/local.properties` is gitignored. Copy
   `android/local.properties.example` for local SDK and debug-host settings.
 - Manager release builds now run R8, matching the kid app.
-- Dependabot now groups weekly updates by ecosystem: GitHub Actions, pip,
-  and Gradle.
 - The galaxy wall runs faster and barely pauses when a drawing arrives.
   Measured with the real server and Chrome on an Intel Iris Xe, 12 planets at
   1920×1080:
@@ -79,11 +77,14 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   `ghcr.io/leon-barriault/kids-galaxy-projector`, including the `latest` tag.
   Pull requests do not publish the image.
 - Documentation: the project adopted AI-DLC. Process docs now describe
-  Inception, Construction, and Operations, trunk-based pull requests to
-  `main`, and grouped Dependabot updates. See [AI-DLC.md](AI-DLC.md) and
+  Inception, Construction, and Operations, and trunk-based pull requests to
+  `main`. See [AI-DLC.md](AI-DLC.md) and
   [docs/decisions/0004-adopt-ai-dlc.md](docs/decisions/0004-adopt-ai-dlc.md).
+- Dependabot now groups weekly updates by ecosystem: GitHub Actions, pip,
+  and Gradle.
 - The room installer default published image is
-  `ghcr.io/leon-barriault/kids-galaxy-projector:latest`.
+  `ghcr.io/leon-barriault/kids-galaxy-projector:latest`. A room that needs a
+  pin uses a published `X.Y.Z` image tag or a `sha-<commit>` tag.
 
 - A small shuttle follows the mouse on the galaxy wall. The page hides the
   system cursor, which left anyone steering the wall with a mouse with nothing

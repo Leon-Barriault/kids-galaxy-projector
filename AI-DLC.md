@@ -109,7 +109,9 @@ next Inception.
 
 The published field image is `ghcr.io/leon-barriault/kids-galaxy-projector:latest`,
 which is published from `main`. A room that needs a pinned version can pull a
-`vX.Y.Z` tag instead.
+published `X.Y.Z` image tag, or a `sha-<commit>` tag from a `main` push.
+Git release tags stay `vX.Y.Z`. The GHCR semver tag drops the leading `v`.
+A pin must name a tag that has already been published.
 
 ## Human gates
 

@@ -45,7 +45,9 @@ and in ungrouped dependency updates, not in the tests.
   and `hotfix/x.y.z` are no longer the documented integration path.
 - Process docs point to `AI-DLC.md`. Intent folders live under `docs/aidlc/`.
 - Field machines pull `ghcr.io/leon-barriault/kids-galaxy-projector:latest`
-  from `main`, or a `vX.Y.Z` tag when a room needs a pin.
+  from `main`. A room that needs a pin uses a published `X.Y.Z` image tag, or
+  a `sha-<commit>` tag from a `main` push. Git release tags stay `vX.Y.Z`.
+  The GHCR semver tag drops the leading `v`.
 - CI workflows may still list `develop` until that branch is retired. That
   leftover trigger does not restore `develop` as an integration branch.
 - A Bolt is never blocked on an unrelated Dependabot pull request.
