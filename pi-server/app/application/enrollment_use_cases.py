@@ -21,6 +21,7 @@ from app.domain.enrollment import (
     new_serial_hex,
     new_tablet_id,
     next_display_index,
+    normalize_serial,
     token_ttl,
     tokens_match,
 )
@@ -64,31 +65,32 @@ class EnrollmentUseCases:
     ) -> dict:
         role = self._role(role_value)
         now = self._clock()
-        tokens = self._store.load_tokens()
-        if cancel_existing_for_role:
-            tokens = [
-                token
-                if token.role is not role or token.burned
-                else EnrollmentToken(
-                    token_hash=token.token_hash,
-                    role=token.role,
-                    expires_at=token.expires_at,
-                    burned=True,
-                    reserved_tablet_id=token.reserved_tablet_id,
-                )
-                for token in tokens
-            ]
-        if not can_mint_token(tokens, role, now):
-            raise EnrollmentRateLimitedError()
-        raw = new_enrollment_token()
-        record = EnrollmentToken(
-            token_hash=hash_token(raw),
-            role=role,
-            expires_at=now + token_ttl(role),
-            reserved_tablet_id=reserved_tablet_id,
-        )
-        tokens.append(record)
-        self._store.save_tokens(tokens)
+        with self._store.locked():
+            tokens = self._store.load_tokens()
+            if cancel_existing_for_role:
+                tokens = [
+                    token
+                    if token.role is not role or token.burned
+                    else EnrollmentToken(
+                        token_hash=token.token_hash,
+                        role=token.role,
+                        expires_at=token.expires_at,
+                        burned=True,
+                        reserved_tablet_id=token.reserved_tablet_id,
+                    )
+                    for token in tokens
+                ]
+            if not can_mint_token(tokens, role, now):
+                raise EnrollmentRateLimitedError()
+            raw = new_enrollment_token()
+            record = EnrollmentToken(
+                token_hash=hash_token(raw),
+                role=role,
+                expires_at=now + token_ttl(role),
+                reserved_tablet_id=reserved_tablet_id,
+            )
+            tokens.append(record)
+            self._store.save_tokens(tokens)
         return {
             "token": raw,
             "role": role.value,
@@ -106,34 +108,35 @@ class EnrollmentUseCases:
             raise EnrollmentValidationError() from error
 
         now = self._clock()
-        tokens = self._store.load_tokens()
-        matched: EnrollmentToken | None = None
-        updated: list[EnrollmentToken] = []
-        for stored in tokens:
-            if tokens_match(token, stored.token_hash):
-                matched = stored
-                # Burn before any signing work. A later CSR or network failure
-                # must not make the same code usable by another tablet.
-                updated.append(
-                    EnrollmentToken(
-                        token_hash=stored.token_hash,
-                        role=stored.role,
-                        expires_at=stored.expires_at,
-                        burned=True,
-                        reserved_tablet_id=stored.reserved_tablet_id,
+        with self._store.locked():
+            tokens = self._store.load_tokens()
+            matched: EnrollmentToken | None = None
+            updated: list[EnrollmentToken] = []
+            for stored in tokens:
+                if tokens_match(token, stored.token_hash):
+                    matched = stored
+                    # Burn before any signing work. A later CSR or network failure
+                    # must not make the same code usable by another tablet.
+                    updated.append(
+                        EnrollmentToken(
+                            token_hash=stored.token_hash,
+                            role=stored.role,
+                            expires_at=stored.expires_at,
+                            burned=True,
+                            reserved_tablet_id=stored.reserved_tablet_id,
+                        )
                     )
-                )
-            else:
-                updated.append(stored)
-        if matched is None:
-            raise TokenUnknownError()
-        if matched.burned:
+                else:
+                    updated.append(stored)
+            if matched is None:
+                raise TokenUnknownError()
+            if matched.burned:
+                self._store.save_tokens(updated)
+                raise TokenUsedError()
+            if matched.expires_at <= now:
+                self._store.save_tokens(updated)
+                raise TokenExpiredError()
             self._store.save_tokens(updated)
-            raise TokenUsedError()
-        if matched.expires_at <= now:
-            self._store.save_tokens(updated)
-            raise TokenExpiredError()
-        self._store.save_tokens(updated)
 
         try:
             key_info = self._signer.inspect_csr(csr_pem)
@@ -144,7 +147,7 @@ class EnrollmentUseCases:
         tablets = self._store.load_tablets()
         tablet_id = matched.reserved_tablet_id or new_tablet_id()
         existing = next((item for item in tablets if item.tablet_id == tablet_id), None)
-        serial = new_serial_hex()
+        serial = normalize_serial(new_serial_hex())
         not_before, not_after = certificate_window(now, matched.role)
         common_name = tablet_id
         certificate = self._signer.sign_tablet(
@@ -267,7 +270,9 @@ class EnrollmentUseCases:
         self._store.unlock_setup(until)
 
     def setup_is_unlocked(self) -> bool:
-        return self._store.setup_unlocked_until() > self._clock().timestamp()
+        if self._store.setup_unlocked_until() <= self._clock().timestamp():
+            return False
+        return self._store.setup_secret_matches()
 
     def mint_setup_token(self, role_value: str) -> dict:
         if not self.setup_is_unlocked():
@@ -292,7 +297,7 @@ class EnrollmentUseCases:
     def is_revoked(self, serial: str | None) -> bool:
         if not serial:
             return False
-        return serial.upper() in self._store.revoked_serials()
+        return normalize_serial(serial) in self._store.revoked_serials()
 
     def mark_seen(self, serial: str | None) -> None:
         if not serial:
@@ -302,7 +307,8 @@ class EnrollmentUseCases:
         changed = False
         updated: list[TabletRecord] = []
         for item in tablets:
-            if item.serial.upper() == serial.upper() and item.status is TabletStatus.LINKED:
+            same_serial = normalize_serial(item.serial) == normalize_serial(serial)
+            if same_serial and item.status is TabletStatus.LINKED:
                 updated.append(
                     TabletRecord(
                         tablet_id=item.tablet_id,
@@ -330,7 +336,8 @@ class EnrollmentUseCases:
     ) -> None:
         role = self._role(role_value)
         tablets = self._store.load_tablets()
-        if any(item.serial.upper() == serial.upper() for item in tablets):
+        serial = normalize_serial(serial)
+        if any(normalize_serial(item.serial) == serial for item in tablets):
             return
         index = next_display_index(tablets, role)
         tablets.append(
@@ -338,12 +345,34 @@ class EnrollmentUseCases:
                 tablet_id=f"legacy-{name}",
                 role=role,
                 display_index=index,
-                serial=serial.upper(),
+                serial=serial,
                 status=TabletStatus.LINKED,
                 legacy=True,
             )
         )
         self._store.save_tablets(tablets)
+
+    def cancel_tokens(self, role_value: str | None = None) -> dict:
+        role = self._role(role_value) if role_value else None
+        with self._store.locked():
+            tokens = []
+            cancelled = 0
+            for token in self._store.load_tokens():
+                if token.burned or (role is not None and token.role is not role):
+                    tokens.append(token)
+                    continue
+                tokens.append(
+                    EnrollmentToken(
+                        token_hash=token.token_hash,
+                        role=token.role,
+                        expires_at=token.expires_at,
+                        burned=True,
+                        reserved_tablet_id=token.reserved_tablet_id,
+                    )
+                )
+                cancelled += 1
+            self._store.save_tokens(tokens)
+        return {"cancelled": cancelled}
 
     def _role(self, value: str) -> TabletRole:
         try:

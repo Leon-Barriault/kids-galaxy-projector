@@ -76,9 +76,7 @@ def test_setup_requires_unlock_and_blocks_second_manager(tmp_path):
     except ManagerAlreadyLinkedError:
         pass
     tablets = store.load_tablets()
-    tablets.append(
-        TabletRecord("tablet-kid", TabletRole.KID, 1, "CC", TabletStatus.LINKED, False)
-    )
+    tablets.append(TabletRecord("tablet-kid", TabletRole.KID, 1, "CC", TabletStatus.LINKED, False))
     store.save_tablets(tablets)
 
 

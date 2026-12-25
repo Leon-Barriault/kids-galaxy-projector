@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import subprocess
 from pathlib import Path
 
@@ -28,9 +30,17 @@ def inspect_csr_pem(csr_pem: str) -> PublicKeyInfo:
     if verify.returncode != 0:
         raise CsrInspectionError("csr_pop")
 
-    text = subprocess.run(
-        ["openssl", "req", "-noout", "-text"],
+    pubkey = subprocess.run(
+        ["openssl", "req", "-noout", "-pubkey"],
         input=encoded,
+        capture_output=True,
+        check=False,
+    )
+    if pubkey.returncode != 0 or not pubkey.stdout:
+        raise CsrInspectionError("csr_parse")
+    text = subprocess.run(
+        ["openssl", "pkey", "-pubin", "-text", "-noout"],
+        input=pubkey.stdout,
         capture_output=True,
         check=False,
     )
@@ -42,26 +52,30 @@ def inspect_csr_pem(csr_pem: str) -> PublicKeyInfo:
     curve = None
     for line in body.splitlines():
         stripped = line.strip()
-        if stripped.startswith("Public Key Algorithm:"):
-            algorithm = stripped.split(":", 1)[1].strip()
-        elif "Public-Key:" in stripped:
+        if stripped.startswith("Public-Key:"):
             digits = "".join(char for char in stripped if char.isdigit())
             size_bits = int(digits) if digits else 0
         elif stripped.startswith("ASN1 OID:") or stripped.startswith("NIST CURVE:"):
             curve = stripped.split(":", 1)[1].strip()
-    if algorithm in {"id-ecPublicKey", "EC"}:
+        elif "Public Key Algorithm:" in stripped:
+            algorithm = stripped.split(":", 1)[1].strip()
+    if curve:
         return PublicKeyInfo(algorithm="EC", size_bits=size_bits or 256, curve=curve)
-    if algorithm in {"rsaEncryption", "RSA"}:
+    if algorithm in {"rsaEncryption", "RSA"} or size_bits >= 2048:
         return PublicKeyInfo(algorithm="RSA", size_bits=size_bits, curve=None)
     raise CsrInspectionError("csr_key")
 
 
+def pem_to_der(pem: str) -> bytes:
+    lines = [
+        line.strip() for line in pem.splitlines() if line.strip() and not line.startswith("-----")
+    ]
+    return base64.b64decode("".join(lines))
+
+
 def fingerprint_sha256(cert_path: Path) -> str:
-    result = subprocess.run(
-        ["openssl", "x509", "-in", str(cert_path), "-noout", "-fingerprint", "-sha256"],
-        capture_output=True,
-        check=True,
-        text=True,
-    )
-    _, _, value = result.stdout.strip().partition("=")
-    return value.replace(":", "").lower()
+    return hashlib.sha256(pem_to_der(cert_path.read_text(encoding="utf-8"))).hexdigest()
+
+
+def fingerprint_sha256_pem(pem: str) -> str:
+    return hashlib.sha256(pem_to_der(pem)).hexdigest()

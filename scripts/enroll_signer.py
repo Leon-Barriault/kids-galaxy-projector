@@ -12,7 +12,6 @@ import json
 import os
 import socket
 import stat
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -20,8 +19,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pi-server"))
 
-from app.domain.enrollment import TabletRole  # noqa: E402
+from app.domain.enrollment import (  # noqa: E402
+    SERIAL_RE,
+    TABLET_ID_RE,
+    TabletRole,
+    normalize_serial,
+)
+from app.infrastructure.certificate_signer import (  # noqa: E402
+    _revoke_with_ca,
+    _sign_csr,
+    reload_nginx_gateway,
+    write_nginx_crl,
+)
 from app.infrastructure.openssl_csr import fingerprint_sha256, inspect_csr_pem  # noqa: E402
+
+MAX_REQUEST_BYTES = 16 * 1024
+SOCKET_TIMEOUT_SECONDS = 5
 
 
 def _reply(ok: bool, **payload: object) -> bytes:
@@ -68,8 +81,12 @@ class EnrollmentSigner:
         csr_pem = request.get("csr") or ""
         inspect_csr_pem(csr_pem)
         role = TabletRole(request["role"])
-        common_name = request["common_name"]
-        serial_hex = request["serial_hex"]
+        common_name = str(request.get("common_name") or "")
+        serial_hex = normalize_serial(str(request.get("serial_hex") or ""))
+        if not TABLET_ID_RE.fullmatch(common_name):
+            raise ValueError("common_name")
+        if not SERIAL_RE.fullmatch(serial_hex) or len(serial_hex) < 16:
+            raise ValueError("serial")
         ca_cert = self.cert_dir / "enrollment-ca.crt"
         ca_key = self.cert_dir / "enrollment-ca.key"
         with tempfile.TemporaryDirectory() as tmp:
@@ -84,8 +101,6 @@ class EnrollmentSigner:
                 "extendedKeyUsage=clientAuth\n",
                 encoding="utf-8",
             )
-            from app.infrastructure.certificate_signer import _sign_csr
-
             _sign_csr(
                 csr_path=csr_path,
                 cert_path=cert_path,
@@ -101,70 +116,26 @@ class EnrollmentSigner:
             pem = cert_path.read_text(encoding="utf-8")
         issued = self.state_dir / "issued-enrollment"
         issued.mkdir(parents=True, exist_ok=True)
-        (issued / f"{serial_hex.upper()}.crt").write_text(pem, encoding="utf-8")
+        (issued / f"{serial_hex}.crt").write_text(pem, encoding="utf-8")
         return pem
 
     def _revoke(self, serial: str, legacy: bool) -> None:
-        serial = serial.upper()
+        serial = normalize_serial(serial)
+        if not SERIAL_RE.fullmatch(serial):
+            raise ValueError("serial")
         issued = self.state_dir / "issued-enrollment" / f"{serial}.crt"
-        if not legacy and issued.is_file():
-            self._revoke_intermediate(issued)
-        pending = self.state_dir / "pending-revocations.json"
-        items = []
-        if pending.exists():
-            items = json.loads(pending.read_text(encoding="utf-8"))
-        items.append({"serial": serial, "legacy": legacy})
-        pending.write_text(json.dumps(items), encoding="utf-8")
-
-    def _revoke_intermediate(self, cert_path: Path) -> None:
-        db_dir = self.cert_dir / "enrollment-ca-db"
-        db_dir.mkdir(parents=True, exist_ok=True)
-        index = db_dir / "index.txt"
-        if not index.exists():
-            index.write_text("", encoding="utf-8")
-        (db_dir / "index.txt.attr").write_text("unique_subject = no\n", encoding="utf-8")
-        if not (db_dir / "serial").exists():
-            (db_dir / "serial").write_text("1000\n", encoding="utf-8")
-        if not (db_dir / "crlnumber").exists():
-            (db_dir / "crlnumber").write_text("1000\n", encoding="utf-8")
-        cnf = db_dir / "openssl.cnf"
-        cnf.write_text(
-            "\n".join(
-                [
-                    "[ ca ]",
-                    "default_ca = enrollment_ca",
-                    "[ enrollment_ca ]",
-                    f"dir = {db_dir}",
-                    "database = $dir/index.txt",
-                    "new_certs_dir = $dir",
-                    f"certificate = {self.cert_dir / 'enrollment-ca.crt'}",
-                    f"private_key = {self.cert_dir / 'enrollment-ca.key'}",
-                    "serial = $dir/serial",
-                    "crlnumber = $dir/crlnumber",
-                    "default_crl_days = 800",
-                    "default_md = sha256",
-                    "policy = enrollment_policy",
-                    "unique_subject = no",
-                    "[ enrollment_policy ]",
-                    "commonName = supplied",
-                    "organizationalUnitName = optional",
-                    "organizationName = optional",
-                ]
+        if not legacy:
+            if not issued.is_file():
+                raise ValueError("unknown serial")
+            _revoke_with_ca(
+                cert_path=issued,
+                ca_cert=self.cert_dir / "enrollment-ca.crt",
+                ca_key=self.cert_dir / "enrollment-ca.key",
+                db_dir=self.cert_dir / "enrollment-ca-db",
+                crl_path=self.cert_dir / "enrollment-ca.crl",
             )
-            + "\n",
-            encoding="utf-8",
-        )
-        subprocess.run(
-            ["openssl", "ca", "-batch", "-config", str(cnf), "-revoke", str(cert_path)],
-            check=False,
-            capture_output=True,
-        )
-        crl_path = self.cert_dir / "enrollment-ca.crl"
-        subprocess.run(
-            ["openssl", "ca", "-batch", "-config", str(cnf), "-gencrl", "-out", str(crl_path)],
-            check=False,
-            capture_output=True,
-        )
+        write_nginx_crl(self.cert_dir)
+        reload_nginx_gateway()
 
 
 def serve(socket_path: Path, cert_dir: Path, state_dir: Path) -> None:
@@ -174,14 +145,20 @@ def serve(socket_path: Path, cert_dir: Path, state_dir: Path) -> None:
     signer = EnrollmentSigner(cert_dir, state_dir)
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     server.bind(str(socket_path))
-    os.chmod(socket_path, stat.S_IRUSR | stat.S_IWUSR)
+    os.chmod(socket_path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IWGRP)
     server.listen(8)
+    server.settimeout(None)
     while True:
         conn, _ = server.accept()
+        conn.settimeout(SOCKET_TIMEOUT_SECONDS)
         with conn:
             data = b""
             while b"\n" not in data:
-                piece = conn.recv(65536)
+                if len(data) >= MAX_REQUEST_BYTES:
+                    conn.sendall(_reply(False, error="too_large"))
+                    data = b""
+                    break
+                piece = conn.recv(min(4096, MAX_REQUEST_BYTES - len(data)))
                 if not piece:
                     break
                 data += piece

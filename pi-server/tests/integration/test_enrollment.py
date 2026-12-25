@@ -5,7 +5,15 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.factory import create_app
+from app.infrastructure.certificate_signer import LocalEnrollmentSigner
 from tests.helpers_enrollment import make_csr, write_enrollment_pki
+
+
+def _app(settings: Settings):
+    return create_app(
+        settings,
+        certificate_signer=LocalEnrollmentSigner(settings.cert_dir, settings.state_dir),
+    )
 
 
 def _secure_settings(tmp_path: Path) -> Settings:
@@ -22,6 +30,7 @@ def _secure_settings(tmp_path: Path) -> Settings:
         authorization_enabled=True,
         allowed_origins=(),
         trusted_role_proxy_hosts=("testclient",),
+        advertise_host="kids-galaxy.local",
     )
 
 
@@ -36,7 +45,7 @@ def _manager_headers(serial: str = "ABC123") -> dict[str, str]:
 
 def test_enroll_mints_kid_certificate_and_burns_token(tmp_path):
     settings = _secure_settings(tmp_path)
-    app = create_app(settings)
+    app = _app(settings)
     client = TestClient(app)
     minted = client.post(
         "/api/admin/tablets/enroll-tokens",
@@ -54,19 +63,19 @@ def test_enroll_mints_kid_certificate_and_burns_token(tmp_path):
     assert "BEGIN CERTIFICATE" in body["certificate"]
     assert "token" not in body
     reused = client.post("/api/enroll", json={"token": token, "csr": csr})
-    assert reused.status_code == 409
+    assert reused.status_code == 403
 
 
 def test_projector_cannot_mint_tokens(tmp_path):
     settings = _secure_settings(tmp_path)
-    client = TestClient(create_app(settings))
+    client = TestClient(_app(settings))
     response = client.post("/api/admin/tablets/enroll-tokens", json={"role": "kid"})
     assert response.status_code == 403
 
 
 def test_setup_page_is_hidden_from_the_gateway(tmp_path):
     settings = _secure_settings(tmp_path)
-    client = TestClient(create_app(settings))
+    client = TestClient(_app(settings))
     blocked = client.get("/setup", headers={"X-Kids-Galaxy-Proxy": "mtls-gateway"})
     assert blocked.status_code == 404
     local = client.get("/setup")
@@ -76,7 +85,7 @@ def test_setup_page_is_hidden_from_the_gateway(tmp_path):
 
 def test_revoked_serial_is_rejected_immediately(tmp_path):
     settings = _secure_settings(tmp_path)
-    app = create_app(settings)
+    app = _app(settings)
     client = TestClient(app)
     minted = client.post(
         "/api/admin/tablets/enroll-tokens",
@@ -107,20 +116,42 @@ def test_revoked_serial_is_rejected_immediately(tmp_path):
     assert denied.status_code == 403
 
 
+def _setup_headers(client: TestClient) -> dict[str, str]:
+    return {
+        "X-Kids-Galaxy-Setup-Code": client.app.state.enrollment_store.setup_code(),
+        "Sec-Fetch-Site": "same-origin",
+        "Origin": "http://127.0.0.1:8000",
+    }
+
+
 def test_setup_unlock_required_for_first_manager(tmp_path):
     settings = _secure_settings(tmp_path)
-    client = TestClient(create_app(settings))
-    locked = client.post("/api/setup/enroll-tokens", json={"role": "manager"})
-    assert locked.status_code == 409
+    client = TestClient(_app(settings))
+    locked = client.post(
+        "/api/setup/enroll-tokens",
+        json={"role": "manager"},
+        headers={"Sec-Fetch-Site": "same-origin"},
+    )
+    assert locked.status_code in {403, 409}
     client.app.state.enrollment.unlock_setup()
-    minted = client.post("/api/setup/enroll-tokens", json={"role": "manager"})
+    missing = client.post("/api/setup/enroll-tokens", json={"role": "manager"})
+    assert missing.status_code == 403
+    minted = client.post(
+        "/api/setup/enroll-tokens",
+        json={"role": "manager"},
+        headers=_setup_headers(client),
+    )
     assert minted.status_code == 200, minted.text
     assert minted.json()["role"] == "manager"
+    payload = minted.json()["qr_payload"]
+    assert "127.0.0.1" not in payload
+    assert "localhost" not in payload
+    assert minted.json()["host"] not in {"127.0.0.1", "localhost", "::1"}
 
 
 def test_csr_subject_is_ignored(tmp_path):
     settings = _secure_settings(tmp_path)
-    client = TestClient(create_app(settings))
+    client = TestClient(_app(settings))
     minted = client.post(
         "/api/admin/tablets/enroll-tokens",
         json={"role": "kid"},
@@ -144,3 +175,38 @@ def test_csr_subject_is_ignored(tmp_path):
     assert "OU=kid" in subject.replace(" ", "")
     assert "pwned" not in subject
     assert enrolled.json()["tablet_id"] in subject
+
+
+def test_cancel_enroll_token_burns_it(tmp_path):
+    settings = _secure_settings(tmp_path)
+    client = TestClient(_app(settings))
+    minted = client.post(
+        "/api/admin/tablets/enroll-tokens",
+        json={"role": "kid"},
+        headers=_manager_headers(),
+    )
+    cancelled = client.delete(
+        "/api/admin/tablets/enroll-tokens",
+        headers=_manager_headers(),
+    )
+    assert cancelled.status_code == 200
+    csr = make_csr(tmp_path)
+    denied = client.post(
+        "/api/enroll",
+        json={"token": minted.json()["token"], "csr": csr},
+    )
+    assert denied.status_code == 403
+
+
+def test_legacy_manifest_is_imported_without_private_keys(tmp_path):
+    settings = _secure_settings(tmp_path)
+    settings.state_dir.mkdir(parents=True, exist_ok=True)
+    (settings.state_dir / "legacy-tablets.json").write_text(
+        '{"tablets":[{"name":"kid-1","role":"kid","serial":"00ab"}]}',
+        encoding="utf-8",
+    )
+    client = TestClient(_app(settings))
+    listed = client.get("/api/admin/tablets", headers=_manager_headers())
+    assert listed.status_code == 200
+    serials = [item["serial"] for item in listed.json()["tablets"]]
+    assert "AB" in serials

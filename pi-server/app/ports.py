@@ -281,6 +281,16 @@ class EnrollmentStore(ABC):
     def unlock_setup(self, until_timestamp: float) -> None:
         """Allow the loopback setup page to mint tokens until this time."""
 
+    @abstractmethod
+    def setup_secret_matches(self) -> bool:
+        """Return True when the local admin secret matches the stored unlock."""
+
+    def locked(self):
+        """Serialize token burns and registry writes. Default is a no-op."""
+        from contextlib import nullcontext
+
+        return nullcontext()
+
 
 class CertificateSigner(ABC):
     """Signs tablet certificates without exposing a CA private key to the API."""

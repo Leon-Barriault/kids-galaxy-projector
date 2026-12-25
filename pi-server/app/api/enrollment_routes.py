@@ -16,9 +16,16 @@ from app.domain.enrollment_errors import (
     ManagerAlreadyLinkedError,
     SetupLockedError,
 )
+from app.domain.room_host import tablet_facing_host
 from app.i18n.catalog import negotiate, render
 
 SETUP_PAGE = Path(__file__).resolve().parents[2] / "static" / "setup.html"
+SETUP_CODE_HEADER = "x-kids-galaxy-setup-code"
+LOOPBACK_ORIGINS = {
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://[::1]:8000",
+}
 
 
 class EnrollRequest(BaseModel):
@@ -49,6 +56,25 @@ def _loopback_only(request: Request, container: ApiContainer) -> None:
         raise HTTPException(status_code=404, detail="Not found")
 
 
+def _setup_csrf_ok(request: Request) -> bool:
+    site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+    origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    if site in {"same-origin", "none"}:
+        return True
+    return origin in LOOPBACK_ORIGINS
+
+
+def _require_setup_auth(request: Request, container: ApiContainer) -> None:
+    _loopback_only(request, container)
+    if not _setup_csrf_ok(request):
+        raise HTTPException(status_code=403, detail="Not found")
+    presented = request.headers.get(SETUP_CODE_HEADER) or ""
+    store = container.enrollment_store
+    checker = getattr(store, "setup_code_matches", None)
+    if checker is None or not checker(presented):
+        raise HTTPException(status_code=403, detail="Not found")
+
+
 def _qr_png(payload: str) -> bytes:
     try:
         import segno
@@ -65,6 +91,17 @@ def _qr_png_b64(payload: str) -> str:
     return base64.b64encode(_qr_png(payload)).decode("ascii")
 
 
+def _mint_payload(container: ApiContainer, minted: dict) -> dict:
+    minted["host"] = tablet_facing_host(container.settings.advertise_host)
+    minted["port"] = 8443
+    minted["qr_payload"] = (
+        f"KG1|{minted['host']}|{minted['port']}|{minted['ca_fingerprint']}|"
+        f"{minted['role']}|{minted['token']}"
+    )
+    minted["qr_png_base64"] = _qr_png_b64(minted["qr_payload"])
+    return minted
+
+
 def build_enrollment_router(container: ApiContainer) -> APIRouter:
     router = APIRouter()
     manager_only = container.authorizer.dependency(ClientRole.MANAGER)
@@ -73,7 +110,6 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
     @router.post("/api/enroll")
     async def enroll_tablet(body: EnrollRequest, request: Request):
         result = enrollment.enroll(body.token, body.csr)
-        # Never echo the token. The tablet only needs the issued card.
         result.pop("token", None)
         return _no_store(result)
 
@@ -118,17 +154,11 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
     @router.post("/api/admin/tablets/enroll-tokens", dependencies=[Depends(manager_only)])
     async def mint_manager_token(body: MintTokenRequest, request: Request):
         minted = enrollment.mint_token(body.role, cancel_existing_for_role=True)
-        host = (
-            request.headers.get("x-forwarded-host") or request.url.hostname or "kids-galaxy.local"
-        )
-        minted["host"] = host.split(":")[0]
-        minted["port"] = 8443
-        minted["qr_payload"] = (
-            f"KG1|{minted['host']}|{minted['port']}|{minted['ca_fingerprint']}|"
-            f"{minted['role']}|{minted['token']}"
-        )
-        minted["qr_png_base64"] = _qr_png_b64(minted["qr_payload"])
-        return _no_store(minted)
+        return _no_store(_mint_payload(container, minted))
+
+    @router.delete("/api/admin/tablets/enroll-tokens", dependencies=[Depends(manager_only)])
+    async def cancel_manager_tokens(role: str | None = None):
+        return _no_store(enrollment.cancel_tokens(role))
 
     @router.post("/api/admin/tablets/{tablet_id}/remove", dependencies=[Depends(manager_only)])
     async def remove_tablet(tablet_id: str, request: Request):
@@ -138,17 +168,7 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
     @router.post("/api/admin/tablets/{tablet_id}/relink", dependencies=[Depends(manager_only)])
     async def relink_tablet(tablet_id: str, request: Request):
         minted = enrollment.prepare_relink(tablet_id)
-        host = (
-            request.headers.get("x-forwarded-host") or request.url.hostname or "kids-galaxy.local"
-        )
-        minted["host"] = host.split(":")[0]
-        minted["port"] = 8443
-        minted["qr_payload"] = (
-            f"KG1|{minted['host']}|{minted['port']}|{minted['ca_fingerprint']}|"
-            f"{minted['role']}|{minted['token']}"
-        )
-        minted["qr_png_base64"] = _qr_png_b64(minted["qr_payload"])
-        return _no_store(minted)
+        return _no_store(_mint_payload(container, minted))
 
     @router.get("/setup", response_class=HTMLResponse)
     async def setup_page(request: Request):
@@ -174,7 +194,7 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
 
     @router.post("/api/setup/enroll-tokens")
     async def setup_mint(body: MintTokenRequest, request: Request):
-        _loopback_only(request, container)
+        _require_setup_auth(request, container)
         try:
             minted = enrollment.mint_setup_token(body.role)
         except SetupLockedError:
@@ -183,14 +203,6 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
             raise
         except EnrollmentRateLimitedError:
             raise
-        host = request.url.hostname or "127.0.0.1"
-        minted["host"] = host
-        minted["port"] = 8443
-        minted["qr_payload"] = (
-            f"KG1|{minted['host']}|{minted['port']}|{minted['ca_fingerprint']}|"
-            f"{minted['role']}|{minted['token']}"
-        )
-        minted["qr_png_base64"] = _qr_png_b64(minted["qr_payload"])
-        return _no_store(minted)
+        return _no_store(_mint_payload(container, minted))
 
     return router

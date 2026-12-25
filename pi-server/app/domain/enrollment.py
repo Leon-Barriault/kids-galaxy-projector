@@ -29,7 +29,7 @@ MIN_RSA_BITS = 2048
 TABLET_ID_RE = re.compile(
     r"^tablet-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
 )
-SERIAL_RE = re.compile(r"^[0-9A-F]{16,}$")
+SERIAL_RE = re.compile(r"^[0-9A-F]{1,}$")
 
 
 class TabletRole(StrEnum):
@@ -82,6 +82,14 @@ def hash_token(token: str) -> str:
 
 def tokens_match(presented: str, stored_hash: str) -> bool:
     return hmac.compare_digest(hash_token(presented), stored_hash)
+
+
+def normalize_serial(serial: str | None) -> str:
+    value = (serial or "").strip()
+    if value.lower().startswith("serial="):
+        value = value.split("=", 1)[-1]
+    value = value.replace(":", "").strip().lstrip("0").upper()
+    return value or "0"
 
 
 def token_ttl(role: TabletRole) -> timedelta:
@@ -174,7 +182,7 @@ def can_remove_tablet(
         raise KeyError(tablet_id)
     if target.status is TabletStatus.REMOVED:
         return
-    if actor_serial and target.serial.upper() == actor_serial.upper():
+    if actor_serial and normalize_serial(target.serial) == normalize_serial(actor_serial):
         raise PermissionError("self")
     if target.role is TabletRole.MANAGER and len(linked_managers(tablets)) <= 1:
         raise PermissionError("last_manager")

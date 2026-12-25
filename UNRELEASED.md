@@ -34,6 +34,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - Certificate scripts keep passwords off the process list. The Windows firewall
   opens 8443 and 5353 to the local subnet only.
 - Kid and manager ProGuard keep rules now name the real transport packages.
+- QR enrollment pins the room CA with PKIX, burns setup tokens behind a local
+  code, and publishes a combined CRL that nginx reloads after revocation.
 - GitHub Actions workflows declare `permissions: contents: read`, pin
   third-party actions to commit SHAs, verify downloaded ktlint and hadolint
   checksums, and assemble signed release APKs on every pull request.

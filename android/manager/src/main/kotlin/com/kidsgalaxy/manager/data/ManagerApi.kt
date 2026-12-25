@@ -141,6 +141,11 @@ interface ManagerApi {
         @Body body: MintTokenDto,
     ): Response<MintedTokenDto>
 
+    @DELETE("api/admin/tablets/enroll-tokens")
+    suspend fun cancelEnrollTokens(
+        @Query("role") role: String? = null,
+    ): Response<ResponseBody>
+
     @POST("api/admin/tablets/{id}/remove")
     suspend fun removeTablet(
         @Path("id") id: String,

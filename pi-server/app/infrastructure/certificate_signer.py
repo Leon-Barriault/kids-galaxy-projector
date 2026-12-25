@@ -8,12 +8,20 @@ reads only the enrollment intermediate key.
 from __future__ import annotations
 
 import json
+import os
 import socket
 import subprocess
 import tempfile
 from pathlib import Path
 
-from app.domain.enrollment import PublicKeyInfo, TabletRole
+from app.domain.enrollment import (
+    SERIAL_RE,
+    TABLET_ID_RE,
+    PublicKeyInfo,
+    TabletRole,
+    certificate_days,
+    normalize_serial,
+)
 from app.infrastructure.openssl_csr import fingerprint_sha256, inspect_csr_pem
 from app.ports import CertificateSigner
 
@@ -47,6 +55,11 @@ class LocalEnrollmentSigner(CertificateSigner):
         not_after: str,
     ) -> str:
         self.inspect_csr(csr_pem)
+        if not TABLET_ID_RE.fullmatch(common_name):
+            raise SignerUnavailable("common_name")
+        serial_hex = normalize_serial(serial_hex)
+        if not SERIAL_RE.fullmatch(serial_hex) or len(serial_hex) < 16:
+            raise SignerUnavailable("serial")
         ca_cert = self._cert_dir / "enrollment-ca.crt"
         ca_key = self._cert_dir / "enrollment-ca.key"
         if not ca_cert.is_file() or not ca_key.is_file():
@@ -99,26 +112,20 @@ class LocalEnrollmentSigner(CertificateSigner):
         return fingerprint_sha256(self._cert_dir / "ca.crt")
 
     def revoke_serial(self, serial_hex: str, *, legacy: bool) -> None:
-        request = {
-            "serial": serial_hex.upper(),
-            "legacy": legacy,
-        }
-        pending = self._state_dir / "pending-revocations.json"
-        items = []
-        if pending.exists():
-            items = json.loads(pending.read_text(encoding="utf-8"))
-        items.append(request)
-        pending.write_text(json.dumps(items), encoding="utf-8")
+        serial_hex = normalize_serial(serial_hex)
+        if not SERIAL_RE.fullmatch(serial_hex):
+            raise SignerUnavailable("serial")
         self._try_local_revoke(serial_hex, legacy=legacy)
 
     def _record_issued(self, serial_hex: str, pem: str, role: TabletRole) -> None:
         issued = self._state_dir / "issued-enrollment"
         issued.mkdir(parents=True, exist_ok=True)
-        (issued / f"{serial_hex.upper()}.crt").write_text(pem, encoding="utf-8")
-        (issued / f"{serial_hex.upper()}.role").write_text(role.value, encoding="utf-8")
+        serial_hex = normalize_serial(serial_hex)
+        (issued / f"{serial_hex}.crt").write_text(pem, encoding="utf-8")
+        (issued / f"{serial_hex}.role").write_text(role.value, encoding="utf-8")
 
     def _try_local_revoke(self, serial_hex: str, *, legacy: bool) -> None:
-        issued = self._state_dir / "issued-enrollment" / f"{serial_hex.upper()}.crt"
+        issued = self._state_dir / "issued-enrollment" / f"{normalize_serial(serial_hex)}.crt"
         if not legacy and issued.is_file() and (self._cert_dir / "enrollment-ca.key").is_file():
             _revoke_with_ca(
                 cert_path=issued,
@@ -127,12 +134,13 @@ class LocalEnrollmentSigner(CertificateSigner):
                 db_dir=self._cert_dir / "enrollment-ca-db",
                 crl_path=self._cert_dir / "enrollment-ca.crl",
             )
-            _concat_crls(self._cert_dir)
+            write_nginx_crl(self._cert_dir)
+            reload_nginx_gateway()
             return
         if legacy:
-            # Root-signed cards stay on the host helper. Instant denial still
-            # comes from the in-memory/persisted serial list.
-            return
+            _revoke_legacy_with_root(self._cert_dir, serial_hex)
+            write_nginx_crl(self._cert_dir)
+            reload_nginx_gateway()
 
 
 class UnixSocketCertificateSigner(CertificateSigner):
@@ -243,115 +251,12 @@ def _openssl_date(value: str) -> str:
     return value
 
 
-def _sign_csr(
-    *,
-    csr_path: Path,
-    cert_path: Path,
-    ext_path: Path,
-    ca_cert: Path,
-    ca_key: Path,
-    role: TabletRole,
-    common_name: str,
-    serial_hex: str,
-    not_before: str,
-    not_after: str,
-) -> None:
-    # Prefer openssl ca so notBefore can be backdated for tablets without NTP.
-    with tempfile.TemporaryDirectory() as tmp:
-        db_dir = Path(tmp)
-        (db_dir / "index.txt").write_text("", encoding="utf-8")
-        (db_dir / "index.txt.attr").write_text("unique_subject = no\n", encoding="utf-8")
-        (db_dir / "serial").write_text(f"{serial_hex}\n", encoding="utf-8")
-        (db_dir / "crlnumber").write_text("1000\n", encoding="utf-8")
-        cnf = db_dir / "openssl.cnf"
-        cnf.write_text(
-            "\n".join(
-                [
-                    "[ ca ]",
-                    "default_ca = enrollment_ca",
-                    "[ enrollment_ca ]",
-                    f"dir = {db_dir}",
-                    "database = $dir/index.txt",
-                    "new_certs_dir = $dir",
-                    f"certificate = {ca_cert}",
-                    f"private_key = {ca_key}",
-                    "serial = $dir/serial",
-                    "crlnumber = $dir/crlnumber",
-                    "default_md = sha256",
-                    "policy = enrollment_policy",
-                    "unique_subject = no",
-                    "copy_extensions = none",
-                    "email_in_dn = no",
-                    "x509_extensions = client_ext",
-                    "[ enrollment_policy ]",
-                    "commonName = supplied",
-                    "organizationalUnitName = optional",
-                    "organizationName = optional",
-                    "[ client_ext ]",
-                    ext_path.read_text(encoding="utf-8"),
-                ]
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        result = subprocess.run(
-            [
-                "openssl",
-                "ca",
-                "-batch",
-                "-config",
-                str(cnf),
-                "-in",
-                str(csr_path),
-                "-out",
-                str(cert_path),
-                "-startdate",
-                _openssl_date(not_before),
-                "-enddate",
-                _openssl_date(not_after),
-                "-subj",
-                f"/O=Kids Galaxy/OU={role.value}/CN={common_name}",
-                "-notext",
-            ],
-            capture_output=True,
-            check=False,
-        )
-        if result.returncode != 0:
-            # Fallback for OpenSSL builds whose `ca` command rejects -subj.
-            subprocess.run(
-                [
-                    "openssl",
-                    "x509",
-                    "-req",
-                    "-in",
-                    str(csr_path),
-                    "-CA",
-                    str(ca_cert),
-                    "-CAkey",
-                    str(ca_key),
-                    "-set_serial",
-                    f"0x{serial_hex}",
-                    "-out",
-                    str(cert_path),
-                    "-sha256",
-                    "-extfile",
-                    str(ext_path),
-                    "-subj",
-                    f"/O=Kids Galaxy/OU={role.value}/CN={common_name}",
-                ],
-                check=True,
-                capture_output=True,
-            )
+def enrollment_db_dir(ca_cert: Path) -> Path:
+    return ca_cert.parent / "enrollment-ca-db"
 
 
-def _revoke_with_ca(
-    *,
-    cert_path: Path,
-    ca_cert: Path,
-    ca_key: Path,
-    db_dir: Path,
-    crl_path: Path,
-) -> None:
+def ensure_enrollment_db(ca_cert: Path, ca_key: Path) -> Path:
+    db_dir = enrollment_db_dir(ca_cert)
     db_dir.mkdir(parents=True, exist_ok=True)
     index = db_dir / "index.txt"
     if not index.exists():
@@ -380,38 +285,232 @@ def _revoke_with_ca(
                 "default_md = sha256",
                 "policy = enrollment_policy",
                 "unique_subject = no",
+                "copy_extensions = none",
+                "email_in_dn = no",
+                "x509_extensions = client_ext",
                 "[ enrollment_policy ]",
                 "commonName = supplied",
                 "organizationalUnitName = optional",
                 "organizationName = optional",
+                "[ client_ext ]",
+                "basicConstraints=critical,CA:FALSE",
+                "keyUsage=critical,digitalSignature",
+                "extendedKeyUsage=clientAuth",
             ]
         )
         + "\n",
         encoding="utf-8",
     )
-    subprocess.run(
+    return db_dir
+
+
+def _sign_csr(
+    *,
+    csr_path: Path,
+    cert_path: Path,
+    ext_path: Path,
+    ca_cert: Path,
+    ca_key: Path,
+    role: TabletRole,
+    common_name: str,
+    serial_hex: str,
+    not_before: str,
+    not_after: str,
+) -> None:
+    db_dir = ensure_enrollment_db(ca_cert, ca_key)
+    (db_dir / "serial").write_text(f"{serial_hex}\n", encoding="utf-8")
+    result = subprocess.run(
+        [
+            "openssl",
+            "ca",
+            "-batch",
+            "-config",
+            str(db_dir / "openssl.cnf"),
+            "-in",
+            str(csr_path),
+            "-out",
+            str(cert_path),
+            "-startdate",
+            _openssl_date(not_before),
+            "-enddate",
+            _openssl_date(not_after),
+            "-subj",
+            f"/O=Kids Galaxy/OU={role.value}/CN={common_name}",
+            "-notext",
+        ],
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        fallback = subprocess.run(
+            [
+                "openssl",
+                "x509",
+                "-req",
+                "-in",
+                str(csr_path),
+                "-CA",
+                str(ca_cert),
+                "-CAkey",
+                str(ca_key),
+                "-set_serial",
+                f"0x{serial_hex}",
+                "-out",
+                str(cert_path),
+                "-sha256",
+                "-days",
+                str(certificate_days(role)),
+                "-extfile",
+                str(ext_path),
+                "-subj",
+                f"/O=Kids Galaxy/OU={role.value}/CN={common_name}",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if fallback.returncode != 0:
+            raise RuntimeError(fallback.stderr or result.stderr or "enrollment sign failed")
+        _record_index_entry(db_dir, cert_path, serial_hex, common_name, role)
+
+
+def _record_index_entry(
+    db_dir: Path,
+    cert_path: Path,
+    serial_hex: str,
+    common_name: str,
+    role: TabletRole,
+) -> None:
+    expiry = (
+        subprocess.run(
+            ["openssl", "x509", "-in", str(cert_path), "-noout", "-enddate"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        .stdout.strip()
+        .split("=", 1)[-1]
+    )
+    # OpenSSL index dates are YYMMDDHHMMSSZ.
+    parsed = subprocess.run(
+        ["date", "-u", "-d", expiry, "+%y%m%d%H%M%SZ"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    stamp = parsed.stdout.strip()
+    if not stamp:
+        raise RuntimeError("could not format certificate expiry")
+    line = (
+        f"V\t{stamp}\t\t{serial_hex.upper()}\tunknown\t"
+        f"/O=Kids Galaxy/OU={role.value}/CN={common_name}\n"
+    )
+    index = db_dir / "index.txt"
+    current = index.read_text(encoding="utf-8") if index.exists() else ""
+    if serial_hex.upper() not in current.upper():
+        index.write_text(current + line, encoding="utf-8")
+
+
+def _revoke_with_ca(
+    *,
+    cert_path: Path,
+    ca_cert: Path,
+    ca_key: Path,
+    db_dir: Path,
+    crl_path: Path,
+) -> None:
+    ensure_enrollment_db(ca_cert, ca_key)
+    cnf = db_dir / "openssl.cnf"
+    revoked = subprocess.run(
         ["openssl", "ca", "-batch", "-config", str(cnf), "-revoke", str(cert_path)],
         check=False,
         capture_output=True,
+        text=True,
     )
-    subprocess.run(
+    if revoked.returncode != 0 and "already revoked" not in (revoked.stderr or "").lower():
+        raise RuntimeError(revoked.stderr or "enrollment revoke failed")
+    generated = subprocess.run(
         ["openssl", "ca", "-batch", "-config", str(cnf), "-gencrl", "-out", str(crl_path)],
         check=False,
         capture_output=True,
+        text=True,
     )
+    if generated.returncode != 0:
+        raise RuntimeError(generated.stderr or "enrollment CRL failed")
 
 
-def _concat_crls(cert_dir: Path) -> None:
-    parts = []
-    for name in ("ca.crl", "enrollment-ca.crl"):
-        path = cert_dir / name
-        if path.is_file() and name != "ca.crl":
-            parts.append(path.read_text(encoding="utf-8"))
-    root = cert_dir / "ca.crl"
-    combined = cert_dir / "combined.crl"
+def write_nginx_crl(cert_dir: Path) -> None:
+    root = cert_dir / "ca-root.crl"
+    current = cert_dir / "ca.crl"
+    if not root.is_file() and current.is_file():
+        root.write_text(current.read_text(encoding="utf-8"), encoding="utf-8")
+        root.chmod(0o644)
     texts = []
     if root.is_file():
         texts.append(root.read_text(encoding="utf-8"))
-    texts.extend(parts)
-    if texts:
-        combined.write_text("".join(texts), encoding="utf-8")
+    elif current.is_file():
+        texts.append(current.read_text(encoding="utf-8"))
+    enrollment = cert_dir / "enrollment-ca.crl"
+    if enrollment.is_file():
+        texts.append(enrollment.read_text(encoding="utf-8"))
+    if not texts:
+        return
+    fd, tmp_name = tempfile.mkstemp(prefix="ca.", suffix=".crl.tmp", dir=cert_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write("".join(texts))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, current)
+        current.chmod(0o644)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+
+
+def reload_nginx_gateway() -> None:
+    compose = Path(__file__).resolve().parents[3] / "docker-compose.secure.yml"
+    if not compose.is_file():
+        return
+    try:
+        reload = subprocess.run(
+            [
+                "docker",
+                "compose",
+                "-f",
+                str(compose),
+                "exec",
+                "-T",
+                "mtls-gateway",
+                "nginx",
+                "-s",
+                "reload",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except OSError:
+        return
+    if reload.returncode == 0:
+        return
+    subprocess.run(
+        ["docker", "compose", "-f", str(compose), "restart", "mtls-gateway"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _revoke_legacy_with_root(cert_dir: Path, serial_hex: str) -> None:
+    # Instant denial is already persisted. Root CRL updates stay on the host
+    # helper when the root key is present.
+    key = cert_dir / "ca.key"
+    if not key.is_file():
+        return
+    # Host production_certs.sh owns root revocations. Nothing else to do here.
+
+
+def _concat_crls(cert_dir: Path) -> None:
+    write_nginx_crl(cert_dir)

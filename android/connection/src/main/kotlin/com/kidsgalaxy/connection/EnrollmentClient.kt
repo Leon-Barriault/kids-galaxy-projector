@@ -43,23 +43,14 @@ class EnrollmentClient(
         if (store.isEnrolled() && !replaceExisting) {
             throw EnrollmentException(EnrollmentFailure.SERVER)
         }
-        if (replaceExisting) {
-            TabletKeyStore.delete()
-            store.clear()
-        }
-        val (privateKey, publicKey) =
-            if (TabletKeyStore.hasKey()) {
-                val generatedPublic =
-                    java.security.KeyStore
-                        .getInstance("AndroidKeyStore")
-                        .apply { load(null) }
-                        .getCertificate(TabletKeyStore.ALIAS)
-                        ?.publicKey
-                        ?: TabletKeyStore.generate().second
-                TabletKeyStore.privateKey() to generatedPublic
+        val workingAlias = store.activeAlias()
+        val enrollAlias =
+            if (replaceExisting && store.isEnrolled()) {
+                TabletKeyStore.STAGING_ALIAS
             } else {
-                TabletKeyStore.generate()
+                workingAlias
             }
+        val (privateKey, publicKey) = TabletKeyStore.generate(enrollAlias)
         val csr = CsrFactory.create(privateKey, publicKey)
         val client = pinnedClient(payload)
         val body =
@@ -77,27 +68,58 @@ class EnrollmentClient(
                 .build()
         try {
             client.newCall(request).execute().use { response ->
-                val text = response.body?.string().orEmpty()
+                val text = response.body.string()
                 when (response.code) {
                     200 -> {
                         val json = JSONObject(text)
+                        EnrollmentVerifier.verify(
+                            certificatePem = json.getString("certificate"),
+                            caPem = json.getString("ca_certificate"),
+                            expectedFingerprint = payload.caFingerprint,
+                            expectedRole = expectedRole,
+                            expectedPublicKey = publicKey,
+                        )
                         store.save(
                             certificatePem = json.getString("certificate"),
                             caPem = json.getString("ca_certificate"),
                             enrollmentCaPem = json.optString("enrollment_ca_certificate"),
                         )
+                        store.saveActiveAlias(enrollAlias)
+                        SharedPreferencesGalaxyTargetStore(context).save(
+                            GalaxyTarget.create(payload.host, payload.baseUrl()),
+                        )
+                        if (replaceExisting && workingAlias != enrollAlias) {
+                            TabletKeyStore.delete(workingAlias)
+                        }
                     }
-                    409 -> throw EnrollmentException(EnrollmentFailure.USED)
-                    410 -> throw EnrollmentException(EnrollmentFailure.EXPIRED)
-                    404 -> throw EnrollmentException(EnrollmentFailure.UNKNOWN_CODE)
-                    429 -> throw EnrollmentException(EnrollmentFailure.SERVER)
-                    else -> throw EnrollmentException(EnrollmentFailure.SERVER)
+                    403, 404, 409, 410 -> {
+                        failStaging(enrollAlias, workingAlias)
+                        throw EnrollmentException(EnrollmentFailure.UNKNOWN_CODE)
+                    }
+                    429 -> {
+                        failStaging(enrollAlias, workingAlias)
+                        throw EnrollmentException(EnrollmentFailure.SERVER)
+                    }
+                    else -> {
+                        failStaging(enrollAlias, workingAlias)
+                        throw EnrollmentException(EnrollmentFailure.SERVER)
+                    }
                 }
             }
         } catch (error: EnrollmentException) {
             throw error
         } catch (_: Exception) {
+            failStaging(enrollAlias, workingAlias)
             throw EnrollmentException(EnrollmentFailure.NETWORK)
+        }
+    }
+
+    private fun failStaging(
+        enrollAlias: String,
+        workingAlias: String,
+    ) {
+        if (enrollAlias != workingAlias) {
+            TabletKeyStore.delete(enrollAlias)
         }
     }
 

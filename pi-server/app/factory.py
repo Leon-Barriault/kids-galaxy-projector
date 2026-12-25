@@ -3,6 +3,7 @@
 import contextlib
 import logging
 import time
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,7 +37,6 @@ from app.domain.behavior import SeasonalThemeResolver
 from app.domain.galaxy import Galaxy
 from app.infrastructure.behavior_repository import JsonBehaviorRepository
 from app.infrastructure.certificate_signer import (
-    LocalEnrollmentSigner,
     UnavailableSigner,
     UnixSocketCertificateSigner,
 )
@@ -52,11 +52,15 @@ from app.infrastructure.service_advertiser import (
     ZeroconfServiceAdvertiser,
 )
 from app.infrastructure.webgl_planet_export_renderer import WebglPlanetExportRenderer
+from app.ports import CertificateSigner
 
 logger = logging.getLogger("kids-galaxy")
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    certificate_signer: CertificateSigner | None = None,
+) -> FastAPI:
     settings = settings or Settings.from_env()
     logging.basicConfig(level=logging.INFO)
 
@@ -75,17 +79,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # are republished when the projector page reloads and rebuilds its gallery.
     export_renderer = WebglPlanetExportRenderer(settings.state_dir / "projector-snapshots-v2")
     enrollment_store = JsonEnrollmentStore(settings.state_dir)
-    if settings.enroll_signer_socket:
-        certificate_signer = UnixSocketCertificateSigner(
-            settings.enroll_signer_socket,
-            settings.cert_dir,
-        )
-    elif (settings.cert_dir / "enrollment-ca.key").is_file():
-        certificate_signer = LocalEnrollmentSigner(settings.cert_dir, settings.state_dir)
-    else:
-        certificate_signer = UnavailableSigner()
+    if certificate_signer is None:
+        if settings.enroll_signer_socket:
+            certificate_signer = UnixSocketCertificateSigner(
+                settings.enroll_signer_socket,
+                settings.cert_dir,
+            )
+        else:
+            certificate_signer = UnavailableSigner()
     enrollment = EnrollmentUseCases(enrollment_store, certificate_signer)
-    _import_legacy_tablets(settings.cert_dir, enrollment)
+    _import_legacy_tablets(settings.state_dir, settings.cert_dir, enrollment)
     authorizer = AuthorizationPolicy(settings, is_revoked=enrollment.is_revoked)
     clock = SystemClock()
     seasonal_resolver = SeasonalThemeResolver()
@@ -240,8 +243,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-def _import_legacy_tablets(cert_dir, enrollment: EnrollmentUseCases) -> None:
-    tablets_dir = cert_dir / "tablets"
+def _import_legacy_tablets(state_dir, cert_dir, enrollment: EnrollmentUseCases) -> None:
+    from app.domain.enrollment import normalize_serial
+
+    manifest = Path(state_dir) / "legacy-tablets.json"
+    if manifest.is_file():
+        import json
+
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+        for item in payload.get("tablets", []):
+            name = str(item.get("name") or "").strip()
+            role = str(item.get("role") or "").strip()
+            serial = normalize_serial(str(item.get("serial") or ""))
+            if name and role and serial != "0":
+                enrollment.import_legacy_tablet(name=name, role_value=role, serial=serial)
+        return
+
+    tablets_dir = Path(cert_dir) / "tablets"
     if not tablets_dir.is_dir():
         return
     import subprocess
@@ -267,4 +285,8 @@ def _import_legacy_tablets(cert_dir, enrollment: EnrollmentUseCases) -> None:
             )
         except (OSError, subprocess.CalledProcessError):
             continue
-        enrollment.import_legacy_tablet(name=folder.name, role_value=role, serial=serial)
+        enrollment.import_legacy_tablet(
+            name=folder.name,
+            role_value=role,
+            serial=normalize_serial(serial),
+        )

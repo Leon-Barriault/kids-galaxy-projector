@@ -63,7 +63,7 @@ lint-shell:
 		scripts/install_room.sh scripts/check_install_room.sh \
 		scripts/js/run-checks.sh \
 		scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
-		scripts/lib/install_preflight.sh \
+		scripts/lib/install_preflight.sh scripts/lib/enroll.sh \
 		pi-server/certs/generate_certs.sh
 
 lint-kotlin:

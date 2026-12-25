@@ -1,0 +1,16 @@
+[Unit]
+Description=Kids Galaxy enrollment signer
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/kids-galaxy-projector
+ExecStart=/usr/bin/python3 /opt/kids-galaxy-projector/scripts/enroll_signer.py --socket /opt/kids-galaxy-projector/pi-server/state/enroll-signer.sock --cert-dir /opt/kids-galaxy-projector/pi-server/certs --state-dir /opt/kids-galaxy-projector/pi-server/state
+Restart=always
+RestartSec=2
+User=omega
+Group=omega
+UMask=0007
+
+[Install]
+WantedBy=multi-user.target

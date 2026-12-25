@@ -28,7 +28,8 @@ object MutualTls {
         context: Context,
         clientCertificateAsset: String,
     ): Boolean {
-        if (EnrollmentStore(context).isEnrolled() && TabletKeyStore.hasKey()) {
+        val store = EnrollmentStore(context)
+        if (store.isEnrolled() && TabletKeyStore.hasKey(store.activeAlias())) {
             return true
         }
         return assetExists(context, clientCertificateAsset) && assetExists(context, "ca.crt")
@@ -45,8 +46,9 @@ object MutualTls {
             val enrolled = EnrollmentStore(context)
             val keyManagers: Array<KeyManager>
             val trustManager: X509TrustManager
-            if (enrolled.isEnrolled() && TabletKeyStore.hasKey()) {
-                keyManagers = arrayOf(AndroidKeystoreKeyManager(enrolled))
+            val alias = enrolled.activeAlias()
+            if (enrolled.isEnrolled() && TabletKeyStore.hasKey(alias)) {
+                keyManagers = arrayOf(AndroidKeystoreKeyManager(enrolled, alias))
                 trustManager = trustManagerFromPem(enrolled.caCertFile().readText())
             } else {
                 keyManagers =
@@ -149,20 +151,21 @@ object MutualTls {
 
     private class AndroidKeystoreKeyManager(
         store: EnrollmentStore,
+        private val alias: String,
     ) : X509KeyManager {
-        private val privateKey: PrivateKey = TabletKeyStore.privateKey()
+        private val privateKey: PrivateKey = TabletKeyStore.privateKey(alias)
         private val chain: Array<X509Certificate> = loadChain(store)
 
         override fun getClientAliases(
             keyType: String?,
             issuers: Array<Principal>?,
-        ): Array<String> = arrayOf(TabletKeyStore.ALIAS)
+        ): Array<String> = arrayOf(alias)
 
         override fun chooseClientAlias(
             keyType: Array<out String>?,
             issuers: Array<out Principal>?,
             socket: Socket?,
-        ): String = TabletKeyStore.ALIAS
+        ): String = alias
 
         override fun getServerAliases(
             keyType: String?,

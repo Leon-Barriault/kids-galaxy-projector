@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kidsgalaxy.connection.keepScreenSecure
 import com.kidsgalaxy.manager.R
 import com.kidsgalaxy.manager.data.ApiFactory
 import com.kidsgalaxy.manager.data.MintTokenDto
@@ -88,9 +89,7 @@ fun TabletsScreen(baseUrl: String) {
     LaunchedEffect(minted) {
         val token = minted ?: return@LaunchedEffect
         remaining = token.ttlSeconds
-        (context as? android.app.Activity)?.let {
-            it.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-        }
+        (context as? androidx.activity.ComponentActivity)?.keepScreenSecure(true)
         while (remaining > 0) {
             delay(1000)
             remaining -= 1
@@ -261,15 +260,19 @@ fun TabletsScreen(baseUrl: String) {
             } else {
                 val bytes = Base64.decode(token.qrPngBase64, Base64.DEFAULT)
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = stringResource(R.string.qr_single_use),
-                    modifier =
-                        Modifier
-                            .background(Color.White, RoundedCornerShape(24.dp))
-                            .padding(24.dp)
-                            .size(280.dp),
-                )
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = stringResource(R.string.qr_single_use),
+                        modifier =
+                            Modifier
+                                .background(Color.White, RoundedCornerShape(24.dp))
+                                .padding(24.dp)
+                                .size(280.dp),
+                    )
+                } else {
+                    Text(stringResource(R.string.qr_expired_body), color = Muted)
+                }
             }
             Spacer(Modifier.height(12.dp))
             val minutes = remaining / 60
@@ -294,11 +297,12 @@ fun TabletsScreen(baseUrl: String) {
             }
             OutlinedButton(
                 onClick = {
-                    minted = null
-                    (context as? android.app.Activity)?.window?.clearFlags(
-                        android.view.WindowManager.LayoutParams.FLAG_SECURE,
-                    )
-                    refresh()
+                    scope.launch {
+                        api.cancelEnrollTokens(token.role)
+                        minted = null
+                        (context as? androidx.activity.ComponentActivity)?.keepScreenSecure(false)
+                        refresh()
+                    }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {

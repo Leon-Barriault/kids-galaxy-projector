@@ -1,15 +1,19 @@
 package com.kidsgalaxy.connection
 
 import okhttp3.OkHttpClient
+import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 /** First-contact TLS: pin the room CA fingerprint from the QR, never trust-all. */
 object PinnedTls {
+    private const val SERVER_AUTH = "1.3.6.1.5.5.7.3.1"
+
     fun apply(
         builder: OkHttpClient.Builder,
         fingerprintSha256: String,
@@ -50,7 +54,12 @@ object PinnedTls {
         }
     }
 
-    private class PinningTrustManager(
+    internal fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { byte ->
+            "%02x".format(byte)
+        }
+
+    internal class PinningTrustManager(
         private val fingerprint: String,
     ) : X509TrustManager {
         override fun checkClientTrusted(
@@ -65,26 +74,29 @@ object PinnedTls {
             if (chain.isEmpty()) {
                 throw CertificateException("Empty certificate chain.")
             }
-            val matched =
-                chain.any { certificate ->
-                    sha256(certificate.encoded) == fingerprint ||
-                        sha256(certificate.publicKey.encoded) == fingerprint
-                }
-            if (!matched) {
-                throw CertificateException("The room fingerprint did not match.")
+            val pinned =
+                chain.firstOrNull { certificate ->
+                    sha256(certificate.encoded) == fingerprint
+                } ?: throw CertificateException("The room fingerprint did not match.")
+            if (pinned.basicConstraints < 0) {
+                throw CertificateException("The pinned certificate is not a CA.")
             }
-            for (index in 0 until chain.size - 1) {
-                chain[index].verify(chain[index + 1].publicKey)
+            val anchors = KeyStore.getInstance(KeyStore.getDefaultType())
+            anchors.load(null)
+            anchors.setCertificateEntry("room-ca", pinned)
+            val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+            factory.init(anchors)
+            val pkix =
+                factory.trustManagers.filterIsInstance<X509TrustManager>().firstOrNull()
+                    ?: throw CertificateException("PKIX trust manager missing.")
+            pkix.checkServerTrusted(chain, authType)
+            val leaf = chain.first()
+            val usages = leaf.extendedKeyUsage ?: emptyList()
+            if (SERVER_AUTH !in usages) {
+                throw CertificateException("The server certificate is missing serverAuth.")
             }
-            chain.last().checkValidity()
-            chain.first().checkValidity()
         }
 
         override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
     }
-
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { byte ->
-            "%02x".format(byte)
-        }
 }

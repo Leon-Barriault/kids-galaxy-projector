@@ -84,10 +84,12 @@ private sealed class EnrollUi {
     data object Linked : EnrollUi()
 
     data class Message(
-        val title: String,
-        val body: String,
-        val primary: String,
-        val secondary: String? = null,
+        val titleRes: Int,
+        val bodyRes: Int = 0,
+        val bodyArg: String? = null,
+        val primaryRes: Int,
+        val secondaryRes: Int = 0,
+        val retryable: Boolean = false,
     ) : EnrollUi()
 
     data class ConfirmReplace(
@@ -124,6 +126,10 @@ fun TabletEnrollmentFlow(
     onLinked: () -> Unit,
 ) {
     val context = LocalContext.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        (context as? ComponentActivity)?.keepScreenSecure(true)
+        onDispose { (context as? ComponentActivity)?.keepScreenSecure(false) }
+    }
     var ui by remember { mutableStateOf<EnrollUi>(if (removed) EnrollUi.Welcome else EnrollUi.Welcome) }
     var lastPayload by remember { mutableStateOf<QrPayload?>(null) }
     val permission =
@@ -226,23 +232,22 @@ fun TabletEnrollmentFlow(
                         if (payload == null) {
                             ui =
                                 EnrollUi.Message(
-                                    title = context.getString(R.string.qr_unknown_title),
-                                    body = "",
-                                    primary = context.getString(R.string.scan_again),
+                                    titleRes = R.string.qr_unknown_title,
+                                    primaryRes = R.string.scan_again,
                                 )
                         } else if (payload.role != expectedRole) {
                             ui =
                                 if (payload.role == "manager") {
                                     EnrollUi.Message(
-                                        title = context.getString(R.string.wrong_role_manager_title),
-                                        body = context.getString(R.string.wrong_role_manager_body),
-                                        primary = context.getString(R.string.scan_again),
+                                        titleRes = R.string.wrong_role_manager_title,
+                                        bodyRes = R.string.wrong_role_manager_body,
+                                        primaryRes = R.string.scan_again,
                                     )
                                 } else {
                                     EnrollUi.Message(
-                                        title = context.getString(R.string.wrong_role_kid_title),
-                                        body = context.getString(R.string.wrong_role_kid_body),
-                                        primary = context.getString(R.string.scan_again),
+                                        titleRes = R.string.wrong_role_kid_title,
+                                        bodyRes = R.string.wrong_role_kid_body,
+                                        primaryRes = R.string.scan_again,
                                     )
                                 }
                         } else if (EnrollmentStore(context).isEnrolled()) {
@@ -300,41 +305,53 @@ fun TabletEnrollmentFlow(
                                 when (failure) {
                                     EnrollmentFailure.EXPIRED ->
                                         EnrollUi.Message(
-                                            context.getString(R.string.qr_expired_title),
-                                            context.getString(R.string.qr_scan_expired_body),
-                                            context.getString(R.string.scan_again),
+                                            titleRes = R.string.qr_expired_title,
+                                            bodyRes = R.string.qr_scan_expired_body,
+                                            primaryRes = R.string.scan_again,
                                         )
                                     EnrollmentFailure.USED ->
                                         EnrollUi.Message(
-                                            context.getString(R.string.qr_used_title),
-                                            context.getString(R.string.qr_used_body),
-                                            context.getString(R.string.scan_again),
+                                            titleRes = R.string.qr_used_title,
+                                            bodyRes = R.string.qr_used_body,
+                                            primaryRes = R.string.scan_again,
                                         )
                                     EnrollmentFailure.WRONG_ROLE ->
-                                        EnrollUi.Message(
-                                            context.getString(R.string.wrong_role_manager_title),
-                                            context.getString(R.string.wrong_role_manager_body),
-                                            context.getString(R.string.scan_again),
-                                        )
+                                        if (expectedRole == "manager") {
+                                            EnrollUi.Message(
+                                                titleRes = R.string.wrong_role_kid_title,
+                                                bodyRes = R.string.wrong_role_kid_body,
+                                                primaryRes = R.string.scan_again,
+                                            )
+                                        } else {
+                                            EnrollUi.Message(
+                                                titleRes = R.string.wrong_role_manager_title,
+                                                bodyRes = R.string.wrong_role_manager_body,
+                                                primaryRes = R.string.scan_again,
+                                            )
+                                        }
                                     EnrollmentFailure.CLOCK ->
                                         EnrollUi.Message(
-                                            context.getString(R.string.clock_error_title),
-                                            context.getString(R.string.clock_error_body),
-                                            context.getString(R.string.retry),
+                                            titleRes = R.string.clock_error_title,
+                                            bodyRes = R.string.clock_error_body,
+                                            primaryRes = R.string.retry,
+                                            retryable = true,
                                         )
                                     EnrollmentFailure.NETWORK ->
                                         EnrollUi.Message(
-                                            context.getString(R.string.galaxy_not_found_title),
-                                            context.getString(R.string.galaxy_not_found_body, wifiName),
-                                            context.getString(R.string.retry),
-                                            context.getString(R.string.scan_other_code),
+                                            titleRes = R.string.galaxy_not_found_title,
+                                            bodyRes = R.string.galaxy_not_found_body,
+                                            bodyArg = wifiName,
+                                            primaryRes = R.string.retry,
+                                            secondaryRes = R.string.scan_other_code,
+                                            retryable = true,
                                         )
                                     else ->
                                         EnrollUi.Message(
-                                            context.getString(R.string.linking_interrupted_title),
-                                            context.getString(R.string.linking_interrupted_body),
-                                            context.getString(R.string.retry),
-                                            context.getString(R.string.scan_other_code),
+                                            titleRes = R.string.linking_interrupted_title,
+                                            bodyRes = R.string.linking_interrupted_body,
+                                            primaryRes = R.string.retry,
+                                            secondaryRes = R.string.scan_other_code,
+                                            retryable = true,
                                         )
                                 }
                             },
@@ -367,28 +384,37 @@ fun TabletEnrollmentFlow(
             is EnrollUi.Message ->
                 CenterCard {
                     Text(
-                        state.title,
+                        stringResource(state.titleRes),
                         color = TextMain,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                     )
-                    if (state.body.isNotBlank()) {
+                    if (state.bodyRes != 0) {
                         Spacer(Modifier.height(12.dp))
-                        Text(state.body, color = TextMuted, fontSize = 16.sp, textAlign = TextAlign.Center)
+                        Text(
+                            if (state.bodyArg != null) {
+                                stringResource(state.bodyRes, state.bodyArg)
+                            } else {
+                                stringResource(state.bodyRes)
+                            },
+                            color = TextMuted,
+                            fontSize = 16.sp,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                     Spacer(Modifier.height(24.dp))
-                    PrimaryButton(state.primary) {
+                    PrimaryButton(stringResource(state.primaryRes)) {
                         ui =
-                            if (state.primary == context.getString(R.string.retry) && lastPayload != null) {
+                            if (state.retryable && lastPayload != null) {
                                 EnrollUi.Linking
                             } else {
                                 EnrollUi.Scan
                             }
                     }
-                    state.secondary?.let { label ->
+                    if (state.secondaryRes != 0) {
                         Spacer(Modifier.height(12.dp))
-                        SecondaryButton(label) { ui = EnrollUi.Scan }
+                        SecondaryButton(stringResource(state.secondaryRes)) { ui = EnrollUi.Scan }
                     }
                 }
         }
@@ -455,6 +481,8 @@ private fun QrScanPane(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var hintSlow by remember { mutableStateOf(false) }
+    var cameraControl by remember { mutableStateOf<androidx.camera.core.CameraControl?>(null) }
+    var torchOn by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(8000)
         hintSlow = true
@@ -485,12 +513,14 @@ private fun QrScanPane(
                                 image.close()
                             }
                             cameraProvider.unbindAll()
-                            cameraProvider.bindToLifecycle(
-                                lifecycleOwner,
-                                CameraSelector.DEFAULT_BACK_CAMERA,
-                                preview,
-                                analysis,
-                            )
+                            val camera =
+                                cameraProvider.bindToLifecycle(
+                                    lifecycleOwner,
+                                    CameraSelector.DEFAULT_BACK_CAMERA,
+                                    preview,
+                                    analysis,
+                                )
+                            previewView.post { cameraControl = camera.cameraControl }
                         },
                         ContextCompat.getMainExecutor(ctx),
                     )
@@ -509,7 +539,10 @@ private fun QrScanPane(
             )
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                SecondaryButton(stringResource(R.string.scan_torch)) {}
+                SecondaryButton(stringResource(R.string.scan_torch)) {
+                    torchOn = !torchOn
+                    cameraControl?.enableTorch(torchOn)
+                }
                 SecondaryButton(stringResource(R.string.cancel), onCancel)
             }
         }

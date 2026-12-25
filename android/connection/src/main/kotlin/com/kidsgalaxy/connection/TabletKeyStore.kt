@@ -1,5 +1,6 @@
 package com.kidsgalaxy.connection
 
+import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.security.KeyPairGenerator
@@ -11,17 +12,21 @@ import java.security.spec.ECGenParameterSpec
 /** Non-exportable P-256 identity for QR enrollment. No lock-screen unlock. */
 object TabletKeyStore {
     const val ALIAS = "kids-galaxy-tablet"
+    const val STAGING_ALIAS = "kids-galaxy-tablet-staging"
 
-    fun hasKey(): Boolean {
+    fun activeAlias(context: Context): String = EnrollmentStore(context).activeAlias()
+
+    fun hasKey(alias: String = ALIAS): Boolean {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        return keyStore.containsAlias(ALIAS)
+        return keyStore.containsAlias(alias)
     }
 
-    fun generate(): Pair<PrivateKey, PublicKey> {
+    fun generate(alias: String = ALIAS): Pair<PrivateKey, PublicKey> {
+        delete(alias)
         val generator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore")
         generator.initialize(
             KeyGenParameterSpec
-                .Builder(ALIAS, KeyProperties.PURPOSE_SIGN)
+                .Builder(alias, KeyProperties.PURPOSE_SIGN)
                 .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
                 .setDigests(KeyProperties.DIGEST_SHA256)
                 .setUserAuthenticationRequired(false)
@@ -31,15 +36,15 @@ object TabletKeyStore {
         return pair.private to pair.public
     }
 
-    fun privateKey(): PrivateKey {
+    fun privateKey(alias: String = ALIAS): PrivateKey {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        return keyStore.getKey(ALIAS, null) as PrivateKey
+        return keyStore.getKey(alias, null) as PrivateKey
     }
 
-    fun delete() {
+    fun delete(alias: String = ALIAS) {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        if (keyStore.containsAlias(ALIAS)) {
-            keyStore.deleteEntry(ALIAS)
+        if (keyStore.containsAlias(alias)) {
+            keyStore.deleteEntry(alias)
         }
     }
 }

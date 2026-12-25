@@ -31,6 +31,9 @@ def test_inspect_and_sign_with_local_enrollment_ca(tmp_path):
     assert "BEGIN CERTIFICATE" in signer.enrollment_ca_pem()
     signer.revoke_serial("A" * 32, legacy=False)
     signer.revoke_serial("B" * 32, legacy=True)
+    assert (cert_dir / "enrollment-ca.crl").is_file()
+    assert (cert_dir / "ca.crl").is_file()
+    assert (cert_dir / "enrollment-ca-db" / "index.txt").is_file()
 
 
 def test_unavailable_signer_still_inspects(tmp_path):

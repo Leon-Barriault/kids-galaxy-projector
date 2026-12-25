@@ -96,16 +96,30 @@ class MainActivity : ComponentActivity() {
                 BuildConfig.USE_MTLS &&
                     !MutualTls.hasIdentity(this, "manager.p12")
             var enrolled by remember { mutableStateOf(!needsEnrollment) }
+            var removed by remember { mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(enrolled, selectedGalaxy.baseUrl) {
+                if (enrolled && BuildConfig.USE_MTLS) {
+                    removed =
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            com.kidsgalaxy.connection.SessionClient.isRemoved(
+                                reconnectClient,
+                                selectedGalaxy.baseUrl,
+                            )
+                        }
+                }
+            }
             MaterialTheme(colorScheme = ManagerColors) {
                 Surface(
                     color = MaterialTheme.colorScheme.background,
                     modifier = Modifier.safeDrawingPadding(),
                 ) {
-                    if (!enrolled) {
+                    if (!enrolled || removed) {
                         TabletEnrollmentFlow(
                             expectedRole = "manager",
+                            removed = removed,
                             onLinked = {
                                 enrolled = true
+                                removed = false
                                 recreate()
                             },
                         )

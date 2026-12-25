@@ -38,12 +38,8 @@ def detail_for(request: Request, error: DomainError) -> str:
 def status_for(error: DomainError) -> int:
     if isinstance(error, RateLimitedError):
         return 429
-    if isinstance(error, TokenUsedError):
-        return 409
-    if isinstance(error, TokenExpiredError):
-        return 410
-    if isinstance(error, TokenUnknownError):
-        return 404
+    if isinstance(error, (TokenUsedError, TokenExpiredError, TokenUnknownError)):
+        return 403
     if isinstance(error, (LastManagerError, ManagerAlreadyLinkedError, SetupLockedError)):
         return 409
     if isinstance(error, ValidationError):

@@ -2,11 +2,24 @@
 
 from __future__ import annotations
 
+import fcntl
+import hashlib
+import hmac
 import json
+import os
+import secrets
+import tempfile
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-from app.domain.enrollment import EnrollmentToken, TabletRecord, TabletRole, TabletStatus
+from app.domain.enrollment import (
+    EnrollmentToken,
+    TabletRecord,
+    TabletRole,
+    TabletStatus,
+    normalize_serial,
+)
 from app.ports import EnrollmentStore
 
 
@@ -18,8 +31,20 @@ def _parse_time(value: str | None) -> datetime | None:
 
 class JsonEnrollmentStore(EnrollmentStore):
     def __init__(self, state_dir: Path):
-        self._path = Path(state_dir) / "enrollment.json"
-        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._dir = Path(state_dir)
+        self._path = self._dir / "enrollment.json"
+        self._lock_path = self._dir / "enrollment.lock"
+        self._dir.mkdir(parents=True, exist_ok=True)
+
+    @contextmanager
+    def locked(self):
+        self._dir.mkdir(parents=True, exist_ok=True)
+        with open(self._lock_path, "a+", encoding="utf-8") as lock_file:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
     def load_tokens(self) -> list[EnrollmentToken]:
         payload = self._read()
@@ -59,7 +84,7 @@ class JsonEnrollmentStore(EnrollmentStore):
                     tablet_id=item["tablet_id"],
                     role=TabletRole(item["role"]),
                     display_index=int(item["display_index"]),
-                    serial=item.get("serial") or "",
+                    serial=normalize_serial(item.get("serial") or ""),
                     status=TabletStatus(item["status"]),
                     legacy=bool(item.get("legacy")),
                     last_seen_at=_parse_time(item.get("last_seen_at")),
@@ -76,7 +101,7 @@ class JsonEnrollmentStore(EnrollmentStore):
                 "tablet_id": tablet.tablet_id,
                 "role": tablet.role.value,
                 "display_index": tablet.display_index,
-                "serial": tablet.serial,
+                "serial": normalize_serial(tablet.serial),
                 "status": tablet.status.value,
                 "legacy": tablet.legacy,
                 "last_seen_at": tablet.last_seen_at.isoformat() if tablet.last_seen_at else None,
@@ -89,12 +114,12 @@ class JsonEnrollmentStore(EnrollmentStore):
 
     def revoked_serials(self) -> frozenset[str]:
         payload = self._read()
-        return frozenset(serial.upper() for serial in payload.get("revoked_serials", []))
+        return frozenset(normalize_serial(serial) for serial in payload.get("revoked_serials", []))
 
     def revoke_serial(self, serial: str) -> None:
         payload = self._read()
-        serials = {value.upper() for value in payload.get("revoked_serials", [])}
-        serials.add(serial.upper())
+        serials = {normalize_serial(value) for value in payload.get("revoked_serials", [])}
+        serials.add(normalize_serial(serial))
         payload["revoked_serials"] = sorted(serials)
         self._write(payload)
 
@@ -104,7 +129,35 @@ class JsonEnrollmentStore(EnrollmentStore):
     def unlock_setup(self, until_timestamp: float) -> None:
         payload = self._read()
         payload["setup_unlocked_until"] = until_timestamp
+        secret_path = self._path.parent / "setup-admin.secret"
+        if not secret_path.is_file():
+            secret_path.write_text(secrets.token_hex(32) + "\n", encoding="utf-8")
+            secret_path.chmod(0o600)
+        secret = secret_path.read_text(encoding="utf-8").strip()
+        payload["setup_unlock_hash"] = hashlib.sha256(secret.encode("utf-8")).hexdigest()
         self._write(payload)
+
+    def setup_secret_matches(self) -> bool:
+        secret_path = self._path.parent / "setup-admin.secret"
+        stored = (self._read().get("setup_unlock_hash") or "").strip()
+        if not secret_path.is_file() or not stored:
+            return False
+        secret = secret_path.read_text(encoding="utf-8").strip()
+        digest = hashlib.sha256(secret.encode("utf-8")).hexdigest()
+        return hmac.compare_digest(digest, stored)
+
+    def setup_code(self) -> str:
+        secret_path = self._path.parent / "setup-admin.secret"
+        if not secret_path.is_file():
+            return ""
+        secret = secret_path.read_text(encoding="utf-8").strip()
+        return hashlib.sha256(secret.encode("utf-8")).hexdigest()[:8].upper()
+
+    def setup_code_matches(self, presented: str) -> bool:
+        expected = self.setup_code()
+        if not expected or not presented:
+            return False
+        return hmac.compare_digest(presented.strip().upper(), expected)
 
     def _read(self) -> dict:
         if not self._path.exists():
@@ -117,7 +170,16 @@ class JsonEnrollmentStore(EnrollmentStore):
         return json.loads(self._path.read_text(encoding="utf-8"))
 
     def _write(self, payload: dict) -> None:
-        tmp = self._path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        tmp.replace(self._path)
-        self._path.chmod(0o600)
+        self._dir.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(prefix="enrollment.", suffix=".tmp", dir=self._dir)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(json.dumps(payload, indent=2))
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_name, self._path)
+            self._path.chmod(0o600)
+        except Exception:
+            if os.path.exists(tmp_name):
+                os.unlink(tmp_name)
+            raise

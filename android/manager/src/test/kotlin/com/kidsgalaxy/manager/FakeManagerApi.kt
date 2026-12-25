@@ -103,6 +103,9 @@ class FakeManagerApi : ManagerApi {
 
     override suspend fun tablets(): Response<TabletListDto> = Response.success(TabletListDto())
 
+    override suspend fun cancelEnrollTokens(role: String?): Response<ResponseBody> =
+        Response.success("{}".toResponseBody(JSON))
+
     override suspend fun mintEnrollToken(body: MintTokenDto): Response<MintedTokenDto> =
         Response.success(
             MintedTokenDto(

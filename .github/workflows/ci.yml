@@ -81,7 +81,7 @@ jobs:
             scripts/install_room.sh scripts/check_install_room.sh \
             scripts/js/run-checks.sh \
             scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
-            scripts/lib/install_preflight.sh \
+            scripts/lib/install_preflight.sh scripts/lib/enroll.sh \
             pi-server/certs/generate_certs.sh
 
       - name: Set up Java (for ktlint)
@@ -243,6 +243,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
+          sudo apt-get update -qq && sudo apt-get install -y -qq nginx
       - name: Run integration tests
         # Timeout guards against a regression that hangs the SSE stream.
         timeout-minutes: 5
@@ -287,6 +288,7 @@ jobs:
           openssl x509 -in server.crt -noout -ext subjectAltName \
             | grep -q "DNS:galaxy.local"
           test -s ca.crl
+          test -s enrollment-ca.crl
           echo "Server, kid, and manager certificate chains and SANs verified."
 
       - name: Room certificates keep the CA and can cancel one tablet

@@ -91,6 +91,9 @@ fi
 room_version="$(git -C "$ROOT" describe --tags --always 2>/dev/null || echo dev)"
 export ROOM_VERSION="$room_version"
 echo "Building ${room_version}."
+# shellcheck source=SCRIPTDIR/lib/enroll.sh
+source "$ROOT/scripts/lib/enroll.sh"
+ensure_enrollment_runtime
 compose up -d --build
 
 if ! bash "$ROOT/scripts/check_room.sh"; then

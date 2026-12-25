@@ -249,9 +249,43 @@ ensure_ca() {
   chmod 644 "$CERT_DIR/ca.crt"
 }
 
+ensure_enrollment_crl() {
+  local db="$CERT_DIR/enrollment-ca-db"
+  mkdir -p "$db"
+  [[ -f "$db/index.txt" ]] || : >"$db/index.txt"
+  [[ -f "$db/index.txt.attr" ]] || printf 'unique_subject = no\n' >"$db/index.txt.attr"
+  [[ -f "$db/serial" ]] || printf '1000\n' >"$db/serial"
+  [[ -f "$db/crlnumber" ]] || printf '1000\n' >"$db/crlnumber"
+  cat >"$db/openssl.cnf" <<EOF
+[ ca ]
+default_ca = enrollment_ca
+[ enrollment_ca ]
+dir = ${db}
+database = \$dir/index.txt
+new_certs_dir = \$dir
+certificate = ${CERT_DIR}/enrollment-ca.crt
+private_key = ${CERT_DIR}/enrollment-ca.key
+serial = \$dir/serial
+crlnumber = \$dir/crlnumber
+default_crl_days = ${CRL_DAYS}
+default_md = sha256
+policy = enrollment_policy
+unique_subject = no
+[ enrollment_policy ]
+commonName = supplied
+organizationalUnitName = optional
+organizationName = optional
+EOF
+  if [[ ! -f "$CERT_DIR/enrollment-ca.crl" ]]; then
+    openssl ca -batch -config "$db/openssl.cnf" -gencrl -out "$CERT_DIR/enrollment-ca.crl"
+    chmod 644 "$CERT_DIR/enrollment-ca.crl"
+  fi
+}
+
 ensure_enrollment_ca() {
   if [[ -f "$CERT_DIR/enrollment-ca.crt" && -f "$CERT_DIR/enrollment-ca.key" ]]; then
     echo "The enrollment card is already here. It was left in place."
+    ensure_enrollment_crl
     return 0
   fi
   echo "Making the enrollment card."
@@ -273,6 +307,7 @@ EOF
     )
   chmod 644 "$CERT_DIR/enrollment-ca.crt"
   rm -f "$CERT_DIR/enrollment-ca.csr" "$CERT_DIR/ca.srl"
+  ensure_enrollment_crl
 }
 
 run_ca() {
@@ -476,7 +511,12 @@ ensure_default_tablets() {
 renew_crl() {
   [[ -f "$CERT_DIR/ca.crt" && -f "$CERT_DIR/ca.key" ]] || die "The room card is missing. Run init first."
   write_config "${SERVER_IP:-127.0.0.1}" "$SERVER_DNS"
-  run_ca -gencrl -out "$CERT_DIR/ca.crl"
+  run_ca -gencrl -out "$CERT_DIR/ca-root.crl"
+  chmod 644 "$CERT_DIR/ca-root.crl"
+  cp "$CERT_DIR/ca-root.crl" "$CERT_DIR/ca.crl"
+  if [[ -f "$CERT_DIR/enrollment-ca.crl" ]]; then
+    cat "$CERT_DIR/ca-root.crl" "$CERT_DIR/enrollment-ca.crl" >"$CERT_DIR/ca.crl"
+  fi
   chmod 644 "$CERT_DIR/ca.crl"
   echo "The cancel list is up to date."
 }
@@ -566,6 +606,11 @@ cmd_init() {
   fi
   ensure_default_tablets "$password" "$ip" "$SERVER_DNS"
   renew_crl
+  if [[ -d "$ROOT/scripts/lib" ]]; then
+    # shellcheck source=SCRIPTDIR/lib/enroll.sh
+    source "$ROOT/scripts/lib/enroll.sh"
+    write_legacy_tablet_manifest
+  fi
   echo "ID cards are ready for ${ip}."
   echo "The password file stays on this computer. Do not email it."
 }

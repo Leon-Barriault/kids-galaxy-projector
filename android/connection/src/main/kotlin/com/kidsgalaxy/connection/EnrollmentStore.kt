@@ -11,6 +11,20 @@ class EnrollmentStore(
 
     fun isEnrolled(): Boolean = clientCertFile().isFile && caCertFile().isFile
 
+    fun activeAlias(): String {
+        val aliasFile = File(dir, "alias.txt")
+        return if (aliasFile.isFile) {
+            aliasFile.readText().trim().ifBlank { TabletKeyStore.ALIAS }
+        } else {
+            TabletKeyStore.ALIAS
+        }
+    }
+
+    fun saveActiveAlias(alias: String) {
+        dir.mkdirs()
+        File(dir, "alias.txt").writeText(alias)
+    }
+
     fun clientCertFile(): File = File(dir, "client.crt")
 
     fun chainFile(): File = File(dir, "chain.crt")
