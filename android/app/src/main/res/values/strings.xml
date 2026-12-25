@@ -35,7 +35,7 @@
     <string name="tap_to_add">Tap to add</string>
     <string name="back_paint">← Paint</string>
     <string name="launch">🚀  Launch!</string>
-    <string name="launching">Flying to the galaxy…</string>
+    <string name="launching">Flying to the system…</string>
     <string name="language_toggle">EN / FR</string>
     <string name="language_toggle_description">Switch between English and French</string>
 
@@ -55,9 +55,9 @@
     <string name="clear_drawing_body">This wipes the planet you painted. You can keep drawing if you tap Keep it.</string>
     <string name="clear_drawing_confirm">Clear it</string>
     <string name="clear_drawing_keep">Keep it</string>
-    <string name="launch_rocket_description">Rocket flying to the galaxy</string>
-    <string name="launch_into_galaxy">Launch into the Galaxy!</string>
-    <string name="sending_to_galaxy">Sending to the Galaxy…</string>
+    <string name="launch_rocket_description">Rocket flying to the system</string>
+    <string name="launch_into_galaxy">Send to the system!</string>
+    <string name="sending_to_galaxy">Sending to the system…</string>
     <string name="drawing_canvas_description">Drawing area. Drag to paint your planet.</string>
 
     <!-- Accessible color names -->
@@ -88,10 +88,10 @@
     <string name="oops">Oops!</string>
     <string name="ok">OK</string>
     <string name="launched_title">🚀 Planet Launched!</string>
-    <string name="launched_body">Your planet is now flying through the galaxy!\nLook at the projector!</string>
+    <string name="launched_body">Sent to the system!\nLook at the projector!</string>
     <string name="awesome">Awesome!</string>
     <string name="error_draw_first">Draw something first!</string>
-    <string name="error_rate_limited">Slow down a moment — the galaxy is still catching your last planet!</string>
+    <string name="error_rate_limited">Slow down a moment, the system is still catching your last planet!</string>
     <string name="error_invalid_planet">That planet could not be sent. Check its style and try again!</string>
     <string name="error_server_hiccup">The galaxy server is having a hiccup. Try again in a moment.</string>
     <string name="error_send_code">Could not send planet (error %1$d).</string>

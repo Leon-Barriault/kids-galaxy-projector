@@ -29,7 +29,9 @@ pi-server/certs/*.crl
 pi-server/certs/p12-password
 pi-server/certs/server-names.txt
 pi-server/certs/ca-db/
+pi-server/certs/enrollment-ca-db/
 pi-server/certs/tablets/
+pi-server/certs/server-fullchain.crt
 android/app/src/main/assets/*.p12
 android/app/src/main/assets/*.crt
 android/manager/src/main/assets/*.p12

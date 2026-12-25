@@ -50,7 +50,7 @@
   "manifest_too_large": "Drawing manifest is too large",
   "not_allowed": "This client is not allowed to do that",
   "galaxy_page_missing": "Galaxy visualization not found",
-  "upload_success": "Your planet is flying to the galaxy!",
+  "upload_success": "Your planet is flying to the system!",
   "default_planet_name": "My Planet",
   "print_heading_webgl": "Projector WebGL render",
   "print_heading_preview": "Planet preview",
@@ -65,5 +65,18 @@
   "print_style_classic": "classic",
   "print_style_ringed": "ringed",
   "print_style_cratered": "cratered",
-  "print_style_spiky": "spiky"
+  "print_style_spiky": "spiky",
+  "tablet_removed": "This tablet is no longer linked.",
+  "enroll_failed": "Linking did not finish. Try again.",
+  "qr_expired_title": "This QR code has expired.",
+  "qr_used_title": "This QR code has already been used.",
+  "qr_unknown_title": "This QR code is not a Kids Galaxy code.",
+  "too_many_attempts": "Too many tries. Wait a moment.",
+  "tablet_last_manager": "Keep at least one manager tablet linked.",
+  "tablet_not_found": "That tablet is not in the room list.",
+  "setup_locked": "Unlock this page from the galaxy computer first.",
+  "setup_page_title": "Set up the Kids Galaxy room",
+  "setup_first_manager_title": "Set up the first manager tablet",
+  "setup_manager_exists_title": "A manager tablet is already linked.",
+  "setup_manager_exists_body": "Add the other tablets from that tablet."
 }

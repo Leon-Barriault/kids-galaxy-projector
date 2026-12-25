@@ -18,11 +18,13 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - Certificate scripts keep passwords off the process list. The Windows firewall
   opens 8443 and 5353 to the local subnet only.
 - Kid and manager ProGuard keep rules now name the real transport packages.
+- QR enrollment pins the room CA with PKIX, burns setup tokens behind a local
+  code, and publishes a combined CRL that nginx reloads after revocation.
 - GitHub Actions workflows declare `permissions: contents: read`, pin
   third-party actions to commit SHAs, verify downloaded ktlint and hadolint
   checksums, and assemble signed release APKs on every pull request.
 - CI audits pinned Python dependencies with pip-audit. Dependabot watches
-  GitHub Actions, pip, and Gradle.
+  GitHub Actions, pip, Gradle, and Docker.
 - Projector WebGL acceptance runs as three parallel shards behind the existing
   `Manifest-driven WebGL acceptance` check. CI test, Docker, certificate, and
   Android jobs start without waiting for lint, and stale pull-request runs
@@ -30,6 +32,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Changed
 
+- Kid launch copy now says system / système. The app name Kids Galaxy and the
+  Wi-Fi name KidsGalaxy stay the same.
 - Release Android builds fail if the server host, client-certificate password,
   or `android/keystore.properties` is missing. Debug builds keep the emulator
   defaults. The certificate password may be supplied as
@@ -49,6 +53,11 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- Tablets can join a room by scanning a one-time QR code. The standard kid and
+  manager apps no longer need a cable for that pairing. Locked kiosk mode still
+  needs a factory reset and USB.
+- The manager app has a Tablets tab to add, remove, and link a tablet again.
+- Dependabot also groups weekly Docker updates for `/pi-server`.
 - The galaxy wall has a deeper starfield, a soft nebula wash, and a gentle
   atmosphere rim around each kid planet. Night sky and Calm sky stay still:
   stars do not twinkle, and a new planet appears already finished.
@@ -81,7 +90,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   `main`. See [AI-DLC.md](AI-DLC.md) and
   [docs/decisions/0004-adopt-ai-dlc.md](docs/decisions/0004-adopt-ai-dlc.md).
 - Dependabot now groups weekly updates by ecosystem: GitHub Actions, pip,
-  and Gradle.
+  Gradle, and Docker.
 - The room installer default published image is
   `ghcr.io/leon-barriault/kids-galaxy-projector:latest`. A room that needs a
   pin uses a published `X.Y.Z` image tag or a `sha-<commit>` tag.

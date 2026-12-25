@@ -1,0 +1,22 @@
+# Template for the enrollment signer. Replace the placeholders before enabling:
+#   @INSTALL_DIR@   repository root, for example /opt/kids-galaxy-projector
+#   @SERVICE_USER@  room account that owns the certs and state directories
+#   @SERVICE_GROUP@ matching group for that account
+# scripts/lib/enroll.sh writes a filled unit for the current room computer.
+
+[Unit]
+Description=Kids Galaxy enrollment signer
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=@INSTALL_DIR@
+ExecStart=/usr/bin/python3 @INSTALL_DIR@/scripts/enroll_signer.py --socket @INSTALL_DIR@/pi-server/state/enroll-signer.sock --cert-dir @INSTALL_DIR@/pi-server/certs --state-dir @INSTALL_DIR@/pi-server/state
+Restart=always
+RestartSec=2
+User=@SERVICE_USER@
+Group=@SERVICE_GROUP@
+UMask=0007
+
+[Install]
+WantedBy=multi-user.target

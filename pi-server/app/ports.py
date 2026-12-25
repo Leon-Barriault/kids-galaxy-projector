@@ -17,6 +17,7 @@ from pathlib import Path
 
 from app.application.event_types import ApplicationEvent
 from app.domain.behavior import GalaxyBehaviorSettings
+from app.domain.enrollment import EnrollmentToken, PublicKeyInfo, TabletRecord, TabletRole
 from app.domain.planet import Planet
 from app.domain.planet_customization import (
     DEFAULT_CRATER_COLOR,
@@ -243,3 +244,86 @@ class ImageProcessor(ABC):
         target_size: int,
     ) -> bytes:
         """Decode, validate dimensions and return a normalized PNG."""
+
+
+class EnrollmentStore(ABC):
+    """Persistence for enrollment tokens, the tablet registry, and revocations."""
+
+    @abstractmethod
+    def load_tokens(self) -> list[EnrollmentToken]:
+        """Return every stored enrollment token."""
+
+    @abstractmethod
+    def save_tokens(self, tokens: list[EnrollmentToken]) -> None:
+        """Replace the stored token set."""
+
+    @abstractmethod
+    def load_tablets(self) -> list[TabletRecord]:
+        """Return the no-PII tablet registry."""
+
+    @abstractmethod
+    def save_tablets(self, tablets: list[TabletRecord]) -> None:
+        """Replace the tablet registry."""
+
+    @abstractmethod
+    def revoked_serials(self) -> frozenset[str]:
+        """Return uppercase serials that must be refused immediately."""
+
+    @abstractmethod
+    def revoke_serial(self, serial: str) -> None:
+        """Persist a serial so later requests fail closed."""
+
+    @abstractmethod
+    def setup_unlocked_until(self) -> float:
+        """Unix timestamp until which the local setup page may mint tokens."""
+
+    @abstractmethod
+    def unlock_setup(self, until_timestamp: float) -> None:
+        """Allow the loopback setup page to mint tokens until this time."""
+
+    @abstractmethod
+    def setup_secret_matches(self) -> bool:
+        """Return True when the local admin secret matches the stored unlock."""
+
+    def locked(self):
+        """Serialize token burns and registry writes. Default is a no-op."""
+        from contextlib import nullcontext
+
+        return nullcontext()
+
+
+class CertificateSigner(ABC):
+    """Signs tablet certificates without exposing a CA private key to the API."""
+
+    @abstractmethod
+    def inspect_csr(self, csr_pem: str) -> PublicKeyInfo:
+        """Verify CSR proof-of-possession and return the public key info."""
+
+    @abstractmethod
+    def sign_tablet(
+        self,
+        csr_pem: str,
+        *,
+        role: TabletRole,
+        common_name: str,
+        serial_hex: str,
+        not_before: str,
+        not_after: str,
+    ) -> str:
+        """Return a PEM certificate. Subject and extensions come from the server."""
+
+    @abstractmethod
+    def room_ca_pem(self) -> str:
+        """Return the room CA certificate presented to tablets."""
+
+    @abstractmethod
+    def enrollment_ca_pem(self) -> str:
+        """Return the enrollment intermediate certificate."""
+
+    @abstractmethod
+    def ca_fingerprint_sha256(self) -> str:
+        """SHA-256 fingerprint of the room CA certificate, lowercase hex."""
+
+    @abstractmethod
+    def revoke_serial(self, serial_hex: str, *, legacy: bool) -> None:
+        """Add a serial to the matching cancel list and refresh nginx's CRL."""

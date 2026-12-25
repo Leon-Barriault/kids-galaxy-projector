@@ -6,10 +6,14 @@ import com.kidsgalaxy.manager.data.ClearNamesResponse
 import com.kidsgalaxy.manager.data.ClearResponse
 import com.kidsgalaxy.manager.data.DeleteResponse
 import com.kidsgalaxy.manager.data.ManagerApi
+import com.kidsgalaxy.manager.data.MintTokenDto
+import com.kidsgalaxy.manager.data.MintedTokenDto
 import com.kidsgalaxy.manager.data.PlanetDto
 import com.kidsgalaxy.manager.data.PlanetExports
 import com.kidsgalaxy.manager.data.PlanetListResponse
 import com.kidsgalaxy.manager.data.RoomHealthDto
+import com.kidsgalaxy.manager.data.TabletListDto
+import com.kidsgalaxy.manager.data.TabletStatusDto
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -96,6 +100,27 @@ class FakeManagerApi : ManagerApi {
         } else {
             Response.error(behaviorCode, "{}".toResponseBody(JSON))
         }
+
+    override suspend fun tablets(): Response<TabletListDto> = Response.success(TabletListDto())
+
+    override suspend fun cancelEnrollTokens(role: String?): Response<ResponseBody> =
+        Response.success("{}".toResponseBody(JSON))
+
+    override suspend fun mintEnrollToken(body: MintTokenDto): Response<MintedTokenDto> =
+        Response.success(
+            MintedTokenDto(
+                token = "token",
+                role = body.role,
+                ttlSeconds = 300,
+                qrPngBase64 = "",
+                qrPayload = "KG1",
+            ),
+        )
+
+    override suspend fun removeTablet(id: String): Response<TabletStatusDto> =
+        Response.success(TabletStatusDto(id, "removed"))
+
+    override suspend fun relinkTablet(id: String): Response<MintedTokenDto> = mintEnrollToken(MintTokenDto("kid"))
 
     override suspend fun roomHealth(): Response<RoomHealthDto> =
         if (roomHealthCode in 200..299) {

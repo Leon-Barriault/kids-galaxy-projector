@@ -844,6 +844,22 @@ bash scripts/production_certs.sh revoke-tablet --name kid-1
 > 2. Use the name from that list.
 > 3. Ask a helper if the tablet door did not restart.
 
+<!-- section: qr-pair -->
+
+## Link a tablet with a QR code
+
+A QR code links a tablet to the room. No USB cable is needed for that link.
+
+The locked kid-tablet mode is different. `provision_kid_tablet.sh` still needs
+a factory reset and a USB cable.
+
+1. On the galaxy computer, run `bash scripts/enroll_tablet.sh --role manager`.
+2. Open `http://127.0.0.1:8000/setup` on that same computer.
+3. On the new manager tablet, install the standard Manager app and scan the code.
+4. Later tablets can be added from the manager Tablets tab.
+
+The QR code never appears on the projector wall.
+
 <!-- section: tablets -->
 
 ## Sign and install the apps

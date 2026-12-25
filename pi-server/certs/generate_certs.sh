@@ -60,6 +60,52 @@ openssl req -x509 -new -nodes -key ca.key -sha256 -days "$DAYS" \
   -addext "subjectKeyIdentifier=hash"
 chmod 644 ca.crt
 
+# Enrollment intermediate: pathlen 0, clientAuth only. The API never sees ca.key.
+openssl genrsa -out enrollment-ca.key 4096
+chmod 600 enrollment-ca.key
+openssl req -new -key enrollment-ca.key -out enrollment-ca.csr \
+  -subj "/CN=KidsGalaxy-Enrollment-CA"
+openssl x509 -req -in enrollment-ca.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+  -out enrollment-ca.crt -days "$DAYS" -sha256 \
+  -extfile <(
+    cat <<EOF
+basicConstraints=critical,CA:TRUE,pathlen:0
+keyUsage=critical,keyCertSign,cRLSign
+extendedKeyUsage=clientAuth
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+EOF
+  )
+chmod 644 enrollment-ca.crt
+rm -f enrollment-ca.csr
+
+enroll_db="$(mktemp -d)"
+: > "${enroll_db}/index.txt"
+echo 'unique_subject = no' > "${enroll_db}/index.txt.attr"
+echo 1000 > "${enroll_db}/serial"
+echo 1000 > "${enroll_db}/crlnumber"
+cat > "${enroll_db}/openssl.cnf" <<EOF
+[ ca ]
+default_ca = enrollment_ca
+[ enrollment_ca ]
+dir               = ${enroll_db}
+database          = \$dir/index.txt
+new_certs_dir     = \$dir
+certificate       = ${PWD}/enrollment-ca.crt
+private_key       = ${PWD}/enrollment-ca.key
+serial            = \$dir/serial
+crlnumber         = \$dir/crlnumber
+default_crl_days  = ${DAYS}
+default_md        = sha256
+policy            = enrollment_policy
+unique_subject    = no
+[ enrollment_policy ]
+commonName = supplied
+EOF
+openssl ca -batch -config "${enroll_db}/openssl.cnf" -gencrl -out enrollment-ca.crl >/dev/null
+rm -rf "${enroll_db}"
+chmod 644 enrollment-ca.crl
+
 openssl genrsa -out server.key 2048
 chmod 600 server.key
 openssl req -new -key server.key -out server.csr -subj "$SUBJ_SERVER"
@@ -74,6 +120,8 @@ subjectAltName=IP:${SERVER_IP},DNS:${SERVER_DNS},DNS:galaxy.local,DNS:localhost,
 EOF
   )
 chmod 644 server.crt
+cat server.crt ca.crt > server-fullchain.crt
+chmod 644 server-fullchain.crt
 
 issue_client() {
   local prefix="$1"
@@ -137,13 +185,16 @@ policy            = room_policy
 [ room_policy ]
 commonName = supplied
 EOF
-openssl ca -batch -config "${crl_db}/openssl.cnf" -gencrl -out ca.crl >/dev/null
+openssl ca -batch -config "${crl_db}/openssl.cnf" -gencrl -out ca-root.crl >/dev/null
 rm -rf "${crl_db}"
+chmod 644 ca-root.crl
+cat ca-root.crl enrollment-ca.crl > ca.crl
 chmod 644 ca.crl
 
 echo ""
 echo "Certificates generated in $(pwd):"
 echo "  ca.crt / ca.key                - Certificate Authority"
+echo "  enrollment-ca.crt / .key       - Enrollment intermediate (client cards)"
 echo "  server.crt / server.key        - TLS gateway certificate"
 echo "  client.crt / client.p12        - Drawing tablet (OU=kid)"
 echo "  manager.crt / manager.p12      - Manager tablet (OU=manager)"

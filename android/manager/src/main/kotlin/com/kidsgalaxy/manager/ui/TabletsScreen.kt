@@ -1,0 +1,313 @@
+package com.kidsgalaxy.manager.ui
+
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kidsgalaxy.connection.keepScreenSecure
+import com.kidsgalaxy.manager.R
+import com.kidsgalaxy.manager.data.ApiFactory
+import com.kidsgalaxy.manager.data.MintTokenDto
+import com.kidsgalaxy.manager.data.MintedTokenDto
+import com.kidsgalaxy.manager.data.TabletDto
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val Card = Color(0xFF141A3A)
+private val Cta = Color(0xFF4FC3F7)
+private val OnCta = Color(0xFF00243A)
+private val Linked = Color(0xFF81C784)
+private val Removed = Color(0xFFE57373)
+private val Warn = Color(0xFFFFB74D)
+private val Muted = Color(0xFFB0BEC5)
+
+@Composable
+fun TabletsScreen(baseUrl: String) {
+    val context = LocalContext.current
+    val api = remember(baseUrl) { ApiFactory.create(context, baseUrl) }
+    val scope = rememberCoroutineScope()
+    var tablets by remember { mutableStateOf<List<TabletDto>>(emptyList()) }
+    var choosing by remember { mutableStateOf(false) }
+    var minted by remember { mutableStateOf<MintedTokenDto?>(null) }
+    var pendingRemove by remember { mutableStateOf<TabletDto?>(null) }
+    var remaining by remember { mutableIntStateOf(0) }
+
+    fun refresh() {
+        scope.launch {
+            val response = api.tablets()
+            if (response.isSuccessful) {
+                tablets = response.body()?.tablets.orEmpty()
+            }
+        }
+    }
+
+    LaunchedEffect(baseUrl) {
+        refresh()
+        while (true) {
+            delay(2000)
+            refresh()
+        }
+    }
+
+    LaunchedEffect(minted) {
+        val token = minted ?: return@LaunchedEffect
+        remaining = token.ttlSeconds
+        (context as? androidx.activity.ComponentActivity)?.keepScreenSecure(true)
+        while (remaining > 0) {
+            delay(1000)
+            remaining -= 1
+        }
+    }
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                stringResource(R.string.tablets_title),
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Button(
+                onClick = { choosing = true },
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
+            ) {
+                Text(stringResource(R.string.tablets_add))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (tablets.isEmpty()) {
+            Text(stringResource(R.string.tablets_empty), color = Muted)
+        }
+        tablets.forEach { tablet ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                        .background(Card, RoundedCornerShape(16.dp))
+                        .padding(16.dp),
+            ) {
+                Text(tablet.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (tablet.status == "linked") {
+                        stringResource(R.string.tablet_status_linked)
+                    } else {
+                        stringResource(R.string.tablet_status_removed)
+                    },
+                    color = if (tablet.status == "linked") Linked else Removed,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (tablet.status == "linked") {
+                        OutlinedButton(
+                            onClick = { pendingRemove = tablet },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.tablet_remove), color = Removed)
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    val response = api.relinkTablet(tablet.tabletId)
+                                    if (response.isSuccessful) {
+                                        minted = response.body()
+                                    }
+                                }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
+                        ) {
+                            Text(stringResource(R.string.tablet_relink))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (choosing) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.add_tablet_choose_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.add_tablet_kid_hint), color = Muted)
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.add_tablet_manager_hint), color = Muted)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    choosing = false
+                    scope.launch {
+                        val response = api.mintEnrollToken(MintTokenDto("kid"))
+                        if (response.isSuccessful) minted = response.body()
+                    }
+                }) { Text(stringResource(R.string.tablet_role_kid)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    choosing = false
+                    scope.launch {
+                        val response = api.mintEnrollToken(MintTokenDto("manager"))
+                        if (response.isSuccessful) minted = response.body()
+                    }
+                }) { Text(stringResource(R.string.tablet_role_manager)) }
+            },
+        )
+    }
+
+    pendingRemove?.let { tablet ->
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            title = { Text(stringResource(R.string.tablet_remove_title)) },
+            text = { Text(stringResource(R.string.tablet_remove_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        api.removeTablet(tablet.tabletId)
+                        pendingRemove = null
+                        refresh()
+                    }
+                }) { Text(stringResource(R.string.tablet_remove_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemove = null }) {
+                    Text(stringResource(R.string.tablet_remove_keep))
+                }
+            },
+        )
+    }
+
+    minted?.let { token ->
+        val expired = remaining <= 0
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF0A0E2A))
+                    .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                if (token.role == "kid") {
+                    stringResource(R.string.qr_title_kid)
+                } else {
+                    stringResource(R.string.qr_title_manager)
+                },
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(16.dp))
+            if (expired) {
+                Column(
+                    modifier =
+                        Modifier
+                            .size(280.dp)
+                            .background(Card, RoundedCornerShape(24.dp)),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("🕒", fontSize = 48.sp)
+                    Text(stringResource(R.string.qr_expired_short), color = Color.White, fontSize = 22.sp)
+                    Text(stringResource(R.string.qr_expired_body), color = Muted)
+                }
+            } else {
+                val bytes = Base64.decode(token.qrPngBase64, Base64.DEFAULT)
+                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = stringResource(R.string.qr_single_use),
+                        modifier =
+                            Modifier
+                                .background(Color.White, RoundedCornerShape(24.dp))
+                                .padding(24.dp)
+                                .size(280.dp),
+                    )
+                } else {
+                    Text(stringResource(R.string.qr_expired_body), color = Muted)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            val minutes = remaining / 60
+            val seconds = (remaining % 60).toString().padStart(2, '0')
+            Text(
+                stringResource(R.string.qr_expires_in, "$minutes:$seconds"),
+                color = if (remaining <= 60) Warn else Color(0xFFFFD54F),
+            )
+            Text(stringResource(R.string.qr_single_use), color = Muted)
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    scope.launch {
+                        val response = api.mintEnrollToken(MintTokenDto(token.role))
+                        if (response.isSuccessful) minted = response.body()
+                    }
+                },
+                modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
+            ) {
+                Text(stringResource(R.string.qr_new_code))
+            }
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        api.cancelEnrollTokens(token.role)
+                        minted = null
+                        (context as? androidx.activity.ComponentActivity)?.keepScreenSecure(false)
+                        refresh()
+                    }
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.cancel), color = Color.White)
+            }
+        }
+    }
+}

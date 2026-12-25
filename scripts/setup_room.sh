@@ -178,6 +178,11 @@ TABLET_URL=https://${ADDRESS}:8443
 EOF
 umask 022
 
+echo "Starting the enrollment signer."
+# shellcheck source=SCRIPTDIR/lib/enroll.sh
+source "$ROOT/scripts/lib/enroll.sh"
+ensure_enrollment_runtime
+
 echo "Starting the galaxy program. The first time can take several minutes."
 if [[ "${KIDS_GALAXY_SKIP_BUILD:-}" == "1" ]]; then
   docker compose -f docker-compose.secure.yml up -d

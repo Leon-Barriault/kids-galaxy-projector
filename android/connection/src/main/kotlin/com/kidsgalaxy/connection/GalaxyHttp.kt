@@ -61,7 +61,9 @@ object GalaxyHttp {
             )
         }
 
-        if (config.useMutualTls) {
+        if (config.useMutualTls &&
+            MutualTls.hasIdentity(context.applicationContext, config.clientCertificateAsset)
+        ) {
             MutualTls.apply(
                 context = context.applicationContext,
                 builder = builder,

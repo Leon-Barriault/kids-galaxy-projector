@@ -74,13 +74,14 @@ jobs:
             scripts/clear_planet_names.sh \
             scripts/restore_room.sh scripts/update_room.sh scripts/rollback_room.sh \
             scripts/production_certs.sh scripts/check_production_certs.sh \
+            scripts/enroll_tablet.sh \
             scripts/create_tablet_keystore.sh scripts/provision_kid_tablet.sh \
             scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
             scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
             scripts/install_room.sh scripts/check_install_room.sh \
             scripts/js/run-checks.sh \
             scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
-            scripts/lib/install_preflight.sh \
+            scripts/lib/install_preflight.sh scripts/lib/enroll.sh \
             pi-server/certs/generate_certs.sh
 
       - name: Set up Java (for ktlint)
@@ -242,6 +243,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
+          sudo apt-get update -qq && sudo apt-get install -y -qq nginx
       - name: Run integration tests
         # Timeout guards against a regression that hangs the SSE stream.
         timeout-minutes: 5
@@ -273,6 +275,9 @@ jobs:
           openssl verify -CAfile ca.crt server.crt
           openssl verify -CAfile ca.crt client.crt
           openssl verify -CAfile ca.crt manager.crt
+          openssl verify -CAfile ca.crt enrollment-ca.crt
+          test -s server-fullchain.crt
+          openssl x509 -in enrollment-ca.crt -noout -ext basicConstraints | grep -q "pathlen:0"
 
           # The server certificate must carry an IP SAN, because the tablet
           # connects by address and Android ignores the Common Name.
@@ -283,6 +288,7 @@ jobs:
           openssl x509 -in server.crt -noout -ext subjectAltName \
             | grep -q "DNS:galaxy.local"
           test -s ca.crl
+          test -s enrollment-ca.crl
           echo "Server, kid, and manager certificate chains and SANs verified."
 
       - name: Room certificates keep the CA and can cancel one tablet

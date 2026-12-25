@@ -21,8 +21,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kidsgalaxy.connection.GalaxyAutoReconnect
 import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
+import com.kidsgalaxy.connection.MutualTls
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
 import com.kidsgalaxy.connection.SharedPreferencesUiLanguageStore
+import com.kidsgalaxy.connection.TabletEnrollmentFlow
 import com.kidsgalaxy.connection.withUiLanguage
 import com.kidsgalaxy.manager.data.ApiFactory
 import com.kidsgalaxy.manager.ui.ManagerTabbedScreen
@@ -90,47 +92,75 @@ class MainActivity : ComponentActivity() {
                     ApiFactory.httpClient(this, readTimeoutSeconds = 20)
                 }
 
+            val needsEnrollment =
+                BuildConfig.USE_MTLS &&
+                    !MutualTls.hasIdentity(this, "manager.p12")
+            var enrolled by remember { mutableStateOf(!needsEnrollment) }
+            var removed by remember { mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(enrolled, selectedGalaxy.baseUrl) {
+                if (enrolled && BuildConfig.USE_MTLS) {
+                    removed =
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            com.kidsgalaxy.connection.SessionClient.isRemoved(
+                                reconnectClient,
+                                selectedGalaxy.baseUrl,
+                            )
+                        }
+                }
+            }
             MaterialTheme(colorScheme = ManagerColors) {
                 Surface(
                     color = MaterialTheme.colorScheme.background,
                     modifier = Modifier.safeDrawingPadding(),
                 ) {
-                    ManagerTabbedScreen(
-                        state = state,
-                        galaxy = selectedGalaxy,
-                        language = language,
-                        httpClient = imageClient,
-                        viewModel = managerViewModel,
-                        onToggleLanguage = {
-                            languageStore.save(language.toggled())
-                            recreate()
-                        },
-                        onProjectorLanguageChange = managerViewModel::setProjectorLanguage,
-                        onConfigureGalaxy = { showGalaxyPicker = true },
-                        onRefresh = {
-                            managerViewModel.refresh()
-                            managerViewModel.refreshBehavior()
-                            managerViewModel.refreshRoomHealth()
-                        },
-                        onDelete = managerViewModel::deletePlanet,
-                        onClearAll = managerViewModel::clearAll,
-                        onClearNames = managerViewModel::clearPlanetNames,
-                        onClearError = managerViewModel::clearError,
-                        onRegionChange = managerViewModel::setRegion,
-                        onAsteroidBeltChange = managerViewModel::setAsteroidBeltEnabled,
-                        onCometsChange = managerViewModel::setCometsEnabled,
-                        onCometFrequencyChange = managerViewModel::setCometFrequency,
-                        onFlybyAsteroidsChange = managerViewModel::setFlybyAsteroidsEnabled,
-                        onFlybyFrequencyChange = managerViewModel::setFlybyFrequency,
-                        onBehaviorModeChange = managerViewModel::setBehaviorMode,
-                        onManualThemeChange = managerViewModel::setManualTheme,
-                        onThemeEnabledChange = managerViewModel::setThemeEnabled,
-                        onAmbientEffectsChange = managerViewModel::setAmbientEffects,
-                        onPlanetRenderingChange = managerViewModel::setPlanetRendering,
-                        onCalmModeChange = managerViewModel::setCalmMode,
-                        onCleanWallChange = managerViewModel::setCleanWall,
-                        onRefreshRoomHealth = managerViewModel::refreshRoomHealth,
-                    )
+                    if (!enrolled || removed) {
+                        TabletEnrollmentFlow(
+                            expectedRole = "manager",
+                            removed = removed,
+                            onLinked = {
+                                enrolled = true
+                                removed = false
+                                recreate()
+                            },
+                        )
+                    } else {
+                        ManagerTabbedScreen(
+                            state = state,
+                            galaxy = selectedGalaxy,
+                            language = language,
+                            httpClient = imageClient,
+                            viewModel = managerViewModel,
+                            onToggleLanguage = {
+                                languageStore.save(language.toggled())
+                                recreate()
+                            },
+                            onProjectorLanguageChange = managerViewModel::setProjectorLanguage,
+                            onConfigureGalaxy = { showGalaxyPicker = true },
+                            onRefresh = {
+                                managerViewModel.refresh()
+                                managerViewModel.refreshBehavior()
+                                managerViewModel.refreshRoomHealth()
+                            },
+                            onDelete = managerViewModel::deletePlanet,
+                            onClearAll = managerViewModel::clearAll,
+                            onClearNames = managerViewModel::clearPlanetNames,
+                            onClearError = managerViewModel::clearError,
+                            onRegionChange = managerViewModel::setRegion,
+                            onAsteroidBeltChange = managerViewModel::setAsteroidBeltEnabled,
+                            onCometsChange = managerViewModel::setCometsEnabled,
+                            onCometFrequencyChange = managerViewModel::setCometFrequency,
+                            onFlybyAsteroidsChange = managerViewModel::setFlybyAsteroidsEnabled,
+                            onFlybyFrequencyChange = managerViewModel::setFlybyFrequency,
+                            onBehaviorModeChange = managerViewModel::setBehaviorMode,
+                            onManualThemeChange = managerViewModel::setManualTheme,
+                            onThemeEnabledChange = managerViewModel::setThemeEnabled,
+                            onAmbientEffectsChange = managerViewModel::setAmbientEffects,
+                            onPlanetRenderingChange = managerViewModel::setPlanetRendering,
+                            onCalmModeChange = managerViewModel::setCalmMode,
+                            onCleanWallChange = managerViewModel::setCleanWall,
+                            onRefreshRoomHealth = managerViewModel::refreshRoomHealth,
+                        )
+                    }
                 }
 
                 if (showGalaxyPicker) {

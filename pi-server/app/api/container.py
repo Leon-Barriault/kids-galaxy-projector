@@ -14,6 +14,7 @@ from app.application.behavior_use_cases import (
     GetGalaxyBehaviorUseCase,
     UpdateGalaxyBehaviorUseCase,
 )
+from app.application.enrollment_use_cases import EnrollmentUseCases
 from app.application.room_health import GetRoomHealthUseCase
 from app.application.use_cases import (
     ClearPlanetNamesUseCase,
@@ -27,7 +28,13 @@ from app.application.use_cases import (
 )
 from app.config import Settings
 from app.domain.galaxy import Galaxy
-from app.ports import EventPublisher, PlanetExportRenderer, PlanetRepository
+from app.ports import (
+    CertificateSigner,
+    EnrollmentStore,
+    EventPublisher,
+    PlanetExportRenderer,
+    PlanetRepository,
+)
 
 
 @dataclass(frozen=True)
@@ -50,3 +57,6 @@ class ApiContainer:
     authorizer: AuthorizationPolicy
     settings: Settings
     build_fingerprint: BuildFingerprint | None = None
+    enrollment: EnrollmentUseCases | None = None
+    enrollment_store: EnrollmentStore | None = None
+    certificate_signer: CertificateSigner | None = None

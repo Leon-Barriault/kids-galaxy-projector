@@ -50,7 +50,7 @@
   "manifest_too_large": "Le manifeste de dessin est trop volumineux",
   "not_allowed": "Cette action n’est pas permise pour cette tablette",
   "galaxy_page_missing": "La visualisation de la galaxie est introuvable",
-  "upload_success": "Ta planète s’envole vers la galaxie\u00a0!",
+  "upload_success": "Ta planète s’envole vers le système\u00a0!",
   "default_planet_name": "Ma planète",
   "print_heading_webgl": "Rendu WebGL du projecteur",
   "print_heading_preview": "Aperçu de la planète",
@@ -65,5 +65,18 @@
   "print_style_classic": "classique",
   "print_style_ringed": "avec anneau",
   "print_style_cratered": "avec cratères",
-  "print_style_spiky": "pics montagneux"
+  "print_style_spiky": "pics montagneux",
+  "tablet_removed": "Cette tablette n’est plus associée.",
+  "enroll_failed": "L’association n’est pas terminée. Réessayez.",
+  "qr_expired_title": "Ce code QR a expiré.",
+  "qr_used_title": "Ce code QR a déjà été utilisé.",
+  "qr_unknown_title": "Ce code QR n’est pas un code Kids Galaxy.",
+  "too_many_attempts": "Trop d’essais. Attendez un moment.",
+  "tablet_last_manager": "Gardez au moins une tablette de gestion associée.",
+  "tablet_not_found": "Cette tablette n’est pas dans la liste de la salle.",
+  "setup_locked": "Déverrouillez d’abord cette page depuis l’ordinateur de la galaxie.",
+  "setup_page_title": "Préparer la salle Kids Galaxy",
+  "setup_first_manager_title": "Préparer la première tablette de gestion",
+  "setup_manager_exists_title": "Une tablette de gestion est déjà associée.",
+  "setup_manager_exists_body": "Ajoutez les autres tablettes depuis celle-ci."
 }

@@ -13,8 +13,10 @@ import androidx.compose.ui.res.stringResource
 import com.kidsgalaxy.connection.GalaxyAutoReconnect
 import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
+import com.kidsgalaxy.connection.MutualTls
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
 import com.kidsgalaxy.connection.SharedPreferencesUiLanguageStore
+import com.kidsgalaxy.connection.TabletEnrollmentFlow
 import com.kidsgalaxy.connection.withUiLanguage
 import com.kidsgalaxy.data.remote.ApiClient
 import com.kidsgalaxy.kiosk.KioskEnforcer
@@ -59,15 +61,43 @@ class MainActivity : ComponentActivity() {
                     },
                 )
 
-                PlanetDrawerScreen(
-                    galaxy = selectedGalaxy,
-                    language = language,
-                    onConfigureGalaxy = { showGalaxyPicker = true },
-                    onToggleLanguage = {
-                        languageStore.save(language.toggled())
-                        recreate()
-                    },
-                )
+                val needsEnrollment =
+                    BuildConfig.USE_MTLS &&
+                        !MutualTls.hasIdentity(this, "client.p12")
+                var enrolled by remember { mutableStateOf(!needsEnrollment) }
+                var removed by remember { mutableStateOf(false) }
+                androidx.compose.runtime.LaunchedEffect(enrolled, selectedGalaxy.baseUrl) {
+                    if (enrolled && BuildConfig.USE_MTLS) {
+                        removed =
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                com.kidsgalaxy.connection.SessionClient.isRemoved(
+                                    reconnectClient,
+                                    selectedGalaxy.baseUrl,
+                                )
+                            }
+                    }
+                }
+                if (!enrolled || removed) {
+                    TabletEnrollmentFlow(
+                        expectedRole = "kid",
+                        removed = removed,
+                        onLinked = {
+                            enrolled = true
+                            removed = false
+                            recreate()
+                        },
+                    )
+                } else {
+                    PlanetDrawerScreen(
+                        galaxy = selectedGalaxy,
+                        language = language,
+                        onConfigureGalaxy = { showGalaxyPicker = true },
+                        onToggleLanguage = {
+                            languageStore.save(language.toggled())
+                            recreate()
+                        },
+                    )
+                }
 
                 if (showGalaxyPicker) {
                     val pickerClient = remember { ApiClient.httpClient(this) }

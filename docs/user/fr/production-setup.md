@@ -844,6 +844,21 @@ bash scripts/production_certs.sh revoke-tablet --name kid-1
 > 2. Utilisez le nom de cette liste.
 > 3. Demandez de l’aide si la porte des tablettes n’a pas redémarré.
 
+<!-- section: qr-pair -->
+
+## Associer une tablette avec un code QR
+
+Un code QR associe une tablette à la salle. Aucun câble USB n’est nécessaire pour cette association.
+
+Le mode verrouillé de la tablette enfant est différent. `provision_kid_tablet.sh` demande encore un effacement d’usine et un câble USB.
+
+1. Sur l’ordinateur de la galaxie, lancez `bash scripts/enroll_tablet.sh --role manager`.
+2. Ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur.
+3. Sur la nouvelle tablette de gestion, installez l’app Gestionnaire standard et scannez le code.
+4. Les tablettes suivantes s’ajoutent depuis l’onglet Tablettes de la tablette de gestion.
+
+Le code QR n’apparaît jamais sur le mur du projecteur.
+
 <!-- section: tablets -->
 
 ## Signer et installer les applications

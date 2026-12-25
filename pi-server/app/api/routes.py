@@ -9,6 +9,7 @@ from fastapi import APIRouter
 
 from app.api.client_identity import client_key
 from app.api.container import ApiContainer
+from app.api.enrollment_routes import build_enrollment_router
 from app.api.kid_routes import build_kid_router
 from app.api.manager_routes import build_manager_router
 from app.api.projector_routes import build_projector_router
@@ -28,4 +29,6 @@ def build_router(
     router.include_router(build_projector_router(container))
     router.include_router(build_kid_router(container))
     router.include_router(build_manager_router(container))
+    if container.enrollment is not None:
+        router.include_router(build_enrollment_router(container))
     return router

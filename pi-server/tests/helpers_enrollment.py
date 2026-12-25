@@ -1,0 +1,198 @@
+"""Create a throwaway enrollment CA for tests."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+
+def write_enrollment_pki(cert_dir: Path) -> None:
+    cert_dir.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["openssl", "genrsa", "-out", str(cert_dir / "ca.key"), "2048"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        [
+            "openssl",
+            "req",
+            "-x509",
+            "-new",
+            "-nodes",
+            "-key",
+            str(cert_dir / "ca.key"),
+            "-sha256",
+            "-days",
+            "2",
+            "-out",
+            str(cert_dir / "ca.crt"),
+            "-subj",
+            "/CN=KidsGalaxy-CA",
+            "-addext",
+            "basicConstraints=critical,CA:TRUE",
+            "-addext",
+            "keyUsage=critical,keyCertSign,cRLSign",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["openssl", "genrsa", "-out", str(cert_dir / "enrollment-ca.key"), "2048"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        [
+            "openssl",
+            "req",
+            "-new",
+            "-key",
+            str(cert_dir / "enrollment-ca.key"),
+            "-out",
+            str(cert_dir / "enrollment-ca.csr"),
+            "-subj",
+            "/CN=KidsGalaxy-Enrollment-CA",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    ext = cert_dir / "enrollment.ext"
+    ext.write_text(
+        "basicConstraints=critical,CA:TRUE,pathlen:0\n"
+        "keyUsage=critical,keyCertSign,cRLSign\n"
+        "extendedKeyUsage=clientAuth\n",
+        encoding="utf-8",
+    )
+    subprocess.run(
+        [
+            "openssl",
+            "x509",
+            "-req",
+            "-in",
+            str(cert_dir / "enrollment-ca.csr"),
+            "-CA",
+            str(cert_dir / "ca.crt"),
+            "-CAkey",
+            str(cert_dir / "ca.key"),
+            "-CAcreateserial",
+            "-out",
+            str(cert_dir / "enrollment-ca.crt"),
+            "-days",
+            "2",
+            "-sha256",
+            "-extfile",
+            str(ext),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    db = cert_dir / "enrollment-ca-db"
+    db.mkdir(parents=True, exist_ok=True)
+    (db / "index.txt").write_text("", encoding="utf-8")
+    (db / "index.txt.attr").write_text("unique_subject = no\n", encoding="utf-8")
+    (db / "serial").write_text("1000\n", encoding="utf-8")
+    (db / "crlnumber").write_text("1000\n", encoding="utf-8")
+    (db / "openssl.cnf").write_text(
+        "\n".join(
+            [
+                "[ ca ]",
+                "default_ca = enrollment_ca",
+                "[ enrollment_ca ]",
+                f"dir = {db}",
+                "database = $dir/index.txt",
+                "new_certs_dir = $dir",
+                f"certificate = {cert_dir / 'enrollment-ca.crt'}",
+                f"private_key = {cert_dir / 'enrollment-ca.key'}",
+                "serial = $dir/serial",
+                "crlnumber = $dir/crlnumber",
+                "default_crl_days = 2",
+                "default_md = sha256",
+                "policy = enrollment_policy",
+                "unique_subject = no",
+                "[ enrollment_policy ]",
+                "commonName = supplied",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    subprocess.run(
+        [
+            "openssl",
+            "ca",
+            "-batch",
+            "-config",
+            str(db / "openssl.cnf"),
+            "-gencrl",
+            "-out",
+            str(cert_dir / "enrollment-ca.crl"),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    root_db = cert_dir / "ca-db"
+    root_db.mkdir(parents=True, exist_ok=True)
+    (root_db / "index.txt").write_text("", encoding="utf-8")
+    (root_db / "index.txt.attr").write_text("unique_subject = no\n", encoding="utf-8")
+    (root_db / "serial").write_text("1000\n", encoding="utf-8")
+    (root_db / "crlnumber").write_text("1000\n", encoding="utf-8")
+    (root_db / "openssl.cnf").write_text(
+        "\n".join(
+            [
+                "[ ca ]",
+                "default_ca = room_ca",
+                "[ room_ca ]",
+                f"dir = {root_db}",
+                "database = $dir/index.txt",
+                "new_certs_dir = $dir",
+                f"certificate = {cert_dir / 'ca.crt'}",
+                f"private_key = {cert_dir / 'ca.key'}",
+                "serial = $dir/serial",
+                "crlnumber = $dir/crlnumber",
+                "default_crl_days = 2",
+                "default_md = sha256",
+                "policy = room_policy",
+                "unique_subject = no",
+                "[ room_policy ]",
+                "commonName = supplied",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    subprocess.run(
+        [
+            "openssl",
+            "ca",
+            "-batch",
+            "-config",
+            str(root_db / "openssl.cnf"),
+            "-gencrl",
+            "-out",
+            str(cert_dir / "ca-root.crl"),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    (cert_dir / "ca.crl").write_text(
+        (cert_dir / "ca-root.crl").read_text(encoding="utf-8")
+        + (cert_dir / "enrollment-ca.crl").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+
+
+def make_csr(tmp: Path, subject: str = "/CN=ignored/OU=manager") -> str:
+    key = tmp / "tablet.key"
+    csr = tmp / "tablet.csr"
+    subprocess.run(
+        ["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", str(key)],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["openssl", "req", "-new", "-key", str(key), "-out", str(csr), "-subj", subject],
+        check=True,
+        capture_output=True,
+    )
+    return csr.read_text(encoding="utf-8")

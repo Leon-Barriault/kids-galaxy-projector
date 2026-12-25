@@ -10,6 +10,14 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.domain.enrollment_errors import (
+    LastManagerError,
+    ManagerAlreadyLinkedError,
+    SetupLockedError,
+    TokenExpiredError,
+    TokenUnknownError,
+    TokenUsedError,
+)
 from app.domain.errors import DomainError, NotFoundError, RateLimitedError, ValidationError
 from app.i18n.catalog import negotiate, public_message, render
 
@@ -30,6 +38,10 @@ def detail_for(request: Request, error: DomainError) -> str:
 def status_for(error: DomainError) -> int:
     if isinstance(error, RateLimitedError):
         return 429
+    if isinstance(error, (TokenUsedError, TokenExpiredError, TokenUnknownError)):
+        return 403
+    if isinstance(error, (LastManagerError, ManagerAlreadyLinkedError, SetupLockedError)):
+        return 409
     if isinstance(error, ValidationError):
         return 400
     if isinstance(error, NotFoundError):

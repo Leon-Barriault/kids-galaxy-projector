@@ -80,6 +80,11 @@ fun ManagerTabbedScreen(
                 },
                 text = { Text(stringResource(R.string.tab_health)) },
             )
+            Tab(
+                selected = selectedTab == 3,
+                onClick = { selectedTab = 3 },
+                text = { Text(stringResource(R.string.tab_tablets)) },
+            )
         }
 
         if (selectedTab == 0) {
@@ -120,11 +125,13 @@ fun ManagerTabbedScreen(
                 onCalmModeChange = onCalmModeChange,
                 onCleanWallChange = onCleanWallChange,
             )
-        } else {
+        } else if (selectedTab == 2) {
             RoomHealthScreen(
                 state = state,
                 onRefresh = onRefreshRoomHealth,
             )
+        } else {
+            TabletsScreen(baseUrl = galaxy.baseUrl)
         }
     }
 }
