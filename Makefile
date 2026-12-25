@@ -55,7 +55,8 @@ lint-shell:
 		scripts/backup_room.sh scripts/restore_room.sh scripts/update_room.sh \
 		scripts/clear_planet_names.sh \
 		scripts/rollback_room.sh scripts/production_certs.sh \
-		scripts/check_production_certs.sh scripts/create_tablet_keystore.sh \
+		scripts/check_production_certs.sh scripts/enroll_tablet.sh \
+		scripts/create_tablet_keystore.sh \
 		scripts/provision_kid_tablet.sh \
 		scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
 		scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
@@ -148,6 +149,8 @@ docker-down:
 pi-up:
 	@test -f pi-server/certs/ca.crt -a -f pi-server/certs/server.crt \
 		-a -f pi-server/certs/server.key -a -f pi-server/certs/ca.crl \
+		-a -f pi-server/certs/server-fullchain.crt \
+		-a -f pi-server/certs/enrollment-ca.crt \
 		|| { echo "Generate certificates first: make certs SERVER_IP=<lan-ip>"; exit 1; }
 	docker compose -f docker-compose.secure.yml up -d --build
 

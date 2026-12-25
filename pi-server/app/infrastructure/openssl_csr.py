@@ -1,0 +1,67 @@
+"""Inspect certificate requests with the system OpenSSL binary."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+from app.domain.enrollment import MAX_CSR_BYTES, PublicKeyInfo
+
+
+class CsrInspectionError(ValueError):
+    """The request is missing, oversized, or failed proof-of-possession."""
+
+
+def inspect_csr_pem(csr_pem: str) -> PublicKeyInfo:
+    encoded = csr_pem.encode("utf-8")
+    if not encoded or len(encoded) > MAX_CSR_BYTES:
+        raise CsrInspectionError("csr_size")
+    try:
+        verify = subprocess.run(
+            ["openssl", "req", "-verify", "-noout"],
+            input=encoded,
+            capture_output=True,
+            check=False,
+        )
+    except OSError as error:
+        raise CsrInspectionError("openssl") from error
+    if verify.returncode != 0:
+        raise CsrInspectionError("csr_pop")
+
+    text = subprocess.run(
+        ["openssl", "req", "-noout", "-text"],
+        input=encoded,
+        capture_output=True,
+        check=False,
+    )
+    if text.returncode != 0:
+        raise CsrInspectionError("csr_parse")
+    body = text.stdout.decode("utf-8", errors="replace")
+    algorithm = ""
+    size_bits = 0
+    curve = None
+    for line in body.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("Public Key Algorithm:"):
+            algorithm = stripped.split(":", 1)[1].strip()
+        elif "Public-Key:" in stripped:
+            digits = "".join(char for char in stripped if char.isdigit())
+            size_bits = int(digits) if digits else 0
+        elif stripped.startswith("ASN1 OID:") or stripped.startswith("NIST CURVE:"):
+            curve = stripped.split(":", 1)[1].strip()
+    if algorithm in {"id-ecPublicKey", "EC"}:
+        return PublicKeyInfo(algorithm="EC", size_bits=size_bits or 256, curve=curve)
+    if algorithm in {"rsaEncryption", "RSA"}:
+        return PublicKeyInfo(algorithm="RSA", size_bits=size_bits, curve=None)
+    raise CsrInspectionError("csr_key")
+
+
+def fingerprint_sha256(cert_path: Path) -> str:
+    result = subprocess.run(
+        ["openssl", "x509", "-in", str(cert_path), "-noout", "-fingerprint", "-sha256"],
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+    _, _, value = result.stdout.strip().partition("=")
+    return value.replace(":", "").lower()

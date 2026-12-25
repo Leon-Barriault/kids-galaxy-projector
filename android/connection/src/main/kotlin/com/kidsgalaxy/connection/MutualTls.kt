@@ -2,12 +2,19 @@ package com.kidsgalaxy.connection
 
 import android.content.Context
 import okhttp3.OkHttpClient
+import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.net.Socket
 import java.security.KeyStore
+import java.security.Principal
+import java.security.PrivateKey
 import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import javax.net.ssl.KeyManager
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509KeyManager
 import javax.net.ssl.X509TrustManager
 
 /** Shared CA pinning and client-certificate setup for both tablet apps. */
@@ -17,6 +24,16 @@ object MutualTls {
         cause: Throwable? = null,
     ) : IOException(message, cause)
 
+    fun hasIdentity(
+        context: Context,
+        clientCertificateAsset: String,
+    ): Boolean {
+        if (EnrollmentStore(context).isEnrolled() && TabletKeyStore.hasKey()) {
+            return true
+        }
+        return assetExists(context, clientCertificateAsset) && assetExists(context, "ca.crt")
+    }
+
     fun apply(
         context: Context,
         builder: OkHttpClient.Builder,
@@ -25,13 +42,21 @@ object MutualTls {
         caCertificateAsset: String = "ca.crt",
     ) {
         try {
-            val keyManagers =
-                loadClientIdentity(
-                    context = context,
-                    assetName = clientCertificateAsset,
-                    password = password,
-                )
-            val trustManager = loadCaTrustManager(context, caCertificateAsset)
+            val enrolled = EnrollmentStore(context)
+            val keyManagers: Array<KeyManager>
+            val trustManager: X509TrustManager
+            if (enrolled.isEnrolled() && TabletKeyStore.hasKey()) {
+                keyManagers = arrayOf(AndroidKeystoreKeyManager(enrolled))
+                trustManager = trustManagerFromPem(enrolled.caCertFile().readText())
+            } else {
+                keyManagers =
+                    loadClientIdentity(
+                        context = context,
+                        assetName = clientCertificateAsset,
+                        password = password,
+                    )
+                trustManager = loadCaTrustManager(context, caCertificateAsset)
+            }
             val sslContext =
                 SSLContext.getInstance("TLS").apply {
                     init(keyManagers, arrayOf(trustManager), null)
@@ -51,7 +76,7 @@ object MutualTls {
         context: Context,
         assetName: String,
         password: CharArray,
-    ): Array<javax.net.ssl.KeyManager> {
+    ): Array<KeyManager> {
         val keyStore =
             KeyStore.getInstance("PKCS12").apply {
                 try {
@@ -85,7 +110,18 @@ object MutualTls {
                     error,
                 )
             }
+        return trustManagerFor(caCertificate as X509Certificate)
+    }
 
+    private fun trustManagerFromPem(pem: String): X509TrustManager {
+        val certificate =
+            CertificateFactory
+                .getInstance("X.509")
+                .generateCertificate(ByteArrayInputStream(pem.toByteArray()))
+        return trustManagerFor(certificate as X509Certificate)
+    }
+
+    private fun trustManagerFor(caCertificate: X509Certificate): X509TrustManager {
         val trustStore =
             KeyStore.getInstance(KeyStore.getDefaultType()).apply {
                 load(null, null)
@@ -98,5 +134,63 @@ object MutualTls {
 
         return factory.trustManagers.filterIsInstance<X509TrustManager>().firstOrNull()
             ?: throw CertificateSetupException("No X509TrustManager available for the Kids Galaxy CA.")
+    }
+
+    private fun assetExists(
+        context: Context,
+        name: String,
+    ): Boolean =
+        try {
+            context.assets.open(name).close()
+            true
+        } catch (_: IOException) {
+            false
+        }
+
+    private class AndroidKeystoreKeyManager(
+        store: EnrollmentStore,
+    ) : X509KeyManager {
+        private val privateKey: PrivateKey = TabletKeyStore.privateKey()
+        private val chain: Array<X509Certificate> = loadChain(store)
+
+        override fun getClientAliases(
+            keyType: String?,
+            issuers: Array<Principal>?,
+        ): Array<String> = arrayOf(TabletKeyStore.ALIAS)
+
+        override fun chooseClientAlias(
+            keyType: Array<out String>?,
+            issuers: Array<out Principal>?,
+            socket: Socket?,
+        ): String = TabletKeyStore.ALIAS
+
+        override fun getServerAliases(
+            keyType: String?,
+            issuers: Array<Principal>?,
+        ): Array<String>? = null
+
+        override fun chooseServerAlias(
+            keyType: String?,
+            issuers: Array<Principal>?,
+            socket: Socket?,
+        ): String? = null
+
+        override fun getCertificateChain(alias: String?): Array<X509Certificate> = chain
+
+        override fun getPrivateKey(alias: String?): PrivateKey = privateKey
+
+        private fun loadChain(store: EnrollmentStore): Array<X509Certificate> {
+            val factory = CertificateFactory.getInstance("X.509")
+            val pem = if (store.chainFile().isFile) store.chainFile() else store.clientCertFile()
+            val certificates =
+                factory
+                    .generateCertificates(pem.inputStream())
+                    .map { it as X509Certificate }
+                    .toTypedArray()
+            if (certificates.isEmpty()) {
+                throw CertificateSetupException("Missing enrolled tablet certificate.")
+            }
+            return certificates
+        }
     }
 }

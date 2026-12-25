@@ -7,6 +7,22 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ## Unreleased
 
+### Added
+
+- Tablets can join a room by scanning a one-time QR code. The standard kid and
+  manager apps no longer need a cable for that pairing. Locked kiosk mode still
+  needs a factory reset and USB.
+- The manager app has a Tablets tab to add, remove, and link a tablet again.
+- Dependabot groups updates by ecosystem so weekly bumps arrive as fewer pull
+  requests.
+
+### Changed
+
+- Kid launch copy now says system / système. The app name Kids Galaxy and the
+  Wi-Fi name KidsGalaxy stay the same.
+- Short-lived pull requests target `main` directly after green CI and Tech Lead
+  review.
+
 ### Security
 
 - Authorization is on unless the process opts out with `INSECURE_DEV=1` or

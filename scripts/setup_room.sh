@@ -178,6 +178,20 @@ TABLET_URL=https://${ADDRESS}:8443
 EOF
 umask 022
 
+echo "Starting the enrollment signer."
+if [[ -f pi-server/state/enroll-signer.pid ]]; then
+  old_pid="$(cat pi-server/state/enroll-signer.pid || true)"
+  if [[ -n "${old_pid}" ]] && kill -0 "$old_pid" 2>/dev/null; then
+    kill "$old_pid" || true
+  fi
+fi
+python3 scripts/enroll_signer.py \
+  --socket pi-server/state/enroll-signer.sock \
+  --cert-dir pi-server/certs \
+  --state-dir pi-server/state \
+  >/tmp/kids-galaxy-enroll-signer.log 2>&1 &
+echo $! > pi-server/state/enroll-signer.pid
+
 echo "Starting the galaxy program. The first time can take several minutes."
 if [[ "${KIDS_GALAXY_SKIP_BUILD:-}" == "1" ]]; then
   docker compose -f docker-compose.secure.yml up -d

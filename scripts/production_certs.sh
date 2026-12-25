@@ -249,6 +249,32 @@ ensure_ca() {
   chmod 644 "$CERT_DIR/ca.crt"
 }
 
+ensure_enrollment_ca() {
+  if [[ -f "$CERT_DIR/enrollment-ca.crt" && -f "$CERT_DIR/enrollment-ca.key" ]]; then
+    echo "The enrollment card is already here. It was left in place."
+    return 0
+  fi
+  echo "Making the enrollment card."
+  openssl genrsa -out "$CERT_DIR/enrollment-ca.key" 4096
+  chmod 600 "$CERT_DIR/enrollment-ca.key"
+  openssl req -new -key "$CERT_DIR/enrollment-ca.key" -out "$CERT_DIR/enrollment-ca.csr" \
+    -subj "/CN=KidsGalaxy-Enrollment-CA"
+  openssl x509 -req -in "$CERT_DIR/enrollment-ca.csr" -CA "$CERT_DIR/ca.crt" \
+    -CAkey "$CERT_DIR/ca.key" -CAcreateserial -out "$CERT_DIR/enrollment-ca.crt" \
+    -days "$DAYS" -sha256 \
+    -extfile <(
+      cat <<EOF
+basicConstraints=critical,CA:TRUE,pathlen:0
+keyUsage=critical,keyCertSign,cRLSign
+extendedKeyUsage=clientAuth
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+EOF
+    )
+  chmod 644 "$CERT_DIR/enrollment-ca.crt"
+  rm -f "$CERT_DIR/enrollment-ca.csr" "$CERT_DIR/ca.srl"
+}
+
 run_ca() {
   local err
   err="$(mktemp)"
@@ -327,6 +353,8 @@ issue_server() {
   run_ca -extensions server_ext -in "$CERT_DIR/server.csr" -out "$CERT_DIR/server.crt" \
     -days "$days" -notext
   chmod 644 "$CERT_DIR/server.crt"
+  cat "$CERT_DIR/server.crt" "$CERT_DIR/ca.crt" >"$CERT_DIR/server-fullchain.crt"
+  chmod 644 "$CERT_DIR/server-fullchain.crt"
   rm -f "$CERT_DIR/server.csr"
 }
 
@@ -530,7 +558,12 @@ cmd_init() {
   ip="$(require_ip)"
   password="$(read_password)"
   ensure_ca
+  ensure_enrollment_ca
   ensure_server "$ip" "$SERVER_DNS" "$force_server"
+  if [[ -f "$CERT_DIR/server.crt" && -f "$CERT_DIR/ca.crt" ]]; then
+    cat "$CERT_DIR/server.crt" "$CERT_DIR/ca.crt" >"$CERT_DIR/server-fullchain.crt"
+    chmod 644 "$CERT_DIR/server-fullchain.crt"
+  fi
   ensure_default_tablets "$password" "$ip" "$SERVER_DNS"
   renew_crl
   echo "ID cards are ready for ${ip}."
@@ -720,7 +753,10 @@ case "$COMMAND" in
   rotate-ca)
     [[ "$YES" -eq 1 ]] || die "This starts over. Run it again with --yes if every tablet is in your hand."
     rm -rf "$CERT_DIR/ca-db" "$CERT_DIR/tablets"
+    rm -rf "$CERT_DIR/enrollment-ca-db"
     rm -f "$CERT_DIR"/ca.crt "$CERT_DIR"/ca.key "$CERT_DIR"/ca.crl \
+      "$CERT_DIR"/enrollment-ca.crt "$CERT_DIR"/enrollment-ca.key \
+      "$CERT_DIR"/enrollment-ca.crl "$CERT_DIR"/server-fullchain.crt \
       "$CERT_DIR"/ca.srl "$CERT_DIR"/server.crt "$CERT_DIR"/server.key \
       "$CERT_DIR"/client.crt "$CERT_DIR"/client.key "$CERT_DIR"/client.p12 \
       "$CERT_DIR"/manager.crt "$CERT_DIR"/manager.key "$CERT_DIR"/manager.p12 \

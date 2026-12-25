@@ -74,6 +74,7 @@ jobs:
             scripts/clear_planet_names.sh \
             scripts/restore_room.sh scripts/update_room.sh scripts/rollback_room.sh \
             scripts/production_certs.sh scripts/check_production_certs.sh \
+            scripts/enroll_tablet.sh \
             scripts/create_tablet_keystore.sh scripts/provision_kid_tablet.sh \
             scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
             scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
@@ -273,6 +274,9 @@ jobs:
           openssl verify -CAfile ca.crt server.crt
           openssl verify -CAfile ca.crt client.crt
           openssl verify -CAfile ca.crt manager.crt
+          openssl verify -CAfile ca.crt enrollment-ca.crt
+          test -s server-fullchain.crt
+          openssl x509 -in enrollment-ca.crt -noout -ext basicConstraints | grep -q "pathlen:0"
 
           # The server certificate must carry an IP SAN, because the tablet
           # connects by address and Android ignores the Common Name.

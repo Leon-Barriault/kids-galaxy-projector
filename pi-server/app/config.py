@@ -48,6 +48,8 @@ class Settings:
     port: int = 8000
     allowed_origins: tuple[str, ...] = DEFAULT_ALLOWED_ORIGINS
     environment: str = "production"
+    cert_dir: Path = Path("certs")
+    enroll_signer_socket: Path | None = None
 
     @property
     def is_development(self) -> bool:
@@ -151,4 +153,10 @@ class Settings:
             port=_int("PORT", 8000),
             allowed_origins=origins,
             environment=source.get("ENVIRONMENT") or "production",
+            cert_dir=Path(source.get("CERT_DIR") or "certs"),
+            enroll_signer_socket=(
+                Path(source["ENROLL_SIGNER_SOCKET"])
+                if (source.get("ENROLL_SIGNER_SOCKET") or "").strip()
+                else None
+            ),
         )

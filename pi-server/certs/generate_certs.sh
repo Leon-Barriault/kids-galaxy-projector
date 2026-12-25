@@ -60,6 +60,25 @@ openssl req -x509 -new -nodes -key ca.key -sha256 -days "$DAYS" \
   -addext "subjectKeyIdentifier=hash"
 chmod 644 ca.crt
 
+# Enrollment intermediate: pathlen 0, clientAuth only. The API never sees ca.key.
+openssl genrsa -out enrollment-ca.key 4096
+chmod 600 enrollment-ca.key
+openssl req -new -key enrollment-ca.key -out enrollment-ca.csr \
+  -subj "/CN=KidsGalaxy-Enrollment-CA"
+openssl x509 -req -in enrollment-ca.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+  -out enrollment-ca.crt -days "$DAYS" -sha256 \
+  -extfile <(
+    cat <<EOF
+basicConstraints=critical,CA:TRUE,pathlen:0
+keyUsage=critical,keyCertSign,cRLSign
+extendedKeyUsage=clientAuth
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+EOF
+  )
+chmod 644 enrollment-ca.crt
+rm -f enrollment-ca.csr
+
 openssl genrsa -out server.key 2048
 chmod 600 server.key
 openssl req -new -key server.key -out server.csr -subj "$SUBJ_SERVER"
@@ -74,6 +93,8 @@ subjectAltName=IP:${SERVER_IP},DNS:${SERVER_DNS},DNS:galaxy.local,DNS:localhost,
 EOF
   )
 chmod 644 server.crt
+cat server.crt ca.crt > server-fullchain.crt
+chmod 644 server-fullchain.crt
 
 issue_client() {
   local prefix="$1"
@@ -144,6 +165,7 @@ chmod 644 ca.crl
 echo ""
 echo "Certificates generated in $(pwd):"
 echo "  ca.crt / ca.key                - Certificate Authority"
+echo "  enrollment-ca.crt / .key       - Enrollment intermediate (client cards)"
 echo "  server.crt / server.key        - TLS gateway certificate"
 echo "  client.crt / client.p12        - Drawing tablet (OU=kid)"
 echo "  manager.crt / manager.p12      - Manager tablet (OU=manager)"

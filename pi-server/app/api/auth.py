@@ -27,9 +27,10 @@ class ClientRole(StrEnum):
 
 
 class AuthorizationPolicy:
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, is_revoked=None):
         self._enabled = settings.authorization_enabled
         self._trusted_proxy_hosts = frozenset(settings.trusted_role_proxy_hosts)
+        self._is_revoked = is_revoked or (lambda _serial: False)
 
     @property
     def enabled(self) -> bool:
@@ -78,6 +79,9 @@ class AuthorizationPolicy:
         if came_through_gateway:
             if request.headers.get(VERIFIED_HEADER) != "SUCCESS":
                 return None
+            serial = (request.headers.get(CLIENT_ID_HEADER) or "").strip()
+            if serial and self._is_revoked(serial):
+                return None
             forwarded = request.headers.get(ROLE_HEADER)
             if not forwarded:
                 return None
@@ -104,6 +108,15 @@ class AuthorizationPolicy:
         if not self._enabled:
             return None
 
+        serial = self.client_identity(request)
+        if serial and self._is_revoked(serial):
+            raise HTTPException(
+                status_code=403,
+                detail=render(
+                    negotiate(request.headers.get("accept-language")),
+                    "tablet_removed",
+                ),
+            )
         role = self.role_for(request)
         if role not in allowed:
             raise HTTPException(

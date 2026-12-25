@@ -34,7 +34,7 @@
     <string name="tap_to_add">Touche pour ajouter</string>
     <string name="back_paint">← Peindre</string>
     <string name="launch">🚀  Lancer\u00A0!</string>
-    <string name="launching">En route vers la galaxie…</string>
+    <string name="launching">En route vers le système…</string>
     <string name="language_toggle">EN / FR</string>
     <string name="language_toggle_description">Basculer entre l’anglais et le français</string>
 
@@ -53,9 +53,9 @@
     <string name="clear_drawing_body">Cela efface la planète que tu as peinte. Tu peux continuer si tu touches Garder.</string>
     <string name="clear_drawing_confirm">Effacer</string>
     <string name="clear_drawing_keep">Garder</string>
-    <string name="launch_rocket_description">Fusée qui vole vers la galaxie</string>
-    <string name="launch_into_galaxy">Lancer dans la galaxie\u00A0!</string>
-    <string name="sending_to_galaxy">Envoi vers la galaxie…</string>
+    <string name="launch_rocket_description">Fusée qui vole vers le système</string>
+    <string name="launch_into_galaxy">Envoyer sur le système\u00A0!</string>
+    <string name="sending_to_galaxy">Envoi sur le système…</string>
     <string name="drawing_canvas_description">Zone de dessin. Glisse ton doigt pour peindre ta planète.</string>
 
     <string name="color_red">Rouge</string>
@@ -83,10 +83,10 @@
     <string name="oops">Oups\u00A0!</string>
     <string name="ok">OK</string>
     <string name="launched_title">🚀 Planète lancée\u00A0!</string>
-    <string name="launched_body">Ta planète vole maintenant dans la galaxie\u00A0!\nRegarde le projecteur\u00A0!</string>
+    <string name="launched_body">Envoyée sur le système\u00A0!\nRegarde le projecteur\u00A0!</string>
     <string name="awesome">Super\u00A0!</string>
     <string name="error_draw_first">Dessine quelque chose d’abord\u00A0!</string>
-    <string name="error_rate_limited">Attends un petit moment — la galaxie accueille encore ta dernière planète\u00A0!</string>
+    <string name="error_rate_limited">Attends un petit moment, le système accueille encore ta dernière planète\u00A0!</string>
     <string name="error_invalid_planet">Cette planète n’a pas pu être envoyée. Vérifie son style et réessaie\u00A0!</string>
     <string name="error_server_hiccup">Le serveur de la galaxie a un petit problème. Réessaie dans un moment.</string>
     <string name="error_send_code">Impossible d’envoyer la planète (erreur %1$d).</string>

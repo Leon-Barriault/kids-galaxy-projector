@@ -28,6 +28,8 @@ services:
       AUTHORIZATION_ENABLED: "true"
       TRUSTED_ROLE_PROXY_HOSTS: 127.0.0.1,::1
       GALAXY_NAME: ${GALAXY_NAME:-Kids Galaxy}
+      CERT_DIR: /app/public-certs
+      ENROLL_SIGNER_SOCKET: /app/state/enroll-signer.sock
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
       interval: 10s
@@ -37,6 +39,8 @@ services:
     volumes:
       - ./pi-server/uploads:/app/uploads
       - ./pi-server/state:/app/state
+      - ./pi-server/certs/ca.crt:/app/public-certs/ca.crt:ro
+      - ./pi-server/certs/enrollment-ca.crt:/app/public-certs/enrollment-ca.crt:ro
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -57,6 +61,7 @@ services:
     volumes:
       - ./deployment/nginx/kids-galaxy.conf:/etc/nginx/conf.d/default.conf:ro
       - ./pi-server/certs/ca.crt:/etc/nginx/certs/ca.crt:ro
+      - ./pi-server/certs/server-fullchain.crt:/etc/nginx/certs/server-fullchain.crt:ro
       - ./pi-server/certs/server.crt:/etc/nginx/certs/server.crt:ro
       - ./pi-server/certs/server.key:/etc/nginx/certs/server.key:ro
       - ./pi-server/certs/ca.crl:/etc/nginx/certs/ca.crl:ro

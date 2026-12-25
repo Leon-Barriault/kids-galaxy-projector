@@ -132,4 +132,51 @@ interface ManagerApi {
 
     @GET("api/admin/room-health")
     suspend fun roomHealth(): Response<RoomHealthDto>
+
+    @GET("api/admin/tablets")
+    suspend fun tablets(): Response<TabletListDto>
+
+    @POST("api/admin/tablets/enroll-tokens")
+    suspend fun mintEnrollToken(
+        @Body body: MintTokenDto,
+    ): Response<MintedTokenDto>
+
+    @POST("api/admin/tablets/{id}/remove")
+    suspend fun removeTablet(
+        @Path("id") id: String,
+    ): Response<TabletStatusDto>
+
+    @POST("api/admin/tablets/{id}/relink")
+    suspend fun relinkTablet(
+        @Path("id") id: String,
+    ): Response<MintedTokenDto>
 }
+
+data class TabletListDto(
+    @SerializedName("tablets") val tablets: List<TabletDto> = emptyList(),
+)
+
+data class TabletDto(
+    @SerializedName("tablet_id") val tabletId: String,
+    @SerializedName("role") val role: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("status") val status: String,
+    @SerializedName("serial") val serial: String = "",
+)
+
+data class MintTokenDto(
+    @SerializedName("role") val role: String,
+)
+
+data class MintedTokenDto(
+    @SerializedName("token") val token: String,
+    @SerializedName("role") val role: String,
+    @SerializedName("ttl_seconds") val ttlSeconds: Int,
+    @SerializedName("qr_png_base64") val qrPngBase64: String,
+    @SerializedName("qr_payload") val qrPayload: String,
+)
+
+data class TabletStatusDto(
+    @SerializedName("tablet_id") val tabletId: String,
+    @SerializedName("status") val status: String,
+)

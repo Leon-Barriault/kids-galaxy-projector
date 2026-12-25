@@ -12,3 +12,5 @@ numpy==2.5.5
 # pinned here because the deployed Pi is expected to be discoverable.
 zeroconf==0.150.0
 pydantic==2.11.7
+# Offline QR codes for the loopback room-setup page. Pure Python, no network.
+segno==1.6.6

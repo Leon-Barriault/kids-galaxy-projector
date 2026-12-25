@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Préparer la salle Kids Galaxy</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Nunito, "Segoe UI", sans-serif;
+      color: #E8F0FF;
+      background: linear-gradient(#070B22, #10183A 55%, #0A0E2A);
+    }
+    main { max-width: 880px; margin: 0 auto; padding: 32px 24px; }
+    h1 { font-size: 28px; margin: 0 0 12px; }
+    p { color: #B0BEC5; font-size: 16px; }
+    .card {
+      background: #141A3A;
+      border-radius: 16px;
+      padding: 24px;
+      margin-top: 20px;
+    }
+    .qr-wrap {
+      background: #fff;
+      border-radius: 24px;
+      padding: 24px;
+      display: inline-block;
+    }
+    img.qr { width: 230px; height: 230px; display: block; }
+    button {
+      min-height: 56px;
+      min-width: 200px;
+      border: 0;
+      border-radius: 999px;
+      background: #4FC3F7;
+      color: #00243A;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 0 24px;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: transparent;
+      color: #E8F0FF;
+      border: 2px solid #4FC3F7;
+    }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .countdown { color: #FFD54F; font-variant-numeric: tabular-nums; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">Préparer la salle Kids Galaxy</h1>
+    <p id="intro">Cette page reste sur l’ordinateur de la galaxie. Le code n’apparaît jamais sur le mur.</p>
+    <section class="card" id="locked">
+      <p>Sur cet ordinateur, lancez la préparation de la première tablette de gestion, puis revenez ici.</p>
+    </section>
+    <section class="card hidden" id="ready">
+      <h2 id="heading">Préparer la première tablette de gestion</h2>
+      <p id="exists" class="hidden">Une tablette de gestion est déjà associée. Ajoutez les autres tablettes depuis celle-ci.</p>
+      <div class="row">
+        <button id="managerBtn">Tablette de gestion</button>
+        <button id="kidBtn" class="secondary">Tablette enfant</button>
+      </div>
+    </section>
+    <section class="card hidden" id="qrCard">
+      <div class="qr-wrap"><img class="qr" id="qr" alt="Code QR" /></div>
+      <p class="countdown" id="countdown"></p>
+      <p>Ce code ne sert qu’une fois.</p>
+      <div class="row">
+        <button id="newBtn">Nouveau code QR</button>
+      </div>
+    </section>
+  </main>
+  <script>
+    const locked = document.getElementById("locked");
+    const ready = document.getElementById("ready");
+    const qrCard = document.getElementById("qrCard");
+    const exists = document.getElementById("exists");
+    let currentRole = "manager";
+    let expiresAt = 0;
+    let timer = null;
+
+    async function refresh() {
+      const response = await fetch("/api/setup/status", { cache: "no-store" });
+      const data = await response.json();
+      locked.classList.toggle("hidden", data.unlocked);
+      ready.classList.toggle("hidden", !data.unlocked);
+      document.getElementById("managerBtn").disabled = data.manager_linked;
+      exists.classList.toggle("hidden", !data.manager_linked);
+    }
+
+    async function mint(role) {
+      currentRole = role;
+      const response = await fetch("/api/setup/enroll-tokens", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      if (!response.ok) {
+        await refresh();
+        return;
+      }
+      const data = await response.json();
+      document.getElementById("qr").src = "data:image/png;base64," + data.qr_png_base64;
+      expiresAt = Date.now() + (data.ttl_seconds * 1000);
+      qrCard.classList.remove("hidden");
+      tick();
+    }
+
+    function tick() {
+      const left = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+      const minutes = Math.floor(left / 60);
+      const seconds = String(left % 60).padStart(2, "0");
+      document.getElementById("countdown").textContent = "Ce code expire dans " + minutes + ":" + seconds;
+      document.getElementById("countdown").style.color = left <= 60 ? "#FFB74D" : "#FFD54F";
+      if (left <= 0) {
+        document.getElementById("qr").removeAttribute("src");
+      }
+    }
+
+    document.getElementById("managerBtn").onclick = () => mint("manager");
+    document.getElementById("kidBtn").onclick = () => mint("kid");
+    document.getElementById("newBtn").onclick = () => mint(currentRole);
+    refresh();
+    timer = setInterval(() => { refresh(); if (expiresAt) tick(); }, 1000);
+  </script>
+</body>
+</html>

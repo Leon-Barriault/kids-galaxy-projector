@@ -67,4 +67,4 @@ def test_upload_success_message_follows_the_tablet_language(client):
     )
 
     assert response.status_code == 200, response.text
-    assert response.json()["message"] == "Ta planète s\u2019envole vers la galaxie\u00a0!"
+    assert response.json()["message"] == "Ta planète s\u2019envole vers le système\u00a0!"

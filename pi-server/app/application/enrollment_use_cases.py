@@ -1,0 +1,352 @@
+"""Enrollment, token minting, and tablet revocation."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from app.domain.enrollment import (
+    EnrollmentToken,
+    TabletRecord,
+    TabletRole,
+    TabletStatus,
+    can_mint_token,
+    can_remove_tablet,
+    certificate_window,
+    default_display_name,
+    ensure_csr_size,
+    ensure_public_key,
+    ensure_role,
+    hash_token,
+    new_enrollment_token,
+    new_serial_hex,
+    new_tablet_id,
+    next_display_index,
+    token_ttl,
+    tokens_match,
+)
+from app.domain.enrollment_errors import (
+    EnrollmentRateLimitedError,
+    EnrollmentValidationError,
+    LastManagerError,
+    ManagerAlreadyLinkedError,
+    SetupLockedError,
+    TabletNotFoundError,
+    TokenExpiredError,
+    TokenUnknownError,
+    TokenUsedError,
+)
+from app.ports import CertificateSigner, EnrollmentStore
+
+SETUP_UNLOCK_SECONDS = 15 * 60
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+class EnrollmentUseCases:
+    def __init__(
+        self,
+        store: EnrollmentStore,
+        signer: CertificateSigner,
+        clock=_now,
+    ):
+        self._store = store
+        self._signer = signer
+        self._clock = clock
+
+    def mint_token(
+        self,
+        role_value: str,
+        *,
+        reserved_tablet_id: str | None = None,
+        cancel_existing_for_role: bool = False,
+    ) -> dict:
+        role = self._role(role_value)
+        now = self._clock()
+        tokens = self._store.load_tokens()
+        if cancel_existing_for_role:
+            tokens = [
+                token
+                if token.role is not role or token.burned
+                else EnrollmentToken(
+                    token_hash=token.token_hash,
+                    role=token.role,
+                    expires_at=token.expires_at,
+                    burned=True,
+                    reserved_tablet_id=token.reserved_tablet_id,
+                )
+                for token in tokens
+            ]
+        if not can_mint_token(tokens, role, now):
+            raise EnrollmentRateLimitedError()
+        raw = new_enrollment_token()
+        record = EnrollmentToken(
+            token_hash=hash_token(raw),
+            role=role,
+            expires_at=now + token_ttl(role),
+            reserved_tablet_id=reserved_tablet_id,
+        )
+        tokens.append(record)
+        self._store.save_tokens(tokens)
+        return {
+            "token": raw,
+            "role": role.value,
+            "expires_at": record.expires_at.isoformat(),
+            "ttl_seconds": int(token_ttl(role).total_seconds()),
+            "ca_fingerprint": self._signer.ca_fingerprint_sha256(),
+        }
+
+    def enroll(self, token: str, csr_pem: str) -> dict:
+        if not token or not csr_pem:
+            raise EnrollmentValidationError()
+        try:
+            ensure_csr_size(csr_pem)
+        except ValueError as error:
+            raise EnrollmentValidationError() from error
+
+        now = self._clock()
+        tokens = self._store.load_tokens()
+        matched: EnrollmentToken | None = None
+        updated: list[EnrollmentToken] = []
+        for stored in tokens:
+            if tokens_match(token, stored.token_hash):
+                matched = stored
+                # Burn before any signing work. A later CSR or network failure
+                # must not make the same code usable by another tablet.
+                updated.append(
+                    EnrollmentToken(
+                        token_hash=stored.token_hash,
+                        role=stored.role,
+                        expires_at=stored.expires_at,
+                        burned=True,
+                        reserved_tablet_id=stored.reserved_tablet_id,
+                    )
+                )
+            else:
+                updated.append(stored)
+        if matched is None:
+            raise TokenUnknownError()
+        if matched.burned:
+            self._store.save_tokens(updated)
+            raise TokenUsedError()
+        if matched.expires_at <= now:
+            self._store.save_tokens(updated)
+            raise TokenExpiredError()
+        self._store.save_tokens(updated)
+
+        try:
+            key_info = self._signer.inspect_csr(csr_pem)
+            ensure_public_key(key_info)
+        except ValueError as error:
+            raise EnrollmentValidationError() from error
+
+        tablets = self._store.load_tablets()
+        tablet_id = matched.reserved_tablet_id or new_tablet_id()
+        existing = next((item for item in tablets if item.tablet_id == tablet_id), None)
+        serial = new_serial_hex()
+        not_before, not_after = certificate_window(now, matched.role)
+        common_name = tablet_id
+        certificate = self._signer.sign_tablet(
+            csr_pem,
+            role=matched.role,
+            common_name=common_name,
+            serial_hex=serial,
+            not_before=not_before.strftime("%Y%m%d%H%M%SZ"),
+            not_after=not_after.strftime("%Y%m%d%H%M%SZ"),
+        )
+        if existing is None:
+            index = next_display_index(tablets, matched.role)
+            tablets.append(
+                TabletRecord(
+                    tablet_id=tablet_id,
+                    role=matched.role,
+                    display_index=index,
+                    serial=serial,
+                    status=TabletStatus.LINKED,
+                    legacy=False,
+                    last_seen_at=now,
+                )
+            )
+        else:
+            if existing.serial:
+                self._store.revoke_serial(existing.serial)
+                self._signer.revoke_serial(existing.serial, legacy=existing.legacy)
+            tablets = [
+                TabletRecord(
+                    tablet_id=item.tablet_id,
+                    role=item.role,
+                    display_index=item.display_index,
+                    serial=serial if item.tablet_id == tablet_id else item.serial,
+                    status=TabletStatus.LINKED if item.tablet_id == tablet_id else item.status,
+                    legacy=False if item.tablet_id == tablet_id else item.legacy,
+                    last_seen_at=now if item.tablet_id == tablet_id else item.last_seen_at,
+                    removed_at=None if item.tablet_id == tablet_id else item.removed_at,
+                )
+                for item in tablets
+            ]
+        self._store.save_tablets(tablets)
+        record = next(item for item in tablets if item.tablet_id == tablet_id)
+        return {
+            "tablet_id": record.tablet_id,
+            "role": record.role.value,
+            "display_index": record.display_index,
+            "certificate": certificate,
+            "ca_certificate": self._signer.room_ca_pem(),
+            "enrollment_ca_certificate": self._signer.enrollment_ca_pem(),
+            "serial": serial,
+        }
+
+    def list_tablets(self, language: str = "en") -> dict:
+        tablets = []
+        for item in self._store.load_tablets():
+            tablets.append(
+                {
+                    "tablet_id": item.tablet_id,
+                    "role": item.role.value,
+                    "name": default_display_name(item.role, item.display_index, language),
+                    "status": item.status.value,
+                    "serial": item.serial,
+                    "legacy": item.legacy,
+                    "last_seen_at": item.last_seen_at.isoformat() if item.last_seen_at else None,
+                    "removed_at": item.removed_at.isoformat() if item.removed_at else None,
+                    "display_index": item.display_index,
+                }
+            )
+        return {"tablets": tablets}
+
+    def remove_tablet(self, tablet_id: str, actor_serial: str | None) -> dict:
+        tablets = self._store.load_tablets()
+        try:
+            can_remove_tablet(tablets, tablet_id, actor_serial)
+        except KeyError as error:
+            raise TabletNotFoundError() from error
+        except PermissionError as error:
+            if str(error) == "last_manager":
+                raise LastManagerError() from error
+            raise EnrollmentValidationError() from error
+        now = self._clock()
+        updated: list[TabletRecord] = []
+        removed: TabletRecord | None = None
+        for item in tablets:
+            if item.tablet_id != tablet_id:
+                updated.append(item)
+                continue
+            removed = TabletRecord(
+                tablet_id=item.tablet_id,
+                role=item.role,
+                display_index=item.display_index,
+                serial=item.serial,
+                status=TabletStatus.REMOVED,
+                legacy=item.legacy,
+                last_seen_at=item.last_seen_at,
+                removed_at=now,
+            )
+            updated.append(removed)
+        if removed is None:
+            raise TabletNotFoundError()
+        if removed.serial:
+            self._store.revoke_serial(removed.serial)
+            self._signer.revoke_serial(removed.serial, legacy=removed.legacy)
+        self._store.save_tablets(updated)
+        return {"tablet_id": tablet_id, "status": TabletStatus.REMOVED.value}
+
+    def prepare_relink(self, tablet_id: str) -> dict:
+        tablets = self._store.load_tablets()
+        target = next((item for item in tablets if item.tablet_id == tablet_id), None)
+        if target is None:
+            raise TabletNotFoundError()
+        return self.mint_token(
+            target.role.value,
+            reserved_tablet_id=tablet_id,
+            cancel_existing_for_role=True,
+        )
+
+    def unlock_setup(self) -> None:
+        until = self._clock().timestamp() + SETUP_UNLOCK_SECONDS
+        self._store.unlock_setup(until)
+
+    def setup_is_unlocked(self) -> bool:
+        return self._store.setup_unlocked_until() > self._clock().timestamp()
+
+    def mint_setup_token(self, role_value: str) -> dict:
+        if not self.setup_is_unlocked():
+            raise SetupLockedError()
+        role = self._role(role_value)
+        if role is TabletRole.MANAGER:
+            linked = [
+                tablet
+                for tablet in self._store.load_tablets()
+                if tablet.role is TabletRole.MANAGER and tablet.status is TabletStatus.LINKED
+            ]
+            if linked:
+                raise ManagerAlreadyLinkedError()
+        return self.mint_token(role.value, cancel_existing_for_role=True)
+
+    def manager_already_linked(self) -> bool:
+        return any(
+            tablet.role is TabletRole.MANAGER and tablet.status is TabletStatus.LINKED
+            for tablet in self._store.load_tablets()
+        )
+
+    def is_revoked(self, serial: str | None) -> bool:
+        if not serial:
+            return False
+        return serial.upper() in self._store.revoked_serials()
+
+    def mark_seen(self, serial: str | None) -> None:
+        if not serial:
+            return
+        now = self._clock()
+        tablets = self._store.load_tablets()
+        changed = False
+        updated: list[TabletRecord] = []
+        for item in tablets:
+            if item.serial.upper() == serial.upper() and item.status is TabletStatus.LINKED:
+                updated.append(
+                    TabletRecord(
+                        tablet_id=item.tablet_id,
+                        role=item.role,
+                        display_index=item.display_index,
+                        serial=item.serial,
+                        status=item.status,
+                        legacy=item.legacy,
+                        last_seen_at=now,
+                        removed_at=item.removed_at,
+                    )
+                )
+                changed = True
+            else:
+                updated.append(item)
+        if changed:
+            self._store.save_tablets(updated)
+
+    def import_legacy_tablet(
+        self,
+        *,
+        name: str,
+        role_value: str,
+        serial: str,
+    ) -> None:
+        role = self._role(role_value)
+        tablets = self._store.load_tablets()
+        if any(item.serial.upper() == serial.upper() for item in tablets):
+            return
+        index = next_display_index(tablets, role)
+        tablets.append(
+            TabletRecord(
+                tablet_id=f"legacy-{name}",
+                role=role,
+                display_index=index,
+                serial=serial.upper(),
+                status=TabletStatus.LINKED,
+                legacy=True,
+            )
+        )
+        self._store.save_tablets(tablets)
+
+    def _role(self, value: str) -> TabletRole:
+        try:
+            return ensure_role(value)
+        except ValueError as error:
+            raise EnrollmentValidationError() from error
