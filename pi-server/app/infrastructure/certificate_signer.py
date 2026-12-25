@@ -75,7 +75,7 @@ class LocalEnrollmentSigner(CertificateSigner):
                     [
                         "basicConstraints=critical,CA:FALSE",
                         "keyUsage=critical,digitalSignature",
-                        "extendedKeyUsage=clientAuth",
+                        "extendedKeyUsage=critical,clientAuth",
                         f"subjectAltName=DNS:{common_name}",
                     ]
                 )
@@ -295,7 +295,7 @@ def ensure_enrollment_db(ca_cert: Path, ca_key: Path) -> Path:
                 "[ client_ext ]",
                 "basicConstraints=critical,CA:FALSE",
                 "keyUsage=critical,digitalSignature",
-                "extendedKeyUsage=clientAuth",
+                "extendedKeyUsage=critical,clientAuth",
             ]
         )
         + "\n",
@@ -455,18 +455,18 @@ def write_nginx_crl(cert_dir: Path) -> None:
         texts.append(enrollment.read_text(encoding="utf-8"))
     if not texts:
         return
-    fd, tmp_name = tempfile.mkstemp(prefix="ca.", suffix=".crl.tmp", dir=cert_dir)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write("".join(texts))
+    # Rewrite in place so Docker single-file bind mounts keep the same inode.
+    payload = "".join(texts)
+    if current.exists():
+        with open(current, "r+", encoding="utf-8") as handle:
+            handle.seek(0)
+            handle.truncate()
+            handle.write(payload)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp_name, current)
-        current.chmod(0o644)
-    except Exception:
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
-        raise
+    else:
+        current.write_text(payload, encoding="utf-8")
+    current.chmod(0o644)
 
 
 def reload_nginx_gateway() -> None:

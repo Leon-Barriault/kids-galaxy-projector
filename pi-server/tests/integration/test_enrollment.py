@@ -124,6 +124,26 @@ def _setup_headers(client: TestClient) -> dict[str, str]:
     }
 
 
+def test_setup_code_locks_out_after_repeated_failures(tmp_path):
+    settings = _secure_settings(tmp_path)
+    client = TestClient(_app(settings))
+    client.app.state.enrollment.unlock_setup()
+    bad = {
+        "X-Kids-Galaxy-Setup-Code": "WRONGCOD",
+        "Sec-Fetch-Site": "same-origin",
+        "Origin": "http://127.0.0.1:8000",
+    }
+    for _ in range(5):
+        denied = client.post("/api/setup/enroll-tokens", json={"role": "manager"}, headers=bad)
+        assert denied.status_code == 403
+    locked = client.post(
+        "/api/setup/enroll-tokens",
+        json={"role": "manager"},
+        headers=_setup_headers(client),
+    )
+    assert locked.status_code == 409
+
+
 def test_setup_unlock_required_for_first_manager(tmp_path):
     settings = _secure_settings(tmp_path)
     client = TestClient(_app(settings))

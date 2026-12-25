@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from app.domain.enrollment import (
+    TABLET_ID_RE,
     EnrollmentToken,
     TabletRecord,
     TabletRole,
@@ -144,52 +145,67 @@ class EnrollmentUseCases:
         except ValueError as error:
             raise EnrollmentValidationError() from error
 
-        tablets = self._store.load_tablets()
-        tablet_id = matched.reserved_tablet_id or new_tablet_id()
-        existing = next((item for item in tablets if item.tablet_id == tablet_id), None)
+        reserved_id = matched.reserved_tablet_id
+        tablet_id = (
+            reserved_id if reserved_id and TABLET_ID_RE.fullmatch(reserved_id) else new_tablet_id()
+        )
         serial = normalize_serial(new_serial_hex())
         not_before, not_after = certificate_window(now, matched.role)
-        common_name = tablet_id
         certificate = self._signer.sign_tablet(
             csr_pem,
             role=matched.role,
-            common_name=common_name,
+            common_name=tablet_id,
             serial_hex=serial,
             not_before=not_before.strftime("%Y%m%d%H%M%SZ"),
             not_after=not_after.strftime("%Y%m%d%H%M%SZ"),
         )
-        if existing is None:
-            index = next_display_index(tablets, matched.role)
-            tablets.append(
-                TabletRecord(
-                    tablet_id=tablet_id,
-                    role=matched.role,
-                    display_index=index,
-                    serial=serial,
-                    status=TabletStatus.LINKED,
-                    legacy=False,
-                    last_seen_at=now,
-                )
+        with self._store.locked():
+            tablets = self._store.load_tablets()
+            existing = next(
+                (
+                    item
+                    for item in tablets
+                    if item.tablet_id == reserved_id or item.tablet_id == tablet_id
+                ),
+                None,
             )
-        else:
-            if existing.serial:
-                self._store.revoke_serial(existing.serial)
-                self._signer.revoke_serial(existing.serial, legacy=existing.legacy)
-            tablets = [
-                TabletRecord(
-                    tablet_id=item.tablet_id,
-                    role=item.role,
-                    display_index=item.display_index,
-                    serial=serial if item.tablet_id == tablet_id else item.serial,
-                    status=TabletStatus.LINKED if item.tablet_id == tablet_id else item.status,
-                    legacy=False if item.tablet_id == tablet_id else item.legacy,
-                    last_seen_at=now if item.tablet_id == tablet_id else item.last_seen_at,
-                    removed_at=None if item.tablet_id == tablet_id else item.removed_at,
+            if existing is None:
+                index = next_display_index(tablets, matched.role)
+                tablets.append(
+                    TabletRecord(
+                        tablet_id=tablet_id,
+                        role=matched.role,
+                        display_index=index,
+                        serial=serial,
+                        status=TabletStatus.LINKED,
+                        legacy=False,
+                        last_seen_at=now,
+                    )
                 )
-                for item in tablets
-            ]
-        self._store.save_tablets(tablets)
-        record = next(item for item in tablets if item.tablet_id == tablet_id)
+            else:
+                if existing.serial:
+                    self._store.revoke_serial(existing.serial)
+                    self._signer.revoke_serial(existing.serial, legacy=existing.legacy)
+                replaced = []
+                for item in tablets:
+                    if item.tablet_id != existing.tablet_id:
+                        replaced.append(item)
+                        continue
+                    replaced.append(
+                        TabletRecord(
+                            tablet_id=tablet_id,
+                            role=item.role,
+                            display_index=item.display_index,
+                            serial=serial,
+                            status=TabletStatus.LINKED,
+                            legacy=False,
+                            last_seen_at=now,
+                            removed_at=None,
+                        )
+                    )
+                tablets = replaced
+            self._store.save_tablets(tablets)
+            record = next(item for item in tablets if item.tablet_id == tablet_id)
         return {
             "tablet_id": record.tablet_id,
             "role": record.role.value,
@@ -219,6 +235,10 @@ class EnrollmentUseCases:
         return {"tablets": tablets}
 
     def remove_tablet(self, tablet_id: str, actor_serial: str | None) -> dict:
+        with self._store.locked():
+            return self._remove_tablet_locked(tablet_id, actor_serial)
+
+    def _remove_tablet_locked(self, tablet_id: str, actor_serial: str | None) -> dict:
         tablets = self._store.load_tablets()
         try:
             can_remove_tablet(tablets, tablet_id, actor_serial)
@@ -255,12 +275,14 @@ class EnrollmentUseCases:
         return {"tablet_id": tablet_id, "status": TabletStatus.REMOVED.value}
 
     def prepare_relink(self, tablet_id: str) -> dict:
-        tablets = self._store.load_tablets()
-        target = next((item for item in tablets if item.tablet_id == tablet_id), None)
-        if target is None:
-            raise TabletNotFoundError()
+        with self._store.locked():
+            tablets = self._store.load_tablets()
+            target = next((item for item in tablets if item.tablet_id == tablet_id), None)
+            if target is None:
+                raise TabletNotFoundError()
+            role = target.role.value
         return self.mint_token(
-            target.role.value,
+            role,
             reserved_tablet_id=tablet_id,
             cancel_existing_for_role=True,
         )
@@ -279,11 +301,12 @@ class EnrollmentUseCases:
             raise SetupLockedError()
         role = self._role(role_value)
         if role is TabletRole.MANAGER:
-            linked = [
-                tablet
-                for tablet in self._store.load_tablets()
-                if tablet.role is TabletRole.MANAGER and tablet.status is TabletStatus.LINKED
-            ]
+            with self._store.locked():
+                linked = [
+                    tablet
+                    for tablet in self._store.load_tablets()
+                    if tablet.role is TabletRole.MANAGER and tablet.status is TabletStatus.LINKED
+                ]
             if linked:
                 raise ManagerAlreadyLinkedError()
         return self.mint_token(role.value, cancel_existing_for_role=True)
@@ -303,29 +326,30 @@ class EnrollmentUseCases:
         if not serial:
             return
         now = self._clock()
-        tablets = self._store.load_tablets()
-        changed = False
-        updated: list[TabletRecord] = []
-        for item in tablets:
-            same_serial = normalize_serial(item.serial) == normalize_serial(serial)
-            if same_serial and item.status is TabletStatus.LINKED:
-                updated.append(
-                    TabletRecord(
-                        tablet_id=item.tablet_id,
-                        role=item.role,
-                        display_index=item.display_index,
-                        serial=item.serial,
-                        status=item.status,
-                        legacy=item.legacy,
-                        last_seen_at=now,
-                        removed_at=item.removed_at,
+        with self._store.locked():
+            tablets = self._store.load_tablets()
+            changed = False
+            updated: list[TabletRecord] = []
+            for item in tablets:
+                same_serial = normalize_serial(item.serial) == normalize_serial(serial)
+                if same_serial and item.status is TabletStatus.LINKED:
+                    updated.append(
+                        TabletRecord(
+                            tablet_id=item.tablet_id,
+                            role=item.role,
+                            display_index=item.display_index,
+                            serial=item.serial,
+                            status=item.status,
+                            legacy=item.legacy,
+                            last_seen_at=now,
+                            removed_at=item.removed_at,
+                        )
                     )
-                )
-                changed = True
-            else:
-                updated.append(item)
-        if changed:
-            self._store.save_tablets(updated)
+                    changed = True
+                else:
+                    updated.append(item)
+            if changed:
+                self._store.save_tablets(updated)
 
     def import_legacy_tablet(
         self,
@@ -335,22 +359,23 @@ class EnrollmentUseCases:
         serial: str,
     ) -> None:
         role = self._role(role_value)
-        tablets = self._store.load_tablets()
         serial = normalize_serial(serial)
-        if any(normalize_serial(item.serial) == serial for item in tablets):
-            return
-        index = next_display_index(tablets, role)
-        tablets.append(
-            TabletRecord(
-                tablet_id=f"legacy-{name}",
-                role=role,
-                display_index=index,
-                serial=serial,
-                status=TabletStatus.LINKED,
-                legacy=True,
+        with self._store.locked():
+            tablets = self._store.load_tablets()
+            if any(normalize_serial(item.serial) == serial for item in tablets):
+                return
+            index = next_display_index(tablets, role)
+            tablets.append(
+                TabletRecord(
+                    tablet_id=new_tablet_id(),
+                    role=role,
+                    display_index=index,
+                    serial=serial,
+                    status=TabletStatus.LINKED,
+                    legacy=True,
+                )
             )
-        )
-        self._store.save_tablets(tablets)
+            self._store.save_tablets(tablets)
 
     def cancel_tokens(self, role_value: str | None = None) -> dict:
         role = self._role(role_value) if role_value else None

@@ -13,15 +13,12 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   manager apps no longer need a cable for that pairing. Locked kiosk mode still
   needs a factory reset and USB.
 - The manager app has a Tablets tab to add, remove, and link a tablet again.
-- Dependabot groups updates by ecosystem so weekly bumps arrive as fewer pull
-  requests.
+- Dependabot also groups weekly Docker updates for `/pi-server`.
 
 ### Changed
 
 - Kid launch copy now says system / système. The app name Kids Galaxy and the
   Wi-Fi name KidsGalaxy stay the same.
-- Short-lived pull requests target `main` directly after green CI and Tech Lead
-  review.
 
 ### Security
 
@@ -40,7 +37,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   third-party actions to commit SHAs, verify downloaded ktlint and hadolint
   checksums, and assemble signed release APKs on every pull request.
 - CI audits pinned Python dependencies with pip-audit. Dependabot watches
-  GitHub Actions, pip, and Gradle.
+  GitHub Actions, pip, Gradle, and Docker.
 - Projector WebGL acceptance runs as three parallel shards behind the existing
   `Manifest-driven WebGL acceptance` check. CI test, Docker, certificate, and
   Android jobs start without waiting for lint, and stale pull-request runs
@@ -99,7 +96,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   `main`. See [AI-DLC.md](AI-DLC.md) and
   [docs/decisions/0004-adopt-ai-dlc.md](docs/decisions/0004-adopt-ai-dlc.md).
 - Dependabot now groups weekly updates by ecosystem: GitHub Actions, pip,
-  and Gradle.
+  Gradle, and Docker.
 - The room installer default published image is
   `ghcr.io/leon-barriault/kids-galaxy-projector:latest`. A room that needs a
   pin uses a published `X.Y.Z` image tag or a `sha-<commit>` tag.

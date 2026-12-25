@@ -72,7 +72,13 @@ def _require_setup_auth(request: Request, container: ApiContainer) -> None:
     store = container.enrollment_store
     checker = getattr(store, "setup_code_matches", None)
     if checker is None or not checker(presented):
+        recorder = getattr(store, "record_setup_failure", None)
+        if recorder is not None:
+            recorder()
         raise HTTPException(status_code=403, detail="Not found")
+    reset = getattr(store, "reset_setup_failures", None)
+    if reset is not None:
+        reset()
 
 
 def _qr_png(payload: str) -> bytes:

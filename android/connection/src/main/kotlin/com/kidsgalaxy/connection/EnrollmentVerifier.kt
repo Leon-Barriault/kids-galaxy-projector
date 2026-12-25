@@ -6,6 +6,7 @@ import java.security.PublicKey
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.util.Base64
+import javax.security.auth.x500.X500Principal
 
 /** Checks the enrollment response before any local identity is replaced. */
 object EnrollmentVerifier {
@@ -22,13 +23,52 @@ object EnrollmentVerifier {
         if (fingerprint != expectedFingerprint.lowercase()) {
             throw EnrollmentException(EnrollmentFailure.SERVER)
         }
-        val subject = leaf.subjectX500Principal.name
-        if (!subject.contains("OU=$expectedRole")) {
+        if (expectedRole !in organizationalUnits(leaf)) {
             throw EnrollmentException(EnrollmentFailure.WRONG_ROLE)
         }
         if (!leaf.publicKey.encoded.contentEquals(expectedPublicKey.encoded)) {
             throw EnrollmentException(EnrollmentFailure.SERVER)
         }
+    }
+
+    internal fun organizationalUnits(certificate: X509Certificate): List<String> {
+        val rfc2253 = certificate.subjectX500Principal.getName(X500Principal.RFC2253)
+        return splitRdns(rfc2253).mapNotNull { rdn ->
+            val separator = rdn.indexOf('=')
+            if (separator <= 0) {
+                return@mapNotNull null
+            }
+            val key = rdn.substring(0, separator)
+            val value = rdn.substring(separator + 1)
+            if (key.equals("OU", ignoreCase = true)) value else null
+        }
+    }
+
+    private fun splitRdns(name: String): List<String> {
+        val parts = mutableListOf<String>()
+        val current = StringBuilder()
+        var escaped = false
+        for (character in name) {
+            when {
+                escaped -> {
+                    current.append(character)
+                    escaped = false
+                }
+                character == '\\' -> {
+                    current.append(character)
+                    escaped = true
+                }
+                character == ',' -> {
+                    parts.add(current.toString())
+                    current.clear()
+                }
+                else -> current.append(character)
+            }
+        }
+        if (current.isNotEmpty()) {
+            parts.add(current.toString())
+        }
+        return parts
     }
 
     internal fun parse(pem: String): X509Certificate {

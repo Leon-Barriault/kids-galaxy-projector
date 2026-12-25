@@ -103,9 +103,9 @@ tag only after the physical validation checklist.
 ## Dependabot
 
 Dependabot opens one grouped pull request per ecosystem on each weekly run:
-GitHub Actions, pip in `/pi-server`, and Gradle in `/android`. Review those
-pull requests on their own schedule. Do not block a Bolt on an unrelated
-dependency update.
+GitHub Actions, pip in `/pi-server`, Gradle in `/android`, and Docker in
+`/pi-server`. Review those pull requests on their own schedule. Do not block
+a Bolt on an unrelated dependency update.
 
 ## Quality gates
 

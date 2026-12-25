@@ -72,13 +72,18 @@ class EnrollmentClient(
                 when (response.code) {
                     200 -> {
                         val json = JSONObject(text)
-                        EnrollmentVerifier.verify(
-                            certificatePem = json.getString("certificate"),
-                            caPem = json.getString("ca_certificate"),
-                            expectedFingerprint = payload.caFingerprint,
-                            expectedRole = expectedRole,
-                            expectedPublicKey = publicKey,
-                        )
+                        try {
+                            EnrollmentVerifier.verify(
+                                certificatePem = json.getString("certificate"),
+                                caPem = json.getString("ca_certificate"),
+                                expectedFingerprint = payload.caFingerprint,
+                                expectedRole = expectedRole,
+                                expectedPublicKey = publicKey,
+                            )
+                        } catch (error: EnrollmentException) {
+                            failStaging(enrollAlias, workingAlias)
+                            throw error
+                        }
                         store.save(
                             certificatePem = json.getString("certificate"),
                             caPem = json.getString("ca_certificate"),
@@ -107,6 +112,7 @@ class EnrollmentClient(
                 }
             }
         } catch (error: EnrollmentException) {
+            failStaging(enrollAlias, workingAlias)
             throw error
         } catch (_: Exception) {
             failStaging(enrollAlias, workingAlias)

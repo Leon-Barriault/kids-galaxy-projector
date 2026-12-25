@@ -9,6 +9,7 @@ import json
 import os
 import secrets
 import tempfile
+import threading
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -35,16 +36,28 @@ class JsonEnrollmentStore(EnrollmentStore):
         self._path = self._dir / "enrollment.json"
         self._lock_path = self._dir / "enrollment.lock"
         self._dir.mkdir(parents=True, exist_ok=True)
+        self._thread_lock = threading.RLock()
+        self._lock_depth = 0
+        self._lock_file = None
 
     @contextmanager
     def locked(self):
         self._dir.mkdir(parents=True, exist_ok=True)
-        with open(self._lock_path, "a+", encoding="utf-8") as lock_file:
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        with self._thread_lock:
+            if self._lock_depth == 0:
+                self._lock_file = open(  # noqa: SIM115
+                    self._lock_path, "a+", encoding="utf-8"
+                )
+                fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_EX)
+            self._lock_depth += 1
             try:
                 yield
             finally:
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+                self._lock_depth -= 1
+                if self._lock_depth == 0 and self._lock_file is not None:
+                    fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_UN)
+                    self._lock_file.close()
+                    self._lock_file = None
 
     def load_tokens(self) -> list[EnrollmentToken]:
         payload = self._read()
@@ -62,6 +75,10 @@ class JsonEnrollmentStore(EnrollmentStore):
         return tokens
 
     def save_tokens(self, tokens: list[EnrollmentToken]) -> None:
+        with self.locked():
+            self._save_tokens_unlocked(tokens)
+
+    def _save_tokens_unlocked(self, tokens: list[EnrollmentToken]) -> None:
         payload = self._read()
         payload["tokens"] = [
             {
@@ -95,6 +112,10 @@ class JsonEnrollmentStore(EnrollmentStore):
         return tablets
 
     def save_tablets(self, tablets: list[TabletRecord]) -> None:
+        with self.locked():
+            self._save_tablets_unlocked(tablets)
+
+    def _save_tablets_unlocked(self, tablets: list[TabletRecord]) -> None:
         payload = self._read()
         payload["tablets"] = [
             {
@@ -117,6 +138,10 @@ class JsonEnrollmentStore(EnrollmentStore):
         return frozenset(normalize_serial(serial) for serial in payload.get("revoked_serials", []))
 
     def revoke_serial(self, serial: str) -> None:
+        with self.locked():
+            self._revoke_serial_unlocked(serial)
+
+    def _revoke_serial_unlocked(self, serial: str) -> None:
         payload = self._read()
         serials = {normalize_serial(value) for value in payload.get("revoked_serials", [])}
         serials.add(normalize_serial(serial))
@@ -127,8 +152,13 @@ class JsonEnrollmentStore(EnrollmentStore):
         return float(self._read().get("setup_unlocked_until") or 0)
 
     def unlock_setup(self, until_timestamp: float) -> None:
+        with self.locked():
+            self._unlock_setup_unlocked(until_timestamp)
+
+    def _unlock_setup_unlocked(self, until_timestamp: float) -> None:
         payload = self._read()
         payload["setup_unlocked_until"] = until_timestamp
+        payload["setup_code_failures"] = 0
         secret_path = self._path.parent / "setup-admin.secret"
         if not secret_path.is_file():
             secret_path.write_text(secrets.token_hex(32) + "\n", encoding="utf-8")
@@ -158,6 +188,23 @@ class JsonEnrollmentStore(EnrollmentStore):
         if not expected or not presented:
             return False
         return hmac.compare_digest(presented.strip().upper(), expected)
+
+    def record_setup_failure(self, limit: int = 5) -> bool:
+        with self.locked():
+            payload = self._read()
+            failures = int(payload.get("setup_code_failures") or 0) + 1
+            payload["setup_code_failures"] = failures
+            locked_out = failures >= limit
+            if locked_out:
+                payload["setup_unlocked_until"] = 0
+            self._write(payload)
+            return locked_out
+
+    def reset_setup_failures(self) -> None:
+        with self.locked():
+            payload = self._read()
+            payload["setup_code_failures"] = 0
+            self._write(payload)
 
     def _read(self) -> dict:
         if not self._path.exists():

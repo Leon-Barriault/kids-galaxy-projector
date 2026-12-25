@@ -160,7 +160,7 @@ and Léon's merge approval.
 
 1. Every change is a short branch from `main` with a pull request to `main`.
 2. Dependabot opens one grouped pull request per ecosystem (GitHub Actions,
-   pip, Gradle) on each weekly run.
+   pip, Gradle, Docker) on each weekly run.
 3. Specialist validation runs in parallel during Inception, before code.
 4. Reviews on a pull request run in parallel.
 5. A Bolt is never blocked on an unrelated dependency update.

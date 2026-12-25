@@ -98,7 +98,7 @@ class EnrollmentSigner:
             ext_path.write_text(
                 "basicConstraints=critical,CA:FALSE\n"
                 "keyUsage=critical,digitalSignature\n"
-                "extendedKeyUsage=clientAuth\n",
+                "extendedKeyUsage=critical,clientAuth\n",
                 encoding="utf-8",
             )
             _sign_csr(

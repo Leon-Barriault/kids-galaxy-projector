@@ -134,6 +134,57 @@ def test_relink_and_legacy_import(tmp_path):
     assert store.load_tablets()[0].last_seen_at is not None
 
 
+def test_mark_seen_cannot_restore_a_burned_token(tmp_path):
+    import threading
+
+    cases, store, _signer = _cases(tmp_path)
+    minted = cases.mint_token("kid")
+    store.save_tablets(
+        [TabletRecord("tablet-kid", TabletRole.KID, 1, "BB", TabletStatus.LINKED, False)]
+    )
+    errors: list[BaseException] = []
+
+    def enroll_once() -> None:
+        try:
+            cases.enroll(minted["token"], "-----BEGIN CERTIFICATE REQUEST-----\nOK\n")
+        except BaseException as error:
+            errors.append(error)
+
+    def touch_session() -> None:
+        for _ in range(40):
+            cases.mark_seen("BB")
+
+    workers = [
+        threading.Thread(target=enroll_once),
+        threading.Thread(target=touch_session),
+    ]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    assert errors == []
+    tokens = store.load_tokens()
+    assert tokens[0].burned is True
+    serials = {item.serial for item in store.load_tablets()}
+    linked = [
+        item
+        for item in store.load_tablets()
+        if item.status is TabletStatus.LINKED and item.serial != "BB"
+    ]
+    assert linked
+    assert "BB" in serials
+
+
+def test_legacy_relink_issues_a_tablet_uuid(tmp_path):
+    cases, store, _signer = _cases(tmp_path)
+    cases.import_legacy_tablet(name="kid-1", role_value="kid", serial="dd")
+    tablet_id = store.load_tablets()[0].tablet_id
+    assert tablet_id.startswith("tablet-")
+    minted = cases.prepare_relink(tablet_id)
+    result = cases.enroll(minted["token"], "-----BEGIN CERTIFICATE REQUEST-----\nOK\n")
+    assert result["tablet_id"].startswith("tablet-")
+
+
 def test_expired_token_and_store_roundtrip(tmp_path):
     store = JsonEnrollmentStore(tmp_path)
     now = datetime.now(UTC)
