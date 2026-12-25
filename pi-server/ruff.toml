@@ -26,6 +26,7 @@ ignore = [
 ]
 "tests/helpers_enrollment.py" = ["S603", "S607"]
 "tests/integration/test_enrollment.py" = ["S603", "S607"]
+"tests/unit/infrastructure/test_enrollment_signer.py" = ["S603", "S607"]
 "app/infrastructure/openssl_csr.py" = ["S603", "S607"]
 "app/infrastructure/certificate_signer.py" = ["S603", "S607"]
 "app/factory.py" = ["S603", "S607"]
