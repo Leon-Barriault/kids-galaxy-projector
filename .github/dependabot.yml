@@ -5,15 +5,27 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: pip
     directory: /pi-server
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      pip:
+        patterns:
+          - "*"
 
   - package-ecosystem: gradle
     directory: /android
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      gradle:
+        patterns:
+          - "*"

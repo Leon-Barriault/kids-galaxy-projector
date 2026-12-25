@@ -1,131 +1,116 @@
 # Branching and Release Workflow
 
-This repository uses a lightweight GitFlow-style branching model to keep day-to-day development separate from release stabilization and production-ready code.
+This repository uses a trunk-based flow on `main`. Day-to-day work, review,
+and release tags all meet on `main`. The lifecycle around that flow is
+[AI-DLC.md](AI-DLC.md).
 
 ## Branch roles
 
 ### `main`
 
-`main` represents production-ready, field-ready code.
+`main` is the integration branch and the field-ready branch.
 
-- Do not use `main` for normal development.
-- Merge into `main` only from a `release/x.y.z` branch or, for an urgent production correction, a `hotfix/x.y.z` branch.
-- A merge to `main` should represent a version that is safe to deploy.
+- Start every short-lived branch from the current `main`.
+- Open every pull request into `main`.
+- Merge to `main` only after green CI, review, and Léon's approval, or an
+  explicit written delegation of that approval.
 - Tag released versions on `main`, for example `v1.2.0`.
 - Keep `main` protected and require successful CI before merge.
 
-### `develop`
+A merge to `main` should be safe to deploy. Physical room checks still happen
+before a room is updated to a tag. See [docs/release-readiness.md](docs/release-readiness.md).
 
-`develop` is the integration branch for the next release.
+### Short-lived working branches
 
-- Normal features, fixes, documentation work, and approved experiments are integrated here first.
-- Short-lived branches normally start from `develop` and merge back into `develop` through a pull request.
-- `develop` may contain completed work that has not yet passed release/field validation.
-- Keep `develop` protected and require successful CI before merge.
-
-### `feature/*`, `fix/*`, `docs/*`, and `experiment/*`
-
-These are short-lived working branches based on `develop`.
+Use a short branch from `main` for a feature, fix, documentation change,
+experiment, or Bolt.
 
 Examples:
 
 ```text
+bolt/planet-labels
 feature/planet-labels
 fix/stl-export-timeout
-docs/server-deployment
-experiment/polar-magnet-projection
+docs/ai-dlc
+cursor/docs-ai-dlc-4058
 ```
+
+Cloud Agents may keep the existing `cursor/*` names. The branch name does not
+change the target: the pull request still goes to `main`.
 
 Rules:
 
-1. Branch from the current `develop`.
-2. Keep the change focused.
+1. Branch from the current `main`.
+2. Keep the change focused on one Bolt or one grouped dependency update.
 3. Run the relevant local validation.
-4. Open a pull request into `develop`.
+4. Open a pull request into `main`.
 5. Require green CI before merge.
 6. Delete the branch after merge.
 
-Experiments do not become release work merely because they compile. An experiment should be selected, cleaned up, tested, and merged into `develop`; abandoned alternatives should be deleted.
+Experiments do not become product work merely because they compile. An
+experiment should be selected, cleaned up, tested, and merged to `main`.
+Abandoned alternatives should be deleted.
 
-### `release/x.y.z`
+### Urgent fixes
 
-A release branch is temporary and is created from `develop` when the intended feature set for a version is complete.
+An urgent defect in the currently released version uses the same path as any
+other fix: a short branch from `main`, a pull request to `main`, green CI,
+review, and Léon's merge approval. There is no separate hotfix branch and no
+back-merge.
 
-Example:
+### Releases
 
-```text
-release/1.2.0
-```
+When Léon decides a version is ready:
 
-Only stabilization work belongs on a release branch:
+1. Confirm the physical checklist in [docs/release-readiness.md](docs/release-readiness.md).
+2. Tag the chosen `main` commit as `vX.Y.Z`.
+3. Move the matching notes from [UNRELEASED.md](UNRELEASED.md) into
+   [CHANGELOG.md](CHANGELOG.md).
+4. Let `publish-image.yml` publish the GHCR image for that tag and for
+   `latest` on `main`.
 
-- release-blocking bug fixes;
-- version numbers and release metadata;
-- documentation corrections;
-- deployment validation;
-- physical tablet, server-side, projector, print, and STL verification.
-
-Do not add new features during release stabilization.
-
-When validation is complete:
-
-1. Merge `release/x.y.z` into `main`.
-2. Tag the resulting `main` commit as `vX.Y.Z`.
-3. Merge the release branch back into `develop` so release-only fixes are retained.
-4. Delete the release branch.
-
-### `hotfix/x.y.z`
-
-Use a hotfix branch only for an urgent defect in the currently released version.
-
-- Branch from `main`.
-- Apply the smallest safe correction.
-- Run the full relevant validation.
-- Merge into `main` and tag the corrected release.
-- Merge the same fix back into `develop`.
-- Delete the hotfix branch.
+There is no `release/x.y.z` branch.
 
 ## Normal lifecycle
 
 ```text
-feature/*  fix/*  docs/*  experiment/*
-                │
-                ▼
-             develop
-                │
-                ▼
-          release/x.y.z
-                │
-                ▼
-              main
-                │
-                ▼
-             vX.Y.Z
+short branch from main
+        │
+        ▼
+pull request to main
+        │
+        ▼
+      main
+        │
+        ▼
+     vX.Y.Z
 ```
 
-The important distinction is:
-
-- **CI-green development code** belongs in `develop`.
-- **Release-candidate code under stabilization** belongs in `release/x.y.z`.
-- **Field-ready released code** belongs in `main`.
+`main` holds CI-green work that Léon has approved. A room is updated to a
+tag only after the physical validation checklist.
 
 ## Pull-request targets
 
 | Work | Branch from | Pull request into |
 |---|---|---|
-| Feature | `develop` | `develop` |
-| Normal bug fix | `develop` | `develop` |
-| Documentation | `develop` | `develop` |
-| Experiment | `develop` | `develop` |
-| Release stabilization | `develop` | `release/x.y.z` or commit on the active release branch according to team policy |
-| Completed release | `release/x.y.z` | `main` |
-| Release fixes backflow | `release/x.y.z` | `develop` |
-| Urgent production hotfix | `main` | `main` |
-| Hotfix backflow | `hotfix/x.y.z` | `develop` |
+| Feature | `main` | `main` |
+| Bug fix | `main` | `main` |
+| Documentation | `main` | `main` |
+| Experiment | `main` | `main` |
+| Grouped Dependabot update | Dependabot branch | `main` |
+| Urgent production fix | `main` | `main` |
+
+## Dependabot
+
+Dependabot opens one grouped pull request per ecosystem on each weekly run:
+GitHub Actions, pip in `/pi-server`, and Gradle in `/android`. Review those
+pull requests on their own schedule. Do not block a Bolt on an unrelated
+dependency update.
 
 ## Quality gates
 
-A branch name does not make code safe. The same automated and manual quality gates still apply.
+A branch name does not make code safe. The same automated and manual quality
+gates still apply.
 
 At minimum:
 
@@ -134,12 +119,19 @@ At minimum:
 - Android builds and JVM tests must pass;
 - projector/WebGL checks must pass when projector behavior changes;
 - certificate/security checks must pass when transport or deployment changes;
-- release candidates must receive the required physical-device and deployment validation before merging to `main`.
+- English and French catalogs and user guides must stay in parity;
+- a room update to a tag still needs the physical-device and deployment
+  validation in [docs/release-readiness.md](docs/release-readiness.md).
 
-A red pipeline blocks integration or release promotion.
+A red pipeline blocks the merge.
 
 ## Server-side terminology
 
-The backend is platform-neutral and is referred to in documentation as the **server side**, **server-side application**, or **server**. It is not a Raspberry Pi-specific server.
+The backend is platform-neutral and is referred to in documentation as the
+**server side**, **server-side application**, or **server**. It is not a
+Raspberry Pi-specific server.
 
-The repository path `pi-server/` is a historical directory name retained for compatibility with existing scripts, CI, Docker configuration, and tooling. Treat it as a path name only; it does not define the deployment platform or architecture.
+The repository path `pi-server/` is a historical directory name retained for
+compatibility with existing scripts, CI, Docker configuration, and tooling.
+Treat it as a path name only; it does not define the deployment platform or
+architecture.

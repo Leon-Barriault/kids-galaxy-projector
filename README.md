@@ -44,7 +44,7 @@ You will then have the full project tree (`android/`, `pi-server/`, `docker-comp
 
 ---
 
-## Highlights (production-oriented, SDLC-aligned)
+## Highlights (production-oriented, AI-DLC)
 
 | Concern | Approach |
 |---------|----------|
@@ -59,12 +59,13 @@ You will then have the full project tree (`android/`, `pi-server/`, `docker-comp
 | Architecture | Clean architecture on both sides; boundaries enforced in CI |
 | Projector visual QA | Real Chromium/WebGL smoke tests exercise geometry, themes, SSE and scene behavior |
 | Room controls | Manager tablet can calm the wall, hide the HUD, pick Night sky, and check room health |
-| SDLC alignment | Short-lived work → `develop` → `release/x.y.z` → `main`, with CI gating promotion |
+| AI-DLC | Short branch from `main`, pull request to `main`, merge after green CI and Léon's approval |
 
 See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the layering and testing strategy,
 **[DEVELOPMENT.md](DEVELOPMENT.md)** for local testing, certificates, kiosk setup,
-and the project Definition of Done, and **[BRANCHING.md](BRANCHING.md)** for the
-branching and release lifecycle.
+and the project Definition of Done, **[AI-DLC.md](AI-DLC.md)** for the delivery
+lifecycle, and **[BRANCHING.md](BRANCHING.md)** for the branching and release
+lifecycle.
 
 ---
 
@@ -103,10 +104,11 @@ kids-galaxy-projector/
 ├── Makefile                     # make verify runs everything CI runs
 ├── .github/workflows/ci.yml     # CI: lint, architecture, tests, Android, Docker
 ├── ARCHITECTURE.md              # Layering + testing strategy
-├── BRANCHING.md                 # SDLC branching + release promotion
+├── AI-DLC.md                    # Inception, Construction, Operations
+├── BRANCHING.md                 # Trunk-based flow on main
 ├── CHANGELOG.md                 # Release notes for tagged versions
 ├── UNRELEASED.md                # Changelog staging (keep-a-changelog style)
-└── DEVELOPMENT.md               # Local + SDLC guidance
+└── DEVELOPMENT.md               # Local workflow and Definition of Done
 ```
 
 ---
@@ -121,7 +123,7 @@ docker compose up --build
 A field computer can pull the published image instead of building:
 
 ```bash
-docker pull ghcr.io/leon-barriault/kids-galaxy-projector:develop
+docker pull ghcr.io/leon-barriault/kids-galaxy-projector:latest
 ```
 
 Run tests:
@@ -270,9 +272,9 @@ The visual target is a polished sculpted toy/clay galaxy rather than an astronom
 
 ---
 
-## 7. CI / Quality gates (Test Phase principle)
+## 7. CI / Quality gates
 
-Every push and pull request to the protected development/release flow runs the applicable gates:
+Every push and pull request to `main` runs the applicable gates:
 
 - **Lint** – Python (ruff), Dockerfile (hadolint), shell (shellcheck), Kotlin (ktlint, whole tree)
 - **Architecture** – domain layers must stay framework-free, dependencies must
@@ -286,39 +288,36 @@ Every push and pull request to the protected development/release flow runs the a
   and release APKs assemble with R8 using ephemeral CI signing
 - **Dependency audit** – pinned Python packages are checked with pip-audit
 - **Docker** – image builds, health check passes, vendored Three.js is served
-- **Published image** – pushes to `develop` and `main` publish `ghcr.io/leon-barriault/kids-galaxy-projector`. Pull requests do not publish.
+- **Published image**: pushes to `main` publish `ghcr.io/leon-barriault/kids-galaxy-projector`, including `latest`. Pull requests do not publish.
 
-A red pipeline blocks integration or release promotion.
+A red pipeline blocks the merge.
 
 ---
 
 ## 8. Branching and releases
 
-The project uses a lightweight GitFlow-style lifecycle:
+The project uses AI-DLC and a trunk-based flow on `main`:
 
 ```text
-feature/*  fix/*  docs/*  experiment/*
-                │
-                ▼
-             develop
-                │
-                ▼
-          release/x.y.z
-                │
-                ▼
-              main
-                │
-                ▼
-             vX.Y.Z
+short branch from main
+        │
+        ▼
+pull request to main
+        │
+        ▼
+      main
+        │
+        ▼
+     vX.Y.Z
 ```
 
-- `develop` is the normal integration branch for the next version.
-- `release/x.y.z` is temporary and accepts stabilization work only.
+- Work starts on a short branch from `main` and returns through a pull request to `main`.
+- Léon approves the merge after green CI and review.
 - `main` is field-ready production code and is tagged for releases.
-- `hotfix/x.y.z` starts from `main` only for urgent released-version corrections.
+- An urgent fix uses the same short-branch path to `main`.
 - Short-lived branches are deleted after merge.
 
-See [BRANCHING.md](BRANCHING.md) for the complete workflow and merge/back-merge rules.
+See [AI-DLC.md](AI-DLC.md) for the lifecycle and [BRANCHING.md](BRANCHING.md) for the complete workflow.
 
 ---
 

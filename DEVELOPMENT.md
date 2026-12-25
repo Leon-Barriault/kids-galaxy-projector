@@ -18,9 +18,12 @@ docker compose up --build
 Field machines can pull the published image:
 
 ```bash
-docker pull ghcr.io/leon-barriault/kids-galaxy-projector:develop
+docker pull ghcr.io/leon-barriault/kids-galaxy-projector:latest
 bash scripts/install_room.sh --pull
 ```
+
+`:latest` is published from `main`. A room that needs a pinned version can set
+`KIDS_GALAXY_IMAGE` to a `vX.Y.Z` tag.
 
 `scripts/install_room.sh --dry-run` checks Docker, Compose, OpenSSL, curl,
 disk space, and ports 8000/8443 without writing certificates or starting
@@ -315,67 +318,39 @@ Use Android Enterprise (zero-touch or QR enrollment) with a Device Policy Contro
 
 See `android/.../AndroidManifest.xml` and the Device Admin receiver for the hooks.
 
-## Branching & Definition of Done (SDLC alignment)
+## Branching and Definition of Done
 
-The canonical branching policy is documented in [BRANCHING.md](BRANCHING.md).
-The repository uses a lightweight GitFlow-style lifecycle:
+The delivery lifecycle is documented in [AI-DLC.md](AI-DLC.md). The branch
+and tag rules are documented in [BRANCHING.md](BRANCHING.md).
 
 ```text
-feature/*  fix/*  docs/*  experiment/*
-                │
-                ▼
-             develop
-                │
-                ▼
-          release/x.y.z
-                │
-                ▼
-              main
-                │
-                ▼
-             vX.Y.Z
+short branch from main
+        │
+        ▼
+pull request to main
+        │
+        ▼
+      main
+        │
+        ▼
+     vX.Y.Z
 ```
 
-### `develop`
+Work starts on a short branch from `main` and returns through a pull request
+to `main`. Léon approves the merge. Release tags are cut on `main`. An urgent
+fix uses the same path.
 
-`develop` is the integration branch for the next release. Normal features,
-fixes, documentation, and approved experimental work branch from `develop` and
-return to it through pull requests.
-
-A green `develop` means the integrated development state passes automated gates;
-it does **not** by itself mean the version is field-ready.
-
-### `release/x.y.z`
-
-Create a temporary release branch from `develop` when the intended feature set
-is complete. During release stabilization, allow only:
-
-- release-blocking fixes;
-- version/release metadata;
-- documentation corrections;
-- deployment and physical-device validation corrections.
-
-Do not add new features to a release branch.
-
-When validation is complete, merge the release branch into `main`, tag the
-release, merge the release fixes back into `develop`, and delete the release
-branch.
-
-### `main`
-
-`main` is production/field-ready. Normal development must not happen directly on
-`main`. A merge to `main` should correspond to a version that is safe to deploy.
-
-Urgent released-version corrections use a temporary `hotfix/x.y.z` branch from
-`main`, and the fix must also be merged back into `develop`.
+A green `main` means the approved work passes automated gates. A room is
+updated to a tag only after the physical checklist in
+[docs/release-readiness.md](docs/release-readiness.md).
 
 ### Definition of Done
 
 - Every change keeps CI green: lint, architecture, unit, integration, Android,
-  security, and applicable projector gates.
+  security, English and French parity, and applicable projector gates.
+- A feature has recorded Gate 1 before Construction, and Gate 2 before merge.
 - Short-lived branches are deleted after merge.
-- Release candidates receive the required server-side, tablet, projector,
-  print, and STL validation before promotion to `main`.
-- Release changes are tagged on `main` using semantic version tags such as
-  `v1.2.0`.
-- A red pipeline blocks integration or release promotion.
+- A room update to a tag receives the required server-side, tablet, projector,
+  print, and STL validation.
+- Releases are tagged on `main` using semantic version tags such as `v1.2.0`.
+- A red pipeline blocks the merge.

@@ -169,9 +169,9 @@ runtime-extension debt to be reduced safely, stage by stage.
 
 Run the normal application gates with `make verify`. Run the projector contract
 locally with `make check-projector`; Projector CI runs the browser contracts on
-every push/PR to protected development branches.
+every push and pull request to `main`.
 
-The promotion path from integrated development to production is defined in
-[BRANCHING.md](BRANCHING.md): short-lived work integrates into `develop`, a
-`release/x.y.z` branch is used for stabilization, and only field-ready releases
-are promoted to `main` and tagged.
+The path from a short-lived branch to a tagged release is defined in
+[BRANCHING.md](BRANCHING.md) and [AI-DLC.md](AI-DLC.md): work opens a pull
+request to `main`, merges after green CI and Léon's approval, and is tagged
+on `main` when Léon decides the version may go to a room.
