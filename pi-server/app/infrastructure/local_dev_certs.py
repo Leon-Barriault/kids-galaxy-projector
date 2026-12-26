@@ -14,8 +14,8 @@ import subprocess
 from pathlib import Path
 
 from app.domain.certificate_validity import CertificateValidity
-from app.infrastructure.certificate_signer import ensure_enrollment_db
 from app.infrastructure.certificate_validity import inspect_room_certificates
+from app.infrastructure.enrollment_ca import ensure_enrollment_db
 
 logger = logging.getLogger("kids-galaxy")
 

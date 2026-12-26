@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 
 from app.domain.certificate_validity import CertificateValidity
 from app.domain.enrollment import (
-    TABLET_ID_RE,
     EnrollmentToken,
     TabletRecord,
     TabletRole,
@@ -30,6 +30,7 @@ from app.domain.enrollment import (
 from app.domain.enrollment_errors import (
     EnrollmentCertificatesUnavailableError,
     EnrollmentRateLimitedError,
+    EnrollmentSignerUnavailableError,
     EnrollmentValidationError,
     LastManagerError,
     ManagerAlreadyLinkedError,
@@ -40,12 +41,15 @@ from app.domain.enrollment_errors import (
     TokenUnknownError,
     TokenUsedError,
 )
+from app.domain.tablet_identity import TABLET_ID_RE
 from app.ports import (
     CertificateInspector,
     CertificateSigner,
     CertificateSignerUnavailable,
     EnrollmentStore,
 )
+
+logger = logging.getLogger(__name__)
 
 SETUP_UNLOCK_SECONDS = 15 * 60
 
@@ -120,6 +124,7 @@ class EnrollmentUseCases:
             raise EnrollmentValidationError() from error
 
         self._ensure_room_certificates()
+        self._ensure_signer()
         now = self._clock()
         with self._store.locked():
             tokens = self._store.load_tokens()
@@ -202,7 +207,6 @@ class EnrollmentUseCases:
             else:
                 if existing.serial:
                     self._store.revoke_serial(existing.serial)
-                    self._signer.revoke_serial(existing.serial, legacy=existing.legacy)
                 replaced = []
                 for item in tablets:
                     if item.tablet_id != existing.tablet_id:
@@ -223,6 +227,8 @@ class EnrollmentUseCases:
                 tablets = replaced
             self._store.save_tablets(tablets)
             record = next(item for item in tablets if item.tablet_id == tablet_id)
+        if existing is not None:
+            self._refresh_cancel_list(existing)
         return {
             "tablet_id": record.tablet_id,
             "role": record.role.value,
@@ -253,9 +259,28 @@ class EnrollmentUseCases:
 
     def remove_tablet(self, tablet_id: str, actor_serial: str | None) -> dict:
         with self._store.locked():
-            return self._remove_tablet_locked(tablet_id, actor_serial)
+            removed = self._remove_tablet_locked(tablet_id, actor_serial)
+        self._refresh_cancel_list(removed)
+        return {"tablet_id": tablet_id, "status": TabletStatus.REMOVED.value}
 
-    def _remove_tablet_locked(self, tablet_id: str, actor_serial: str | None) -> dict:
+    def _refresh_cancel_list(self, tablet: TabletRecord) -> None:
+        """Second revocation layer. The first, the denylist, is already on disk.
+
+        The API refuses the card from that moment, so a signer that is down or
+        slow must not turn a finished removal into an error on the manager tablet.
+        """
+        if not tablet.serial:
+            return
+        try:
+            self._signer.revoke_serial(tablet.serial, legacy=tablet.legacy)
+        except CertificateSignerUnavailable as error:
+            logger.warning(
+                "%s is refused by the server, but the gateway cancel list was not updated: %s",
+                tablet.tablet_id,
+                error,
+            )
+
+    def _remove_tablet_locked(self, tablet_id: str, actor_serial: str | None) -> TabletRecord:
         tablets = self._store.load_tablets()
         try:
             can_remove_tablet(tablets, tablet_id, actor_serial)
@@ -287,9 +312,8 @@ class EnrollmentUseCases:
             raise TabletNotFoundError()
         if removed.serial:
             self._store.revoke_serial(removed.serial)
-            self._signer.revoke_serial(removed.serial, legacy=removed.legacy)
         self._store.save_tablets(updated)
-        return {"tablet_id": tablet_id, "status": TabletStatus.REMOVED.value}
+        return removed
 
     def prepare_relink(self, tablet_id: str) -> dict:
         with self._store.locked():
@@ -440,8 +464,16 @@ class EnrollmentUseCases:
         if status is not CertificateValidity.VALID:
             raise EnrollmentCertificatesUnavailableError()
 
+    def _ensure_signer(self) -> None:
+        try:
+            self._signer.ensure_ready()
+        except CertificateSignerUnavailable as error:
+            logger.warning("The enrollment signer is not ready: %s", error)
+            raise EnrollmentSignerUnavailableError() from error
+
     def _ready_fingerprint(self) -> str:
         self._ensure_room_certificates()
+        self._ensure_signer()
         try:
             return self._signer.ca_fingerprint_sha256()
         except CertificateSignerUnavailable as error:

@@ -80,5 +80,6 @@
   "setup_manager_exists_title": "A manager tablet is already linked.",
   "setup_manager_exists_body": "Add the other tablets from that tablet.",
   "enrollment_certs_unavailable": "Enrollment certificates are not available.",
+  "enrollment_signer_unavailable": "The galaxy computer cannot make tablet cards right now. On that computer, run: bash scripts/setup_room.sh",
   "room_certificate_expired": "The room certificate has expired."
 }

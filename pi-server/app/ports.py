@@ -299,6 +299,14 @@ class EnrollmentStore(ABC):
 class CertificateSigner(ABC):
     """Signs tablet certificates without exposing a CA private key to the API."""
 
+    def ensure_ready(self) -> None:
+        """Raise CertificateSignerUnavailable when no card can be signed right now.
+
+        Asked before a QR code is shown and before its token is spent, so a
+        signer that is down costs a clear message and not a wasted code.
+        """
+        return
+
     @abstractmethod
     def inspect_csr(self, csr_pem: str) -> PublicKeyInfo:
         """Verify CSR proof-of-possession and return the public key info."""

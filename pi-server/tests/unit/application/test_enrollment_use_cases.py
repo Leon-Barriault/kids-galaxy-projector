@@ -1,5 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from app.application.enrollment_use_cases import EnrollmentUseCases
 from app.domain.enrollment import (
     EnrollmentToken,
@@ -10,15 +12,17 @@ from app.domain.enrollment import (
     hash_token,
 )
 from app.domain.enrollment_errors import (
+    EnrollmentSignerUnavailableError,
     LastManagerError,
     ManagerAlreadyLinkedError,
     SetupLockedError,
     TokenUsedError,
 )
 from app.infrastructure.enrollment_store import JsonEnrollmentStore
+from app.ports import CertificateSigner, CertificateSignerUnavailable
 
 
-class FakeSigner:
+class FakeSigner(CertificateSigner):
     def inspect_csr(self, csr_pem: str) -> PublicKeyInfo:
         if "BAD" in csr_pem:
             raise ValueError("csr")
@@ -223,3 +227,41 @@ def test_expired_token_and_store_roundtrip(tmp_path):
     assert store.setup_unlocked_until() > now.timestamp()
     store.revoke_serial("ff")
     assert "FF" in store.revoked_serials()
+
+
+class DownSigner(FakeSigner):
+    def ensure_ready(self) -> None:
+        raise CertificateSignerUnavailable("signer socket")
+
+    def revoke_serial(self, serial_hex: str, *, legacy: bool) -> None:
+        raise CertificateSignerUnavailable("signer socket")
+
+
+CSR = "-----BEGIN CERTIFICATE REQUEST-----\nOK\n"
+
+
+def test_no_qr_code_is_shown_while_the_signer_is_down(tmp_path):
+    """The code used to appear, get scanned, and only then fail."""
+    cases = EnrollmentUseCases(JsonEnrollmentStore(tmp_path), DownSigner())
+    with pytest.raises(EnrollmentSignerUnavailableError):
+        cases.mint_token("kid")
+
+
+def test_a_code_survives_a_signer_that_is_down(tmp_path):
+    """The adult restarts the room and presses Retry. The same code must work."""
+    cases, store, _signer = _cases(tmp_path)
+    minted = cases.mint_token("kid")
+    with pytest.raises(EnrollmentSignerUnavailableError):
+        EnrollmentUseCases(store, DownSigner()).enroll(minted["token"], CSR)
+    assert cases.enroll(minted["token"], CSR)["role"] == "kid"
+
+
+def test_a_tablet_is_removed_even_when_the_cancel_list_cannot_be_refreshed(tmp_path):
+    cases, store, _signer = _cases(tmp_path)
+    tablet = cases.enroll(cases.mint_token("kid")["token"], CSR)
+
+    down = EnrollmentUseCases(store, DownSigner())
+    assert down.remove_tablet(tablet["tablet_id"], None)["status"] == "removed"
+
+    assert down.is_revoked(tablet["serial"])
+    assert store.load_tablets()[0].status is TabletStatus.REMOVED

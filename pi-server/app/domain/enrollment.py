@@ -8,28 +8,27 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import re
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
+from app.domain.tablet_identity import (
+    CERTIFICATE_DAYS,
+    MAX_CSR_BYTES,
+    PublicKeyInfo,
+    normalize_serial,
+)
+
 KID_TOKEN_TTL = timedelta(minutes=5)
 MANAGER_TOKEN_TTL = timedelta(minutes=3)
 MAX_ACTIVE_KID_TOKENS = 5
 MAX_ACTIVE_MANAGER_TOKENS = 1
-MAX_CSR_BYTES = 8 * 1024
 MIN_SERIAL_BITS = 128
-KID_CERT_DAYS = 730
-MANAGER_CERT_DAYS = 365
 NOT_BEFORE_SKEW = timedelta(hours=24)
 TOKEN_BYTES = 32
 ALLOWED_EC_CURVES = frozenset({"secp256r1", "prime256v1", "p-256"})
 MIN_RSA_BITS = 2048
-TABLET_ID_RE = re.compile(
-    r"^tablet-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-)
-SERIAL_RE = re.compile(r"^[0-9A-F]{1,}$")
 
 
 class TabletRole(StrEnum):
@@ -64,13 +63,6 @@ class TabletRecord:
     public_key_sha256: str | None = None
 
 
-@dataclass(frozen=True)
-class PublicKeyInfo:
-    algorithm: str
-    size_bits: int
-    curve: str | None = None
-
-
 def new_enrollment_token() -> str:
     """Return a URL-safe token with at least 256 bits of entropy."""
     return secrets.token_urlsafe(TOKEN_BYTES)
@@ -82,14 +74,6 @@ def hash_token(token: str) -> str:
 
 def tokens_match(presented: str, stored_hash: str) -> bool:
     return hmac.compare_digest(hash_token(presented), stored_hash)
-
-
-def normalize_serial(serial: str | None) -> str:
-    value = (serial or "").strip()
-    if value.lower().startswith("serial="):
-        value = value.split("=", 1)[-1]
-    value = value.replace(":", "").strip().lstrip("0").upper()
-    return value or "0"
 
 
 def token_ttl(role: TabletRole) -> timedelta:
@@ -105,9 +89,7 @@ def max_active_tokens(role: TabletRole) -> int:
 
 
 def certificate_days(role: TabletRole) -> int:
-    if role is TabletRole.MANAGER:
-        return MANAGER_CERT_DAYS
-    return KID_CERT_DAYS
+    return CERTIFICATE_DAYS[role.value]
 
 
 def new_tablet_id() -> str:
