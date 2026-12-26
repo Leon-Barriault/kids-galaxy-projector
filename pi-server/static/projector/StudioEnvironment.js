@@ -176,11 +176,33 @@ export function buildStudioRadianceField({ width = ENV_WIDTH, height = ENV_HEIGH
   return { data, width, height, scale };
 }
 
-let sharedEnvironment = null;
+/** The one studio every planet reflects, and what it takes to filter it again. */
+let studio = null;
+
+/**
+ * Prefiltering renders into its own targets, so it moves the renderer's target,
+ * viewport and scissor out from under whatever set them. This projector scales
+ * its internal resolution, so those are not defaults to be restored by luck -
+ * leaving them changed means every later frame draws into the wrong rectangle.
+ */
+function keepingTheView(renderer, filter) {
+  const previousTarget = renderer.getRenderTarget();
+  const previousViewport = renderer.getViewport(new THREE.Vector4());
+  const previousScissor = renderer.getScissor(new THREE.Vector4());
+  const previousScissorTest = renderer.getScissorTest();
+  try {
+    return filter();
+  } finally {
+    renderer.setRenderTarget(previousTarget);
+    renderer.setViewport(previousViewport);
+    renderer.setScissor(previousScissor);
+    renderer.setScissorTest(previousScissorTest);
+  }
+}
 
 export function studioEnvironment(renderer) {
-  if (sharedEnvironment || !renderer) return sharedEnvironment;
-  if (typeof THREE.DataTexture !== 'function') return null;
+  if (studio) return studio.target.texture;
+  if (!renderer || typeof THREE.DataTexture !== 'function') return null;
 
   const field = buildStudioRadianceField();
   const source = new THREE.DataTexture(
@@ -199,28 +221,21 @@ export function studioEnvironment(renderer) {
   source.magFilter = THREE.LinearFilter;
   source.needsUpdate = true;
 
-  // Prefiltering renders into its own targets, so it moves the renderer's
-  // target, viewport and scissor out from under whatever set them. This
-  // projector scales its internal resolution, so those are not defaults to be
-  // restored by luck - leaving them changed means every later frame draws into
-  // the wrong rectangle.
-  const previousTarget = renderer.getRenderTarget();
-  const previousViewport = renderer.getViewport(new THREE.Vector4());
-  const previousScissor = renderer.getScissor(new THREE.Vector4());
-  const previousScissorTest = renderer.getScissorTest();
-  try {
-    const generator = new THREE.PMREMGenerator(renderer);
-    generator.compileEquirectangularShader();
-    sharedEnvironment = generator.fromEquirectangular(source).texture;
-    generator.dispose();
-  } finally {
-    renderer.setRenderTarget(previousTarget);
-    renderer.setViewport(previousViewport);
-    renderer.setScissor(previousScissor);
-    renderer.setScissorTest(previousScissorTest);
-    source.dispose();
-  }
-  return sharedEnvironment;
+  const generator = new THREE.PMREMGenerator(renderer);
+  generator.compileEquirectangularShader();
+  const target = keepingTheView(renderer, () => generator.fromEquirectangular(source));
+  studio = { generator, source, target };
+  return target.texture;
+}
+
+/**
+ * After the browser lost the graphics card: filter the studio again, into the
+ * picture every planet already uses.
+ */
+export function refilterStudio(renderer) {
+  if (!studio) return;
+  const { generator, source, target } = studio;
+  keepingTheView(renderer, () => generator.fromEquirectangular(source, target));
 }
 
 export const STUDIO_SOURCES = Object.freeze({ KEY, FILL, RIM, LEGACY_MEAN_LUMINANCE });

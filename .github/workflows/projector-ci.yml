@@ -81,6 +81,7 @@ jobs:
               python scripts/check_projector.py
               python scripts/check_manager_page.py
               python scripts/check_manifest_stroke_projection.py
+              python scripts/check_graphics_recovery.py
           - shard: scene
             commands: |
               python scripts/check_seasonal_themes.py

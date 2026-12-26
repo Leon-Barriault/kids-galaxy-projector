@@ -5,6 +5,7 @@ import { OrbitLines } from './OrbitLines.js';
 import { applyPiRenderBudget } from './ProjectorQuality.js';
 import { SkyBackdrop } from './SkyBackdrop.js';
 import { softSprite } from './SoftSprite.js';
+import { refilterStudio } from './StudioEnvironment.js';
 import { normalizeTheme, themeDefinition } from './ThemeRegistry.js';
 
 /** Where the soft light on the viewer's side stands, seen from the camera. */
@@ -239,6 +240,7 @@ export class GalaxyScene {
   repaint() {
     this.sky.repaint();
     this.star.repaint();
+    refilterStudio(this.renderer);
   }
 
   render(camera) {
