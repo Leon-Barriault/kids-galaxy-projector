@@ -120,6 +120,7 @@ def left_in_memory(page, devtools) -> dict:
 
 
 def play_a_round(server: Server, page, number: int) -> None:
+    server.update_behavior(planet_visits=True)
     for index, design in enumerate(PLANETS):
         server.upload(f"Round {number} planet {index}", **design)
     page.wait_for_function(
@@ -136,12 +137,17 @@ def play_a_round(server: Server, page, number: int) -> None:
         )
         page.evaluate(COMETS_AND_ROCKS_PASS)
     look = "classic" if number % 2 else "front-view"
-    server.update_behavior(planet_rendering=look)
+    server.update_behavior(planet_rendering=look, planet_visits=False)
     page.wait_for_function(
         f"() => [...window.kidsGalaxy.kidPlanets.values()].every((planet) => planet.planetRendering === '{look}')",
         timeout=30_000,
     )
     page.wait_for_function(EVERY_PLANET_IS_FINISHED, timeout=180_000)
+    page.wait_for_function(
+        "() => window.kidsGalaxy.engine.visits.plan.current === null"
+        " && [...window.kidsGalaxy.kidPlanets.values()].every((planet) => planet.strokeReplayComplete)",
+        timeout=60_000,
+    )
 
 
 def main() -> int:
@@ -150,9 +156,7 @@ def main() -> int:
     rounds = parser.parse_args().rounds
 
     with Server() as server, sync_playwright() as playwright:
-        server.update_behavior(
-            mode="manual", manual_theme="default", ambient_effects=True, planet_visits=True
-        )
+        server.update_behavior(mode="manual", manual_theme="default", ambient_effects=True)
         browser = playwright.chromium.launch(
             executable_path=chromium_executable(),
             args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
