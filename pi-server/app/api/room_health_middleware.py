@@ -10,22 +10,27 @@ from starlette.responses import Response
 
 from app.api.auth import AuthorizationPolicy, ClientRole
 from app.api.client_identity import client_key
+from app.api.local_page import MANAGER_PAGE_COOKIE
 from app.ports import RoomHealthRecorder
+
+# What only the wall asks for. The gallery and the settings are also read by the
+# manager page of this computer, and /health by Docker every ten seconds.
+WALL_PATHS = frozenset({"/", "/api/events"})
 
 
 def _role_for_presence(request: Request, authorizer: AuthorizationPolicy) -> str | None:
-    role = authorizer.role_for(request)
-    if role is not None:
-        return role.value
-    if authorizer.enabled:
-        return None
     path = request.url.path
+    role = authorizer.role_for(request)
+    if role in {ClientRole.KID, ClientRole.MANAGER}:
+        return role.value
+    if path in WALL_PATHS and (role is ClientRole.PROJECTOR or not authorizer.enabled):
+        return ClientRole.PROJECTOR.value
+    if authorizer.enabled or MANAGER_PAGE_COOKIE in request.cookies:
+        return None
     if path.startswith("/api/upload"):
         return ClientRole.KID.value
     if path.startswith("/api/admin") or (path == "/api/behavior" and request.method == "PUT"):
         return ClientRole.MANAGER.value
-    if path in {"/", "/api/events", "/api/scene", "/api/planets", "/api/behavior"}:
-        return ClientRole.PROJECTOR.value
     return None
 
 
