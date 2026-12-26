@@ -3,8 +3,8 @@
 # account, a restart, an update that fails.
 #
 # Nothing on this computer changes. The scripts run on copies of the project.
-# Docker, sudo, systemctl, the firewall and the Wi-Fi tool are stand-ins that
-# write down what they were asked. The ID cards and the signer are real.
+# Docker, sudo, systemctl, the firewall, the Wi-Fi tool and Chrome are stand-ins
+# that write down what they were asked. The ID cards and the signer are real.
 
 set -euo pipefail
 
@@ -369,6 +369,47 @@ every_missing_program_has_a_next_step() {
   done
 }
 
+# Only the browser named here can be found, whatever this computer has.
+wall_with_browser() {
+  local browser="$1" script="$2" tool
+  mkdir -p "$room/only"
+  for tool in bash env dirname uname grep cat readlink mkdir tr sed; do
+    ln -sf "$(command -v "$tool")" "$room/only/$tool"
+  done
+  if [[ -n "$browser" ]]; then
+    stand_in "$room/only/$browser" <<'EOF'
+#!/usr/bin/env bash
+printf 'browser %s\n' "$*" >>"$FAKE/calls"
+EOF
+  fi
+  PATH="$room/only" bash "$room/scripts/$script"
+}
+
+the_wall_opens_in_any_known_browser() {
+  local browser script
+  for browser in google-chrome google-chrome-stable chromium chromium-browser; do
+    for script in open_projector.sh start_kiosk.sh; do
+      fresh_room
+      wall_with_browser "$browser" "$script"
+      grep -q "^browser .*8000/" "$FAKE/calls" || fail "$script did not use $browser."
+      grep -q -- '--no-first-run' "$FAKE/calls" || fail "$script lets a welcome page cover the wall."
+      grep -q -- '--hide-crash-restore-bubble' "$FAKE/calls" \
+        || fail "$script lets a restore question cover the wall after a power cut."
+    done
+  done
+}
+
+a_missing_browser_is_said_out_loud() {
+  local script
+  for script in open_projector.sh start_kiosk.sh; do
+    fresh_room
+    if wall_with_browser "" "$script" >"$tmp/out" 2>&1; then
+      fail "$script hid that there is no browser."
+    fi
+    grep -q 'Chrome is not installed' "$tmp/out" || fail "$script did not say why."
+  done
+}
+
 hotspot_on() {
   printf '%s\n' "$1" >"$FAKE/devices"
   stand_in "$room/wifi/nmcli" <<'EOF'
@@ -437,6 +478,8 @@ scenario "a restored room can link tablets" restore_starts_a_working_room
 scenario "the installer opens the firewall for an ordinary user" opens_the_firewall_for_an_ordinary_user
 scenario "a second install repairs a half-started room" second_install_repairs_a_half_started_room
 scenario "every preflight problem has a next step" every_missing_program_has_a_next_step
+scenario "the wall opens in any known browser" the_wall_opens_in_any_known_browser
+scenario "a missing browser is said out loud" a_missing_browser_is_said_out_loud
 scenario "the hotspot finds the Wi-Fi card" hotspot_finds_the_wifi_card
 scenario "the hotspot keeps the old one without a card" hotspot_keeps_the_old_one_without_a_card
 

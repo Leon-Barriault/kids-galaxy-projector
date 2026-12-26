@@ -13,10 +13,17 @@ $ErrorActionPreference = 'Stop'
 $Distro = Get-KidsGalaxyDefaultDistro -Requested $Distro
 $User = Get-KidsGalaxyDefaultUser -Requested $User -DistroName $Distro
 
+# First, so the PC stays awake even when a later step fails.
+& powercfg.exe /change standby-timeout-ac 0 | Out-Null
+& powercfg.exe /change monitor-timeout-ac 0 | Out-Null
+
 Write-Output "Starting $Distro and the galaxy program."
 & wsl.exe -d $Distro -u $User -- bash -lc 'cd "$HOME/kids-galaxy-projector" && bash scripts/wsl_bringup.sh'
-if ($LASTEXITCODE -ne 0) {
-    exit $LASTEXITCODE
+$bringUp = $LASTEXITCODE
+if ($bringUp -ne 0) {
+    # Go on. The tablet door does not depend on it, and a helper often starts the
+    # room by hand next.
+    Write-Output 'The galaxy program did not start. In Ubuntu, run: bash scripts/setup_room.sh'
 }
 
 $wslConfig = Join-Path $env:USERPROFILE '.wslconfig'
@@ -36,6 +43,5 @@ else {
     & $proxy -Distro $Distro -User $User
 }
 
-& powercfg.exe /change standby-timeout-ac 0 | Out-Null
-& powercfg.exe /change monitor-timeout-ac 0 | Out-Null
 Write-Output 'The galaxy computer was asked to start. The PC stays awake while plugged in.'
+exit $bringUp

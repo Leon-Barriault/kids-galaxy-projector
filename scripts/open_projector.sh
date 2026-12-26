@@ -8,6 +8,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=SCRIPTDIR/lib/wsl.sh
 source "$ROOT/scripts/lib/wsl.sh"
+# shellcheck source=SCRIPTDIR/lib/wall.sh
+source "$ROOT/scripts/lib/wall.sh"
 
 url="${1:-http://127.0.0.1:8000/}"
 
@@ -27,13 +29,8 @@ if is_wsl; then
   exit 1
 fi
 
-for bin in google-chrome google-chrome-stable chromium chromium-browser; do
-  if command -v "$bin" >/dev/null 2>&1; then
-    exec "$bin" --start-fullscreen "$url"
-  fi
-done
-
-echo "Chrome is not installed."
-echo "Install it, or open a browser yourself and go to:"
-echo "  ${url}"
-exit 1
+if ! browser="$(find_wall_browser)"; then
+  say_no_browser "$url"
+  exit 1
+fi
+exec "$browser" --start-fullscreen "${WALL_SWITCHES[@]}" "$url"
