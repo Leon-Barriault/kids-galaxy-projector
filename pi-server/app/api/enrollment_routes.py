@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from app.api.auth import ClientRole
 from app.api.blocking import run_blocking
 from app.api.container import ApiContainer
-from app.api.local_page import require_this_computer
+from app.api.local_page import PAGE_POLICY, require_this_computer
 from app.domain.room_host import tablet_facing_host
 from app.i18n.catalog import negotiate, render
 
@@ -174,7 +174,7 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
             raise HTTPException(status_code=404, detail="Not found")
         return HTMLResponse(
             SETUP_PAGE.read_text(encoding="utf-8"),
-            headers={"Cache-Control": "no-store"},
+            headers={"Cache-Control": "no-store", "Content-Security-Policy": PAGE_POLICY},
         )
 
     @router.get("/api/setup/status")
@@ -185,6 +185,7 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
             {
                 "unlocked": enrollment.setup_is_unlocked(),
                 "manager_linked": enrollment.manager_already_linked(),
+                "tablets_linked": enrollment.linked_tablet_count(),
                 "title": render(language, "setup_page_title"),
             }
         )
