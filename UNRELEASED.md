@@ -167,6 +167,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   a reload. The wall asks the computer to keep the screen on.
 - When the newest planet leaves the wall, its name leaves with it. The wall then
   names the next newest one, or says that it waits for a planet.
+- A planet launched at the moment the wall looks at the gallery stays on the wall.
+  The answer was older than the launch and took the planet away again, for up to
+  five minutes. In the same way, a planet that was just removed could come back.
 - The Health tab shows a launch that crashed on the server.
 - The Linux hotspot script finds the Wi-Fi card, and keeps the old hotspot when
   there is none.
