@@ -45,6 +45,7 @@ export class CelebrationEffect {
       this.timer = null;
     }
     this.celebrationEl?.classList.remove('show');
+    document.body.classList.remove('arriving');
     this.sparklesEl?.replaceChildren();
     this.planetNameEl?.classList.remove('celebrate');
   }
@@ -80,7 +81,9 @@ export class CelebrationEffect {
     this.state = 'planet';
     this.lastName = name;
     if (!this.planetNameEl) return;
-    this.planetNameEl.textContent = '🌍 ' + name;
+    this.planetNameEl.textContent = name;
+    document.body.classList.add('has-planets');
+    this.setKicker(this.copy().newest);
     this.planetNameEl.classList.add('visible');
     fitPlanetName(this.planetNameEl);
     if (!celebrate) return;
@@ -90,12 +93,31 @@ export class CelebrationEffect {
     this.planetNameEl.classList.add('celebrate');
   }
 
+  setKicker(text) {
+    const kicker = document.getElementById('kicker');
+    if (!kicker) return;
+    kicker.textContent = text || '';
+    kicker.classList.toggle('visible', Boolean(text));
+  }
+
+  /** Name the planet the camera is looking at; back to the newest one after. */
+  showVisit(name) {
+    if (!this.planetNameEl) return;
+    this.setKicker(name ? this.copy().visiting : this.copy().newest);
+    this.planetNameEl.textContent = name || this.lastName || '';
+    fitPlanetName(this.planetNameEl);
+  }
+
   setStatus(message) {
-    if (this.statusEl) this.statusEl.textContent = message;
+    if (!this.statusEl) return;
+    this.statusEl.textContent = message;
+    this.statusEl.classList.toggle('notice', message !== this.copy().drawHint);
   }
 
   resetWaiting() {
     this.state = 'waiting';
+    document.body.classList.remove('has-planets');
+    this.setKicker('');
     this.lastName = null;
     if (this.planetNameEl) {
       this.planetNameEl.textContent = this.copy().waiting;
@@ -195,11 +217,13 @@ export class CelebrationEffect {
     const msg = this.celebrationEl.querySelector('.msg');
     if (msg) msg.textContent = this.joinedSky(name);
     this.celebrationEl.classList.add('show');
+    document.body.classList.add('arriving');
 
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.celebrationEl.classList.remove('show');
+      document.body.classList.remove('arriving');
       this.timer = null;
-    }, 2800);
+    }, 7600);
   }
 }

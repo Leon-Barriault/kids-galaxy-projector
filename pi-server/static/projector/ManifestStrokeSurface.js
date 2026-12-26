@@ -63,9 +63,9 @@ function applyManifestSurface(entity, built, rendering) {
   const previous = entity.mesh.material;
   const material = new THREE.MeshPhysicalMaterial({
     map: canvasTexture(built.colour, { srgb: true }),
-    roughness: 0.42,
+    roughness: 0.5,
     metalness: 0,
-    clearcoat: 0.46,
+    clearcoat: 0.3,
     // Spread rather than sharpened. A tight clearcoat plus the sun's point light
     // put a blown specular flare on whichever rim faced it, which the reference
     // never has - its highlight is a broad soft shoulder. Widening the coat is
@@ -75,7 +75,7 @@ function applyManifestSurface(entity, built, rendering) {
     // material this replaced. That stage is gone, so it is fetched directly -
     // same shared texture, same 0.85 the soft-toy pass set.
     envMap: studioEnvironment(entity.scene?.renderer || window.kidsGalaxy?.renderer) || null,
-    envMapIntensity: 0.85,
+    envMapIntensity: 0.42,
   });
   // Real beveled geometry rather than a displacementMap plus a bumpMap. three.js
   // does not recompute normals for a displacementMap - it moves the vertex and
@@ -90,6 +90,18 @@ function applyManifestSurface(entity, built, rendering) {
     displacement: RELIEF_DISPLACEMENT,
     shapeGeometry: bodyShaperFor(entity),
   });
+  // Every planet is on the wall now, so in the wide view each one gets a mesh
+  // that fits its size there. The full one is for a close look.
+  entity.wideGeometry = frontView ? buildBeveledReliefGeometry({
+    heightField: built.reliefField,
+    fieldWidth: TEXTURE_WIDTH,
+    fieldHeight: TEXTURE_HEIGHT,
+    radius: bodyRadiusOf(entity),
+    displacement: RELIEF_DISPLACEMENT,
+    shapeGeometry: bodyShaperFor(entity),
+    segmentsW: 192,
+    segmentsH: 96,
+  }) : null;
   if (reliefGeometry) {
     const replaced = entity.mesh.geometry;
     attachReliefGeometry(entity, reliefGeometry);
@@ -99,6 +111,13 @@ function applyManifestSurface(entity, built, rendering) {
     if (replaced && replaced !== entity.mesh.geometry && !replaced.userData?.kidsGalaxyBeveledRelief) {
       retire(entity, replaced);
     }
+  }
+
+  entity.closeGeometry = entity.mesh.geometry;
+  if (entity.wideGeometry) {
+    entity.mesh.geometry = entity.wideGeometry;
+    retire(entity, entity.wideGeometry);
+    retire(entity, entity.closeGeometry);
   }
 
   material.roughnessMap = canvasTexture(built.roughness);
@@ -152,7 +171,10 @@ function applyManifestSurface(entity, built, rendering) {
   // is a point light, so every caster is drawn six more times a frame into the
   // shadow cube; measured on an Iris Xe that halved the frame rate.
   entity.mesh.castShadow = entity.style === 'ringed';
-  entity.mesh.receiveShadow = true;
+  // Planets are closer together now, so a planet only takes the shadows of what
+  // belongs to it: its ring and its companions, not a passing neighbour's rims.
+  entity.mesh.receiveShadow = entity.style === 'ringed' || entity.companionTypes.length > 0;
+  entity.mesh.children.forEach((part) => part.traverse((child) => { child.castShadow = false; }));
   entity.mesh.userData.kidsGalaxyDrawingManifest = true;
   entity.mesh.userData.kidsGalaxyManifestBackground = entity.drawingManifest.background_color;
   entity.mesh.userData.kidsGalaxyManifestStrokeCount = built.strokeCount;

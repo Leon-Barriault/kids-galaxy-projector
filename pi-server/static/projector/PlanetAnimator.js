@@ -1,9 +1,23 @@
 import * as THREE from 'three';
 
-const DEFAULT_MU = 40;
-export const INNER_ORBIT = 8.0;
-export const LANE_SPACING = 4.6;
+const DEFAULT_MU = 14;
+export const INNER_ORBIT = 5.3;
+export const LANE_SPACING = 4.5;
 export const RING_CLEARANCE = 4.5;
+
+/**
+ * Three shared orbits instead of twelve. Two ringed planets still never touch,
+ * but the sky is four times smaller, so every drawing is seen far bigger.
+ */
+export const ORBITS = Object.freeze([
+  Object.freeze({ places: 3, inclination: 0.10, turn: 0.55 }),
+  Object.freeze({ places: 4, inclination: -0.07, turn: 1.25 }),
+  Object.freeze({ places: 5, inclination: 0.05, turn: 0.2 }),
+]);
+/** Orbit and place of each slot, ordered so that few planets already fill the sky. */
+const PLACES = Object.freeze([
+  [1, 0], [2, 0], [0, 0], [1, 2], [2, 2], [0, 1], [2, 4], [1, 1], [0, 2], [2, 1], [1, 3], [2, 3],
+]);
 
 /** Orbit math and entry animation, independent from loading and scene ownership. */
 export class PlanetAnimator {
@@ -69,15 +83,17 @@ export class PlanetAnimator {
   orbitParamsFor(id, gallerySize, orbitSlot = null) {
     const h = this.hashId(id);
     const slot = Number.isInteger(orbitSlot) ? orbitSlot : h % gallerySize;
-    const a = INNER_ORBIT + slot * LANE_SPACING;
-    const i = (((h >>> 8) % 5) - 2) * 0.08;
+    const [lane, place] = PLACES[slot % PLACES.length];
+    const orbit = ORBITS[lane];
+    const a = INNER_ORBIT + lane * LANE_SPACING;
+    const i = orbit.inclination;
     return {
       a,
       e: 0,
       i,
       slot,
       n: this.meanMotion(a),
-      M0: ((h >>> 12) % 628) / 100,
+      M0: orbit.turn + (place / orbit.places) * Math.PI * 2,
       spin: 0.4 + ((h >>> 20) % 30) / 100,
     };
   }

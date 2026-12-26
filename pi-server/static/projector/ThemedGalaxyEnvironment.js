@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { GalaxyEnvironment } from './GalaxyEnvironment.js';
+import { BELT_SCALE, GalaxyEnvironment } from './GalaxyEnvironment.js';
 import {
   createThemeBodyGeometry,
   createThemeBodyMaterial,
@@ -206,6 +206,7 @@ function themedBelt() {
   group.userData.rockCount = BELT_BODY_COUNT;
   group.rotation.x = 0.08;
   group.rotation.z = -0.04;
+  group.scale.setScalar(BELT_SCALE);
 
   const bodies = createInstancedBodies(
     createBeltDescriptors(theme),

@@ -9,6 +9,8 @@
   <style>
     /* No remote font import: the field deployment is an offline Pi hotspot.
        We use a rounded system font stack so the page renders with zero network. */
+    @font-face { font-family: 'Baloo 2'; src: url('/static/fonts/baloo-2.woff2') format('woff2'); font-weight: 400 800; font-display: block; }
+    @font-face { font-family: 'Nunito'; src: url('/static/fonts/nunito.woff2') format('woff2'); font-weight: 200 1000; font-display: block; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
@@ -24,54 +26,62 @@
       height: 100vh;
     }
 
+    /* Words sit low on the left, like a caption: the sky belongs to the planets. */
     #ui {
       position: absolute;
-      top: 28px;
-      left: 32px;
+      inset: 0;
+      padding: 4.4vh 3vw 5.2vh;
+      display: flex;
+      flex-direction: column;
       color: #fff;
       pointer-events: none;
       z-index: 10;
-      max-width: min(520px, 70vw);
+    }
+
+    #ui::before {
+      content: '';
+      position: absolute;
+      left: 0; bottom: 0;
+      width: 62vw; height: 40vh;
+      background: radial-gradient(120% 100% at 0% 100%, rgba(2, 4, 16, 0.72), rgba(2, 4, 16, 0) 70%);
+      z-index: -1;
     }
 
     #badge {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 10px;
-      background: linear-gradient(135deg, rgba(79, 195, 247, 0.25), rgba(255, 213, 79, 0.2));
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      border-radius: 999px;
-      padding: 8px 18px;
-      margin-bottom: 14px;
-      backdrop-filter: blur(8px);
-      font-weight: 800;
-      font-size: 0.95rem;
-      letter-spacing: 0.02em;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      gap: 0.55em;
+      margin-bottom: auto;
+      font: 600 clamp(18px, 1.5vw, 34px)/1 'Baloo 2', 'Nunito', sans-serif;
+      color: #f4f7ff;
+      opacity: 0.86;
     }
 
-    #badge .emoji { font-size: 1.25rem; }
+    #badge svg { width: 1.7em; height: 1.7em; }
+
+    #kicker {
+      font: 700 clamp(17px, 1.45vw, 34px)/1.2 'Nunito', system-ui, sans-serif;
+      color: #ffc861;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+
+    #kicker.visible { opacity: 1; }
 
     #planet-name {
-      font-size: clamp(1.8rem, 4vw, 2.8rem);
-      font-weight: 900;
-      line-height: 1.15;
-      max-width: 100%;
+      font: 700 clamp(40px, 5.2vw, 124px)/1.02 'Baloo 2', 'Nunito', sans-serif;
+      letter-spacing: -0.012em;
+      max-width: 62vw;
       overflow-wrap: anywhere;
-      word-break: break-word;
-      hyphens: manual;
       opacity: 0;
-      transform: translateY(12px) scale(0.96);
+      transform: translateY(12px);
       transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-      text-shadow:
-        0 0 12px rgba(79, 195, 247, 0.9),
-        0 0 28px rgba(255, 213, 79, 0.5),
-        0 4px 12px rgba(0, 0, 0, 0.6);
+      text-shadow: 0 2px 24px rgba(2, 4, 16, 0.65);
     }
 
     #planet-name.visible {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: none;
     }
 
     #planet-name.celebrate {
@@ -84,71 +94,51 @@
       100% { transform: scale(1); }
     }
 
-    #status {
-      margin-top: 10px;
-      font-size: clamp(1rem, 2vw, 1.25rem);
-      font-weight: 600;
-      color: #dce9ff;
-      opacity: 0.9;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    #status, #hint {
+      margin-top: 0.35em;
+      font: 600 clamp(17px, 1.5vw, 36px)/1.35 'Nunito', system-ui, sans-serif;
+      color: #d5e0ff;
+      text-shadow: 0 1px 12px rgba(2, 4, 16, 0.8);
     }
+
+    /* While a new planet is welcomed, its name is said once, in the middle. */
+    body.arriving #kicker, body.arriving #planet-name, body.arriving #hint, body.arriving #ui::before { opacity: 0; }
+    #hint { transition: opacity 0.6s ease; }
+
+    /* One sentence at a time: what to do while the sky is empty, what happens after. */
+    body.has-planets #status:not(.notice) { display: none; }
+    body:not(.has-planets) #hint { display: none; }
 
     #celebration {
       position: absolute;
-      left: 50%;
-      top: 18%;
-      transform: translateX(-50%) scale(0.8);
+      left: 3vw;
+      top: 50%;
+      width: 40vw;
+      transform: translateY(-42%);
       opacity: 0;
       pointer-events: none;
       z-index: 20;
-      text-align: center;
-      transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.6s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     #celebration.show {
       opacity: 1;
-      transform: translateX(-50%) scale(1);
+      transform: translateY(-50%);
     }
 
-    #celebration .burst {
-      font-size: clamp(2.5rem, 6vw, 4rem);
-      filter: drop-shadow(0 0 16px rgba(255, 213, 79, 0.9));
-      animation: spin-slow 6s linear infinite;
-    }
+    #celebration .burst { display: none; }
 
     #celebration .msg {
-      margin-top: 8px;
-      font-size: clamp(1.4rem, 3.5vw, 2.2rem);
-      font-weight: 900;
+      font: 700 clamp(40px, 5.4vw, 130px)/1.02 'Baloo 2', 'Nunito', sans-serif;
+      letter-spacing: -0.015em;
       color: #fff;
-      text-shadow:
-        0 0 16px rgba(255, 213, 79, 0.95),
-        0 0 32px rgba(79, 195, 247, 0.7),
-        0 4px 12px rgba(0, 0, 0, 0.7);
+      overflow-wrap: anywhere;
+      text-shadow: 0 2px 28px rgba(2, 4, 16, 0.7);
     }
 
     @keyframes spin-slow {
       from { transform: rotate(0deg); }
       to   { transform: rotate(360deg); }
-    }
-
-    #hint {
-      position: absolute;
-      bottom: 28px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
-      pointer-events: none;
-      font-weight: 700;
-      font-size: clamp(0.9rem, 1.8vw, 1.15rem);
-      color: rgba(255, 255, 255, 0.75);
-      background: rgba(10, 14, 42, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 999px;
-      padding: 10px 22px;
-      backdrop-filter: blur(6px);
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-      white-space: nowrap;
     }
 
     #sparkles {
@@ -236,9 +226,17 @@
 </head>
 <body>
   <div id="ui">
-    <div id="badge"><span class="emoji">🚀</span><span id="badge-label"></span></div>
+    <div id="badge">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#ff8a4c"/></linearGradient></defs>
+        <path d="M7.5 32.5C3 35.8 1.4 38.8 2.6 40.4c2.4 3.2 14.6-1.6 27.2-10.7S50.600 10.700 48.200 7.500c-1.300-1.700-5-1.200-10.200 1.100" fill="none" stroke="#cfe0ff" stroke-width="2.600" stroke-linecap="round" transform="scale(.92) translate(1 1)"/>
+        <circle cx="23" cy="23" r="13" fill="url(#g)"/>
+        <path d="M9.800 31.200c7.300-1.500 20.600-10.300 25.600-17.500" fill="none" stroke="#cfe0ff" stroke-width="2.400" stroke-linecap="round"/></svg>
+      <span id="badge-label"></span>
+    </div>
+    <div id="kicker"></div>
     <div id="planet-name"></div>
     <div id="status"></div>
+    <div id="hint"></div>
   </div>
 
   <div id="celebration" aria-hidden="true">
@@ -246,7 +244,6 @@
     <div class="msg"></div>
   </div>
 
-  <div id="hint"></div>
   <div id="sparkles"></div>
   <div id="canvas-container"></div>
   <!-- Follows the mouse on the wall; see projector/ShuttlePointer.js. -->

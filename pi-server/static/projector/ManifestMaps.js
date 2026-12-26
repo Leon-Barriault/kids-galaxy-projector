@@ -13,6 +13,7 @@
 import {
   canvasPointToDisc,
   discGeometryOf,
+  discPointForTexel,
   normalizePlanetRendering,
   PLANET_RENDERING_FRONT_VIEW,
   sampleDiscOntoSphere,
@@ -525,6 +526,39 @@ export function roundedRelief(owner, profiles, coverage) {
   return { height, distance };
 }
 
+/**
+ * Round the relief off by about one step of the body grid.
+ *
+ * The wall used to rise within one texel, but the body has fewer vertices than
+ * the relief has texels: each vertex fell on one side of the wall or the other
+ * by chance, and every brush edge came out ragged. A height that changes no
+ * faster than the grid can follow gives a clean, rounded edge.
+ */
+export function softenRelief(height, passes = 2) {
+  let from = height;
+  for (let pass = 0; pass < passes; pass += 1) {
+    const across = new Float32Array(from.length);
+    for (let v = 0; v < TEXTURE_HEIGHT; v += 1) {
+      const row = v * TEXTURE_WIDTH;
+      for (let u = 0; u < TEXTURE_WIDTH; u += 1) {
+        const [l2, l1] = [row + ((u + TEXTURE_WIDTH - 2) % TEXTURE_WIDTH), row + ((u + TEXTURE_WIDTH - 1) % TEXTURE_WIDTH)];
+        const [r1, r2] = [row + ((u + 1) % TEXTURE_WIDTH), row + ((u + 2) % TEXTURE_WIDTH)];
+        across[row + u] = (from[l2] + from[r2] + 4 * (from[l1] + from[r1]) + 6 * from[row + u]) / 16;
+      }
+    }
+    const down = new Float32Array(from.length);
+    for (let v = 0; v < TEXTURE_HEIGHT; v += 1) {
+      const at = (offset) => Math.min(TEXTURE_HEIGHT - 1, Math.max(0, v + offset)) * TEXTURE_WIDTH;
+      const [a, b, c, d, e] = [at(-2), at(-1), v * TEXTURE_WIDTH, at(1), at(2)];
+      for (let u = 0; u < TEXTURE_WIDTH; u += 1) {
+        down[c + u] = (across[a + u] + across[e + u] + 4 * (across[b + u] + across[d + u]) + 6 * across[c + u]) / 16;
+      }
+    }
+    from = down;
+  }
+  return from;
+}
+
 function scalarCanvas(height, writer) {
   const canvas = createCanvas(TEXTURE_WIDTH, TEXTURE_HEIGHT);
   const context = canvas?.getContext('2d', { alpha: false });
@@ -652,9 +686,11 @@ function finishManifestMaps({
   renderedStrokeCount,
   poleOwners,
   paintAt = null,
+  fineColour = null,
 }) {
   const texels = TEXTURE_WIDTH * TEXTURE_HEIGHT;
-  const { height, distance } = roundedRelief(owner, profiles, coverage);
+  const { height: sharp, distance } = roundedRelief(owner, profiles, coverage);
+  const height = softenRelief(sharp);
   const colourCanvas = createCanvas(TEXTURE_WIDTH, TEXTURE_HEIGHT);
   const context = colourCanvas?.getContext('2d', { alpha: false });
   if (!context) return null;
@@ -682,7 +718,7 @@ function finishManifestMaps({
     components: { ...profile.components },
   }));
   return {
-    colour: colourCanvas,
+    colour: fineColour || colourCanvas,
     // No height canvas: the relief is in the vertices, so handing a
     // displacementMap to the material as well would raise every stroke twice.
     reliefField: height,
@@ -804,6 +840,61 @@ function rasteriseDisc(manifest, projections) {
   return { size, owner, colour, coverage, strokeCount, paintAt };
 }
 
+const FINE_DISC = 1024;
+const FINE_WIDTH = 2048;
+const FINE_HEIGHT = 1024;
+
+/**
+ * The drawing itself, painted by the browser's own line renderer and wrapped
+ * onto the planet with blended samples: smooth lines even in a close-up.
+ */
+function fineFrontColour(manifest, projections) {
+  const disc = createCanvas(FINE_DISC, FINE_DISC);
+  const context = disc?.getContext('2d', { alpha: false, willReadFrequently: true });
+  if (!context) return null;
+  const geometry = discGeometryOf(manifest.canvas);
+  const half = FINE_DISC / 2;
+  const [r, g, b] = rgbOf(manifest.background_color);
+  context.fillStyle = `rgb(${r},${g},${b})`;
+  context.fillRect(0, 0, FINE_DISC, FINE_DISC);
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  projections.forEach((projection) => {
+    const points = normalizedPoints(manifest.strokes[projection.strokeIndex])
+      .map((point) => canvasPointToDisc(point, geometry))
+      .map(([dx, dy]) => [half + dx * half, half + dy * half]);
+    if (points.length < 2) return;
+    context.strokeStyle = `rgb(${projection.colour.join(',')})`;
+    context.lineWidth = Math.max(2, strokeWidthInDiscRadii(projection.widthNormalized) * half);
+    context.beginPath();
+    points.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)));
+    context.stroke();
+  });
+  const source = context.getImageData(0, 0, FINE_DISC, FINE_DISC).data;
+  const canvas = createCanvas(FINE_WIDTH, FINE_HEIGHT);
+  const target = canvas.getContext('2d', { alpha: false });
+  const image = target.createImageData(FINE_WIDTH, FINE_HEIGHT);
+  for (let v = 0; v < FINE_HEIGHT; v += 1) {
+    for (let u = 0; u < FINE_WIDTH; u += 1) {
+      const [dx, dy] = discPointForTexel((u + 0.5) / FINE_WIDTH, (v + 0.5) / FINE_HEIGHT);
+      const x = Math.min(FINE_DISC - 1.001, Math.max(0, half + dx * half - 0.5));
+      const y = Math.min(FINE_DISC - 1.001, Math.max(0, half + dy * half - 0.5));
+      const [x0, y0] = [Math.floor(x), Math.floor(y)];
+      const [fx, fy] = [x - x0, y - y0];
+      const at = (y0 * FINE_DISC + x0) * 4;
+      const to = (v * FINE_WIDTH + u) * 4;
+      for (let channel = 0; channel < 3; channel += 1) {
+        const top = source[at + channel] * (1 - fx) + source[at + 4 + channel] * fx;
+        const bottom = source[at + FINE_DISC * 4 + channel] * (1 - fx) + source[at + FINE_DISC * 4 + 4 + channel] * fx;
+        image.data[to + channel] = top * (1 - fy) + bottom * fy;
+      }
+      image.data[to + 3] = 255;
+    }
+  }
+  target.putImageData(image, 0, 0);
+  return canvas;
+}
+
 /**
  * Front-view maps: the disc is the face of the planet, its mirror the back.
  *
@@ -834,6 +925,7 @@ export function buildFrontViewMaps(manifest) {
     renderedStrokeCount: disc.strokeCount,
     poleOwners,
     paintAt,
+    fineColour: fineFrontColour(manifest, projections),
   });
 }
 

@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 
+import { GlowPass } from './GlowPass.js';
+import { createLivingSun } from './LivingSun.js';
+import { createOrbitTrail } from './OrbitTrail.js';
 import { applyPiRenderBudget } from './ProjectorQuality.js';
+import { softSpriteFor } from './SoftSprites.js';
 import { SkyBackdrop } from './SkyBackdrop.js';
 import { normalizeTheme, themeDefinition } from './ThemeRegistry.js';
 
@@ -51,7 +55,8 @@ export class GalaxyScene {
     container.appendChild(this.renderer.domElement);
 
     this.addLights();
-    this.sky = new SkyBackdrop(this.scene);
+    this.sky = new SkyBackdrop(this.scene, this.renderer);
+    this.glow = new GlowPass(this.renderer);
     this.stars = this.sky.stars;
 
     this.sunGroup = new THREE.Group();
@@ -59,9 +64,8 @@ export class GalaxyScene {
     this.sun = this.createSun();
 
     this.companions = [];
-    this.addCompanion(0.35, 0x88aaff, 5.0, 0.05, 0.1, 1.0);
-    this.addCompanion(0.5, 0xffaa77, 9.0, 0.08, -0.15, 0.7);
-    this.addCompanion(0.4, 0xaaffcc, 13.0, 0.04, 0.2, 0.5);
+    // One small rock close to the sun gives scale without competing.
+    this.addCompanion(0.15, 0xb9a08c, 2.95, 0.05, 0.16, 1.0);
   }
 
   addLights() {
@@ -128,72 +132,21 @@ export class GalaxyScene {
   }
 
   createSun() {
-    const sun = new THREE.Mesh(
-      new THREE.SphereGeometry(1.85, 48, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffe066 }),
-    );
-    this.sunGroup.add(sun);
-
-    [
-      { r: 2.2, color: 0xffb020, opacity: 0.36 },
-      { r: 2.9, color: 0xff8800, opacity: 0.16 },
-      { r: 3.7, color: 0xff6600, opacity: 0.08 },
-      { r: 4.8, color: 0xffc266, opacity: 0.04 },
-    ].forEach(({ r, color, opacity }) => {
-      this.sunGroup.add(
-        new THREE.Mesh(
-          new THREE.SphereGeometry(r, 32, 32),
-          new THREE.MeshBasicMaterial({
-            color,
-            transparent: true,
-            opacity,
-            side: THREE.BackSide,
-            depthWrite: false,
-          }),
-        ),
-      );
-    });
-
-    // The gallery compresses astronomical distances into 6.5-14.75 scene
-    // units. A high intensity with inverse-square falloff keeps the actual sun
-    // visually dominant even for the outermost kid planet, while tone mapping
-    // keeps the inner planets from clipping.
-    this.sunLight = new THREE.PointLight(0xfff1cf, 92, 130, 2);
+    this.star = createLivingSun(2.0);
+    this.sunGroup.add(this.star.group);
+    // Distances in the gallery are compressed, so the light falls off gently:
+    // every orbit is lit by the sun, none is burnt out and none is lost.
+    this.sunLight = new THREE.PointLight(0xfff0d6, 7.4, 130, 0.42);
     this.sunGroup.add(this.sunLight);
-    return sun;
+    // A photographer's reflector: a soft light from the viewer's side, so a
+    // drawing stays readable when its planet passes in front of the sun.
+    this.viewerLight = new THREE.DirectionalLight(0xdce6ff, 1.05);
+    this.scene.add(this.viewerLight, this.viewerLight.target);
+    return this.star.surface;
   }
 
-  createOrbitRing(a, _e, inclination, color = 0x4fc3f7, opacity = 0.3) {
-    const segments = 160;
-    const points = [];
-    for (let k = 0; k < segments; k += 1) {
-      const angle = (k / segments) * Math.PI * 2;
-      const xOrb = a * Math.cos(angle);
-      const yOrb = a * Math.sin(angle);
-      points.push(
-        new THREE.Vector3(
-          xOrb,
-          yOrb * Math.sin(inclination),
-          yOrb * Math.cos(inclination),
-        ),
-      );
-    }
-
-    // These are deliberately perfect circular guide lines. Organic edge
-    // movement belongs only to the physical ring attached to a ringed planet.
-    const geometry = new THREE.BufferGeometry().setFromPoints(points);
-    geometry.userData.kidsGalaxyOrbitGuide = true;
-    geometry.userData.kidsGalaxyRingWobble = false;
-    geometry.userData.kidsGalaxyCircularGuide = true;
-    geometry.userData.radius = a;
-    return new THREE.LineLoop(
-      geometry,
-      new THREE.LineBasicMaterial({
-        color,
-        transparent: true,
-        opacity: Math.min(0.55, opacity + 0.12),
-      }),
-    );
+  createOrbitRing(a, _e, inclination, color = 0x8fb8ff, opacity = 0.3) {
+    return createOrbitTrail(a, inclination, color, opacity);
   }
 
   addCompanion(radius, color, a, _e, inclination, periodScale) {
@@ -206,9 +159,11 @@ export class GalaxyScene {
       }),
     );
     this.scene.add(mesh);
-    this.scene.add(this.createOrbitRing(a, 0, inclination, color, 0.18));
+    const ring = this.createOrbitRing(a, 0, inclination, color, 0.18);
+    this.scene.add(ring);
     this.companions.push({
       mesh,
+      ring,
       a,
       e: 0,
       i: inclination,
@@ -243,7 +198,7 @@ export class GalaxyScene {
       selected.particles,
       selected.particleCount,
     );
-    this.seasonalParticles.material.size = selected.particleSize;
+    this.seasonalParticles.material.size = selected.particleSize * 1.25;
     this.seasonalParticles.material.opacity = selected.particleOpacity;
     this.seasonalParticles.userData.kidsGalaxySeasonalTheme = theme;
     this.seasonalParticles.userData.kidsGalaxyThemeRegistry = true;
@@ -257,9 +212,9 @@ export class GalaxyScene {
     const color = new THREE.Color();
 
     for (let i = 0; i < count; i += 1) {
-      const r = 18 + Math.random() * 45;
+      const r = 6 + Math.random() * 26;
       const theta = Math.random() * Math.PI * 2;
-      const y = (Math.random() - 0.5) * 30;
+      const y = (Math.random() - 0.5) * 20;
       positions[i * 3] = Math.cos(theta) * r;
       positions[i * 3 + 1] = y;
       positions[i * 3 + 2] = Math.sin(theta) * r;
@@ -276,11 +231,13 @@ export class GalaxyScene {
       geometry,
       new THREE.PointsMaterial({
         size: 0.28,
+        map: softSpriteFor(),
         vertexColors: true,
         transparent: true,
         opacity: 0.78,
         sizeAttenuation: true,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
     );
   }
@@ -302,12 +259,13 @@ export class GalaxyScene {
   }
 
   update(t) {
-    this.sun.rotation.y += 0.003;
-    this.sunGroup.scale.setScalar(1 + Math.sin(t * 1.6) * 0.02);
+    this.star.group.userData.update(t);
+    this.sun.rotation.y = t * 0.02;
 
     for (const companion of this.companions) {
       companion.mesh.position.copy(this.animator.positionOnOrbit(companion, t));
       companion.mesh.rotation.y += 0.01;
+      companion.ring.userData.follow(companion.M0 + companion.n * t);
     }
 
     this.sky?.update(t);
@@ -318,6 +276,9 @@ export class GalaxyScene {
   }
 
   render(camera) {
-    this.renderer.render(this.scene, camera);
+    // The reflector stands behind the viewer, up and to the left.
+    this.viewPosition = camera.position;
+    this.viewerLight.position.set(-0.55, 0.75, 1).applyQuaternion(camera.quaternion).multiplyScalar(40);
+    this.glow.render(this.scene, camera);
   }
 }

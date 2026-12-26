@@ -9,22 +9,23 @@ export class CameraController {
   constructor(renderer) {
     this.renderer = renderer;
     this.camera = new THREE.PerspectiveCamera(
-      52,
+      34,
       window.innerWidth / window.innerHeight,
       0.1,
       1000,
     );
-    this.camera.position.set(0, 24, 58);
-    this.camera.lookAt(0, 0, 0);
+    this.camera.position.set(0, 8.4, 31);
+    this.camera.lookAt(0, -0.9, 0);
 
     this.controls = new OrbitControls(this.camera, renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.05;
     this.controls.enablePan = false;
-    this.controls.minDistance = 14;
-    this.controls.maxDistance = 96;
+    this.controls.minDistance = 4;
+    this.controls.maxDistance = 60;
     this.defaultAutoRotateSpeed = 0.2;
-    this.controls.target.set(0, 0, 0);
+    // A little low, so the caption has the bottom of the wall to itself.
+    this.controls.target.set(0, -0.9, 0);
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.2;
 

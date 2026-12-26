@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-const MIN_AMBIENT_INTENSITY = 0.56;
-const MIN_FILL_INTENSITY = 0.42;
+const MIN_AMBIENT_INTENSITY = 0.16;
+const MIN_FILL_INTENSITY = 0.14;
 const STUDIO_GROUND_COLOR = 0x52617f;
 const STUDIO_AMBIENT_TARGET = new THREE.Color(0xd7e0f4);
 const STUDIO_SKY_TARGET = new THREE.Color(0xe2eaff);
@@ -59,7 +59,7 @@ export function applyDesktopVisualUpgrade(galaxyScene) {
   sunLight.shadow.normalBias = 0.035;
 
   if (galaxyScene.sky) {
-    galaxyScene.sky.rebuild('default', 7200);
+    galaxyScene.sky.rebuild('default');
     galaxyScene.stars = galaxyScene.sky.stars;
   } else if (galaxyScene.stars) {
     scene.remove(galaxyScene.stars);
@@ -84,8 +84,9 @@ export function applyDesktopVisualUpgrade(galaxyScene) {
 
   scene.traverse((object) => {
     if (!object.isMesh) return;
-    if (object === galaxyScene.sun) return;
-    object.castShadow = true;
+    if (object === galaxyScene.sun || object.material?.isShaderMaterial) return;
+    // The small rocks around the sun stay out of the shadow maps: a pebble that
+    // close to the light would throw a shadow as big as a planet.
     object.receiveShadow = true;
   });
 }

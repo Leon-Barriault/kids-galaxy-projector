@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 
-import { wallPrefersCalmMotion } from './MotionPolicy.js';
-
 export const STROKE_REPLAY_MS = 3000;
 
 const CALM_THEMES = new Set(['night-sky', 'remembrance-day']);
@@ -17,7 +15,7 @@ export function shouldReplayStrokes(entity, behavior = {}, reducedMotion = false
   if (!entity?.celebrate) return false;
   if (!entity.drawingManifest?.strokes?.length) return false;
   if (!entity.mesh?.material?.userData?.kidsGalaxyStrokeRevealMap) return false;
-  if (wallPrefersCalmMotion(behavior, reducedMotion)) return false;
+  if (reducedMotion) return false;
   if (CALM_THEMES.has(behavior?.theme)) return false;
   return true;
 }
@@ -64,43 +62,34 @@ function setProgress(material, progress) {
 
 /**
  * Put the planet on its body colour before it is shown, so the finished
- * drawing never flashes up ahead of the replay.
+ * drawing never flashes up ahead of the replay. The graphics card hides what is
+ * still to come, so nothing is copied and the picture can have any size.
  *
- * @param {import('./PlanetEntity.js').PlanetEntity} entity
+ * @param {any} entity
  */
 export function armStrokeReplay(entity) {
   const material = entity?.mesh?.material;
   const revealCanvas = material?.userData?.kidsGalaxyStrokeRevealMap;
-  const colourCanvas = material?.map?.image;
-  if (!material || !revealCanvas || !colourCanvas) return false;
+  if (!material || !revealCanvas || !material.map) return false;
   if (material.userData.kidsGalaxyStrokeReplayArmed) return true;
-
-  const colourImage = readCanvas(colourCanvas);
-  const revealImage = readCanvas(revealCanvas);
-  if (!colourImage || !revealImage) return false;
-
-  const working = document.createElement('canvas');
-  working.width = colourCanvas.width;
-  working.height = colourCanvas.height;
-  paintReplayFrame(working, colourImage, revealImage, bodyRgb(entity), 0);
-
-  const texture = new THREE.CanvasTexture(working);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.anisotropy = material.map.anisotropy || 8;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-
-  entity.strokeReplayColourMap = material.map;
-  entity.strokeReplayWorkingCanvas = working;
-  entity.strokeReplayColourImage = colourImage;
-  entity.strokeReplayRevealImage = revealImage;
-  entity.strokeReplayBody = bodyRgb(entity);
-  entity.strokeReplayAoMap = material.aoMap;
-  entity.strokeReplayRoughnessMap = material.roughnessMap;
-  material.map = texture;
-  material.aoMap = null;
-  material.roughnessMap = null;
+  const times = new THREE.CanvasTexture(revealCanvas);
+  times.wrapS = THREE.RepeatWrapping;
+  const uniforms = {
+    uTimes: { value: times }, uProgress: { value: 0 },
+    uBody: { value: new THREE.Color(entity.bodyColor || entity.drawingManifest?.background_color || '#ffffff') },
+  };
+  material.userData.replay = uniforms;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.fragmentShader = `uniform sampler2D uTimes; uniform float uProgress; uniform vec3 uBody;\n${shader.fragmentShader}`.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+       float paintedAt = texture2D(uTimes, vMapUv).r;
+       diffuseColor.rgb = mix(uBody, diffuseColor.rgb, uProgress >= 1.0 || paintedAt <= 0.002 ? 1.0 : 1.0 - smoothstep(uProgress - 0.012, uProgress, paintedAt));`,
+    );
+  };
+  material.customProgramCacheKey = () => 'stroke-replay';
+  material.needsUpdate = true;
   material.userData.kidsGalaxyStrokeReplayActive = true;
   material.userData.kidsGalaxyStrokeReplayArmed = true;
   setProgress(material, 0);
@@ -108,29 +97,11 @@ export function armStrokeReplay(entity) {
   return true;
 }
 
-function restoreFinishedSurface(entity, material) {
-  if (entity.strokeReplayColourMap) material.map = entity.strokeReplayColourMap;
-  material.aoMap = entity.strokeReplayAoMap || null;
-  material.roughnessMap = entity.strokeReplayRoughnessMap || null;
-  material.userData.kidsGalaxyStrokeReplayActive = false;
-  material.userData.kidsGalaxyStrokeReplayArmed = false;
-  setProgress(material, 1);
-  entity.strokeReplayColourMap = null;
-  entity.strokeReplayWorkingCanvas = null;
-  entity.strokeReplayColourImage = null;
-  entity.strokeReplayRevealImage = null;
-  entity.strokeReplayAoMap = null;
-  entity.strokeReplayRoughnessMap = null;
-  entity.strokeReplayComplete = true;
-  material.needsUpdate = true;
-}
-
 /**
- * Paint the child's strokes onto the spinning planet, then restore the exact
- * finished material. Resolves immediately when replay is skipped.
+ * Paint the child's strokes onto the spinning planet.
  *
- * @param {import('./PlanetEntity.js').PlanetEntity} entity
- * @param {{ durationMs?: number }} [options]
+ * @param {any} entity
+ * @param {{ durationMs?: number, delayMs?: number, now?: () => number }} [options]
  */
 export function playStrokeReplay(entity, options = {}) {
   const material = entity?.mesh?.material;
@@ -138,31 +109,19 @@ export function playStrokeReplay(entity, options = {}) {
     if (entity) entity.strokeReplayComplete = true;
     return Promise.resolve(false);
   }
-
   const duration = options.durationMs ?? STROKE_REPLAY_MS;
-  const started = performance.now();
-
+  const now = options.now ?? (() => performance.now());
+  const started = now() + (options.delayMs ?? 1900);
   return new Promise((resolve) => {
     const tick = () => {
-      if (entity.disposed) {
-        resolve(false);
-        return;
-      }
-      const progress = Math.min(1, Math.max(0, (performance.now() - started) / duration));
-      paintReplayFrame(
-        entity.strokeReplayWorkingCanvas,
-        entity.strokeReplayColourImage,
-        entity.strokeReplayRevealImage,
-        entity.strokeReplayBody,
-        progress,
-      );
-      if (material.map) material.map.needsUpdate = true;
+      if (entity.disposed) { resolve(false); return; }
+      const progress = Math.min(1, Math.max(0, (now() - started) / duration));
+      material.userData.replay.uProgress.value = progress;
       setProgress(material, progress);
-      if (progress < 1) {
-        requestAnimationFrame(tick);
-        return;
-      }
-      restoreFinishedSurface(entity, material);
+      if (progress < 1) { requestAnimationFrame(tick); return; }
+      material.userData.kidsGalaxyStrokeReplayActive = false;
+      material.userData.kidsGalaxyStrokeReplayArmed = false;
+      entity.strokeReplayComplete = true;
       resolve(true);
     };
     requestAnimationFrame(tick);

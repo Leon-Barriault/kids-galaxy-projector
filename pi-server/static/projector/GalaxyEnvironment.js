@@ -3,6 +3,8 @@ import * as THREE from 'three';
 const BELT_ROCK_COUNT = 260;
 const BELT_DUST_COUNT = 520;
 const COMET_TAIL_LENGTH = 4.2;
+/** The belt lies just outside the outer orbit. */
+export const BELT_SCALE = 0.29;
 const FREQUENCY_SECONDS = {
   comet: {
     rare: [70, 110],
@@ -102,6 +104,7 @@ export class GalaxyEnvironment {
     group.userData.kidsGalaxyAsteroidBelt = true;
     group.rotation.x = 0.08;
     group.rotation.z = -0.04;
+    group.scale.setScalar(BELT_SCALE);
 
     const geometry = new THREE.DodecahedronGeometry(0.16, 0);
     const material = new THREE.MeshStandardMaterial({

@@ -16,8 +16,11 @@ import { GalaxyEnvironment } from './projector/GalaxyEnvironment.js';
 import { GalaxyScene } from './projector/GalaxyScene.js';
 import { PlanetAnimator } from './projector/PlanetAnimator.js';
 import { PlanetLoader } from './projector/PlanetLoader.js';
+import { startPictureRate } from './projector/PictureRate.js';
+import { PlanetVisit } from './projector/PlanetVisit.js';
 import { installPlanetRenderPipeline } from './projector/PlanetRenderPipeline.js';
 import { installPolarMagnetSweep3D } from './projector/PolarMagnetSweep3D.js';
+import { prefersReducedMotion } from './projector/MotionPolicy.js';
 import { ProjectorBehaviorController } from './projector/ProjectorBehaviorController.js';
 import {
   pageBuildOf,
@@ -119,6 +122,14 @@ behaviorController.onPlanetRenderingChange((rendering) =>
   planetLoader.setPlanetRendering(rendering),
 );
 
+const visit = new PlanetVisit({
+  camera: cameraController.camera,
+  planets: planetLoader.kidPlanets,
+  celebration,
+  reducedMotion: prefersReducedMotion,
+});
+planetLoader.onArrival = (entity) => visit.welcome(entity);
+
 const timer = new THREE.Timer();
 
 function animate() {
@@ -127,7 +138,7 @@ function animate() {
   environment.update(t);
   planetLoader.update(t);
   cameraController.update();
-  galaxyScene.render(cameraController.camera);
+  galaxyScene.render(visit.update(t));
 }
 
 const lifecycle = new ProjectorLifecycle({
@@ -160,9 +171,11 @@ window.kidsGalaxy = {
     buildWatcher,
     shuttlePointer,
     lifecycle,
+    visit,
   },
 };
 
+startPictureRate(galaxyScene.renderer);
 new ScreenWakeLock().start();
 lifecycle.start(animate);
 planetLoader.bootstrap();

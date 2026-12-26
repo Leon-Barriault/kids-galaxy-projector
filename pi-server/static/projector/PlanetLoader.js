@@ -183,7 +183,10 @@ export class PlanetLoader {
       this.loadTexture(payload, entity, textureUrl);
     });
 
-    if (celebrate) this.celebration.show(payload);
+    if (celebrate) {
+      this.celebration.show(payload);
+      this.onArrival?.(entity);
+    }
   }
 
   remove(id) {

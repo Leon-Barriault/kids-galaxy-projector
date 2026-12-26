@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { createMoonModel, createSatelliteModel, createStarsModel } from './CompanionModels.js';
 import {
   applySculptedArtwork,
   createMoldedAccentEdgeMaterial,
@@ -35,6 +36,10 @@ const MOUNTAIN_RANGE_SPECS = [
   [-0.75, -0.2, -0.62, 0.64, 0.36, 0.3],
 ];
 
+const UP = new THREE.Vector3(0, 1, 0);
+const RING_ROLL = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.2);
+const VIEW_TURN = new THREE.Quaternion();
+
 function shiftedColor(color, lightnessDelta, saturationDelta = 0) {
   const result = color?.isColor ? color.clone() : new THREE.Color(color);
   return result.offsetHSL(0, saturationDelta, lightnessDelta);
@@ -49,7 +54,7 @@ function disposeMaterial(material) {
   if (!material) return;
   Object.entries(material).forEach(([key, value]) => {
     // The environment map is one studio texture shared by every planet.
-    if (key === 'envMap' || !value?.isTexture) return;
+    if (key === 'envMap' || !value?.isTexture || value.userData?.kidsGalaxyShared) return;
     value.dispose();
   });
   material.dispose();
@@ -301,14 +306,11 @@ export class PlanetEntity {
   createCompanion(type) {
     switch (type) {
       case 'moon':
-        return new THREE.Mesh(
-          new THREE.SphereGeometry(0.24, 24, 20),
-          createPolishedFeatureMaterial(0xbfc5d1, { roughness: 0.72, clearcoat: 0.12 }),
-        );
+        return createMoonModel();
       case 'stars':
-        return this.createStars();
+        return createStarsModel();
       case 'satellite':
-        return this.createSatellite();
+        return createSatelliteModel();
       case 'astronaut':
         return this.createAstronaut();
       default:
@@ -377,10 +379,23 @@ export class PlanetEntity {
     const speed = Number(behavior.effective_planet_speed ?? behavior.planet_speed) || 1;
     const animatedTime = t * speed;
     this.mesh.position.copy(this.animator.positionOnOrbit(this, animatedTime));
+    this.ring.userData.follow?.(this.M0 + this.n * animatedTime);
+    if (!this.ringTinted && this.bodyColor) {
+      this.ring.userData.tint?.(this.bodyColor);
+      this.ringTinted = true;
+    }
     this.mesh.rotation.y += this.spin * 0.01 * speed;
 
     this.decorations.forEach((decoration, index) => {
       decoration.position.copy(this.mesh.position);
+      if (decoration.userData?.kidsGalaxySaturnParticleRing) {
+        // Leaning towards the viewer, so a ring is always seen as a ring.
+        decoration.rotation.set(-Math.PI / 2 + 0.24, 0, 0);
+        const eye = this.scene.viewPosition;
+        const turn = eye ? Math.atan2(eye.x - this.mesh.position.x, eye.z - this.mesh.position.z) : 0;
+        decoration.quaternion.premultiply(RING_ROLL).premultiply(VIEW_TURN.setFromAxisAngle(UP, turn));
+        return;
+      }
       decoration.rotation.z += 0.0015 * (index + 1) * speed;
     });
     this.updateCompanions(animatedTime);
