@@ -22,6 +22,7 @@ function wallWith(ids) {
     seconds: 0,
     diary,
     allowed: true,
+    touring: true,
     present: new Set(ids),
     unfinished: new Set(),
   };
@@ -38,6 +39,7 @@ function wallWith(ids) {
       wall.seconds += STEP;
       wall.plan.advance(STEP, {
         allowed: wall.allowed,
+        touring: wall.touring,
         present: wall.present,
         isReady: (id) => !wall.unfinished.has(id),
       });
@@ -100,7 +102,7 @@ console.log('\n3. when nobody arrives, every planet has its turn');
   check('the whole galaxy is shown first', wall.diary.length === 0);
   wall.run(300);
   const order = wall.said('near').map(({ id }) => id).join('');
-  check('one after the other, and again', order.startsWith('abcabc'), order);
+  check('the newest first, one after the other, and again', order.startsWith('cbacba'), order);
   check('they are tours, not arrivals', wall.said('near').every(({ kind }) => kind === 'tour'));
   const [first, second] = wall.said('start');
   const end = wall.said('end')[0];
@@ -117,9 +119,37 @@ console.log('\n4. it follows what happens in the room');
   const wall = wallWith(['a', 'b']);
   wall.run(REST_SECONDS + 7);
   check('a tour is under way', wall.plan.current?.kind === 'tour');
+  const arrived = wall.seconds;
   wall.arrive('new');
   wall.run(12);
-  check('a new planet does not wait for the end of a tour', wall.said('near').at(-1).id === 'new');
+  const near = wall.said('near').at(-1);
+  check('a new planet does not wait for the end of a tour', near.id === 'new');
+  check('and the camera hurries back for it', near.at - arrived < 7.5, `${(near.at - arrived).toFixed(1)} s`);
+}
+{
+  const wall = wallWith(['a', 'b']);
+  wall.run(REST_SECONDS + 2);
+  check('the camera is half way to an old planet', wall.plan.current?.kind === 'tour' && wall.plan.way > 0.3 && wall.plan.way < 0.7, wall.plan.way.toFixed(2));
+  const [{ id: interrupted }] = wall.said('start');
+  let before = wall.plan.closeness;
+  const step = () => {
+    wall.run(STEP / 2);
+    const moved = wall.plan.closeness - before;
+    before = wall.plan.closeness;
+    return moved;
+  };
+  let speed = step();
+  wall.arrive('new');
+  let jolt = 0;
+  for (let index = 0; index < 200; index += 1) {
+    const now = step();
+    jolt = Math.max(jolt, Math.abs(now - speed));
+    speed = now;
+  }
+  check('it turns round without a jolt', jolt < 0.003, jolt.toFixed(4));
+  wall.run(90);
+  const order = wall.said('near').map(({ id }) => id);
+  check('and comes back later to the one it did not reach', order[0] === 'new' && order[1] === interrupted, order.join());
 }
 {
   const wall = wallWith(['a']);
@@ -165,7 +195,30 @@ console.log('\n5. the manager can turn the visits off');
   check('nobody who waited is forgotten', wall.said('missed').map(({ id }) => id).sort().join() === 'one,two', wall.said('missed').map(({ id }) => id).join());
   wall.run(200);
   check('and it stays there', wall.said('start').length === 1);
+  wall.allowed = true;
+  wall.run(12);
+  check('whoever missed the visit has the next turn', wall.said('near').at(-1)?.id === 'two', wall.said('near').at(-1)?.id);
 }
+
+console.log('\n6. whoever moves the view by hand has it to themselves');
+{
+  const wall = wallWith(['a', 'b']);
+  wall.touring = false;
+  wall.run(300);
+  check('the camera does not go round on its own', wall.diary.length === 0);
+  wall.arrive('new');
+  wall.run(5);
+  check('but a new planet is welcomed all the same', wall.said('near').at(-1)?.id === 'new');
+}
+{
+  const wall = wallWith(['a', 'b']);
+  wall.run(REST_SECONDS + 7);
+  wall.touring = false;
+  wall.run(6);
+  check('a tour ends when somebody takes the view', wall.plan.current === null && wall.plan.closeness === 0);
+}
+
+console.log('\n7. nothing is kept for ever');
 {
   const plan = wallWith(['a']);
   for (let index = 0; index < 500; index += 1) {

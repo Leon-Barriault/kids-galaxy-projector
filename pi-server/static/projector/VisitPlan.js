@@ -1,10 +1,10 @@
 /**
  * Whose turn it is to be visited by the camera, and how near the camera is.
  *
- * A new planet is welcomed as soon as the camera is free. When nobody arrives,
- * every planet has its turn, so each child sees the drawing as large as the wall.
- * This file knows names and seconds, nothing else; PlanetVisits.js moves the
- * camera.
+ * A new planet is welcomed at once: a visit that is only part of the tour ends for
+ * it. When nobody arrives, every planet has its turn, so each child sees the drawing
+ * as large as the wall. This file knows names and seconds, nothing else;
+ * PlanetVisits.js moves the camera.
  */
 
 /** The way to a planet takes this long, and so does the way back. */
@@ -17,9 +17,16 @@ export const REST_SECONDS = 32;
 export const MOST_WAITING = 3;
 /** How long the camera waits near a planet whose surface is not finished. */
 const PATIENCE_SECONDS = 10;
+/** The way back is this much faster while a new planet waits. */
+const HURRY = 1.6;
+/** From flying on to flying back, when the camera turns round on its way. */
+const TURN_ROUND_SECONDS = 1;
 
 /** Starts and stops without a jolt. */
 const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10);
+
+/** From one value towards another, but not further than one step. */
+const towards = (from, to, step) => from + Math.max(-step, Math.min(step, to - from));
 
 /**
  * @typedef {{ id: string, kind: 'arrival' | 'tour' }} Visit
@@ -42,6 +49,8 @@ export class VisitPlan {
     this.current = null;
     /** How far along the way the camera is: 0 in the wide view, 1 near. */
     this.way = 0;
+    /** 1 is on the way there at full speed, -1 on the way back. */
+    this.pace = 0;
     this.rested = 0;
   }
 
@@ -59,31 +68,31 @@ export class VisitPlan {
   welcome(id) {
     if (this.waiting.length >= MOST_WAITING) return false;
     this.waiting.push(id);
-    this.visited.add(id);
     return true;
   }
 
   /**
    * @param {number} seconds since the last call
-   * @param {{ allowed: boolean, present: { has: (id: string) => boolean, keys: () => Iterable<string> },
-   *   isReady: (id: string) => boolean }} wall
+   * @param {{ allowed: boolean, touring: boolean,
+   *   present: { has: (id: string) => boolean, keys: () => Iterable<string> },
+   *   isReady: (id: string) => boolean }} wall whether the camera may leave the wide
+   *   view at all, and whether it may when nobody arrives
    */
-  advance(seconds, { allowed, present, isReady }) {
+  advance(seconds, { allowed, touring, present, isReady }) {
     if (!allowed) this.waiting.splice(0).forEach((id) => this.hooks.onMissed(id));
     this.waiting = this.waiting.filter((id) => present.has(id));
 
     if (!this.current) {
       this.rested += seconds;
-      const next = allowed ? this.next(present, isReady) : null;
+      const next = allowed ? this.next(touring, present, isReady) : null;
       if (!next) return;
       this.current = { ...next, near: false, stayed: 0, patience: PATIENCE_SECONDS, leaving: false };
       this.hooks.onStart(this.current);
     }
 
     const visit = this.current;
-    if (!visit.leaving && this.isOver(visit, { allowed, present })) this.leave(visit, present);
-    const step = seconds / TRAVEL_SECONDS;
-    this.way = Math.min(1, Math.max(0, this.way + (visit.leaving ? -step : step)));
+    if (!visit.leaving && this.isOver(visit, { allowed, touring, present })) this.leave(visit, present);
+    this.travel(seconds, visit.leaving ? (this.waiting.length ? -HURRY : -1) : 1);
 
     if (visit.leaving) {
       if (this.way > 0) return;
@@ -95,9 +104,16 @@ export class VisitPlan {
     }
   }
 
-  isOver(visit, { allowed, present }) {
+  /** The pace changes little by little, so the camera can turn round anywhere. */
+  travel(seconds, pace) {
+    this.pace = towards(this.pace, pace, (2 * seconds) / TURN_ROUND_SECONDS);
+    this.way = Math.min(1, Math.max(0, this.way + (this.pace * seconds) / TRAVEL_SECONDS));
+    if (this.way === 0 || this.way === 1) this.pace = 0;
+  }
+
+  isOver(visit, { allowed, touring, present }) {
     if (!allowed || !present.has(visit.id)) return true;
-    if (visit.kind === 'tour' && this.waiting.length > 0) return true;
+    if (visit.kind === 'tour' && (!touring || this.waiting.length > 0)) return true;
     return visit.patience <= 0 || visit.stayed >= STAY_SECONDS[visit.kind];
   }
 
@@ -114,26 +130,34 @@ export class VisitPlan {
     }
     if (!visit.near) {
       visit.near = true;
+      this.visited.add(visit.id);
       this.hooks.onNear(visit);
     }
     visit.stayed += seconds;
   }
 
   /** @returns {Visit | null} */
-  next(present, isReady) {
+  next(touring, present, isReady) {
     if (this.waiting.length) return { id: this.waiting.shift(), kind: 'arrival' };
-    if (this.rested < REST_SECONDS) return null;
+    return touring && this.rested >= REST_SECONDS ? this.tour(present, isReady) : null;
+  }
+
+  /**
+   * The newest planet that had no turn yet, so whoever missed the welcome is next.
+   *
+   * @returns {Visit | null}
+   */
+  tour(present, isReady) {
     for (const id of this.visited) {
       if (!present.has(id)) this.visited.delete(id);
     }
-    const ready = [...present.keys()].filter(isReady);
+    const ready = [...present.keys()].filter(isReady).reverse();
     if (!ready.length) return null;
     let id = ready.find((candidate) => !this.visited.has(candidate));
     if (!id) {
       this.visited.clear();
       [id] = ready;
     }
-    this.visited.add(id);
     return { id, kind: 'tour' };
   }
 }

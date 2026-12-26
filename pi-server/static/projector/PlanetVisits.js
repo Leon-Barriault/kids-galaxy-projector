@@ -20,8 +20,10 @@ const SHOW_FULL_BODY_FROM = 0.75;
 const LONGEST_STEP_SECONDS = 0.1;
 /** A planet that is visited looks slowly from side to side instead of turning away. */
 const SWAY = 0.42;
-/** Whoever moves the view by hand has it to themselves for this long. */
+/** Whoever moves the view by hand has it to themselves for this long... */
 const HANDS_ON_SECONDS = 60;
+/** ...but once they let go, a planet that arrives gets its welcome. */
+const LET_GO_SECONDS = 3;
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** The shorter way round from one direction to another. */
@@ -36,7 +38,7 @@ function turnBetween(from, to) {
  */
 export class PlanetVisits {
   /**
-   * @param {{ view: { camera: any, controls: any }, planets: Map<string, any>,
+   * @param {{ view: import('./CameraController.js').CameraController, planets: Map<string, any>,
    *   celebration: any, behavior: () => any, reducedMotion: () => boolean }} wall
    */
   constructor({ view, planets, celebration, behavior, reducedMotion }) {
@@ -62,11 +64,13 @@ export class PlanetVisits {
       onEnd: () => this.release(),
       onMissed: (id) => this.welcomeFromAfar(id),
     });
-    view.controls.addEventListener('start', () => { this.handsOn = HANDS_ON_SECONDS; });
+    view.onMovedByHand(() => { this.handsOn = HANDS_ON_SECONDS; });
   }
 
+  /** Whether the camera may leave the wide view for a new planet. */
   get allowed() {
-    return this.behavior()?.planet_visits !== false && this.handsOn <= 0 && !this.reducedMotion();
+    const handsOff = this.handsOn <= HANDS_ON_SECONDS - LET_GO_SECONDS;
+    return this.behavior()?.planet_visits !== false && handsOff && !this.reducedMotion();
   }
 
   /** A new planet has arrived. */
@@ -110,6 +114,7 @@ export class PlanetVisits {
     this.handsOn = Math.max(0, this.handsOn - seconds);
     this.plan.advance(seconds, {
       allowed: this.allowed,
+      touring: this.handsOn <= 0,
       present: this.planets,
       isReady: (id) => this.planets.get(id).isFinished,
     });

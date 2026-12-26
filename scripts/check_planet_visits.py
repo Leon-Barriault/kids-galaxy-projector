@@ -21,7 +21,8 @@ from playwright.sync_api import sync_playwright
 from check_projector import FAILURES, Server, check, chromium_executable, wait_for
 
 SIZE = {"width": 640, "height": 360}
-PLAN = "window.kidsGalaxy.engine.visits.plan"
+VISITS = "window.kidsGalaxy.engine.visits"
+PLAN = f"{VISITS}.plan"
 NEAR = f"{PLAN}.current?.near === true"
 IN_THE_WIDE_VIEW = f"{PLAN}.current === null"
 
@@ -66,6 +67,19 @@ READABLE = """
       && element.innerText.trim())
     .map(([key, element]) => [key, element.innerText.trim()]),
 )
+"""
+
+LARGEST_ON_THE_WALL = """
+() => {
+  const { kidPlanets, engine } = window.kidsGalaxy;
+  const { camera } = engine.visits;
+  const near = ({ mesh }) => {
+    const { x, y, z } = mesh.position.clone().project(camera);
+    const isOnTheWall = Math.abs(x) < 1 && Math.abs(y) < 1 && z < 1;
+    return isOnTheWall ? 1 / mesh.position.distanceTo(camera.position) : 0;
+  };
+  return [...kidPlanets.values()].sort((a, b) => near(b) - near(a))[0].id;
+}
 """
 
 NAMELESS = """
@@ -136,6 +150,9 @@ def main() -> int:
         wait_for(page, f"{PLAN}.current?.kind === 'arrival'", 5_000)
         check(page.evaluate(f"{PLAN}.current?.id") == first, "the camera leaves for it at once")
         check(page.evaluate(READABLE) == {}, "the wall is quiet while the camera is on its way")
+        page.mouse.click(SIZE["width"] / 2, SIZE["height"] / 2)
+        page.wait_for_timeout(1000)
+        check(page.evaluate(f"{PLAN}.current?.leaving") is False, "a click on the wall does not call it back")
         wait_for(page, NEAR, 40_000)
         start = page.evaluate(ON_THE_WALL, first)
         check(0.6 <= start["height"] <= 0.75, f"it fills two thirds of the height ({start['height']:.2f})")
@@ -191,10 +208,40 @@ def main() -> int:
         wait_for(page, f"window.kidsGalaxy.kidPlanets.get('{second}').strokeReplayComplete", 20_000)
         check(page.evaluate(ON_THE_WALL, second)["painted"] == 1, "which is painted all the same")
 
+        print("\nwhoever moves the view has it to themselves")
+        server.update_behavior(planet_visits=True)
+        wait_for(page, f"{VISITS}.allowed")
+        page.mouse.move(200, 200)
+        page.mouse.down()
+        page.mouse.move(260, 200, steps=4)
+        check(page.evaluate(f"{VISITS}.allowed") is False, "the camera stays while somebody turns the view")
+        page.mouse.up()
+        page.evaluate(f"{PLAN}.rested = 1000; {VISITS}.handsOn -= 5")
+        page.wait_for_timeout(1500)
+        check(page.evaluate(IN_THE_WIDE_VIEW), "it does not go round by itself for a minute")
+        noah = server.upload("Noah", body_color="#ff7043")
+        wait_for(page, f"{PLAN}.current?.id === '{noah}'", 5_000)
+        check(page.evaluate(f"{PLAN}.current.kind") == "arrival", "but a new planet is welcomed all the same")
+
+        wait_for(page, IN_THE_WIDE_VIEW, 60_000)
+
+        print("\non a full wall")
+        for number in range(12 - page.evaluate("window.kidsGalaxy.kidPlanets.size")):
+            server.upload(f"Planet {number}", body_color="#26a69a", style=("ringed", "classic")[number % 2])
+            page.evaluate(f"{PLAN}.waiting.length = 0; {PLAN}.rested = 0")
+        page.evaluate(f"{VISITS}.handsOn = 60")
+        wait_for(page, IN_THE_WIDE_VIEW, 40_000)
+        wait_for(page, "window.kidsGalaxy.kidPlanets.size === 12", 20_000)
+        page.evaluate(f"{VISITS}.handsOn = 0; {PLAN}.rested = 0")
+        lea = server.upload("Léa", body_color="#e91e63")
+        wait_for(page, f"{PLAN}.current?.id === '{lea}'", 10_000)
+        wait_for(page, NEAR, 60_000)
+        check(page.evaluate(LARGEST_ON_THE_WALL) == lea, "it is the new planet that fills it")
+        check(0.5 < page.evaluate(ON_THE_WALL, lea)["x"] < 0.85, "right of its welcome")
+        wait_for(page, IN_THE_WIDE_VIEW, 60_000)
+
         print("\nthe way there is light")
         page.evaluate(f"{PLAN}.rested = 0")
-        server.update_behavior(planet_visits=True)
-        wait_for(page, "window.kidsGalaxy.engine.visits.allowed")
         drawn = page.evaluate(DRAWN_ON_THE_WAY, second)
         check(
             drawn["way"] <= drawn["wide"],
