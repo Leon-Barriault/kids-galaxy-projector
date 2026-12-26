@@ -111,7 +111,7 @@ Conseil. Chaque enfant peut avoir 30 minutes de temps d’écran par jour. Compt
 
 1. Réveillez la tablette enfant.
 
-   **Ce que vous devez voir.** Crée ta planète.
+   **Ce que vous devez voir.** D’abord, choisis la forme de ta planète !
 
    **Sinon.** Le mode verrouillé est éteint. Utilisez le guide d’installation pour l’activer.
 

@@ -1,5 +1,6 @@
 package com.kidsgalaxy.presentation
 
+import com.kidsgalaxy.domain.model.BrushSize
 import com.kidsgalaxy.domain.model.DEFAULT_CRATER_COLOR_ARGB
 import com.kidsgalaxy.domain.model.DEFAULT_MOUNTAIN_COLOR_ARGB
 import com.kidsgalaxy.domain.model.DEFAULT_RING_COLOR_ARGB
@@ -34,8 +35,8 @@ data class DrawingUiState(
     val mountainColorArgb: Int = DEFAULT_MOUNTAIN_COLOR_ARGB,
     /** Colour currently selected in the drawing palette. */
     val currentColorArgb: Int = DEFAULT_COLOR_ARGB,
-    /** Brush width currently selected. */
-    val currentStrokeWidth: Float = DEFAULT_STROKE_WIDTH,
+    /** Brush currently selected. */
+    val brush: BrushSize = BrushSize.MEDIUM,
     /** True while a send request is in flight. */
     val isSending: Boolean = false,
     /** Launch failure for the UI to localize, or null when there is none. */
@@ -63,8 +64,5 @@ data class DrawingUiState(
     companion object {
         /** Default brush colour (a friendly red). */
         const val DEFAULT_COLOR_ARGB: Int = 0xFFE53935.toInt()
-
-        /** Default brush width in canvas pixels. */
-        const val DEFAULT_STROKE_WIDTH = 28f
     }
 }

@@ -8,7 +8,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,8 +31,9 @@ import com.kidsgalaxy.connection.UiLanguage
 import com.kidsgalaxy.domain.model.Drawing
 import com.kidsgalaxy.domain.repository.PlanetRepository
 import com.kidsgalaxy.domain.usecase.SendPlanetUseCase
+import com.kidsgalaxy.look.GalaxyTheme
+import com.kidsgalaxy.look.TOUCH_TARGET
 import com.kidsgalaxy.presentation.DrawingViewModel
-import com.kidsgalaxy.ui.theme.KidsGalaxyTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -46,7 +51,7 @@ class CompactKidLayoutTest {
     private val galaxy = GalaxyTarget.create("Room Galaxy With A Long Name", "http://10.0.2.2:8000/")
 
     @Test
-    fun `english phone and tablet layouts keep style draw and friends usable`() {
+    fun `english phone and tablet layouts keep shape paint and friends usable`() {
         screens().forEach { screen ->
             render(screen, UiLanguage.ENGLISH)
             assertStyleStep("Classic", "Ringed", "Spiky mountains", "Next: Paint it!")
@@ -70,19 +75,16 @@ class CompactKidLayoutTest {
             goToFriends()
             assertFriendsStep(
                 title = "Add space friends",
-                moon = "Moon",
-                stars = "Stars",
-                satellite = "Satellite",
-                astronaut = "Astronaut",
-                back = "Paint",
-                launch = "Launch",
+                friends = listOf("Moon", "Stars", "Satellite", "Astronaut"),
+                back = "Back to painting",
+                launch = "Launch!",
             )
         }
     }
 
     @Test
     @Config(sdk = [35], qualifiers = "fr-rCA")
-    fun `french phone and tablet layouts keep style draw and friends usable`() {
+    fun `french phone and tablet layouts keep shape paint and friends usable`() {
         screens().forEach { screen ->
             render(screen, UiLanguage.FRENCH)
             assertStyleStep("Classique", "Avec anneau", "Pics montagneux", "Suivant")
@@ -106,11 +108,8 @@ class CompactKidLayoutTest {
             goToFriends()
             assertFriendsStep(
                 title = "Ajoute des amis",
-                moon = "Lune",
-                stars = "Étoiles",
-                satellite = "Satellite",
-                astronaut = "Astronaute",
-                back = "Peindre",
+                friends = listOf("Lune", "Étoiles", "Satellite", "Astronaute"),
+                back = "Retour à la peinture",
                 launch = "Lancer",
             )
         }
@@ -122,6 +121,9 @@ class CompactKidLayoutTest {
             ScreenSize("phone-360x740", 360.dp, 740.dp, compact = true),
             ScreenSize("phone-412x915", 412.dp, 915.dp, compact = true),
             ScreenSize("tablet-800x1280", 800.dp, 1280.dp, compact = false),
+            ScreenSize("tablet-1280x800", 1280.dp, 800.dp, compact = false),
+            ScreenSize("tablet-1024x600", 1024.dp, 600.dp, compact = false),
+            ScreenSize("tablet-960x600", 960.dp, 600.dp, compact = false),
         )
 
     private fun render(
@@ -137,7 +139,7 @@ class CompactKidLayoutTest {
             DeviceConfigurationOverride(
                 DeviceConfigurationOverride.ForcedSize(DpSize(screen.width, screen.height)),
             ) {
-                KidsGalaxyTheme {
+                GalaxyTheme {
                     key(screen.name, language) {
                         Box(modifier = Modifier.requiredSize(screen.width, screen.height)) {
                             PlanetDrawerScreen(
@@ -169,6 +171,7 @@ class CompactKidLayoutTest {
         composeRule.onNodeWithText(spiky).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(next, substring = true).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(KidTestTags.STYLE_NEXT).performScrollTo().assertIsDisplayed()
+        assertTouchTargets()
     }
 
     private fun assertDrawStep(
@@ -182,15 +185,15 @@ class CompactKidLayoutTest {
         composeRule.onNodeWithTag(KidTestTags.NAME_FIELD).assertIsDisplayed()
         composeRule.onNodeWithTag(KidTestTags.DRAWING_CANVAS).assertIsDisplayed()
         assertCanvasUsable(screen)
-        if (screen.compact) {
-            composeRule.onNodeWithText(undo).performScrollTo()
-            composeRule.onNodeWithText(clear).performScrollTo()
+        // A phone has room for the pictures of the two, not for their words.
+        listOf(undo, clear).forEach { tool ->
+            val said = if (screen.compact) hasContentDescription(tool) else hasText(tool)
+            composeRule.onNode(said and hasClickAction()).performScrollTo().assertIsDisplayed()
         }
-        composeRule.onNodeWithText(undo).assertIsDisplayed()
-        composeRule.onNodeWithText(clear).assertIsDisplayed()
         composeRule.onNodeWithTag(KidTestTags.DRAW_BACK).assertIsDisplayed()
         composeRule.onNodeWithTag(KidTestTags.DRAW_NEXT).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(red).assertExists()
+        assertTouchTargets()
     }
 
     private fun goToFriends() {
@@ -208,21 +211,29 @@ class CompactKidLayoutTest {
 
     private fun assertFriendsStep(
         title: String,
-        moon: String,
-        stars: String,
-        satellite: String,
-        astronaut: String,
+        friends: List<String>,
         back: String,
         launch: String,
     ) {
         composeRule.onNodeWithText(title, substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText(moon).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(stars).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(satellite).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(astronaut).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(moon).performScrollTo().performClick()
-        composeRule.onNodeWithText(back, substring = true).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(launch, substring = true).performScrollTo().assertIsDisplayed()
+        friends.forEach { composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        composeRule.onNodeWithText(friends.first()).performScrollTo().performClick()
+        composeRule.onNodeWithText(friends.first()).assertIsOn()
+        composeRule.onNodeWithContentDescription(back).assertIsDisplayed()
+        composeRule.onNodeWithText(launch, substring = true).assertIsDisplayed()
+        assertTouchTargets()
+    }
+
+    /** Small hands: nothing one can press is smaller than a fingertip. */
+    private fun assertTouchTargets() {
+        composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { node ->
+            // A side is a whole number of pixels, so it can be a part of a pixel short.
+            val smallest = with(node.layoutInfo.density) { TOUCH_TARGET.toPx() } - 1f
+            assertTrue(
+                "${node.config} is ${node.size}, less than $smallest",
+                node.size.width >= smallest && node.size.height >= smallest,
+            )
+        }
     }
 
     private fun assertCanvasUsable(screen: ScreenSize) {

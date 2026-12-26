@@ -170,6 +170,30 @@ class DrawingTest {
     }
 
     @Test
+    fun `on another surface every line keeps its place and its share of the planet`() {
+        val small = CanvasSize(100f, 100f)
+        val large = CanvasSize(500f, 300f)
+        val drawing =
+            Drawing()
+                .withCanvasSize(small)
+                .fillBackground(blue)
+                .addStroke(stroke(50f to 50f, 50f to 92f))
+
+        val moved = drawing.withCanvasSize(large)
+
+        val (centre, rim) = moved.strokes.last().points
+        assertEquals(Point(250f, 150f), centre)
+        assertEquals(250f, rim.x, 0.001f)
+        assertEquals(150f + 0.42f * 300f, rim.y, 0.001f)
+        assertEquals(28f * 3, moved.strokes.last().strokeWidth, 0.001f)
+        assertTrue(moved.strokes.first().isBackgroundFill)
+
+        val back = moved.withCanvasSize(small).strokes.last()
+        assertEquals(92f, back.points.last().y, 0.001f)
+        assertEquals(28f, back.strokeWidth, 0.001f)
+    }
+
+    @Test
     fun `clear keeps the measured canvas size`() {
         val drawing =
             Drawing()

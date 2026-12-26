@@ -78,6 +78,7 @@ kids-galaxy-projector/
 │   ├── gradlew                  # Gradle wrapper (reproducible builds)
 │   ├── gradle/libs.versions.toml  # Shared Android dependency versions
 │   ├── connection/              # Shared discovery, mTLS, HTTP, galaxy picker
+│   ├── look/                    # Shared colours, letters, sky and buttons
 │   ├── manager/                 # Volunteer manager app + JVM unit tests
 │   └── app/src/
 │       ├── main/kotlin/com/kidsgalaxy/

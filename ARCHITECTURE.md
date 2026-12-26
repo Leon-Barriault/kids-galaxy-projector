@@ -88,12 +88,14 @@ Two deliberate choices:
 A hand-rolled `ServiceLocator` is used rather than Hilt because the graph is
 small and explicit.
 
-## Manager and shared connection modules
+## Manager and shared modules
 
 `android/manager` is a separate authority-bearing application. It owns the
 volunteer/admin UI and the planet-management API adapter; it does not share UI
 or application state with the kid app. `android/connection` contains connection
-and certificate plumbing that is shared where appropriate.
+and certificate plumbing that is shared where appropriate. `android/look` holds
+the colours, letters, sky and buttons of the wall. It knows nothing about planets
+or the network.
 
 Transport policy is build-type specific:
 
@@ -175,6 +177,8 @@ runtime-extension debt to be reduced safely, stage by stage.
 | Kotlin domain | `android/app/src/test/.../domain/` | instant | Projection math, drawing rules |
 | Kotlin presentation | `android/app/src/test/.../presentation/` | instant | ViewModel state machine |
 | Android connection | `android/connection/src/test/` | fast | Shared connection/discovery behavior |
+| Android look | `android/look/src/test/` | fast | Every word can be read on every colour and on the sky |
+| Kid tablet screens | `android/app/src/test/.../ui/` | fast | Phones and tablets, both languages, touch targets, launch; keeps a picture of every screen |
 | Projector JavaScript syntax/offline | `projector-ci.yml` | fast | Every active ES module parses and stays self-hosted |
 | Projector browser/WebGL | `scripts/check_projector.py` and focused renderer checks | slower | Real scene boot, kid geometry, coverage, ring/body fidelity |
 

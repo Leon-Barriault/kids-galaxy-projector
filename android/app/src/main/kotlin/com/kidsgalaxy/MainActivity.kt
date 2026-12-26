@@ -1,8 +1,10 @@
 package com.kidsgalaxy
 
 import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -20,8 +22,8 @@ import com.kidsgalaxy.connection.TabletEnrollmentFlow
 import com.kidsgalaxy.connection.withUiLanguage
 import com.kidsgalaxy.data.remote.ApiClient
 import com.kidsgalaxy.kiosk.KioskEnforcer
+import com.kidsgalaxy.look.GalaxyTheme
 import com.kidsgalaxy.ui.PlanetDrawerScreen
-import com.kidsgalaxy.ui.theme.KidsGalaxyTheme
 import java.net.URI
 
 /** Single-screen kiosk activity with persistent galaxy and language targets. */
@@ -33,11 +35,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The sky is dark behind the bars, so their signs are light.
+        val clearBar = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = clearBar, navigationBarStyle = clearBar)
         KioskEnforcer.apply(this)
 
         setContent {
-            KidsGalaxyTheme {
+            GalaxyTheme {
                 val store = remember { SharedPreferencesGalaxyTargetStore(this) }
                 val languageStore = remember { SharedPreferencesUiLanguageStore(this) }
                 val language = remember { languageStore.load() }

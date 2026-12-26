@@ -21,6 +21,21 @@ data class StrokePath(
 ) {
     /** A stroke needs at least two points to draw a line. */
     val isRenderable: Boolean get() = points.size >= 2
+
+    /** The same line on the same planet, shown somewhere else, larger or smaller. */
+    fun moved(
+        from: PlanetGuide,
+        to: PlanetGuide,
+    ): StrokePath {
+        val scale = to.radius / from.radius
+        return copy(
+            points =
+                points.map { (x, y) ->
+                    Point(to.centreX + (x - from.centreX) * scale, to.centreY + (y - from.centreY) * scale)
+                },
+            strokeWidth = strokeWidth * scale,
+        )
+    }
 }
 
 /**
@@ -58,9 +73,15 @@ data class Drawing(
     val isEmpty: Boolean
         get() = strokes.none { !it.isBackgroundFill } && !hasExplicitBackgroundFill
 
+    /**
+     * The surface changed, because the tablet was turned or another shape was picked. The
+     * lines stay where they are on the planet.
+     */
     fun withCanvasSize(size: CanvasSize): Drawing {
         if (size == canvasSize) return this
-        val resized = copy(canvasSize = size)
+        val (from, to) = PlanetGuide.forCanvas(canvasSize) to PlanetGuide.forCanvas(size)
+        val moved = if (from.isValid && to.isValid) strokes.map { it.moved(from, to) } else strokes
+        val resized = copy(strokes = moved, canvasSize = size)
         return if (hasExplicitBackgroundFill) resized.withBackgroundStroke() else resized
     }
 

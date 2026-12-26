@@ -111,7 +111,7 @@ Tip. Each child may have 30 minutes of screen time in a day. Count other screens
 
 1. Wake the kid tablet.
 
-   **What you should see.** Create Your Planet.
+   **What you should see.** First, pick your planet shape!
 
    **If not.** Lock mode is off. Use the install guide to turn it on.
 

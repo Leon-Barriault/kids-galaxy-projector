@@ -103,10 +103,11 @@ jobs:
           chmod +x /tmp/ktlint
           cd android
           # Every module, main and test sources - no path allowlist. Shared
-          # connection code is used by both tablet apps and must be held to the
-          # same gate as their application code.
+          # code is used by both tablet apps and must be held to the same gate
+          # as their application code.
           /tmp/ktlint --relative --editorconfig=.editorconfig \
-            "app/src/**/*.kt" "manager/src/**/*.kt" "connection/src/**/*.kt"
+            "app/src/**/*.kt" "manager/src/**/*.kt" "connection/src/**/*.kt" \
+            "look/src/**/*.kt"
 
       - name: Check English and French message catalogs
         run: python3 scripts/check_i18n_parity.py
@@ -379,6 +380,16 @@ jobs:
             android/app/build/reports/tests/
             android/manager/build/reports/tests/
             android/connection/build/reports/tests/
+            android/look/build/reports/tests/
+          if-no-files-found: ignore
+
+      # One page with every screen of the kid tablet. It opens in the browser.
+      - name: Upload pictures of the kid tablet
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          path: android/app/build/pictures/kid-tablet.html
+          archive: false
           if-no-files-found: ignore
 
       - name: Upload lint reports
@@ -390,6 +401,7 @@ jobs:
             android/app/build/reports/lint-results-debug.html
             android/manager/build/reports/lint-results-debug.html
             android/connection/build/reports/lint-results-debug.html
+            android/look/build/reports/lint-results-debug.html
           if-no-files-found: ignore
 
   docker-build:

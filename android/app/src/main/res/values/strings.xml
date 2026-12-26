@@ -2,10 +2,9 @@
     <string name="app_name">Kids Galaxy</string>
 
     <!-- Creation flow -->
-    <string name="screen_title">Create Your Planet 🌍</string>
-    <string name="step_style">1  Style</string>
-    <string name="step_draw">2  Draw</string>
-    <string name="step_friends">3  Friends</string>
+    <string name="step_style">Shape</string>
+    <string name="step_draw">Paint</string>
+    <string name="step_friends">Friends</string>
     <string name="style_intro_title">First, pick your planet shape!</string>
     <string name="style_intro_body">You will paint it on the next screen.</string>
     <string name="style_classic">Classic</string>
@@ -13,51 +12,39 @@
     <string name="style_cratered">Craters</string>
     <string name="style_spiky">Spiky mountains</string>
     <string name="style_spiky_help">Spiky planets grow mountain peaks in the colour you pick.</string>
-    <string name="picked">✓ Picked</string>
+    <string name="picked">Picked</string>
     <string name="tap_to_pick">Tap to pick</string>
-    <string name="next_paint">Next: Paint it!  🎨</string>
-    <string name="paint_your_planet">Paint your %1$s planet</string>
+    <string name="next_paint">Next: Paint it!</string>
     <string name="ring_color_title">Ring color</string>
-    <string name="ring_color_hint">Pick the color of the ring around your planet.</string>
     <string name="crater_color_title">Crater color</string>
-    <string name="crater_color_hint">Pick the color inside your craters.</string>
     <string name="mountain_color_title">Mountain color</string>
-    <string name="mountain_color_hint">Pick the color of the mountain peaks.</string>
-    <string name="back_style">← Style</string>
-    <string name="next_friends">Next: Space friends  🚀</string>
+    <string name="back_style">Back to the shape</string>
+    <string name="next_friends">Next: Space friends</string>
     <string name="friends_title">Add space friends!</string>
     <string name="friends_body">Pick as many as you like. They will move around your planet!</string>
     <string name="friend_moon">Moon</string>
     <string name="friend_stars">Stars</string>
     <string name="friend_satellite">Satellite</string>
     <string name="friend_astronaut">Astronaut</string>
-    <string name="added">✓ Added</string>
+    <string name="added">Added</string>
     <string name="tap_to_add">Tap to add</string>
-    <string name="back_paint">← Paint</string>
-    <string name="launch">🚀  Launch!</string>
+    <string name="back_paint">Back to painting</string>
+    <string name="launch">Launch!</string>
     <string name="launching">Flying to the system…</string>
-    <string name="language_toggle">EN / FR</string>
-    <string name="language_toggle_description">Switch between English and French</string>
 
     <!-- Drawing screen -->
     <string name="name_your_planet">Name your planet</string>
     <string name="name_placeholder">e.g. Sparkle World</string>
-    <string name="pick_a_color">Pick a color</string>
-    <string name="fill_background">🪣 Fill planet background</string>
-    <string name="fill_background_hint">Uses the selected color as the planet’s main color. Existing strokes stay on top.</string>
-    <string name="brush_size">Brush size</string>
-    <string name="brush_small">Small</string>
-    <string name="brush_medium">Medium</string>
-    <string name="brush_big">Big</string>
+    <string name="fill_background">Fill planet background</string>
+    <string name="brush_small">Small brush</string>
+    <string name="brush_medium">Medium brush</string>
+    <string name="brush_big">Big brush</string>
     <string name="undo">Undo</string>
     <string name="clear">Clear</string>
     <string name="clear_drawing_title">Clear this drawing?</string>
     <string name="clear_drawing_body">This wipes the planet you painted. You can keep drawing if you tap Keep it.</string>
     <string name="clear_drawing_confirm">Clear it</string>
     <string name="clear_drawing_keep">Keep it</string>
-    <string name="launch_rocket_description">Rocket flying to the system</string>
-    <string name="launch_into_galaxy">Send to the system!</string>
-    <string name="sending_to_galaxy">Sending to the system…</string>
     <string name="drawing_canvas_description">Drawing area. Drag to paint your planet.</string>
 
     <!-- Accessible color names -->
@@ -87,9 +74,9 @@
     <!-- Dialogs and launch failures -->
     <string name="oops">Oops!</string>
     <string name="ok">OK</string>
-    <string name="launched_title">🚀 Planet Launched!</string>
-    <string name="launched_body">Sent to the system!\nLook at the projector!</string>
-    <string name="awesome">Awesome!</string>
+    <string name="launched_title">Look at the wall!</string>
+    <string name="launched_body">%1$s is flying to its place in the sky.</string>
+    <string name="awesome">Make another planet</string>
     <string name="error_draw_first">Draw something first!</string>
     <string name="error_rate_limited">Slow down a moment, the system is still catching your last planet!</string>
     <string name="error_invalid_planet">That planet could not be sent. Check its style and try again!</string>
@@ -100,8 +87,6 @@
     <!-- Default planet name when the child leaves the field blank -->
     <string name="default_planet_name">My Awesome Planet</string>
 
-    <string name="language_toggle_english_selected">EN ●  FR</string>
-    <string name="language_toggle_french_selected">EN  ● FR</string>
     <string name="default_galaxy_name">Default Galaxy</string>
     <!-- Adult gate. A short tap does not open these controls. -->
     <string name="adult_hold_language">Hold to change the language. For grown-ups.</string>
