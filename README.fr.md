@@ -68,6 +68,7 @@ L’arbre complet du projet est alors disponible (`android/`, `pi-server/`, `doc
 | Fonctionnement hors ligne | Three.js est fourni dans le dépôt — le projecteur n’a pas besoin d’Internet |
 | Mises à jour en direct | Server-Sent Events poussent chaque planète tout de suite (repli par interrogation) |
 | Authentification par certificat | TLS mutuel, câblé côté serveur **et** tablette |
+| Outils de gestion sans tablette | Une page sur l’ordinateur de la salle, `http://127.0.0.1:8000/manager`, protégée par un NIP |
 | Android comme seule application tablette | Mode Lock Task + Device Owner / COSU |
 | Architecture | Architecture propre des deux côtés ; frontières vérifiées en CI |
 | Contrôle visuel du projecteur | Des tests Chromium/WebGL réels exercent la géométrie, les thèmes, SSE et la scène |
@@ -261,7 +262,9 @@ L’application est conçue pour être la seule expérience au premier plan sur 
 - La journalisation des requêtes est désactivée dans les constructions de publication
 - Réseau local seulement, par conception
 
-L’impression et l’export STL sont exposés par l’application de gestion. Dans un
+L’impression et l’export STL sont exposés par l’application de gestion et par la
+page de gestion de l’ordinateur de la salle, après son NIP
+([ADR 0006](docs/decisions/0006-manager-page.md)). Dans un
 déploiement sécurisé, ces routes d’export demandent le rôle gestionnaire. La
 séparation des applications ne remplace pas ce contrôle. La suppression et le
 vidage de la galerie restent protégés par le rôle gestionnaire quand

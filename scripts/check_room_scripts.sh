@@ -222,6 +222,18 @@ refuses_sudo() {
   grep -q 'without sudo' "$tmp/out" || fail "The reason was not said."
 }
 
+forgets_the_manager_pin() {
+  fresh_room
+  local state="$room/pi-server/state"
+  echo '{"pin_hash": "x"}' >"$state/manager-page.json"
+  echo '{}' >"$state/galaxy_behavior.json"
+  bash "$room/scripts/reset_manager_pin.sh" >"$tmp/out" 2>&1
+  [[ ! -e "$state/manager-page.json" && -e "$state/galaxy_behavior.json" ]]
+  grep -q "choose a new one" "$tmp/out"
+  bash "$room/scripts/reset_manager_pin.sh" >"$tmp/out" 2>&1
+  grep -q "has no PIN yet" "$tmp/out"
+}
+
 explains_files_of_another_account() {
   fresh_room
   touch "$FAKE/internet"
@@ -399,9 +411,39 @@ the_wall_opens_in_any_known_browser() {
   done
 }
 
+the_manager_page_opens_beside_the_wall() {
+  local shortcut
+  fresh_room
+  wall_with_browser chromium open_manager.sh >"$tmp/out"
+  grep -q -- "^browser .*--app=http://127.0.0.1:8000/manager" "$FAKE/calls"
+  grep -q -- '--window-position=0,0' "$FAKE/calls" || fail "The page can open over the wall."
+  grep -q -- '--user-data-dir=' "$FAKE/calls" || fail "The page shares a browser with the wall."
+  shortcut="$HOME/.local/share/applications/kids-galaxy-manager.desktop"
+  grep -q "$room/scripts/open_manager.sh" "$shortcut" || fail "There is no shortcut."
+}
+
+in_windows_the_scripts_open_windows() {
+  local pair
+  for pair in open_projector.sh:kids-galaxy-open-wall.ps1 \
+    open_manager.sh:kids-galaxy-open-manager.ps1; do
+    fresh_room
+    stand_in "$room/windows/powershell.exe" <<'EOF'
+#!/usr/bin/env bash
+printf 'powershell %s\n' "$*" >>"$FAKE/calls"
+exit 3
+EOF
+    local status=0
+    WSL_DISTRO_NAME=Ubuntu PATH="$room/windows:$PATH" \
+      bash "$room/scripts/${pair%%:*}" >"$tmp/out" 2>&1 || status=$?
+    grep -q "${pair##*:}" "$FAKE/calls" || fail "${pair%%:*} did not start ${pair##*:}."
+    [[ -f "$ROOT/scripts/windows/${pair##*:}" ]] || fail "${pair##*:} does not exist."
+    [[ "$status" -eq 3 ]] || fail "${pair%%:*} hides that Windows refused."
+  done
+}
+
 a_missing_browser_is_said_out_loud() {
   local script
-  for script in open_projector.sh start_kiosk.sh; do
+  for script in open_projector.sh start_kiosk.sh open_manager.sh; do
     fresh_room
     if wall_with_browser "" "$script" >"$tmp/out" 2>&1; then
       fail "$script hid that there is no browser."
@@ -521,6 +563,7 @@ scenario "the program runs as the owner of the room files" runs_as_the_owner_of_
 scenario "setup refuses sudo" refuses_sudo
 scenario "setup explains files of another account" explains_files_of_another_account
 scenario "setup never stops another program" leaves_other_programs_alone
+scenario "a forgotten manager PIN can be chosen again" forgets_the_manager_pin
 scenario "setup restarts the signer" restarts_the_signer
 scenario "setup restarts the signer under systemd" restarts_the_signer systemd
 scenario "setup says when tablets cannot be linked" says_when_tablets_cannot_be_linked
@@ -532,6 +575,8 @@ scenario "the installer opens the firewall for an ordinary user" opens_the_firew
 scenario "a second install repairs a half-started room" second_install_repairs_a_half_started_room
 scenario "every preflight problem has a next step" every_missing_program_has_a_next_step
 scenario "the wall opens in any known browser" the_wall_opens_in_any_known_browser
+scenario "the manager page opens beside the wall" the_manager_page_opens_beside_the_wall
+scenario "inside Windows, the scripts open Windows" in_windows_the_scripts_open_windows
 scenario "a missing browser is said out loud" a_missing_browser_is_said_out_loud
 scenario "the hotspot finds the Wi-Fi card" hotspot_finds_the_wifi_card
 scenario "the hotspot keeps the old one without a card" hotspot_keeps_the_old_one_without_a_card

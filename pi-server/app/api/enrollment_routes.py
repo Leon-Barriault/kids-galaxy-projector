@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from app.api.auth import ClientRole
 from app.api.blocking import run_blocking
 from app.api.container import ApiContainer
+from app.api.local_page import require_this_computer
 from app.domain.room_host import tablet_facing_host
 from app.i18n.catalog import negotiate, render
 
@@ -42,14 +43,7 @@ def _no_store(payload: dict, status_code: int = 200) -> JSONResponse:
 
 
 def _loopback_only(request: Request, container: ApiContainer) -> None:
-    host = request.client.host if request.client else ""
-    allowed = {"127.0.0.1", "::1"}
-    if container.settings.is_development:
-        allowed.add("testclient")
-    if host not in allowed:
-        raise HTTPException(status_code=404, detail="Not found")
-    if request.headers.get("x-kids-galaxy-proxy") == "mtls-gateway":
-        raise HTTPException(status_code=404, detail="Not found")
+    require_this_computer(request, container.settings)
 
 
 def _setup_csrf_ok(request: Request) -> bool:

@@ -62,6 +62,14 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- **The manager tools on the room computer.** Run `bash scripts/open_manager.sh`,
+  or use the shortcut "Kids Galaxy manager" on the Windows desktop, and choose a
+  PIN. The page does what the manager app does: print, save for 3D printing and
+  remove planets, erase the names, choose the sky, see the room health, and link
+  tablets with a QR code, the first one included. No app or cable is needed. The
+  page exists only on that computer, locks after 10 minutes without use, and
+  stays hidden when the wall would show the same picture. A forgotten PIN is
+  reset with `bash scripts/reset_manager_pin.sh`.
 - The kid and manager apps fit compact Android phones, with layout checks at
   360×640, 360×740, and 412×915. Device Owner kiosk mode stays for dedicated
   wiped tablets.
@@ -170,7 +178,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - A planet launched at the moment the wall looks at the gallery stays on the wall.
   The answer was older than the launch and took the planet away again, for up to
   five minutes. In the same way, a planet that was just removed could come back.
-- The Health tab shows a launch that crashed on the server.
+- The Health tab shows a launch that crashed on the server. It no longer says
+  "The wall is connected" when no wall is open: it mistook Docker's own health
+  check for the wall.
 - The Linux hotspot script finds the Wi-Fi card, and keeps the old hotspot when
   there is none.
 - The projector no longer sees HTTP 500 when a planet image is removed

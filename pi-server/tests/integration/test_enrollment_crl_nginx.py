@@ -3,81 +3,15 @@
 from __future__ import annotations
 
 import shutil
-import socket
 import subprocess
 import time
-from pathlib import Path
 
 import pytest
 
 from app.domain.enrollment import TabletRole
 from app.infrastructure.certificate_signer import LocalEnrollmentSigner, write_nginx_crl
 from tests.helpers_enrollment import make_csr, write_enrollment_pki
-
-
-def _free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
-
-
-def _issue_server(cert_dir: Path) -> None:
-    subprocess.run(
-        ["openssl", "genrsa", "-out", str(cert_dir / "server.key"), "2048"],
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        [
-            "openssl",
-            "req",
-            "-new",
-            "-key",
-            str(cert_dir / "server.key"),
-            "-out",
-            str(cert_dir / "server.csr"),
-            "-subj",
-            "/CN=localhost",
-        ],
-        check=True,
-        capture_output=True,
-    )
-    ext = cert_dir / "server.ext"
-    ext.write_text(
-        "basicConstraints=critical,CA:FALSE\n"
-        "keyUsage=critical,digitalSignature,keyEncipherment\n"
-        "extendedKeyUsage=serverAuth\n"
-        "subjectAltName=DNS:localhost,IP:127.0.0.1\n",
-        encoding="utf-8",
-    )
-    subprocess.run(
-        [
-            "openssl",
-            "x509",
-            "-req",
-            "-in",
-            str(cert_dir / "server.csr"),
-            "-CA",
-            str(cert_dir / "ca.crt"),
-            "-CAkey",
-            str(cert_dir / "ca.key"),
-            "-CAcreateserial",
-            "-out",
-            str(cert_dir / "server.crt"),
-            "-days",
-            "2",
-            "-sha256",
-            "-extfile",
-            str(ext),
-        ],
-        check=True,
-        capture_output=True,
-    )
-    (cert_dir / "server-fullchain.crt").write_text(
-        (cert_dir / "server.crt").read_text(encoding="utf-8")
-        + (cert_dir / "ca.crt").read_text(encoding="utf-8"),
-        encoding="utf-8",
-    )
+from tests.helpers_gateway import free_port, issue_server_card
 
 
 @pytest.mark.skipif(shutil.which("nginx") is None, reason="nginx is required")
@@ -85,7 +19,7 @@ def test_enrolled_certificate_is_rejected_by_nginx_after_revocation(tmp_path):
     cert_dir = tmp_path / "certs"
     state_dir = tmp_path / "state"
     write_enrollment_pki(cert_dir)
-    _issue_server(cert_dir)
+    issue_server_card(cert_dir)
     write_nginx_crl(cert_dir)
     signer = LocalEnrollmentSigner(cert_dir, state_dir)
     csr = make_csr(tmp_path)
@@ -106,7 +40,7 @@ def test_enrolled_certificate_is_rejected_by_nginx_after_revocation(tmp_path):
     )
     client_key.write_text((tmp_path / "tablet.key").read_text(encoding="utf-8"), encoding="utf-8")
 
-    port = _free_port()
+    port = free_port()
     conf = tmp_path / "nginx.conf"
     conf.write_text(
         "\n".join(

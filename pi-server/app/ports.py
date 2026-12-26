@@ -18,6 +18,7 @@ from pathlib import Path
 from app.application.event_types import ApplicationEvent
 from app.domain.behavior import GalaxyBehaviorSettings
 from app.domain.enrollment import EnrollmentToken, PublicKeyInfo, TabletRecord, TabletRole
+from app.domain.manager_page import PinRecord
 from app.domain.planet import Planet
 from app.domain.planet_customization import (
     DEFAULT_CRATER_COLOR,
@@ -343,6 +344,28 @@ class CertificateSigner(ABC):
 
 class CertificateSignerUnavailable(RuntimeError):
     """The signing sidecar or enrollment CA is not ready."""
+
+
+class PinStore(ABC):
+    """Keeps the PIN of the manager page. Read each time: a command can remove it."""
+
+    @abstractmethod
+    def load(self) -> PinRecord | None:
+        """The stored PIN, or None when nobody has chosen one."""
+
+    @abstractmethod
+    def save(self, record: PinRecord) -> None:
+        """Replace the stored PIN and its count of wrong tries."""
+
+
+class PinHasher(ABC):
+    @abstractmethod
+    def hash(self, pin: str) -> str:
+        """Turn a PIN into a text that does not reveal it."""
+
+    @abstractmethod
+    def matches(self, pin: str, pin_hash: str) -> bool:
+        """Whether this PIN made that text. False for a damaged text."""
 
 
 class CertificateInspector(ABC):

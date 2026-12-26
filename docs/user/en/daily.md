@@ -198,6 +198,72 @@ It is not locked.
 > Use the manager tablet.
 > Both tablets must be on `KidsGalaxy` with the PC.
 
+<!-- section: manager-page -->
+
+## The manager page on the PC
+
+The galaxy PC has the same tools in a page.
+You do not need the manager tablet for it.
+The page does not open on a tablet or a phone.
+
+<!-- step: page-screens -->
+
+1. Check the two screens first.
+   Hold the Windows key and press P.
+   Choose Extend.
+
+   **What you should see.** The sky on the wall, and the desktop on your own screen.
+
+   **If not.** With Duplicate, the wall shows all you do. The page then hides itself.
+
+<!-- step: page-open -->
+
+2. Double-click Kids Galaxy manager on the desktop.
+   If it is not there, paste this line in Ubuntu.
+
+```bash
+bash scripts/open_manager.sh
+```
+
+   **What you should see.** A page that asks for a PIN.
+
+   **If not.** On Windows, open `http://127.0.0.1:8000/manager`.
+
+<!-- step: page-pin -->
+
+3. The first time, choose a PIN of 6 digits and type it twice.
+   After that, type your PIN.
+   Keep it away from the children.
+
+   **What you should see.** The planets, and four tabs at the top.
+
+   **If not.** After 5 wrong PINs, wait 5 minutes.
+
+<!-- step: page-use -->
+
+4. Click a planet to print it, save it, or remove it.
+   Sky, Health, and Tablets do the same as on the tablet.
+
+   **What you should see.** The wall changes right away.
+
+   **If not.** Look at the top of the page. It says if the wall is connected.
+
+<!-- step: page-lock -->
+
+5. Click Lock before you walk away.
+   The page also locks after 10 minutes without use.
+
+   **What you should see.** The page asks for the PIN again.
+
+   **If not.** Close the window.
+
+<!-- fix: manager-page -->
+
+> **If this does not work**
+>
+> Open the troubleshooting page.
+> Find the part about the manager page.
+
 <!-- section: language -->
 
 ## Change the language

@@ -81,5 +81,11 @@
   "setup_manager_exists_body": "Add the other tablets from that tablet.",
   "enrollment_certs_unavailable": "Enrollment certificates are not available.",
   "enrollment_signer_unavailable": "The galaxy computer cannot make tablet cards right now. On that computer, run: bash scripts/setup_room.sh",
-  "room_certificate_expired": "The room certificate has expired."
+  "room_certificate_expired": "The room certificate has expired.",
+  "manager_pin_format": "The PIN has 6 digits.",
+  "manager_pin_easy": "This PIN is too easy to guess. Choose another one.",
+  "manager_pin_missing": "Choose a PIN first.",
+  "manager_pin_chosen": "This computer already has a PIN.",
+  "manager_pin_wrong": "This is not the right PIN.",
+  "manager_pin_wait": "Too many wrong PINs. Wait 5 minutes, then try again."
 }

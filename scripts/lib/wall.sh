@@ -28,3 +28,20 @@ say_no_browser() {
   echo "Install it, or open a browser yourself and go to:"
   echo "  $1"
 }
+
+# Inside WSL the screens belong to Windows. Run one of the Windows scripts there,
+# and end with its answer.
+open_on_windows() {
+  local script="$ROOT/scripts/windows/$1" url="$2" status=0
+  echo "This Ubuntu is inside Windows. Open Chrome on Windows."
+  if command -v powershell.exe >/dev/null 2>&1; then
+    if command -v wslpath >/dev/null 2>&1; then
+      script="$(wslpath -w "$script")"
+    fi
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script" || status=$?
+    exit "$status"
+  fi
+  echo "Open a browser on Windows and go to:"
+  echo "  ${url}"
+  exit 1
+}

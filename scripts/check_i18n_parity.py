@@ -2,7 +2,7 @@
 """Fail when English and Canadian French catalogs disagree.
 
 Checks Android string resources, the server message catalogs, the
-projector message module, and the parent/teacher guides. Missing keys,
+message modules of the wall and the manager page, and the parent/teacher guides. Missing keys,
 extra keys, mismatched format placeholders, French punctuation without a
 non-breaking space, and user-guide sections that do not match are failures.
 """
@@ -340,9 +340,10 @@ def collect_problems() -> list[str]:
     server_fr = json.loads((ROOT / "pi-server/messages/fr.json").read_text(encoding="utf-8"))
     problems.extend(compare_named("server", server_en, server_fr, decode=lambda value: value))
 
-    projector = (ROOT / "pi-server/static/projector/messages.js").read_text(encoding="utf-8")
-    locales = js_locale_entries(projector)
-    problems.extend(compare_named("projector", locales["en"], locales["fr"], decode=decode_js))
+    for page in ("projector", "manager"):
+        messages = ROOT / "pi-server/static" / page / "messages.js"
+        locales = js_locale_entries(messages.read_text(encoding="utf-8"))
+        problems.extend(compare_named(page, locales["en"], locales["fr"], decode=decode_js))
     problems.extend(user_guide_problems())
     problems.extend(url_scheme_gap_problems())
     return problems

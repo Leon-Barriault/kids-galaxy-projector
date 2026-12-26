@@ -81,5 +81,11 @@
   "setup_manager_exists_body": "Ajoutez les autres tablettes depuis celle-ci.",
   "enrollment_certs_unavailable": "Les certificats d’association ne sont pas disponibles.",
   "enrollment_signer_unavailable": "L’ordinateur de la galaxie ne peut pas créer de carte de tablette pour l’instant. Sur cet ordinateur, lancez : bash scripts/setup_room.sh",
-  "room_certificate_expired": "Le certificat de la salle a expiré."
+  "room_certificate_expired": "Le certificat de la salle a expiré.",
+  "manager_pin_format": "Le NIP compte 6 chiffres.",
+  "manager_pin_easy": "Ce NIP est trop facile à deviner. Choisissez-en un autre.",
+  "manager_pin_missing": "Choisissez d’abord un NIP.",
+  "manager_pin_chosen": "Cet ordinateur a déjà un NIP.",
+  "manager_pin_wrong": "Ce n’est pas le bon NIP.",
+  "manager_pin_wait": "Trop de NIP incorrects. Attendez 5 minutes, puis réessayez."
 }
