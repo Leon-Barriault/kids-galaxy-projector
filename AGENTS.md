@@ -286,6 +286,8 @@ These routes require the manager role in secure deployments, by owner decision.
 - The wall is drawn with the camera that `PlanetVisits.update()` returns.
   `cameraController.camera` stays the wide view. With reduced motion, or with
   `planet_visits` off, the camera never leaves it.
+- The words about the newest planet leave after `newest_name_seconds`; 0 keeps them.
+  What people need to know, such as how to send the first planet, always stays.
 - Shadows are a measured budget: the sun is a point light, so each caster is
   drawn six more times per frame. Planet bodies cast only when ringed, and always
   with their light body, also during a visit. Keep new casters small.

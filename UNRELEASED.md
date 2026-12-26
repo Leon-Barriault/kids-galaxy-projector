@@ -50,14 +50,16 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - **Every planet gets its moment.** When a planet is launched, the wall glides to it
   and the child's lines are painted one after the other, each on top of the one
   before. When nobody launches, the wall visits every planet in turn and says whose
-  it is. Planets that arrive together wait for each other, less than a minute. The
+  it is. Planets that arrive together wait for each other, less than a minute. Whoever
+  turns the view by hand has it for a minute, but a new planet is still welcomed. The
   manager can turn this off with **Visit each planet**, and the wall stays where it
   is when the computer asks for reduced motion.
 - A new planet is painted in Calm sky too, the setting most rooms use. Night sky and
   Remembrance Day show it finished.
 - The picture for the printed card is ready before the painting starts.
 - **The wall writes in the room's own letters.** The newest planet is named at the
-  bottom left, like a caption, with one sentence at a time under it and no emoji.
+  bottom left, like a caption, with one sentence at a time under it and no emoji. The
+  words leave after 30 seconds. The manager can choose another time, or **Always**.
   Both fonts come from the room, so every computer shows the same wall.
 - **A new room shows planets "Like the drawing".** A room that saved its settings
   keeps its look, and an older manager tablet that does not know the setting now

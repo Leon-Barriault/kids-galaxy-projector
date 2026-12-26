@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.domain.behavior import (
     DEFAULT_ENABLED_THEMES,
+    LONGEST_NAME_SECONDS,
     BehaviorMode,
     CanadianRegion,
     EventFrequency,
@@ -29,6 +30,7 @@ class BehaviorUpdateRequest(BaseModel):
     # Left out by manager builds that predate them: the room keeps what it has.
     planet_rendering: PlanetRendering | None = None
     planet_visits: bool | None = None
+    newest_name_seconds: int | None = Field(default=None, ge=0, le=LONGEST_NAME_SECONDS)
     calm_mode: bool = True
     clean_wall: bool = False
     enabled_themes: list[GalaxyTheme] = Field(default_factory=lambda: list(DEFAULT_ENABLED_THEMES))
@@ -51,6 +53,11 @@ class BehaviorUpdateRequest(BaseModel):
             clean_wall=self.clean_wall,
             planet_visits=(
                 current.planet_visits if self.planet_visits is None else self.planet_visits
+            ),
+            newest_name_seconds=(
+                current.newest_name_seconds
+                if self.newest_name_seconds is None
+                else self.newest_name_seconds
             ),
             enabled_themes=tuple(self.enabled_themes),
         )

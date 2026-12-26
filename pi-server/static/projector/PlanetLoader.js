@@ -144,7 +144,10 @@ export class PlanetLoader {
         });
       },
       undefined,
-      () => this.celebration.textureLoadFailed(),
+      () => {
+        // The picture of a planet that was just removed is gone too.
+        if (this.kidPlanets.get(payload.id) === entity) this.celebration.textureLoadFailed();
+      },
     );
   }
 

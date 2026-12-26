@@ -55,6 +55,12 @@ so that the launch feels real.
 5. With reduced motion, the camera does not travel. With "Clean wall", no words
    appear.
 6. The manager can turn the visits off.
+7. A click on the wall does not end a visit. Whoever really turns the view has it for
+   a minute, but a new planet is still welcomed.
+8. The words about the newest planet leave after a time the manager chooses. It is
+   30 seconds to begin with.
+
+Léon asked for 7 and 8 on 2026-12-26 after he tried the wall.
 
 ### English and French copy
 
@@ -62,7 +68,9 @@ so that the launch feels real.
   « En visite chez »
 - Manager: "Visit each planet" / « Visiter chaque planète », with one line of
   help in each language
-- Guides: `daily` in both languages, for the new switch
+- Manager: "Name of the newest planet" / « Nom de la dernière planète », with
+  "10 s", "30 s", "1 min", "5 min" and "Always" / « Toujours »
+- Guides: `daily` in both languages, for the new switch and the new choice
 
 ## Story 4: a sky worth looking at
 

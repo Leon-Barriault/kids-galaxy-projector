@@ -159,6 +159,7 @@ class MainActivity : ComponentActivity() {
                             onCalmModeChange = managerViewModel::setCalmMode,
                             onCleanWallChange = managerViewModel::setCleanWall,
                             onPlanetVisitsChange = managerViewModel::setPlanetVisits,
+                            onNewestNameSecondsChange = managerViewModel::setNewestNameSeconds,
                             onRefreshRoomHealth = managerViewModel::refreshRoomHealth,
                         )
                     }

@@ -102,6 +102,13 @@
     <string name="calm_sky_hint">Ralentit le mur pour que les planètes dérivent doucement. Le mur ralentit aussi quand le projecteur demande moins de mouvement.</string>
     <string name="clean_wall">Mur dégagé</string>
     <string name="clean_wall_hint">Cache les noms et les messages sur le mur pour ne montrer que la galaxie.</string>
+    <string name="newest_name">Nom de la dernière planète</string>
+    <string name="newest_name_hint">Combien de temps il reste sur le mur.</string>
+    <string name="newest_name_ten_seconds">10 s</string>
+    <string name="newest_name_half_minute">30 s</string>
+    <string name="newest_name_one_minute">1 min</string>
+    <string name="newest_name_five_minutes">5 min</string>
+    <string name="newest_name_always">Toujours</string>
     <string name="planet_visits">Visiter chaque planète</string>
     <string name="planet_visits_hint">Le mur s’approche d’une nouvelle planète pendant qu’elle se peint, puis visite chaque planète à tour de rôle.</string>
     <string name="room_health_title">Santé de la salle</string>

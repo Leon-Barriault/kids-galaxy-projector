@@ -34,6 +34,15 @@ const HOW_OFTEN = [
   ['frequent', 'frequent'],
 ];
 
+/** In seconds. 0 is for as long as it is the newest. */
+const NAME_STAYS = [
+  [10, 'tenSeconds'],
+  [30, 'halfMinute'],
+  [60, 'oneMinute'],
+  [300, 'fiveMinutes'],
+  [0, 'always'],
+];
+
 /** The theme of the sky, the look of the planets and what moves on the wall. */
 export class SkyTab {
   /**
@@ -97,6 +106,7 @@ export class SkyTab {
         h('h2', {}, words.say('onTheWall')),
         this.#switch('calm_mode', () => ['calmSky', 'calmSkyWhy']),
         this.#switch('clean_wall', () => ['cleanWall', 'cleanWallWhy']),
+        this.#newestName(),
         this.#switch('planet_visits', () => ['planetVisits', 'planetVisitsWhy']),
         this.#switch('ambient_effects', () => ['ambient', 'ambientWhy']),
         this.#switch('asteroid_belt_enabled', (easter) =>
@@ -266,6 +276,27 @@ export class SkyTab {
       });
       row.append(button);
     }
+    return row;
+  }
+
+  /** How long the newest planet is named. A clean wall names nobody. */
+  #newestName() {
+    const { words } = this;
+    const row = h(
+      'div',
+      { class: 'switch-row' },
+      h(
+        'p',
+        { class: 'words' },
+        h('strong', {}, words.say('newestName')),
+        ' ',
+        h('span', {}, words.say('newestNameWhy')),
+      ),
+      this.#choice('newestName', 'newest_name_seconds', NAME_STAYS),
+    );
+    this.controls.push((settings) => {
+      row.hidden = settings.clean_wall;
+    });
     return row;
   }
 

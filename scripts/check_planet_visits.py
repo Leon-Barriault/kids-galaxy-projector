@@ -21,9 +21,11 @@ from playwright.sync_api import sync_playwright
 from check_projector import FAILURES, Server, check, chromium_executable, wait_for
 
 SIZE = {"width": 640, "height": 360}
-PLAN = "window.kidsGalaxy.engine.visits.plan"
+VISITS = "window.kidsGalaxy.engine.visits"
+PLAN = f"{VISITS}.plan"
 NEAR = f"{PLAN}.current?.near === true"
 IN_THE_WIDE_VIEW = f"{PLAN}.current === null"
+ON_ITS_WAY_BACK = f"{PLAN}.current?.leaving === true"
 
 ON_THE_WALL = """
 (id) => {
@@ -68,6 +70,21 @@ READABLE = """
 )
 """
 
+WITHOUT_WORDS = f"Object.keys(({READABLE.strip()})()).length === 0"
+
+LARGEST_ON_THE_WALL = """
+() => {
+  const { kidPlanets, engine } = window.kidsGalaxy;
+  const { camera } = engine.visits;
+  const near = ({ mesh }) => {
+    const { x, y, z } = mesh.position.clone().project(camera);
+    const isOnTheWall = Math.abs(x) < 1 && Math.abs(y) < 1 && z < 1;
+    return isOnTheWall ? 1 / mesh.position.distanceTo(camera.position) : 0;
+  };
+  return [...kidPlanets.values()].sort((a, b) => near(b) - near(a))[0].id;
+}
+"""
+
 NAMELESS = """
 (id) => {
   const { kidPlanets, engine } = window.kidsGalaxy;
@@ -82,6 +99,7 @@ DRAWN_ON_THE_WAY = """
   const { engine, renderer, kidPlanets } = window.kidsGalaxy;
   const { visits, galaxyScene, cameraController } = engine;
   const { plan } = visits;
+  delete visits.update;
   const drawn = (camera) => {
     galaxyScene.render(camera);
     return renderer.info.render.triangles;
@@ -106,10 +124,27 @@ DRAWN_ON_THE_WAY = """
 """
 
 
+# After a late picture the camera goes on from where it was, so it never jumps. A computer
+# without a graphics card is always late, and a short flight would take it a minute. Here the
+# camera takes every step that belongs to the time that went by.
+KEEP_TIME = """
+() => {
+  const { visits } = window.kidsGalaxy.engine;
+  const step = visits.update.bind(visits);
+  visits.update = (seconds) => {
+    let left = seconds;
+    for (; left > 0.1; left -= 0.1) step(0.1);
+    return step(left);
+  };
+}
+"""
+
+
 def open_wall(browser, server: Server, **options):
     page = browser.new_page(viewport=SIZE, **options)
     page.goto(f"{server.base}/", wait_until="load")
     wait_for(page, "window.kidsGalaxy?.engine.planetLoader.liveUpdates?.live", 20_000)
+    page.evaluate(KEEP_TIME)
     page.wait_for_timeout(1000)
     return page
 
@@ -136,6 +171,9 @@ def main() -> int:
         wait_for(page, f"{PLAN}.current?.kind === 'arrival'", 5_000)
         check(page.evaluate(f"{PLAN}.current?.id") == first, "the camera leaves for it at once")
         check(page.evaluate(READABLE) == {}, "the wall is quiet while the camera is on its way")
+        page.mouse.click(SIZE["width"] / 2, SIZE["height"] / 2)
+        page.wait_for_timeout(1000)
+        check(page.evaluate(f"{PLAN}.current?.leaving") is False, "a click on the wall does not call it back")
         wait_for(page, NEAR, 40_000)
         start = page.evaluate(ON_THE_WALL, first)
         check(0.6 <= start["height"] <= 0.75, f"it fills two thirds of the height ({start['height']:.2f})")
@@ -191,10 +229,61 @@ def main() -> int:
         wait_for(page, f"window.kidsGalaxy.kidPlanets.get('{second}').strokeReplayComplete", 20_000)
         check(page.evaluate(ON_THE_WALL, second)["painted"] == 1, "which is painted all the same")
 
+        print("\nwhoever moves the view has it to themselves")
+        server.update_behavior(planet_visits=True)
+        wait_for(page, f"{VISITS}.allowed")
+        page.mouse.move(200, 200)
+        page.mouse.down()
+        page.mouse.move(260, 200, steps=4)
+        check(page.evaluate(f"{VISITS}.allowed") is False, "the camera stays while somebody turns the view")
+        page.mouse.up()
+        page.evaluate(f"{PLAN}.rested = 1000; {VISITS}.handsOn -= 5")
+        page.wait_for_timeout(1500)
+        check(page.evaluate(IN_THE_WIDE_VIEW), "it does not go round by itself for a minute")
+        noah = server.upload("Noah", body_color="#ff7043")
+        wait_for(page, f"{PLAN}.current?.id === '{noah}'", 5_000)
+        check(page.evaluate(f"{PLAN}.current.kind") == "arrival", "but a new planet is welcomed all the same")
+
+        print("\nthe newest planet is named for as long as the manager chose")
+        server.update_behavior(newest_name_seconds=4)
+        wait_for(page, ON_ITS_WAY_BACK, 40_000)
+        words = page.evaluate(READABLE)
+        check(
+            words.get("kicker") == "La dernière planète" and words.get("name") == "Noah",
+            f"it is named when the camera turns back ({words})",
+        )
+        wait_for(page, WITHOUT_WORDS, 20_000)
+        check(page.evaluate(READABLE) == {}, "then the sky has the wall to itself")
+        wait_for(page, IN_THE_WIDE_VIEW, 40_000)
+        page.evaluate(f"{VISITS}.handsOn = 0; {PLAN}.rested = 1000")
+        wait_for(page, NEAR, 40_000)
+        words = page.evaluate(READABLE)
+        check(words.get("kicker") == "En visite chez", f"a planet that is visited is named ({words})")
+        wait_for(page, ON_ITS_WAY_BACK, 40_000)
+        check(page.evaluate(READABLE) == {}, "and after the visit the words are gone again")
+        server.update_behavior(newest_name_seconds=0)
+        wait_for(page, f"!{WITHOUT_WORDS}", 10_000)
+        words = page.evaluate(READABLE)
+        check(words.get("name") == "Noah", f"with 'always' the name comes back at once ({words})")
+        wait_for(page, IN_THE_WIDE_VIEW, 40_000)
+
+        print("\non a full wall")
+        for number in range(12 - page.evaluate("window.kidsGalaxy.kidPlanets.size")):
+            server.upload(f"Planet {number}", body_color="#26a69a", style=("ringed", "classic")[number % 2])
+            page.evaluate(f"{PLAN}.waiting.length = 0; {PLAN}.rested = 0")
+        page.evaluate(f"{VISITS}.handsOn = 60")
+        wait_for(page, IN_THE_WIDE_VIEW, 40_000)
+        wait_for(page, "window.kidsGalaxy.kidPlanets.size === 12", 20_000)
+        page.evaluate(f"{VISITS}.handsOn = 0; {PLAN}.rested = 0")
+        lea = server.upload("Léa", body_color="#e91e63")
+        wait_for(page, f"{PLAN}.current?.id === '{lea}'", 10_000)
+        wait_for(page, NEAR, 60_000)
+        check(page.evaluate(LARGEST_ON_THE_WALL) == lea, "it is the new planet that fills it")
+        check(0.5 < page.evaluate(ON_THE_WALL, lea)["x"] < 0.85, "right of its welcome")
+        wait_for(page, IN_THE_WIDE_VIEW, 60_000)
+
         print("\nthe way there is light")
         page.evaluate(f"{PLAN}.rested = 0")
-        server.update_behavior(planet_visits=True)
-        wait_for(page, "window.kidsGalaxy.engine.visits.allowed")
         drawn = page.evaluate(DRAWN_ON_THE_WAY, second)
         check(
             drawn["way"] <= drawn["wide"],
@@ -214,9 +303,12 @@ def main() -> int:
 
         print("\nreduced motion")
         server.update_behavior(planet_visits=True, projector_language="en")
+        # A full wall takes a slow computer half a minute to draw again.
+        server.clear()
+        alone = server.upload("Zoé", body_color="#26a69a")
         page = open_wall(browser, server, reduced_motion="reduce")
-        wait_for(page, is_finished(second), 30_000)
-        before = page.evaluate(ON_THE_WALL, second)["camera"]
+        wait_for(page, is_finished(alone), 30_000)
+        before = page.evaluate(ON_THE_WALL, alone)["camera"]
         third = server.upload("Tom", body_color="#ffd600")
         wait_for(page, "document.getElementById('celebration').classList.contains('show')", 10_000)
         words = page.evaluate(READABLE)

@@ -160,6 +160,17 @@ class ManagerViewModelTest {
         }
 
     @Test
+    fun `the newest planet is named for half a minute unless the manager chooses`() =
+        runTest(dispatcher) {
+            advanceUntilIdle()
+            assertEquals(30, viewModel.uiState.value.behaviorSettings.newestNameSeconds)
+
+            viewModel.setNewestNameSeconds(0)
+            advanceUntilIdle()
+            assertEquals(0, viewModel.uiState.value.behaviorSettings.newestNameSeconds)
+        }
+
+    @Test
     fun `room health loads the latest snapshot`() =
         runTest(dispatcher) {
             advanceUntilIdle()

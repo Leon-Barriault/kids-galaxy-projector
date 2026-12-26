@@ -19,6 +19,7 @@ def behavior_to_payload(behavior: GalaxyBehavior) -> dict:
         "calm_mode": behavior.calm_mode,
         "clean_wall": behavior.clean_wall,
         "planet_visits": behavior.planet_visits,
+        "newest_name_seconds": behavior.newest_name_seconds,
     }
 
 
@@ -39,5 +40,6 @@ def behavior_settings_to_payload(settings: GalaxyBehaviorSettings) -> dict:
         "calm_mode": settings.calm_mode,
         "clean_wall": settings.clean_wall,
         "planet_visits": settings.planet_visits,
+        "newest_name_seconds": settings.newest_name_seconds,
         "enabled_themes": [theme.value for theme in settings.enabled_themes],
     }

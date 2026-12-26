@@ -19,6 +19,10 @@ export class CelebrationEffect {
     this.theme = 'default';
     /** The newest planet, or null while the wall waits for one. */
     this.lastName = null;
+    /** How long it is named after its arrival, in seconds. 0 is for as long as it is the newest. */
+    this.nameSeconds = 0;
+    this.namedAt = 0;
+    this.nameTimer = null;
     /** The planet the camera visits, if it does. */
     this.visit = null;
     /** The planet that was welcomed last. */
@@ -77,13 +81,41 @@ export class CelebrationEffect {
     }
   }
 
+  /** @param {number} seconds the choice of the manager */
+  setNameSeconds(seconds) {
+    const wanted = seconds > 0 ? seconds : 0;
+    if (wanted === this.nameSeconds) return;
+    this.nameSeconds = wanted;
+    this.writeCaption();
+  }
+
+  /** The newest planet is news from now on. */
+  tellNews() {
+    this.namedAt = performance.now();
+    this.writeCaption();
+  }
+
+  /**
+   * How long the newest planet will still be named, in milliseconds. What people need
+   * to know, such as how to send the first planet, stays.
+   */
+  get nameTimeLeft() {
+    const mustStay = this.lastName === null || this.recovering || this.textureFailed;
+    if (mustStay || !this.nameSeconds) return Infinity;
+    return Math.max(0, this.namedAt + this.nameSeconds * 1000 - performance.now());
+  }
+
   /**
    * The planet that is visited, the newest one, or that the wall waits for one, and
-   * one sentence. A visit without a name leaves the words out.
+   * one sentence. A visit without a name and old news leave the words out.
    */
   writeCaption() {
-    this.captionEl?.classList.toggle('without-caption', this.visit?.name === '');
-    if (this.visit?.name === '') return;
+    clearTimeout(this.nameTimer);
+    const timeLeft = this.visit ? Infinity : this.nameTimeLeft;
+    const withoutWords = this.visit?.name === '' || timeLeft === 0;
+    this.captionEl?.classList.toggle('without-caption', withoutWords);
+    if (withoutWords) return;
+    if (timeLeft < Infinity) this.nameTimer = setTimeout(() => this.writeCaption(), timeLeft + 1);
     const copy = this.copy();
     const name = this.visit?.name ?? this.lastName;
     if (this.kickerEl) {
@@ -107,9 +139,11 @@ export class CelebrationEffect {
   }
 
   setPlanetName(name, celebrate = false) {
+    const isFirst = this.lastName === null;
     this.lastName = name;
     this.textureFailed = false;
-    this.writeCaption();
+    if (isFirst) this.tellNews();
+    else this.writeCaption();
     if (!this.planetNameEl) return;
     this.planetNameEl.classList.add('visible');
     if (!celebrate) return;
@@ -200,6 +234,7 @@ export class CelebrationEffect {
     const name = this.displayName(payload);
     const effect = this.arrivalEffect();
     this.setPlanetName(name, effect.celebrate);
+    this.tellNews();
     if (!effect.celebrate) return;
 
     this.burst(effect, FIREWORK_THEMES.has(this.theme) ? [[0.43, 0.34], [0.58, 0.3]] : [[0.5, 0.35]]);
@@ -214,7 +249,7 @@ export class CelebrationEffect {
   welcomeNear(payload) {
     const effect = this.arrivalEffect();
     if (!effect.celebrate) {
-      this.finishVisit();
+      this.finishVisit({ isNews: true });
       return;
     }
     this.burst(effect, [[0.6, 0.3], [0.8, 0.3]]);
@@ -231,11 +266,15 @@ export class CelebrationEffect {
     this.writeCaption();
   }
 
-  /** The camera turns back: name the newest planet again. */
-  finishVisit() {
+  /**
+   * The camera turns back. The newest planet is named again if its time is not over;
+   * after its own visit, it starts now.
+   */
+  finishVisit({ isNews = false } = {}) {
     this.visit = null;
     this.celebrationEl?.classList.remove('show');
-    this.writeCaption();
+    if (isNews) this.tellNews();
+    else this.writeCaption();
   }
 
   announce(name, { near }) {

@@ -55,6 +55,7 @@ globalThis.EventSource = class {
 
 const shown = [];
 let celebrations = 0;
+let missingPictures = 0;
 let behaviorRefreshes = 0;
 const loader = new PlanetLoader({
   scene: {},
@@ -63,6 +64,7 @@ const loader = new PlanetLoader({
     displayName: (payload) => payload.name || 'New planet',
     setPlanetName: (name) => shown.push(name),
     resetWaiting: () => shown.push('waiting'),
+    textureLoadFailed: () => (missingPictures += 1),
     show: () => (celebrations += 1),
   },
   gallerySize: 12,
@@ -143,11 +145,21 @@ check('a planet launched while the wall was asking stays', loader.kidPlanets.has
 check('a planet removed while the wall was asking stays away', !loader.kidPlanets.has('h'));
 check('the wall names the planet that was just launched', loader.kidPlanets.has('g') && shown.at(-1) === 'Lou', shown.at(-1));
 
-console.log('\n5. without a stream it goes back to asking all the time');
+console.log('\n5. a picture that does not come');
+const pictures = new Map();
+loader.textureLoader = { load: (url, _arrived, _progress, failed) => pictures.set(url, failed) };
+for (const id of ['g', 'i']) loader.loadTexture({ id }, loader.kidPlanets.get(id), id);
+stream.planet({ data: JSON.stringify({ has_planet: false, id: 'g', removed: true }) });
+pictures.get('g')();
+check('nobody misses the picture of a planet that has left', missingPictures === 0);
+pictures.get('i')();
+check('the wall says that a planet is still on its way', missingPictures === 1);
+
+console.log('\n6. without a stream it goes back to asking all the time');
 stream.error();
 check('only the quick question is left', running().length === 1 && running()[0] < 10000, running().join());
 
-console.log('\n6. the screen stays on');
+console.log('\n7. the screen stays on');
 {
   const page = new EventTarget();
   page.visibilityState = 'visible';

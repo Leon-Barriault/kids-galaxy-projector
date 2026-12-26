@@ -225,6 +225,20 @@ def test_clean_wall_reaches_the_effective_behavior(resolver):
     assert behavior.clean_wall is True
 
 
+def test_the_newest_planet_is_named_for_half_a_minute_unless_the_manager_chooses(resolver):
+    day = date(2026, 5, 12)
+
+    assert resolver.effective(GalaxyBehaviorSettings(), day).newest_name_seconds == 30
+    always = GalaxyBehaviorSettings(newest_name_seconds=0)
+    assert resolver.effective(always, day).newest_name_seconds == 0
+
+
+@pytest.mark.parametrize("seconds", [-1, 3601])
+def test_a_name_delay_outside_its_range_is_rejected(seconds):
+    with pytest.raises(ValueError):
+        GalaxyBehaviorSettings(newest_name_seconds=seconds)
+
+
 def test_night_sky_can_be_selected_manually(resolver):
     settings = GalaxyBehaviorSettings(
         mode=BehaviorMode.MANUAL,

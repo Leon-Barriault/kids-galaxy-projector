@@ -187,11 +187,11 @@ class Server:
         )
 
     def prepare(self) -> None:
-        """Keep the camera in the wide view, where these checks look.
+        """Keep the camera in the wide view and the words on the wall for these checks.
 
-        check_planet_visits.py lets it travel.
+        check_planet_visits.py lets the camera travel and the words go.
         """
-        self.update_behavior(planet_visits=False)
+        self.update_behavior(planet_visits=False, newest_name_seconds=0)
 
     def __exit__(self, *_exc: object) -> None:
         if self._process:
