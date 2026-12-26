@@ -5,6 +5,7 @@ from app.infrastructure.certificate_signer import (
     LocalEnrollmentSigner,
     SignerUnavailable,
     UnavailableSigner,
+    write_nginx_crl,
 )
 from app.infrastructure.openssl_csr import fingerprint_sha256, inspect_csr_pem
 from tests.helpers_enrollment import make_csr, write_enrollment_pki
@@ -45,3 +46,16 @@ def test_unavailable_signer_still_inspects(tmp_path):
     with pytest.raises(SignerUnavailable):
         signer.room_ca_pem()
     signer.revoke_serial("AA", legacy=True)
+
+
+def test_write_nginx_crl_keeps_inode_and_advances_mtime(tmp_path):
+    cert_dir = tmp_path / "certs"
+    write_enrollment_pki(cert_dir)
+    write_nginx_crl(cert_dir)
+    crl = cert_dir / "ca.crl"
+    before = crl.stat()
+    write_nginx_crl(cert_dir)
+    after = crl.stat()
+    assert after.st_ino == before.st_ino
+    assert int(after.st_mtime) > int(before.st_mtime)
+    assert crl.read_text(encoding="utf-8").count("BEGIN X509 CRL") >= 2

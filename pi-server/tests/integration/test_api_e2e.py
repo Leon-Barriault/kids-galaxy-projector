@@ -186,3 +186,21 @@ class TestUploadServingSecurity:
 
     def test_missing_upload_is_404(self, client):
         assert client.get("/uploads/does-not-exist.png").status_code == 404
+
+    def test_upload_removed_after_lookup_is_404_not_500(
+        self, client, upload_planet, repository, monkeypatch
+    ):
+        created = upload_planet("Race")
+        real_resolve = repository.resolve_image
+
+        def resolve_then_vanish(filename: str):
+            path = real_resolve(filename)
+            if path is not None:
+                path.unlink(missing_ok=True)
+            return path
+
+        monkeypatch.setattr(repository, "resolve_image", resolve_then_vanish)
+        response = client.get(created["url"])
+        assert response.status_code == 404
+        manifest = client.get(created["drawing_manifest_url"])
+        assert manifest.status_code == 404

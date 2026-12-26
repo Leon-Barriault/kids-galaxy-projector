@@ -108,7 +108,17 @@ def build_projector_router(container: ApiContainer) -> APIRouter:
                 status_code=404,
                 detail=localized(request, "planet_not_found"),
             )
-        return FileResponse(path)
+        # Gallery eviction and clear-all can unlink the file after lookup.
+        # FileResponse then raises and becomes HTTP 500; a missing planet is 404.
+        try:
+            content = await run_blocking(path.read_bytes)
+        except FileNotFoundError:
+            raise HTTPException(
+                status_code=404,
+                detail=localized(request, "planet_not_found"),
+            ) from None
+        media_type = "image/png" if safe_name.endswith(".png") else "application/json"
+        return Response(content=content, media_type=media_type)
 
     @router.get("/api/events", dependencies=[Depends(projector_only)])
     async def planet_events(request: Request):
