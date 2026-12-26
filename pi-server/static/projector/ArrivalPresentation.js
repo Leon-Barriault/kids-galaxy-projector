@@ -28,18 +28,19 @@ export function prepareArrivalReveal(entity) {
 }
 
 /**
- * Scale a new planet in and, when allowed, replay its strokes.
+ * Let a new planet grow into its place. Its strokes follow when its moment has
+ * come: when the camera is near, or at once if the camera does not come.
  *
  * @param {import('./PlanetEntity.js').PlanetEntity} entity
  */
-export function playArrivalPresentation(entity) {
-  if (!entity || entity.disposed) return Promise.resolve(false);
-  if (entity.celebrate) entity.animator?.scaleIn(entity.mesh);
-
-  const behavior = currentBehavior();
-  if (!shouldReplayStrokes(entity, behavior, prefersReducedMotion())) {
+export async function playArrivalPresentation(entity) {
+  if (!entity.celebrate) return false;
+  entity.animator.scaleIn(entity.mesh);
+  await entity.turnToPaint;
+  if (entity.disposed) return false;
+  if (!shouldReplayStrokes(entity, currentBehavior(), prefersReducedMotion())) {
     skipStrokeReplay(entity);
-    return Promise.resolve(false);
+    return false;
   }
   return playStrokeReplay(entity);
 }

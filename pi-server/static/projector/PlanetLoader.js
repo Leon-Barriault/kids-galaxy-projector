@@ -50,6 +50,10 @@ export class PlanetLoader {
     this.ticket = 0;
     this.appliedTicket = 0;
     this.liveUpdates = null;
+    this.welcome = (entity) => {
+      this.celebration.show(entity.sourcePayload);
+      entity.startPainting();
+    };
     // How kid drawings are wrapped onto planets; chosen on the manager tablet.
     this.planetRendering = PLANET_RENDERING_CLASSIC;
   }
@@ -187,7 +191,14 @@ export class PlanetLoader {
       this.loadTexture(payload, entity, textureUrl);
     });
 
-    if (celebrate) this.celebration.show(payload);
+    if (!celebrate) return;
+    this.nameNewest();
+    this.welcome(entity);
+  }
+
+  /** Who welcomes a new planet, wired in the composition root. */
+  welcomeWith(welcome) {
+    this.welcome = welcome;
   }
 
   /** A planet leaves the wall, and its name with it. */

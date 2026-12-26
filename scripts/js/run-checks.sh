@@ -48,6 +48,7 @@ cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/GalleryView.js" "${projector}/SaturnPlanetRings.js" \
    "${projector}/PaintedColour.js" "${projector}/PlanetBody.js" \
    "${projector}/PictureRate.js" "${projector}/PlanetShadows.js" \
+   "${projector}/VisitPlan.js" \
    "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"
 
@@ -66,6 +67,8 @@ export class PlanetEntity {
   }
 
   applyTexture() {}
+
+  startPainting() {}
 
   takeOrbit(orbit) {
     Object.assign(this, orbit);
@@ -86,7 +89,7 @@ for check in check_relief_geometry.mjs check_studio_environment.mjs \
              check_shuttle_pointer.mjs check_christmas_visuals.mjs \
              check_orbit_lanes.mjs check_wall_presentation.mjs \
              check_stroke_replay.mjs check_painted_strokes.mjs \
-             check_picture_rate.mjs \
+             check_picture_rate.mjs check_visit_plan.mjs \
              check_wall_stays_current.mjs \
              derive_tone_exposure.mjs; do
   echo "=============================================================="

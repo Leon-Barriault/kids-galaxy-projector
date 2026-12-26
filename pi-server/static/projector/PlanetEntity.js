@@ -90,6 +90,8 @@ export class PlanetEntity {
     this.sourcePayload = null;
     this.celebrate = Boolean(celebrate);
     this.strokeReplayComplete = !celebrate;
+    // A new planet waits for its moment before its strokes appear.
+    this.turnToPaint = new Promise((resolve) => { this.startPainting = resolve; });
     this.atmosphereRim = null;
     this.strokeReveal = null;
     /** The full shape, for a close look and for the printed card. */
@@ -398,6 +400,17 @@ export class PlanetEntity {
         record.object.rotation.y += 0.003;
       }
     });
+  }
+
+  /** Whether the drawing is on the planet, so that it can be shown. */
+  get isFinished() {
+    return Boolean(this.mesh.visible && this.mesh.material.userData.kidsGalaxyManifestStrokeSurface);
+  }
+
+  /** The body with every stroke in its shape for a close look, the light one from afar. */
+  showFullBody(close) {
+    if (this.disposed || !this.wideBody) return;
+    this.mesh.geometry = close ? this.fullBody : this.wideBody;
   }
 
   applyTexture(texture) {

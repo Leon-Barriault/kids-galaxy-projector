@@ -173,6 +173,10 @@ export class ProjectorSnapshotPublisher {
   capture(entity) {
     const exportScene = this.createExportScene(entity);
     const wearWallFinish = wearCardFinish(entity.mesh.material);
+    // A card shows the finished drawing, also while the wall still paints it.
+    const strokes = entity.strokeReveal?.uPaintedUpTo;
+    const painted = strokes?.value;
+    if (strokes) strokes.value = 1;
     const target = new THREE.WebGLRenderTarget(SNAPSHOT_SIZE, SNAPSHOT_SIZE, {
       depthBuffer: true,
       stencilBuffer: false,
@@ -211,6 +215,7 @@ export class ProjectorSnapshotPublisher {
       }
     } finally {
       wearWallFinish();
+      if (strokes) strokes.value = painted;
       // Restore the live framebuffer *before* any asynchronous PNG encoding.
       // canvas.toBlob() can take long enough for multiple animation frames on a
       // kiosk. Keeping the off-screen target bound until its callback completes

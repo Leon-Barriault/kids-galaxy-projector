@@ -67,6 +67,7 @@
       margin-bottom: auto;
       font: 600 clamp(18px, 1.5vw, 34px)/1 'Baloo 2', 'Nunito', sans-serif;
       color: #f4f7ff;
+      text-shadow: 0 0 14px rgba(2, 4, 16, 0.8);
       opacity: 0.86;
     }
 
@@ -82,10 +83,25 @@
       stroke-linecap: round;
     }
 
+    /* While the camera is on its way to a new planet the wall says nothing. */
+    #ui::before,
+    #kicker,
+    #status {
+      transition: opacity 0.6s ease;
+    }
+
+    #ui.without-caption::before,
+    #ui.without-caption #kicker,
+    #ui.without-caption #planet-name,
+    #ui.without-caption #status {
+      opacity: 0;
+    }
+
     #kicker {
       font-weight: 700;
       font-size: clamp(17px, 1.45vw, 34px);
       color: #ffc861;
+      text-shadow: 0 0 3px rgba(2, 4, 16, 0.9), 0 0 16px rgba(2, 4, 16, 0.9);
     }
 
     /* fitPlanetName() makes a long name smaller until it fits on one line. */
@@ -94,7 +110,7 @@
       font: 700 clamp(40px, 5.2vw, 124px)/1.12 'Baloo 2', 'Nunito', sans-serif;
       letter-spacing: -0.012em;
       white-space: nowrap;
-      text-shadow: 0 2px 24px rgba(2, 4, 16, 0.65);
+      text-shadow: 0 2px 24px rgba(2, 4, 16, 0.75);
       transform-origin: left center;
       opacity: 0;
       transform: translateY(12px);
@@ -122,7 +138,7 @@
       font-size: clamp(17px, 1.5vw, 36px);
       line-height: 1.35;
       color: #d5e0ff;
-      text-shadow: 0 1px 12px rgba(2, 4, 16, 0.8);
+      text-shadow: 0 0 3px rgba(2, 4, 16, 0.8), 0 1px 14px rgba(2, 4, 16, 0.9);
     }
 
     #celebration {
@@ -141,6 +157,25 @@
     #celebration.show {
       opacity: 1;
       transform: translateX(-50%) scale(1);
+    }
+
+    /* Near a new planet the words are large, on its left. */
+    #celebration.near {
+      left: 3vw;
+      top: 50%;
+      width: 42vw;
+      text-align: left;
+      transform: translateY(-42%);
+      transition: opacity 0.6s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #celebration.near.show {
+      transform: translateY(-50%);
+    }
+
+    #celebration.near .msg {
+      font-size: clamp(40px, 5.4vw, 130px);
+      line-height: 1.02;
     }
 
     #celebration .msg {

@@ -14,10 +14,12 @@ import { CelebrationEffect } from './projector/CelebrationEffect.js';
 import { applyDesktopVisualUpgrade } from './projector/DesktopVisualUpgrade.js';
 import { GalaxyEnvironment } from './projector/GalaxyEnvironment.js';
 import { GalaxyScene } from './projector/GalaxyScene.js';
+import { prefersReducedMotion } from './projector/MotionPolicy.js';
 import { PictureRate } from './projector/PictureRate.js';
 import { PlanetAnimator } from './projector/PlanetAnimator.js';
 import { PlanetLoader } from './projector/PlanetLoader.js';
 import { installPlanetRenderPipeline } from './projector/PlanetRenderPipeline.js';
+import { PlanetVisits } from './projector/PlanetVisits.js';
 import { installPolarMagnetSweep3D } from './projector/PolarMagnetSweep3D.js';
 import { ProjectorBehaviorController } from './projector/ProjectorBehaviorController.js';
 import {
@@ -74,6 +76,7 @@ installPolarMagnetSweep3D();
 
 const container = document.getElementById('canvas-container');
 const celebration = new CelebrationEffect({
+  captionEl: document.getElementById('ui'),
   kickerEl: document.getElementById('kicker'),
   planetNameEl: document.getElementById('planet-name'),
   statusEl: document.getElementById('status'),
@@ -120,6 +123,16 @@ behaviorController.onPlanetRenderingChange((rendering) =>
   planetLoader.setPlanetRendering(rendering),
 );
 
+// The camera welcomes a new planet and then visits every planet in turn.
+const visits = new PlanetVisits({
+  view: cameraController,
+  planets: planetLoader.kidPlanets,
+  celebration,
+  behavior: () => behaviorController.current,
+  reducedMotion: () => prefersReducedMotion(),
+});
+planetLoader.welcomeWith((entity) => visits.welcome(entity));
+
 const timer = new THREE.Timer();
 // A computer that cannot keep up gets a slightly softer wall, never a jerky one.
 const pictureRate = new PictureRate({
@@ -133,7 +146,7 @@ function animate(timestamp) {
   environment.update(t);
   planetLoader.update(t);
   cameraController.update();
-  galaxyScene.render(cameraController.camera);
+  galaxyScene.render(visits.update(timer.getDelta()));
 }
 
 const lifecycle = new ProjectorLifecycle({
@@ -168,6 +181,7 @@ window.kidsGalaxy = {
     shuttlePointer,
     lifecycle,
     pictureRate,
+    visits,
   },
 };
 

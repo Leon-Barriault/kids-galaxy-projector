@@ -2,11 +2,11 @@
 """A long day does not fill the memory of the wall.
 
 The wall runs for eight hours or more. What could fill its memory is not the
-time but what happens: planets come and go, the season changes, a comet passes,
-the manager picks another look. This check plays those moments again and again at
-full speed. After each round it counts the shapes and pictures the graphics card
-holds that no visible thing uses: the few the wall keeps on purpose, and none
-that a planet left behind.
+time but what happens: planets come and go, the camera visits them, the season
+changes, a comet passes, the manager picks another look. This check plays those
+moments again and again at full speed. After each round it counts the shapes and
+pictures the graphics card holds that no visible thing uses: the few the wall
+keeps on purpose, and none that a planet left behind.
 
     python scripts/check_wall_memory.py              # a few rounds, for CI
     python scripts/check_wall_memory.py --rounds 40  # as many planets as a busy week
@@ -150,7 +150,9 @@ def main() -> int:
     rounds = parser.parse_args().rounds
 
     with Server() as server, sync_playwright() as playwright:
-        server.update_behavior(mode="manual", manual_theme="default", ambient_effects=True)
+        server.update_behavior(
+            mode="manual", manual_theme="default", ambient_effects=True, planet_visits=True
+        )
         browser = playwright.chromium.launch(
             executable_path=chromium_executable(),
             args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],

@@ -172,6 +172,9 @@ class Server:
                 break
             try:
                 if httpx.get(f"{self.base}/health", timeout=1).status_code == 200:
+                    # The camera stays in the wide view, where these checks look.
+                    # check_planet_visits.py lets it travel.
+                    self.update_behavior(planet_visits=False)
                     return self
             except httpx.HTTPError:
                 time.sleep(0.2)

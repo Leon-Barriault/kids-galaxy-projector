@@ -6,7 +6,8 @@ const FIREWORK_THEMES = new Set(['canada-day', 'fete-nationale', 'new-year']);
 
 /** Owns the projector's DOM feedback for arrivals, localization and empty state. */
 export class CelebrationEffect {
-  constructor({ kickerEl, planetNameEl, statusEl, celebrationEl, sparklesEl, badgeLabelEl }) {
+  constructor({ captionEl, kickerEl, planetNameEl, statusEl, celebrationEl, sparklesEl, badgeLabelEl }) {
+    this.captionEl = captionEl;
     this.kickerEl = kickerEl;
     this.planetNameEl = planetNameEl;
     this.statusEl = statusEl;
@@ -16,8 +17,12 @@ export class CelebrationEffect {
     this.timer = null;
     this.language = 'en';
     this.theme = 'default';
-    /** The planet the wall names now, or null while it waits for one. */
+    /** The newest planet, or null while the wall waits for one. */
     this.lastName = null;
+    /** The planet the camera visits, if it does. */
+    this.visit = null;
+    /** The planet that was welcomed last. */
+    this.announced = null;
     this.textureFailed = false;
     this.recovering = false;
     this.setLanguage(this.language);
@@ -45,11 +50,14 @@ export class CelebrationEffect {
     this.clearCelebration();
   }
 
+  clearTimer() {
+    if (this.timer === null) return;
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+
   clearCelebration() {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
+    this.clearTimer();
     this.celebrationEl?.classList.remove('show');
     this.sparklesEl?.replaceChildren();
     this.planetNameEl?.classList.remove('celebrate');
@@ -63,19 +71,26 @@ export class CelebrationEffect {
     if (this.badgeLabelEl) this.badgeLabelEl.textContent = copy.badge;
     this.writeCaption();
 
-    if (this.celebrationEl?.classList.contains('show') && this.lastName) {
+    if (this.celebrationEl?.classList.contains('show')) {
       const msg = this.celebrationEl.querySelector('.msg');
-      if (msg) msg.textContent = this.joinedSky(this.lastName);
+      if (msg) msg.textContent = this.joinedSky(this.announced);
     }
   }
 
-  /** The newest planet by name, or that the wall waits for one, and one sentence. */
+  /**
+   * The planet that is visited, the newest one, or that the wall waits for one, and
+   * one sentence. A visit without a name leaves the words out.
+   */
   writeCaption() {
+    this.captionEl?.classList.toggle('without-caption', this.visit?.name === '');
+    if (this.visit?.name === '') return;
     const copy = this.copy();
-    const waiting = this.lastName === null;
-    if (this.kickerEl) this.kickerEl.textContent = waiting ? '' : copy.newest;
+    const name = this.visit?.name ?? this.lastName;
+    if (this.kickerEl) {
+      this.kickerEl.textContent = this.visit ? copy.visiting : name === null ? '' : copy.newest;
+    }
     if (this.planetNameEl) {
-      this.planetNameEl.textContent = waiting ? copy.waiting : this.lastName;
+      this.planetNameEl.textContent = name ?? copy.waiting;
       fitPlanetName(this.planetNameEl);
     }
     if (this.statusEl) this.statusEl.textContent = this.sentence(copy);
@@ -180,29 +195,61 @@ export class CelebrationEffect {
     }
   }
 
+  /** Welcome a new planet seen from afar. */
   show(payload) {
     const name = this.displayName(payload);
     const effect = this.arrivalEffect();
     this.setPlanetName(name, effect.celebrate);
     if (!effect.celebrate) return;
 
-    if (FIREWORK_THEMES.has(this.theme)) {
-      const first = Math.ceil(effect.count * 0.58);
-      this.burstSparkles(first, effect.colors, 0.43, 0.34);
-      this.burstSparkles(effect.count - first, effect.colors, 0.58, 0.3);
-    } else {
-      this.burstSparkles(effect.count, effect.colors);
-    }
-
-    if (!this.celebrationEl) return;
-    const msg = this.celebrationEl.querySelector('.msg');
-    if (msg) msg.textContent = this.joinedSky(name);
-    this.celebrationEl.classList.add('show');
-
-    if (this.timer !== null) clearTimeout(this.timer);
+    this.burst(effect, FIREWORK_THEMES.has(this.theme) ? [[0.43, 0.34], [0.58, 0.3]] : [[0.5, 0.35]]);
+    this.announce(name, { near: false });
     this.timer = setTimeout(() => {
-      this.celebrationEl.classList.remove('show');
+      this.celebrationEl?.classList.remove('show');
       this.timer = null;
     }, 2800);
+  }
+
+  /** Welcome a new planet while the camera is near it: it fills the right half. */
+  welcomeNear(payload) {
+    const effect = this.arrivalEffect();
+    if (!effect.celebrate) {
+      this.finishVisit();
+      return;
+    }
+    this.burst(effect, [[0.6, 0.3], [0.8, 0.3]]);
+    this.announce(this.displayName(payload), { near: true });
+  }
+
+  /**
+   * The camera is on its way to a planet. A planet without a name, and a new one
+   * that is not painted yet, have the wall to themselves.
+   */
+  startVisit(name) {
+    this.clearCelebration();
+    this.visit = { name: name || '' };
+    this.writeCaption();
+  }
+
+  /** The camera turns back: name the newest planet again. */
+  finishVisit() {
+    this.visit = null;
+    this.celebrationEl?.classList.remove('show');
+    this.writeCaption();
+  }
+
+  announce(name, { near }) {
+    this.clearTimer();
+    this.announced = name;
+    const msg = this.celebrationEl?.querySelector('.msg');
+    if (!msg) return;
+    msg.textContent = this.joinedSky(name);
+    this.celebrationEl.classList.toggle('near', near);
+    this.celebrationEl.classList.add('show');
+  }
+
+  burst({ count, colors }, places) {
+    const share = Math.ceil(count / places.length);
+    places.forEach(([x, y]) => this.burstSparkles(share, colors, x, y));
   }
 }

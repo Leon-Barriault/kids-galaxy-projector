@@ -131,6 +131,7 @@ check-projector:
 	python3 scripts/check_manager_page.py
 	python3 scripts/check_stroke_edges.py
 	python3 scripts/check_graphics_recovery.py
+	python3 scripts/check_planet_visits.py
 	python3 scripts/check_wall_memory.py
 
 check-render-math:
