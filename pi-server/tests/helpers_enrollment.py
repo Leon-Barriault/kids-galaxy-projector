@@ -182,6 +182,144 @@ def write_enrollment_pki(cert_dir: Path) -> None:
     )
 
 
+def _openssl(args: list[str]) -> None:
+    subprocess.run(args, check=True, capture_output=True)
+
+
+def _write_ca_db(cert_dir: Path, ca_cert: Path, ca_key: Path) -> Path:
+    db = cert_dir / "dated-ca-db"
+    db.mkdir(parents=True, exist_ok=True)
+    (db / "index.txt").write_text("", encoding="utf-8")
+    (db / "index.txt.attr").write_text("unique_subject = no\n", encoding="utf-8")
+    (db / "serial").write_text("1000\n", encoding="utf-8")
+    (db / "openssl.cnf").write_text(
+        "\n".join(
+            [
+                "[ ca ]",
+                "default_ca = room_ca",
+                "[ room_ca ]",
+                f"dir = {db}",
+                "database = $dir/index.txt",
+                "new_certs_dir = $dir",
+                f"certificate = {ca_cert}",
+                f"private_key = {ca_key}",
+                "serial = $dir/serial",
+                "default_md = sha256",
+                "policy = room_policy",
+                "unique_subject = no",
+                "copy_extensions = copy",
+                "[ room_policy ]",
+                "commonName = supplied",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return db
+
+
+def write_dated_room_pki(
+    cert_dir: Path,
+    *,
+    startdate: str,
+    enddate: str,
+    ca_cn: str = "KidsGalaxy-CA",
+) -> None:
+    """Write CA, enrollment CA, and server certs with an explicit validity window.
+
+    Dates use OpenSSL ``YYMMDDHHMMSSZ`` form so tests can mint already-expired
+    or not-yet-valid room cards without waiting for the clock.
+    """
+    cert_dir.mkdir(parents=True, exist_ok=True)
+    issuer_key = cert_dir / "issuer.key"
+    issuer_crt = cert_dir / "issuer.crt"
+    _openssl(["openssl", "genrsa", "-out", str(issuer_key), "2048"])
+    _openssl(
+        [
+            "openssl",
+            "req",
+            "-x509",
+            "-new",
+            "-nodes",
+            "-key",
+            str(issuer_key),
+            "-sha256",
+            "-days",
+            "30",
+            "-out",
+            str(issuer_crt),
+            "-subj",
+            "/CN=KidsGalaxy-Test-Issuer",
+            "-addext",
+            "basicConstraints=critical,CA:TRUE",
+        ]
+    )
+    db = _write_ca_db(cert_dir, issuer_crt, issuer_key)
+
+    def _issue(name: str, subject: str, ext: str) -> None:
+        key = cert_dir / f"{name}.key"
+        csr = cert_dir / f"{name}.csr"
+        crt = cert_dir / f"{name}.crt"
+        ext_path = cert_dir / f"{name}.ext"
+        _openssl(["openssl", "genrsa", "-out", str(key), "2048"])
+        _openssl(
+            [
+                "openssl",
+                "req",
+                "-new",
+                "-key",
+                str(key),
+                "-out",
+                str(csr),
+                "-subj",
+                subject,
+            ]
+        )
+        ext_path.write_text(ext, encoding="utf-8")
+        _openssl(
+            [
+                "openssl",
+                "ca",
+                "-batch",
+                "-config",
+                str(db / "openssl.cnf"),
+                "-in",
+                str(csr),
+                "-out",
+                str(crt),
+                "-startdate",
+                startdate,
+                "-enddate",
+                enddate,
+                "-extfile",
+                str(ext_path),
+                "-notext",
+            ]
+        )
+        csr.unlink(missing_ok=True)
+        ext_path.unlink(missing_ok=True)
+
+    _issue(
+        "ca",
+        f"/CN={ca_cn}",
+        "basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n",
+    )
+    _issue(
+        "enrollment-ca",
+        "/CN=KidsGalaxy-Enrollment-CA",
+        "basicConstraints=critical,CA:TRUE,pathlen:0\n"
+        "keyUsage=critical,keyCertSign,cRLSign\n"
+        "extendedKeyUsage=clientAuth\n",
+    )
+    _issue(
+        "server",
+        "/CN=kids-galaxy.local",
+        "basicConstraints=critical,CA:FALSE\n"
+        "keyUsage=critical,digitalSignature,keyEncipherment\n"
+        "extendedKeyUsage=serverAuth\n",
+    )
+
+
 def make_csr(tmp: Path, subject: str = "/CN=ignored/OU=manager") -> str:
     key = tmp / "tablet.key"
     csr = tmp / "tablet.csr"

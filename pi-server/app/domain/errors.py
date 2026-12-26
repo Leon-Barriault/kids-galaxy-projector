@@ -21,6 +21,8 @@ class DomainError(Exception):
 
     #: Catalog key used when a subclass is raised without an explicit message.
     default_message_key = "something_went_wrong"
+    #: Optional machine-readable code for clients that branch on the failure.
+    error_code: str | None = None
 
     def __init__(
         self,

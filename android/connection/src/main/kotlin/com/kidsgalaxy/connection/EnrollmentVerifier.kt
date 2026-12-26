@@ -3,7 +3,9 @@ package com.kidsgalaxy.connection
 import java.io.ByteArrayInputStream
 import java.security.MessageDigest
 import java.security.PublicKey
+import java.security.cert.CertificateExpiredException
 import java.security.cert.CertificateFactory
+import java.security.cert.CertificateNotYetValidException
 import java.security.cert.X509Certificate
 import java.util.Base64
 import javax.security.auth.x500.X500Principal
@@ -19,6 +21,14 @@ object EnrollmentVerifier {
     ) {
         val ca = parse(caPem)
         val leaf = parse(certificatePem)
+        try {
+            ca.checkValidity()
+            leaf.checkValidity()
+        } catch (_: CertificateExpiredException) {
+            throw EnrollmentException(EnrollmentFailure.EXPIRED)
+        } catch (_: CertificateNotYetValidException) {
+            throw EnrollmentException(EnrollmentFailure.EXPIRED)
+        }
         val fingerprint = sha256(ca.encoded)
         if (fingerprint != expectedFingerprint.lowercase()) {
             throw EnrollmentException(EnrollmentFailure.SERVER)

@@ -47,8 +47,11 @@ fails, the picker still accepts a typed address.
 - Health: http://127.0.0.1:8000/health  
 - Optional projector mock: `docker compose --profile full up` → http://127.0.0.1:8080
 
-The bench Compose file binds loopback and sets `INSECURE_DEV=1`. Field machines
-use `docker-compose.secure.yml`. Do not publish an unauthenticated API on the LAN.
+The bench Compose file binds loopback and sets `INSECURE_DEV=1`. On that path
+the server creates a local self-signed CA and server certificate when the cert
+directory is empty or the cards are expired, so Manager QR enrollment can be
+tried without a pre-provisioned room PKI. Field machines use
+`docker-compose.secure.yml`. Do not publish an unauthenticated API on the LAN.
 
 Point the Android emulator at `http://10.0.2.2:8000/`. A physical tablet on the
 bench needs the host loopback forwarded, or the secure gateway.

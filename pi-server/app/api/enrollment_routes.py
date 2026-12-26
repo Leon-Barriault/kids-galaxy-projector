@@ -121,11 +121,12 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
 
     @router.get("/api/enroll/ca")
     async def enroll_ca():
+        fingerprint = enrollment.ensure_certificates_ready()
         return _no_store(
             {
-                "ca_certificate": container.certificate_signer.room_ca_pem(),
-                "enrollment_ca_certificate": container.certificate_signer.enrollment_ca_pem(),
-                "ca_fingerprint": container.certificate_signer.ca_fingerprint_sha256(),
+                "ca_certificate": enrollment.room_ca_pem(),
+                "enrollment_ca_certificate": enrollment.enrollment_ca_pem(),
+                "ca_fingerprint": fingerprint,
             }
         )
 

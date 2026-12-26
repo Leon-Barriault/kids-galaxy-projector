@@ -20,6 +20,8 @@ build/
 # the wrapper is how CI and new contributors get a reproducible Gradle version.
 
 # Certificates and keys - generated per deployment, never committed
+/certs/
+**/.local-dev-certs.lock
 pi-server/certs/*.crt
 pi-server/certs/*.key
 pi-server/certs/*.p12

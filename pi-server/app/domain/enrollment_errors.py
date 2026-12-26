@@ -41,3 +41,13 @@ class SetupLockedError(EnrollmentError):
 
 class ManagerAlreadyLinkedError(EnrollmentError):
     default_message_key = "setup_manager_exists_title"
+
+
+class EnrollmentCertificatesUnavailableError(EnrollmentError):
+    default_message_key = "enrollment_certs_unavailable"
+    error_code = "enrollment_certs_unavailable"
+
+
+class RoomCertificateExpiredError(EnrollmentError):
+    default_message_key = "room_certificate_expired"
+    error_code = "room_certificate_expired"

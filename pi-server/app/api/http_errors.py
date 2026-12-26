@@ -11,8 +11,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.domain.enrollment_errors import (
+    EnrollmentCertificatesUnavailableError,
     LastManagerError,
     ManagerAlreadyLinkedError,
+    RoomCertificateExpiredError,
     SetupLockedError,
     TokenExpiredError,
     TokenUnknownError,
@@ -46,15 +48,24 @@ def status_for(error: DomainError) -> int:
         return 400
     if isinstance(error, NotFoundError):
         return 404
+    if isinstance(error, (EnrollmentCertificatesUnavailableError, RoomCertificateExpiredError)):
+        return 503
     return 500
 
 
 async def domain_error_handler(request: Request, error: Exception) -> JSONResponse:
     if not isinstance(error, DomainError):
         raise error
+    payload = {"detail": detail_for(request, error)}
+    if error.error_code:
+        payload["code"] = error.error_code
+    headers = {}
+    if status_for(error) == 503:
+        headers["Cache-Control"] = "no-store"
     return JSONResponse(
         status_code=status_for(error),
-        content={"detail": detail_for(request, error)},
+        content=payload,
+        headers=headers,
     )
 
 

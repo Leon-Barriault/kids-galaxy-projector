@@ -37,14 +37,17 @@ from app.domain.behavior import SeasonalThemeResolver
 from app.domain.galaxy import Galaxy
 from app.infrastructure.behavior_repository import JsonBehaviorRepository
 from app.infrastructure.certificate_signer import (
+    LocalEnrollmentSigner,
     UnavailableSigner,
     UnixSocketCertificateSigner,
 )
+from app.infrastructure.certificate_validity import FileCertificateInspector
 from app.infrastructure.clock import SystemClock
 from app.infrastructure.enrollment_store import JsonEnrollmentStore
 from app.infrastructure.event_publisher import InMemoryEventPublisher
 from app.infrastructure.filesystem_repository import FileSystemPlanetRepository
 from app.infrastructure.image_processor import PillowImageProcessor
+from app.infrastructure.local_dev_certs import ensure_local_dev_certificates
 from app.infrastructure.rate_limiter import InMemoryRateLimiter
 from app.infrastructure.room_health import InMemoryRoomHealth
 from app.infrastructure.service_advertiser import (
@@ -79,15 +82,31 @@ def create_app(
     # are republished when the projector page reloads and rebuilds its gallery.
     export_renderer = WebglPlanetExportRenderer(settings.state_dir / "projector-snapshots-v2")
     enrollment_store = JsonEnrollmentStore(settings.state_dir)
+    allow_local_dev_pki = (
+        settings.insecure_dev
+        and not settings.authorization_enabled
+        and not settings.enroll_signer_socket
+    )
+    if allow_local_dev_pki:
+        try:
+            ensure_local_dev_certificates(settings.cert_dir)
+        except (OSError, RuntimeError):
+            logger.exception("Local development certificates could not be prepared")
     if certificate_signer is None:
         if settings.enroll_signer_socket:
             certificate_signer = UnixSocketCertificateSigner(
                 settings.enroll_signer_socket,
                 settings.cert_dir,
             )
+        elif allow_local_dev_pki and (settings.cert_dir / "enrollment-ca.key").is_file():
+            certificate_signer = LocalEnrollmentSigner(settings.cert_dir, settings.state_dir)
         else:
             certificate_signer = UnavailableSigner()
-    enrollment = EnrollmentUseCases(enrollment_store, certificate_signer)
+    enrollment = EnrollmentUseCases(
+        enrollment_store,
+        certificate_signer,
+        certificates=FileCertificateInspector(settings.cert_dir),
+    )
     _import_legacy_tablets(settings.state_dir, settings.cert_dir, enrollment)
     authorizer = AuthorizationPolicy(settings, is_revoked=enrollment.is_revoked)
     clock = SystemClock()
@@ -279,6 +298,7 @@ def _import_legacy_tablets(state_dir, cert_dir, enrollment: EnrollmentUseCases) 
                     check=True,
                     capture_output=True,
                     text=True,
+                    timeout=30,
                 )
                 .stdout.strip()
                 .split("=", 1)[-1]

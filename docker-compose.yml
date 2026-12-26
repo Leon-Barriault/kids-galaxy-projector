@@ -11,6 +11,8 @@
 #
 # This file is the bench stack. It binds loopback only and opts into
 # INSECURE_DEV so a laptop can talk to the API without tablet certificates.
+# The server writes a local self-signed CA into CERT_DIR when needed so
+# Manager QR enrollment can be tried without a pre-provisioned room PKI.
 
 services:
   pi-server:
@@ -29,6 +31,7 @@ services:
       - AUTHORIZATION_ENABLED=false
       - UPLOAD_DIR=/app/uploads
       - STATE_DIR=/app/state
+      - CERT_DIR=/app/certs
       - MAX_FILE_SIZE=5242880
       - MAX_STORED_PLANETS=${MAX_STORED_PLANETS:-30}
       - RATE_LIMIT_SECONDS=${RATE_LIMIT_SECONDS:-3}

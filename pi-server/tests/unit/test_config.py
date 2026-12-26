@@ -143,7 +143,12 @@ class TestAuthorizationSettings:
         assert Settings.from_env({}).authorization_enabled is True
 
     def test_insecure_dev_is_an_explicit_opt_out(self):
-        assert Settings.from_env({"INSECURE_DEV": "1"}).authorization_enabled is False
+        settings = Settings.from_env({"INSECURE_DEV": "1"})
+        assert settings.authorization_enabled is False
+        assert settings.insecure_dev is True
+
+    def test_insecure_dev_defaults_off(self):
+        assert Settings.from_env({}).insecure_dev is False
 
     def test_explicit_authorization_flag_wins_over_insecure_dev(self):
         settings = Settings.from_env({"INSECURE_DEV": "1", "AUTHORIZATION_ENABLED": "true"})

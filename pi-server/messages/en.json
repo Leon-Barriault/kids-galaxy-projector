@@ -78,5 +78,7 @@
   "setup_page_title": "Set up the Kids Galaxy room",
   "setup_first_manager_title": "Set up the first manager tablet",
   "setup_manager_exists_title": "A manager tablet is already linked.",
-  "setup_manager_exists_body": "Add the other tablets from that tablet."
+  "setup_manager_exists_body": "Add the other tablets from that tablet.",
+  "enrollment_certs_unavailable": "Enrollment certificates are not available.",
+  "room_certificate_expired": "The room certificate has expired."
 }

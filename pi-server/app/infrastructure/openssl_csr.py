@@ -24,8 +24,9 @@ def inspect_csr_pem(csr_pem: str) -> PublicKeyInfo:
             input=encoded,
             capture_output=True,
             check=False,
+            timeout=30,
         )
-    except OSError as error:
+    except (OSError, subprocess.TimeoutExpired) as error:
         raise CsrInspectionError("openssl") from error
     if verify.returncode != 0:
         raise CsrInspectionError("csr_pop")
@@ -35,6 +36,7 @@ def inspect_csr_pem(csr_pem: str) -> PublicKeyInfo:
         input=encoded,
         capture_output=True,
         check=False,
+        timeout=30,
     )
     if pubkey.returncode != 0 or not pubkey.stdout:
         raise CsrInspectionError("csr_parse")
@@ -43,6 +45,7 @@ def inspect_csr_pem(csr_pem: str) -> PublicKeyInfo:
         input=pubkey.stdout,
         capture_output=True,
         check=False,
+        timeout=30,
     )
     if text.returncode != 0:
         raise CsrInspectionError("csr_parse")
