@@ -25,6 +25,7 @@ ignore = [
   "S101",    # assert is fine in tests
 ]
 "tests/helpers_enrollment.py" = ["S603", "S607"]
+"tests/helpers_gateway.py" = ["S603", "S607"]
 "tests/integration/test_enrollment.py" = ["S603", "S607"]
 "tests/integration/test_enrollment_crl_nginx.py" = ["S603", "S607"]
 "tests/unit/infrastructure/test_enrollment_signer.py" = ["S603", "S607"]

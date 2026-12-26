@@ -6,6 +6,7 @@ and forwards a role derived from that certificate. Role headers from remote
 clients are never trusted directly.
 """
 
+from collections.abc import Callable
 from enum import StrEnum
 
 from fastapi import HTTPException, Request
@@ -27,10 +28,16 @@ class ClientRole(StrEnum):
 
 
 class AuthorizationPolicy:
-    def __init__(self, settings: Settings, is_revoked=None):
+    def __init__(
+        self,
+        settings: Settings,
+        is_revoked=None,
+        manager_page_is_open: Callable[[Request], bool] | None = None,
+    ):
         self._enabled = settings.authorization_enabled
         self._trusted_proxy_hosts = frozenset(settings.trusted_role_proxy_hosts)
         self._is_revoked = is_revoked or (lambda _serial: False)
+        self._manager_page_is_open = manager_page_is_open or (lambda _request: False)
 
     @property
     def enabled(self) -> bool:
@@ -118,6 +125,16 @@ class AuthorizationPolicy:
                 ),
             )
         role = self.role_for(request)
+        if (
+            role is ClientRole.PROJECTOR
+            and role not in allowed
+            and ClientRole.MANAGER in allowed
+            and not self.forwarded_by_trusted_gateway(request)
+            and self._manager_page_is_open(request)
+        ):
+            # A page of this computer that was opened with the PIN. The wall
+            # itself never needs this, so its own routes stay projector routes.
+            role = ClientRole.MANAGER
         if role not in allowed:
             raise HTTPException(
                 status_code=403,

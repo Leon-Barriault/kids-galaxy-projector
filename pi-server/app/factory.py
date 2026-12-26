@@ -13,6 +13,7 @@ from app.api.auth import AuthorizationPolicy
 from app.api.container import ApiContainer
 from app.api.http_errors import install_domain_error_handler
 from app.api.http_security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
+from app.api.local_page import MANAGER_PAGE_COOKIE, sent_by_own_page
 from app.api.projector_assets import BuildFingerprint, ProjectorStaticFiles
 from app.api.room_health_middleware import RoomHealthMiddleware
 from app.api.routes import build_router
@@ -22,6 +23,7 @@ from app.application.behavior_use_cases import (
     UpdateGalaxyBehaviorUseCase,
 )
 from app.application.enrollment_use_cases import EnrollmentUseCases
+from app.application.manager_page_access import ManagerPageAccess
 from app.application.room_health import GetRoomHealthUseCase
 from app.application.use_cases import (
     ClearPlanetNamesUseCase,
@@ -49,6 +51,7 @@ from app.infrastructure.event_publisher import InMemoryEventPublisher
 from app.infrastructure.filesystem_repository import FileSystemPlanetRepository
 from app.infrastructure.image_processor import PillowImageProcessor
 from app.infrastructure.local_dev_certs import ensure_local_dev_certificates
+from app.infrastructure.manager_pin_store import JsonPinStore, ScryptPinHasher
 from app.infrastructure.rate_limiter import InMemoryRateLimiter
 from app.infrastructure.room_health import InMemoryRoomHealth
 from app.infrastructure.service_advertiser import (
@@ -112,7 +115,15 @@ def create_app(
         certificates=FileCertificateInspector(settings.cert_dir),
     )
     _import_legacy_tablets(settings.state_dir, settings.cert_dir, enrollment)
-    authorizer = AuthorizationPolicy(settings, is_revoked=enrollment.is_revoked)
+    manager_page = ManagerPageAccess(JsonPinStore(settings.state_dir), ScryptPinHasher())
+    authorizer = AuthorizationPolicy(
+        settings,
+        is_revoked=enrollment.is_revoked,
+        manager_page_is_open=lambda request: (
+            sent_by_own_page(request)
+            and manager_page.is_unlocked(request.cookies.get(MANAGER_PAGE_COOKIE))
+        ),
+    )
     clock = SystemClock()
     seasonal_resolver = SeasonalThemeResolver()
 
@@ -245,6 +256,7 @@ def create_app(
                 settings_galaxy=galaxy,
                 authorizer=authorizer,
                 settings=settings,
+                manager_page=manager_page,
                 build_fingerprint=build_fingerprint,
                 enrollment=enrollment,
                 enrollment_store=enrollment_store,

@@ -15,6 +15,7 @@ from app.application.behavior_use_cases import (
     UpdateGalaxyBehaviorUseCase,
 )
 from app.application.enrollment_use_cases import EnrollmentUseCases
+from app.application.manager_page_access import ManagerPageAccess
 from app.application.room_health import GetRoomHealthUseCase
 from app.application.use_cases import (
     ClearPlanetNamesUseCase,
@@ -56,6 +57,7 @@ class ApiContainer:
     settings_galaxy: Galaxy
     authorizer: AuthorizationPolicy
     settings: Settings
+    manager_page: ManagerPageAccess
     build_fingerprint: BuildFingerprint | None = None
     enrollment: EnrollmentUseCases | None = None
     enrollment_store: EnrollmentStore | None = None
