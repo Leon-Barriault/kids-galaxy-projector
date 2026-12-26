@@ -165,6 +165,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   `print_windows_commands.sh` once more to refresh the Windows task.
 - Holiday themes follow the calendar of the room and change at midnight without
   a reload. The wall asks the computer to keep the screen on.
+- When the newest planet leaves the wall, its name leaves with it. The wall then
+  names the next newest one, or says that it waits for a planet.
 - The Health tab shows a launch that crashed on the server.
 - The Linux hotspot script finds the Wi-Fi card, and keeps the old hotspot when
   there is none.

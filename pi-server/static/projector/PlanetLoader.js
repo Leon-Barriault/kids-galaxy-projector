@@ -69,7 +69,7 @@ export class PlanetLoader {
 
   rebuildAll() {
     const entries = Array.from(this.kidPlanets.values()).sort((a, b) => a.order - b.order);
-    entries.forEach((entry) => this.remove(entry.id));
+    entries.forEach((entry) => this.takeDown(entry.id));
     entries.forEach((entry) => this.add(entry.sourcePayload, false));
   }
 
@@ -186,12 +186,28 @@ export class PlanetLoader {
     if (celebrate) this.celebration.show(payload);
   }
 
+  /** A planet leaves the wall, and its name with it. */
   remove(id) {
+    if (this.takeDown(id)) this.nameNewest();
+  }
+
+  takeDown(id) {
     const entry = this.kidPlanets.get(id);
-    if (!entry) return;
+    if (!entry) return false;
     this.kidPlanets.delete(id);
     entry.dispose();
     this.ensureOrbitSlots();
+    return true;
+  }
+
+  /** The wall names the newest planet that is on it, or waits for one. */
+  nameNewest() {
+    let newest = null;
+    for (const { sourcePayload } of this.kidPlanets.values()) {
+      if (!newest || sourcePayload.timestamp >= newest.timestamp) newest = sourcePayload;
+    }
+    if (newest) this.celebration.setPlanetName(this.displayNameOf(newest), false);
+    else this.celebration.resetWaiting();
   }
 
   clear() {
@@ -259,9 +275,7 @@ export class PlanetLoader {
       if (!live.has(id)) this.remove(id);
     }
 
-    if (list.length && (renamed || !this.galleryReady)) {
-      this.celebration.setPlanetName(this.displayNameOf(list[0]), false);
-    }
+    if (this.kidPlanets.size && (renamed || !this.galleryReady)) this.nameNewest();
   }
 
   startPolling() {
