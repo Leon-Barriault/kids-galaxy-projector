@@ -1,5 +1,6 @@
 /**
- * Arrival stroke replay: paint times, skip rules, and calm/night fallbacks.
+ * Arrival stroke replay: paint times, and who is not painted: planets that were
+ * there before, and new ones on a quiet night or with reduced motion.
  */
 import {
   closestPathParameter,
@@ -128,10 +129,7 @@ check(
   'a new drawing replays when calm sky is off',
   shouldReplayStrokes(ready, { theme: 'default', calm_mode: false }, false) === true,
 );
-check(
-  'missing calm_mode skips replay because calm sky is the default',
-  shouldReplayStrokes(ready, { theme: 'default' }, false) === false,
-);
+check('a calm sky, the default, paints it too', shouldReplayStrokes(ready, { theme: 'default' }, false) === true);
 check(
   'a restored planet does not replay',
   shouldReplayStrokes({ ...ready, celebrate: false }, { theme: 'default', calm_mode: false }, false) ===
@@ -146,22 +144,19 @@ check(
   ) === false,
 );
 check(
-  'calm sky skips the painting animation',
-  shouldReplayStrokes(ready, { theme: 'default', calm_mode: true }, false) === false,
-);
-check(
   'reduced motion skips the painting animation',
   shouldReplayStrokes(ready, { theme: 'default' }, true) === false,
 );
 check(
-  'night sky stays calm and skips replay',
-  shouldReplayStrokes(ready, { theme: 'night-sky' }, false) === false,
+  'the two quiet nights skip the painting animation',
+  ['night-sky', 'remembrance-day'].every((theme) => !shouldReplayStrokes(ready, { theme }, false)),
 );
 
 console.log('\n3. the graphics card hides the strokes that are still to come');
 function newPlanet() {
   const material = new THREE.MeshPhysicalMaterial();
   material.userData.kidsGalaxyStrokeRevealMap = { width: 2, height: 1 };
+  material.userData.kidsGalaxyStrokeBeneathMap = { width: 2, height: 1 };
   const entity = { bodyColor: '#ff0000', disposed: false, mesh: { material }, strokeReplayComplete: false };
   prepareStrokeReveal(entity, material);
   return entity;
@@ -172,9 +167,22 @@ const planet = newPlanet();
 const { vertexShader, fragmentShader } = THREE.ShaderLib.physical;
 const shader = { uniforms: {}, vertexShader, fragmentShader };
 planet.mesh.material.onBeforeCompile(shader);
-check('its three uniforms reach the shader', ['uPaintedAt', 'uPaintedUpTo', 'uBarePlanet'].every((name) => name in shader.uniforms));
-const [colour, normal, crease] = ['mix(diffuseColor.rgb, uBarePlanet, bare)', 'normalize(normalMatrix * vFromCentre), bare)', '* (1.0 - bare)'].map((code) => shader.fragmentShader.indexOf(code));
-check('a hidden stroke loses its colour, its edge and its crease', colour > 0 && normal > colour && crease > normal);
+const uniforms = ['uPaintedAt', 'uBeneath', 'uPaintedUpTo', 'uBarePlanet', 'uGround'];
+check('its uniforms reach the shader', uniforms.every((name) => name in shader.uniforms));
+const places = [
+  'texture2D(uBeneath, vMapUv).rgb, toCome)',
+  'mix(diffuseColor.rgb, uBarePlanet, bare)',
+  'roughness * 0.933, bare)',
+  'normal = normalize(mix(normal, plainNormal, toCome))',
+  'clearcoatNormal = normalize(mix(clearcoatNormal, plainNormal, toCome))',
+  '* (1.0 - toCome)',
+].map((code) => shader.fragmentShader.indexOf(code));
+check(
+  'a stroke to come shows neither its colour, its shine, its edge, its varnish nor its crease',
+  places.every((place, i) => place > (places[i - 1] ?? 0)),
+  places.join(),
+);
+check('and does not stand out from the planet', /transformed \*= mix\(1\.0, min\(1\.0, uGround/.test(shader.vertexShader));
 let refused = false;
 try {
   planet.mesh.material.onBeforeCompile({ uniforms: {}, vertexShader: 'void main() {}', fragmentShader });

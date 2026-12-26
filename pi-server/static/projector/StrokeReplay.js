@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
-import { wallPrefersCalmMotion } from './MotionPolicy.js';
+import { bodyRadiusOf } from './BeveledPatchRelief.js';
+import { BARE_ROUGHNESS } from './ManifestMaps.js';
 
 export const STROKE_REPLAY_MS = 3000;
 
@@ -9,19 +10,18 @@ const CALM_THEMES = new Set(['night-sky', 'remembrance-day']);
 const SHADER_KEY = 'kids-galaxy-stroke-reveal';
 
 /**
- * Whether a newly arrived planet should paint its strokes on.
+ * Whether a newly arrived planet should paint its strokes on. A calm sky does it
+ * too: it is a quiet moment, and the only one that belongs to one child.
  *
  * @param {import('./PlanetEntity.js').PlanetEntity} entity
- * @param {{ calm_mode?: boolean, theme?: string } | null} behavior
+ * @param {{ theme?: string } | null} behavior
  * @param {boolean} [reducedMotion]
  */
 export function shouldReplayStrokes(entity, behavior = {}, reducedMotion = false) {
   if (!entity?.celebrate) return false;
   if (!entity.drawingManifest?.strokes?.length) return false;
   if (!entity.mesh?.material?.userData?.kidsGalaxyStrokeRevealMap) return false;
-  if (wallPrefersCalmMotion(behavior, reducedMotion)) return false;
-  if (CALM_THEMES.has(behavior?.theme)) return false;
-  return true;
+  return !reducedMotion && !CALM_THEMES.has(behavior?.theme);
 }
 
 let nothingToHide = null;
@@ -41,12 +41,67 @@ function insert(shader, at, code) {
   return shader.replace(at, code);
 }
 
+const after = (chunk, code) => (shader) => insert(shader, `#include <${chunk}>`, `#include <${chunk}>\n${code}`);
+
+const TIMES = `
+  uniform sampler2D uPaintedAt;
+  uniform float uPaintedUpTo;
+  // Whether a line that comes at this time can be seen already. 0 is no line.
+  float seenAt(float time) {
+    return step(0.002, time) * (1.0 - smoothstep(uPaintedUpTo - 0.012, uPaintedUpTo, time));
+  }
+`;
+
+const VERTEX = [
+  after('common', `varying vec3 vFromCentre;\nuniform float uGround;\n${TIMES}`),
+  after('begin_vertex', `
+    vFromCentre = position;
+    if (uPaintedUpTo < 0.9999) {
+      // A line rises from the planet as it is painted.
+      vec2 times = texture2D(uPaintedAt, vMapUv).rg;
+      float flatStill = step(0.002, times.r) * (1.0 - smoothstep(times.r - 0.04, times.r, uPaintedUpTo)) * (1.0 - seenAt(times.g));
+      transformed *= mix(1.0, min(1.0, uGround / length(position)), flatStill);
+    }`),
+];
+
+const FRAGMENT = [
+  after('common', `varying vec3 vFromCentre;\nuniform sampler2D uBeneath;\nuniform vec3 uBarePlanet;\n${TIMES}`),
+  after('map_fragment', `
+    // What is still to come here, and how much of that shows the bare planet.
+    float toCome = 0.0;
+    float bare = 0.0;
+    if (uPaintedUpTo < 0.9999) {
+      vec2 times = texture2D(uPaintedAt, vMapUv).rg;
+      toCome = step(0.002, times.r) * (1.0 - seenAt(times.r));
+      bare = toCome * (1.0 - seenAt(times.g));
+      diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uBeneath, vMapUv).rgb, toCome);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uBarePlanet, bare);
+    }`),
+  after('roughnessmap_fragment', `
+    roughnessFactor = mix(roughnessFactor, roughness * ${(BARE_ROUGHNESS / 255).toFixed(3)}, bare);`),
+  after('normal_fragment_maps', `
+    vec3 plainNormal = normalize(normalMatrix * vFromCentre);
+    normal = normalize(mix(normal, plainNormal, toCome));`),
+  // The varnish follows the shape of the body itself, and from close by it would
+  // give the outline of the drawing away.
+  after('clearcoat_normal_fragment_maps', `
+    #ifdef USE_CLEARCOAT
+      clearcoatNormal = normalize(mix(clearcoatNormal, plainNormal, toCome));
+    #endif`),
+  (shader) => insert(
+    shader,
+    '#include <aomap_fragment>',
+    insert(THREE.ShaderChunk.aomap_fragment, '* aoMapIntensity', '* aoMapIntensity * (1.0 - toCome)'),
+  ),
+];
+
 /**
  * Teach the surface of a planet to hide the strokes that are still to come.
  *
- * The graphics card does it while it draws: a stroke whose time has not come
- * shows the bare planet, without its colour, its edge or its crease. Nothing is
- * copied per picture, so the drawing can have any size.
+ * The graphics card does it while it draws: where a stroke has not come yet, the
+ * stroke beneath it shows, or the bare planet, without the colour, the shine, the
+ * edge or the crease of what is to come. Nothing is copied per picture, so the
+ * drawing can have any size.
  *
  * @param {any} entity
  * @param {any} material the finished surface
@@ -55,55 +110,38 @@ export function prepareStrokeReveal(entity, material) {
   const body = entity.bodyColor || entity.drawingManifest?.background_color || '#ffffff';
   const uniforms = {
     uPaintedAt: { value: noPaintTimes() },
+    uBeneath: { value: noPaintTimes() },
     uPaintedUpTo: { value: 1 },
     uBarePlanet: { value: new THREE.Color(body) },
+    uGround: { value: bodyRadiusOf(entity) },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = insert(
-      insert(shader.vertexShader, '#include <common>', '#include <common>\nvarying vec3 vFromCentre;'),
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nvFromCentre = position;',
-    );
-    let fragment = insert(
-      shader.fragmentShader,
-      '#include <common>',
-      `#include <common>
-      varying vec3 vFromCentre;
-      uniform sampler2D uPaintedAt;
-      uniform float uPaintedUpTo;
-      uniform vec3 uBarePlanet;`,
-    );
-    fragment = insert(
-      fragment,
-      '#include <map_fragment>',
-      `#include <map_fragment>
-      float paintedAt = texture2D(uPaintedAt, vMapUv).r;
-      float bare = step(0.002, paintedAt) * step(uPaintedUpTo, 0.9999) * smoothstep(uPaintedUpTo - 0.012, uPaintedUpTo, paintedAt);
-      diffuseColor.rgb = mix(diffuseColor.rgb, uBarePlanet, bare);`,
-    );
-    fragment = insert(
-      fragment,
-      '#include <normal_fragment_maps>',
-      `#include <normal_fragment_maps>
-      normal = normalize(mix(normal, normalize(normalMatrix * vFromCentre), bare));`,
-    );
-    shader.fragmentShader = insert(
-      fragment,
-      '#include <aomap_fragment>',
-      insert(THREE.ShaderChunk.aomap_fragment, '* aoMapIntensity', '* aoMapIntensity * (1.0 - bare)'),
-    );
+    shader.vertexShader = VERTEX.reduce((code, change) => change(code), shader.vertexShader);
+    shader.fragmentShader = FRAGMENT.reduce((code, change) => change(code), shader.fragmentShader);
   };
   material.customProgramCacheKey = () => SHADER_KEY;
   entity.strokeReveal = uniforms;
 }
 
-/** Free the paint times of a planet that is finished or gone. */
+/** Free the pictures of the painting of a planet that is finished or gone. */
 export function forgetStrokeReveal(entity) {
-  const times = entity?.strokeReveal?.uPaintedAt;
-  if (!times || times.value === noPaintTimes()) return;
-  times.value.dispose();
-  times.value = noPaintTimes();
+  if (!entity?.strokeReveal) return;
+  for (const picture of [entity.strokeReveal.uPaintedAt, entity.strokeReveal.uBeneath]) {
+    if (picture.value === noPaintTimes()) continue;
+    picture.value.dispose();
+    picture.value = noPaintTimes();
+  }
+}
+
+/** Read where it is painted, never averaged with what lies far away. */
+function pictureOfPainting(canvas, colorSpace) {
+  const picture = new THREE.CanvasTexture(canvas);
+  picture.colorSpace = colorSpace;
+  picture.wrapS = THREE.RepeatWrapping;
+  picture.generateMipmaps = false;
+  picture.minFilter = THREE.LinearFilter;
+  return picture;
 }
 
 function setProgress(entity, progress) {
@@ -123,12 +161,8 @@ export function armStrokeReplay(entity) {
   if (!entity?.strokeReveal || !facts?.kidsGalaxyStrokeRevealMap) return false;
   if (facts.kidsGalaxyStrokeReplayArmed) return true;
 
-  const times = new THREE.CanvasTexture(facts.kidsGalaxyStrokeRevealMap);
-  times.wrapS = THREE.RepeatWrapping;
-  // Read where it is painted, never averaged with what lies far away.
-  times.generateMipmaps = false;
-  times.minFilter = THREE.LinearFilter;
-  entity.strokeReveal.uPaintedAt.value = times;
+  entity.strokeReveal.uPaintedAt.value = pictureOfPainting(facts.kidsGalaxyStrokeRevealMap, THREE.NoColorSpace);
+  entity.strokeReveal.uBeneath.value = pictureOfPainting(facts.kidsGalaxyStrokeBeneathMap, THREE.SRGBColorSpace);
   facts.kidsGalaxyStrokeReplayActive = true;
   facts.kidsGalaxyStrokeReplayArmed = true;
   entity.strokeReplayComplete = false;

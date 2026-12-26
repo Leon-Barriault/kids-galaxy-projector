@@ -90,11 +90,11 @@ export function strokeWidthInDiscRadii(widthNormalized) {
  * ownership has no in-between, and the relief is computed from it. The colours
  * are wrapped separately, at full size, by PaintedColour.
  */
-export function sampleDiscOntoSphere(disc, { width, height, rimEase = FRONT_VIEW_RIM_EASE }) {
-  const { size } = disc;
-  const owner = new Int32Array(width * height);
-  const coverage = new Float32Array(width * height);
-  const paintAt = disc.paintAt ? new Float32Array(width * height) : null;
+export function sampleDiscOntoSphere({ size, ...disc }, { width, height, rimEase = FRONT_VIEW_RIM_EASE }) {
+  const sphere = Object.fromEntries(
+    Object.entries(disc).map(([name, map]) => [name, new map.constructor(width * height)]),
+  );
+  const pairs = Object.keys(disc).map((name) => [disc[name], sphere[name]]);
   const toTexel = (value) =>
     Math.min(size - 1, Math.max(0, Math.floor((value * 0.5 + 0.5) * size)));
   for (let v = 0; v < height; v += 1) {
@@ -102,10 +102,8 @@ export function sampleDiscOntoSphere(disc, { width, height, rimEase = FRONT_VIEW
       const [dx, dy] = discPointForTexel((u + 0.5) / width, (v + 0.5) / height, rimEase);
       const source = toTexel(dy) * size + toTexel(dx);
       const target = v * width + u;
-      owner[target] = disc.owner[source];
-      coverage[target] = disc.coverage[source];
-      if (paintAt) paintAt[target] = disc.paintAt[source];
+      for (const [from, to] of pairs) to[target] = from[source];
     }
   }
-  return paintAt ? { owner, coverage, paintAt } : { owner, coverage };
+  return sphere;
 }

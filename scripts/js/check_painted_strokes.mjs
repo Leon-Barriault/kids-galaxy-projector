@@ -4,15 +4,16 @@
  * The arithmetic behind Story 2 of the wall's new look, without a canvas or a
  * graphics card: the relief edge is measured against the line that was drawn, the
  * colours are wrapped round the planet without steps, slivers between two bands
- * are closed at full size, and no outline shows before its stroke is painted.
+ * are closed at full size, and nothing of a line shows before it is painted.
  * check_stroke_edges.py looks at the same promises on real pixels.
  */
 import { buildBeveledReliefGeometry, RELIEF_SEGMENTS_H, RELIEF_SEGMENTS_W } from './BeveledPatchRelief.js';
 import { roundedRelief } from './ManifestStrokeSurface.js';
 import { gapsBetweenBands, paintGaps, wrapDisc } from './PaintedColour.js';
 import { createLightBody, pictureOfNormals } from './PlanetBody.js';
-import { softenRelief } from './ReliefFields.js';
-import { spreadPaintTimes } from './StrokePaintTimeline.js';
+import { PAINT_TIME_REACH } from './ManifestMaps.js';
+import { AO_TEXELS, chamferDistance, softenRelief } from './ReliefFields.js';
+import { PaintTimeline } from './StrokePaintTimeline.js';
 
 let failures = 0;
 const check = (name, ok, detail = '') => {
@@ -138,14 +139,47 @@ check('the sky towards the poles is untouched', colourAt(10) === body.join() && 
 check('a wide stretch of background is left alone', gapsOf([50 / 127, 80 / 127], 8).length === 0);
 check('one band has no gap', gapsOf([50 / 127], 28).length === 0);
 
-console.log('\n5. no outline shows before its stroke');
-const times = new Float32Array(16 * 8);
-times[3 * 16 + 5] = 0.7;
-times[3 * 16 + 15] = 0.4;
-const spread = spreadPaintTimes(times, 16);
-check('the time reaches two texels past the edge', Math.abs(spread[3 * 16 + 7] - 0.7) < 1e-6 && spread[3 * 16 + 8] === 0);
-check('it goes round the back', Math.abs(spread[3 * 16 + 1] - 0.4) < 1e-6);
-check('a painted texel keeps its own time', Math.abs(spread[3 * 16 + 5] - 0.7) < 1e-6);
+console.log('\n5. a drawing is painted line by line');
+{
+  const [width, height, row] = [16, 8, 3];
+  const texel = (column) => row * width + ((column + width) % width);
+  const [LAND, RING] = [0, 1];
+  const owner = new Int32Array(width * height).fill(-1);
+  const timeline = new PaintTimeline(width, height);
+  const paint = (line, time, columns, softEdge) => {
+    for (const column of columns) {
+      timeline.cover(texel(column), line, time, owner[texel(column)]);
+      owner[texel(column)] = line;
+    }
+    timeline.cover(texel(softEdge), line, time, owner[texel(softEdge)]);
+  };
+  paint(LAND, 0.2, [3, 4, 5, 6, 7, 8, 9], 10);
+  paint(RING, 0.8, [5, 6], 7);
+  timeline.cover(texel(5), RING, 0.81, RING);
+  const shows = (place) => [timeline.paintAt, timeline.beneath, timeline.beneathAt].map((map) => Number(map[place].toFixed(2))).join();
+  const at = (column) => shows(texel(column));
+  check('the land shows until the ring is painted over it', at(6) === '0.8,0,0.2', at(6));
+  check('also where a line crosses itself', at(5) === '0.81,0,0.2', at(5));
+  check('and under the soft edge of the ring', at(7) === '0.8,0,0.2', at(7));
+  timeline.spread(owner, 4);
+  check('nothing of the ring shows beside it too early', at(8) === '0.8,0,0.2' && at(4) === '0.81,0,0.2', `${at(8)} ${at(4)}`);
+  check('the rest of the land comes with the land', at(3) === '0.81,0,0.2' && at(2) === '0.2,-1,0', `${at(3)} ${at(2)}`);
+  check('the planet beside the land waits for the land', at(11) === '0.2,-1,0', at(11));
+  check('it goes round the back', at(-1) === '0.2,-1,0', at(-1));
+  check('far away the planet is bare for good', shows(7 * width + 13) === '0,-1,0', shows(7 * width + 13));
+}
+{
+  // A round dab: the soft shadow beside it leans in every direction.
+  const size = 64;
+  const dab = Uint8Array.from({ length: size * size }, (_, i) => Number(Math.hypot((i % size) - 32, Math.floor(i / size) - 32) < 9));
+  const beside = chamferDistance(dab, size, size);
+  const timeline = new PaintTimeline(size, size);
+  const owner = Int32Array.from(dab, (painted) => painted - 1);
+  dab.forEach((painted, texel) => painted && timeline.cover(texel, 0, 0.5, -1));
+  timeline.spread(owner, PAINT_TIME_REACH);
+  const early = Array.from(beside.keys()).filter((i) => beside[i] < AO_TEXELS && !(timeline.paintAt[i] > 0));
+  check('the soft shadow beside a line comes with the line', early.length === 0, `${early.length} texels too early`);
+}
 
 if (failures) {
   console.log(`\n${failures} painted stroke check(s) failed`);

@@ -167,7 +167,10 @@ function applyManifestSurface(entity, built, rendering) {
   entity.mesh.userData.kidsGalaxyDrawingManifest = true;
   entity.mesh.userData.kidsGalaxyManifestBackground = entity.drawingManifest.background_color;
   entity.mesh.userData.kidsGalaxyManifestStrokeCount = built.strokeCount;
-  if (built.reveal) material.userData.kidsGalaxyStrokeRevealMap = built.reveal;
+  if (built.reveal) {
+    material.userData.kidsGalaxyStrokeRevealMap = built.reveal;
+    material.userData.kidsGalaxyStrokeBeneathMap = built.beneath;
+  }
   prepareStrokeReveal(entity, material);
   attachAtmosphereRim(entity);
   return true;

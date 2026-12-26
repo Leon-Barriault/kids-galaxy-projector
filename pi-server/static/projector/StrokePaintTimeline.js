@@ -128,43 +128,79 @@ export function paintTimeForStroke(strokeOrder, strokeCount, pathT) {
   return Math.max(1e-3, (order + along) / count);
 }
 
-/**
- * @param {number} texelCount
- * @returns {Float32Array}
- */
-export function createPaintTimeline(texelCount) {
-  return new Float32Array(texelCount);
-}
+/** The soft edge of a line lies this far outside the line itself, in texels. */
+const EDGE_REACH = 2;
 
 /**
- * Let the time of a stroke reach a little past its edge.
- *
- * The map is read with blending, so a time that dropped to 0 right at the edge
- * would show the outline of a stroke before the stroke itself. Bare planet with a
- * time looks the same before and after, so nothing else changes.
- *
- * @param {Float32Array} times one per texel, `width` texels to a row
- * @param {number} width longitude, which wraps
- * @param {number} [reach] in texels
+ * What every texel shows while a drawing is painted: when its last line comes, and
+ * which earlier line can be seen there until then.
  */
-export function spreadPaintTimes(times, width, reach = 2) {
-  const rows = times.length / width;
-  let from = times;
-  for (let step = 0; step < reach; step += 1) {
-    const to = from.slice();
-    for (let row = 0; row < rows; row += 1) {
-      for (let column = 0; column < width; column += 1) {
-        const texel = row * width + column;
-        if (from[texel] > 0) continue;
-        to[texel] = Math.max(
-          from[row * width + ((column + 1) % width)],
-          from[row * width + ((column + width - 1) % width)],
-          row > 0 ? from[texel - width] : 0,
-          row < rows - 1 ? from[texel + width] : 0,
-        );
-      }
-    }
-    from = to;
+export class PaintTimeline {
+  /**
+   * @param {number} width longitude, which wraps
+   * @param {number} height
+   */
+  constructor(width, height) {
+    this.width = width;
+    const texels = width * height;
+    /** The line that comes last, or -1 where the planet stays bare. */
+    this.line = new Int32Array(texels).fill(-1);
+    /** When it comes, 0..1. */
+    this.paintAt = new Float32Array(texels);
+    /** The line that can be seen until then, or -1 for the bare planet. */
+    this.beneath = new Int32Array(texels).fill(-1);
+    this.beneathAt = new Float32Array(texels);
   }
-  return from;
+
+  /**
+   * A line comes over a texel.
+   *
+   * @param {number} texel
+   * @param {number} line
+   * @param {number} time
+   * @param {number} owner the line that filled this texel until now, or -1
+   */
+  cover(texel, line, time, owner) {
+    if (this.line[texel] !== line) {
+      // Under the soft edge of a line, what lies beneath is known already.
+      if (this.line[texel] === owner) this.beneathAt[texel] = this.paintAt[texel];
+      else if (owner < 0) this.beneathAt[texel] = 0;
+      this.beneath[texel] = owner;
+      this.line[texel] = line;
+    }
+    this.paintAt[texel] = time;
+  }
+
+  /**
+   * Let every line reach a little past its edge. The picture of the times is read
+   * with blending, and its texels are larger than those of the colours, so without
+   * this the outline of a line would show before the line. The soft shadow beside
+   * a line reaches further, but only over bare planet, which looks the same before
+   * and after.
+   *
+   * @param {Int32Array} owner the line that fills each texel in the end, or -1
+   * @param {number} reach in texels
+   */
+  spread(owner, reach) {
+    for (let step = 0; step < reach; step += 1) this.handOn(owner, step < EDGE_REACH);
+  }
+
+  handOn(owner, overOtherLines) {
+    const { width } = this;
+    const [line, time] = [this.line.slice(), this.paintAt.slice()];
+    for (let texel = 0; texel < time.length; texel += 1) {
+      if (time[texel] > 0 && !overOtherLines) continue;
+      const column = texel % width;
+      let from = texel;
+      for (const neighbour of [
+        column + 1 < width ? texel + 1 : texel + 1 - width,
+        column > 0 ? texel - 1 : texel - 1 + width,
+        texel - width,
+        texel + width,
+      ]) {
+        if (time[neighbour] > time[from] && line[neighbour] !== line[texel]) from = neighbour;
+      }
+      if (from !== texel) this.cover(texel, line[from], time[from], owner[texel]);
+    }
+  }
 }
