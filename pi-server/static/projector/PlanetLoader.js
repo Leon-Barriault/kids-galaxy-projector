@@ -45,6 +45,10 @@ export class PlanetLoader {
     this.pollTimer = null;
     this.recheckTimer = null;
     this.pollInFlight = false;
+    // Questions to the server and news from it, in the order they happened. An
+    // answer older than the latest news must not undo it.
+    this.ticket = 0;
+    this.appliedTicket = 0;
     this.liveUpdates = null;
     // How kid drawings are wrapped onto planets; chosen on the manager tablet.
     this.planetRendering = PLANET_RENDERING_CLASSIC;
@@ -69,7 +73,7 @@ export class PlanetLoader {
 
   rebuildAll() {
     const entries = Array.from(this.kidPlanets.values()).sort((a, b) => a.order - b.order);
-    entries.forEach((entry) => this.remove(entry.id));
+    entries.forEach((entry) => this.takeDown(entry.id));
     entries.forEach((entry) => this.add(entry.sourcePayload, false));
   }
 
@@ -186,12 +190,28 @@ export class PlanetLoader {
     if (celebrate) this.celebration.show(payload);
   }
 
+  /** A planet leaves the wall, and its name with it. */
   remove(id) {
+    if (this.takeDown(id)) this.nameNewest();
+  }
+
+  takeDown(id) {
     const entry = this.kidPlanets.get(id);
-    if (!entry) return;
+    if (!entry) return false;
     this.kidPlanets.delete(id);
     entry.dispose();
     this.ensureOrbitSlots();
+    return true;
+  }
+
+  /** The wall names the newest planet that is on it, or waits for one. */
+  nameNewest() {
+    let newest = null;
+    for (const { sourcePayload } of this.kidPlanets.values()) {
+      if (!newest || sourcePayload.timestamp >= newest.timestamp) newest = sourcePayload;
+    }
+    if (newest) this.celebration.setPlanetName(this.displayNameOf(newest), false);
+    else this.celebration.resetWaiting();
   }
 
   clear() {
@@ -226,6 +246,7 @@ export class PlanetLoader {
   }
 
   async syncGallery(celebrateNew) {
+    const ticket = (this.ticket += 1);
     const response = await fetch('/api/planets?limit=' + this.gallerySize, {
       cache: 'no-store',
       signal: abortAfter(4000),
@@ -235,6 +256,11 @@ export class PlanetLoader {
     // just happened. A different build means this page is running old code.
     if (this.buildWatcher?.observe(response.headers?.get?.(BUILD_HEADER))) return;
     const body = await response.json();
+    // A planet came or went while this answer was on its way, and the answer does
+    // not know. Taking it as it is would undo that until the next look, minutes
+    // later. Ask again.
+    if (ticket < this.appliedTicket) return this.syncGallery(celebrateNew);
+    this.appliedTicket = ticket;
     const list = Array.isArray(body) ? body : body.planets || [];
 
     const live = new Set();
@@ -259,9 +285,7 @@ export class PlanetLoader {
       if (!live.has(id)) this.remove(id);
     }
 
-    if (list.length && (renamed || !this.galleryReady)) {
-      this.celebration.setPlanetName(this.displayNameOf(list[0]), false);
-    }
+    if (this.kidPlanets.size && (renamed || !this.galleryReady)) this.nameNewest();
   }
 
   startPolling() {
@@ -315,6 +339,7 @@ export class PlanetLoader {
     }
     if (!data) return;
 
+    this.appliedTicket = this.ticket += 1;
     if (data.cleared) {
       this.clear();
       return;

@@ -21,7 +21,14 @@ globalThis.fetch = () => new Promise(() => {});
 
 console.log('\n1. the behavior controller reports changes, not repeats');
 const scene = { applyBehavior() {} };
-const celebration = { setTheme() {}, setLanguage() {}, show() {}, displayName: () => '' };
+const celebration = {
+  setTheme() {},
+  setLanguage() {},
+  show() {},
+  displayName: () => '',
+  setPlanetName() {},
+  resetWaiting() {},
+};
 const controller = new ProjectorBehaviorController({ scene, celebration });
 const heard = [];
 controller.onPlanetRenderingChange((rendering) => heard.push(rendering));
@@ -64,10 +71,16 @@ console.log('\n1b. a refresh already in flight cannot undo a newer SSE frame');
 
 console.log('\n2. the loader rebuilds every planet in arrival order');
 let celebrations = 0;
+const captions = [];
 const loader = new PlanetLoader({
-  scene: { createOrbitRing: () => ({}) },
+  scene: {},
   animator: {},
-  celebration: { ...celebration, show() { celebrations += 1; } },
+  celebration: {
+    ...celebration,
+    show() { celebrations += 1; },
+    setPlanetName(name) { captions.push(name); },
+    resetWaiting() { captions.push('waiting'); },
+  },
   gallerySize: 12,
 });
 ['a', 'b', 'c'].forEach((id) =>
@@ -87,6 +100,7 @@ check(
   after.every((p, i) => i === 0 || p.order > after[i - 1].order),
 );
 check('nothing is celebrated', celebrations === 0, `${celebrations}`);
+check('the caption does not change', captions.length === 0, captions.join());
 loader.add({ id: 'd', url: '/uploads/d.png', drawing_manifest_url: '/uploads/d.json' });
 check('a planet arriving later uses the current rendering', loader.kidPlanets.get('d').planetRendering === 'front-view');
 check('unknown values fall back to classic', loader.setPlanetRendering('hologram') === true && loader.planetRendering === 'classic');
