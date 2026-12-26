@@ -126,4 +126,4 @@ These checks are not done yet. Nobody has run them on the real PC or tablet. Lea
 
 <!-- step: check-planet -->
 
-- [ ] After an update, or a stop and a start, send one planet. You should see it on the wall within about 15 seconds. If not, reload the wall page. An automatic reconnect is not here yet. That fix is coming separately.
+- [ ] After an update, or a stop and a start, send one planet. You should see it on the wall within about 15 seconds. If not, reload the wall page.

@@ -406,8 +406,7 @@ NEW_CERTIFICATES=1 bash scripts/setup_room.sh
    Press F5 in Chrome.
 
    **What you should see.** The planets that were already saved.
-   An automatic reconnect is not here yet.
-   That fix is coming separately.
+   After a stop and a start, the wall reconnects by itself in about 15 seconds.
 
    **If not.** Check `KidsGalaxy`, then try one more launch.
 
@@ -565,7 +564,7 @@ bash scripts/setup_host.sh
    **What you should see.** The new planet on the wall.
 
    **If not.** Reload the wall page.
-   An automatic reconnect is not here yet.
+   The wall also reconnects by itself in about 15 seconds.
 
 <!-- fix: onsite-tablet -->
 

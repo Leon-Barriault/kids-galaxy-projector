@@ -126,4 +126,4 @@ Ces vérifications ne sont pas faites. Personne ne les a encore faites sur le vr
 
 <!-- step: check-planet -->
 
-- [ ] Après une mise à jour, ou un arrêt puis un démarrage, envoyez une planète. Vous devriez la voir sur le mur en environ 15 secondes. Sinon, rechargez la page du mur. Une reconnexion automatique n’est pas encore là. Ce correctif arrive à part.
+- [ ] Après une mise à jour, ou un arrêt puis un démarrage, envoyez une planète. Vous devriez la voir sur le mur en environ 15 secondes. Sinon, rechargez la page du mur.

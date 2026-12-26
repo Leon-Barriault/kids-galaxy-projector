@@ -47,6 +47,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - `android/local.properties` is gitignored. Copy
   `android/local.properties.example` for local SDK and debug-host settings.
 - Manager release builds now run R8, matching the kid app.
+- Planets reach the wall sooner. Building the surface of an ordinary drawing
+  takes a third to a fifth of the time, and a long scribble up to 50 times less.
+  The finished planet is the same, byte for byte.
 - The galaxy wall runs faster and barely pauses when a drawing arrives.
   Measured with the real server and Chrome on an Intel Iris Xe, 12 planets at
   1920×1080:
@@ -126,6 +129,45 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
+- **A room without internet starts again.** `setup_room.sh`, the line the guides
+  use to repair a room, rebuilt the image every time, and that needs the
+  internet. It now starts the program that is already there, and the Windows
+  sign-in no longer rebuilds at all.
+- Linking a tablet with a QR code works on Ubuntu 22.04. The signer needed
+  Python 3.12 and stopped at once on 3.10, while setup said the room was ready.
+  It also stopped when a client left early, kept its old files after an update,
+  and was not started after a restore. Setup and the room check now say whether
+  it answers.
+- Several tablets can launch at the same moment. On a full sky, up to one launch
+  in nine failed when five tablets launched together.
+- A drawing made during several minutes is no longer refused. The server thins
+  a very long line instead, by less than a child can see.
+- Tablets find the room when the Wi-Fi joins late or the router gives a new
+  address. Announcing the room no longer holds the server up for 11 seconds.
+- "Before you leave" and the safety copy only remove words that children typed.
+  A planet called "moon" used to take the moon away from every other planet, and
+  the sky lost its order. The last name also leaves the wall now.
+- Pictures of deleted planets are deleted too. They stayed in the room memory,
+  even after "clear all".
+- The room check sees the second cancel list, the room card, and the card of each
+  tablet. An expired second list locked out every tablet linked with a QR code,
+  and `renew-crl` did not renew it. A manager tablet linked with a QR code stops
+  after one year. The check now says so a month before.
+- Setup works from any Linux account, refuses `sudo`, and shows the line that
+  repairs files of another account. A stale signer file no longer stops an
+  unrelated program.
+- An update that cannot be built puts the old files back. An update is no longer
+  undone because a running room looked stopped.
+- The installer opens the Linux firewall for an ordinary user, repairs a
+  half-started room, and gives a next step for each missing program.
+- After a power cut, Chrome no longer covers the wall with "Restore pages?". The
+  wall opens in Microsoft Edge when there is no Chrome. Run the sign-in line from
+  `print_windows_commands.sh` once more to refresh the Windows task.
+- Holiday themes follow the calendar of the room and change at midnight without
+  a reload. The wall asks the computer to keep the screen on.
+- The Health tab shows a launch that crashed on the server.
+- The Linux hotspot script finds the Wi-Fi card, and keeps the old hotspot when
+  there is none.
 - The projector no longer sees HTTP 500 when a planet image is removed
   while the wall is still fetching it. A vanished upload now returns 404.
 - nginx 1.27.4 and later now pick up a rewritten cancel list on reload.
