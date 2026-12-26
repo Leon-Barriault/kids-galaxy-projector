@@ -31,14 +31,16 @@ class InMemoryRateLimiter(RateLimiter):
     def __init__(
         self,
         cooldown_seconds: float,
-        clock: Callable[[], float] = time.time,
+        clock: Callable[[], float] = time.monotonic,
         max_entries: int = DEFAULT_MAX_ENTRIES,
     ):
         """
         Args:
             cooldown_seconds: Minimum seconds between successful uploads for
                 the same client key.
-            clock: Injectable clock (defaults to time.time) for testing.
+            clock: Injectable clock for testing. The default only counts
+                forward, so a computer that corrects its date does not make
+                tablets wait.
             max_entries: Soft ceiling on the number of tracked clients; older
                 entries are evicted when the map grows beyond this size.
         """

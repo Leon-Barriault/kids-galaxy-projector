@@ -74,6 +74,11 @@ class Settings:
             except ValueError:
                 return default
 
+        def _limit(key: str, default: int) -> int:
+            """A size or a count. Zero of them would switch the feature off."""
+            value = _int(key, default)
+            return value if value > 0 else default
+
         def _float(key: str, default: float) -> float:
             raw = source.get(key)
             if raw is None or not raw.strip():
@@ -131,12 +136,12 @@ class Settings:
             upload_dir=Path(source.get("UPLOAD_DIR") or "uploads"),
             state_dir=Path(source.get("STATE_DIR") or "state"),
             static_dir=Path(source.get("STATIC_DIR") or "static"),
-            max_file_size=_int("MAX_FILE_SIZE", DEFAULT_MAX_FILE_SIZE),
-            max_dimension=_int("MAX_DIMENSION", DEFAULT_MAX_DIMENSION),
-            texture_size=_int("TEXTURE_SIZE", DEFAULT_TEXTURE_SIZE),
+            max_file_size=_limit("MAX_FILE_SIZE", DEFAULT_MAX_FILE_SIZE),
+            max_dimension=_limit("MAX_DIMENSION", DEFAULT_MAX_DIMENSION),
+            texture_size=_limit("TEXTURE_SIZE", DEFAULT_TEXTURE_SIZE),
             rate_limit_seconds=_float("RATE_LIMIT_SECONDS", DEFAULT_RATE_LIMIT_SECONDS),
-            max_stored_planets=_int("MAX_STORED_PLANETS", DEFAULT_MAX_STORED_PLANETS),
-            gallery_size=_int("GALLERY_SIZE", DEFAULT_GALLERY_SIZE),
+            max_stored_planets=_limit("MAX_STORED_PLANETS", DEFAULT_MAX_STORED_PLANETS),
+            gallery_size=_limit("GALLERY_SIZE", DEFAULT_GALLERY_SIZE),
             galaxy_name=(source.get("GALAXY_NAME") or DEFAULT_GALAXY_NAME).strip()
             or DEFAULT_GALAXY_NAME,
             advertise=_flag("ADVERTISE", default=DEFAULT_ADVERTISE),

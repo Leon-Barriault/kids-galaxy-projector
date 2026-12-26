@@ -6,6 +6,7 @@ block an uploading tablet.
 """
 
 import asyncio
+import threading
 
 import pytest
 
@@ -68,3 +69,36 @@ class TestInMemoryEventPublisher:
         publisher.request_disconnect()
         async with publisher.subscribe() as stream:
             assert await asyncio.wait_for(stream.get(), timeout=1) is None
+
+    @pytest.mark.parametrize("call", ["publish", "request_disconnect"])
+    async def test_only_the_event_loop_touches_a_stream(self, call):
+        """
+        Uploads run on worker threads, and asyncio queues belong to the event
+        loop. Woken from the wrong thread, a stream can miss its event or stay
+        asleep for good.
+        """
+        publisher = InMemoryEventPublisher()
+        async with publisher.subscribe() as stream:
+            threads = []
+            put = stream.put_nowait
+
+            def noted(item):
+                threads.append(threading.get_ident())
+                put(item)
+
+            stream.put_nowait = noted
+            await asyncio.to_thread(getattr(publisher, call), *([PAYLOAD] * (call == "publish")))
+
+            received = await asyncio.wait_for(stream.get(), timeout=1)
+        assert received == (PAYLOAD if call == "publish" else None)
+        assert threads == [threading.get_ident()]
+
+    async def test_a_stream_whose_loop_is_gone_is_ignored(self):
+        """A wall that left during a restart must not fail somebody's launch."""
+        publisher = InMemoryEventPublisher()
+
+        async def leave_without_goodbye():
+            await publisher.subscribe().__aenter__()
+
+        await asyncio.to_thread(asyncio.run, leave_without_goodbye())
+        publisher.publish(PAYLOAD)
