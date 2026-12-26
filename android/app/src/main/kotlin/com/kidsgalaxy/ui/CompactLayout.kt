@@ -1,20 +1,57 @@
 package com.kidsgalaxy.ui
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kidsgalaxy.look.TOUCH_TARGET
 
-/** Widths below this are treated as compact phone layouts. */
-internal val COMPACT_WIDTH = 600.dp
+/** Widths below this are phones, or a tablet held upright beside another app. */
+private val NARROW = 600.dp
 
-internal val TABLET_MIN_CANVAS_HEIGHT = 220.dp
-internal val COMPACT_MIN_CANVAS_HEIGHT = 148.dp
-internal val COMPACT_CONTROLS_MAX_HEIGHT = 112.dp
-internal val TABLET_SIDE_PANEL_WIDTH = 340.dp
-internal val COMPACT_SIDE_PANEL_WIDTH = 280.dp
+/** From this height on there is room for large controls. */
+private val ROOMY = 700.dp
 
-internal val LocalCompactWidth = compositionLocalOf { false }
+/** What fits on this tablet. Children hold it both ways, and some are small. */
+@Immutable
+internal data class KidLayout(
+    val width: Dp,
+    val height: Dp,
+) {
+    val isNarrow = width < NARROW
+
+    /** The planet on the left, everything one can press on the right. */
+    val isSideBySide = width > height && !isNarrow
+    val isRoomy = !isNarrow && height >= ROOMY
+
+    /** Space between things, and around them. */
+    val gap =
+        when {
+            isRoomy -> 16.dp
+            isNarrow -> 8.dp
+            else -> 10.dp
+        }
+    val edge = if (isRoomy) 44.dp else 12.dp
+    val headerHeight = if (isRoomy) 96.dp else 56.dp
+    val button = if (isRoomy) 76.dp else 52.dp
+    val toolHeight = if (isRoomy) 64.dp else TOUCH_TARGET
+    val sidePanel = (width * 0.32f).coerceIn(300.dp, 410.dp)
+
+    /** Where the tools are: beside the planet or under it. */
+    private val toolsWidth = if (isSideBySide) sidePanel else width - edge * 2
+    val colorBall =
+        when {
+            !isRoomy -> TOUCH_TARGET
+            isSideBySide -> 66.dp
+            else -> 60.dp
+        }
+
+    /** All the colours fit in one row. Otherwise there are two. */
+    val isWide = toolsWidth >= (colorBall + 8.dp) * COLOR_PLACES
+    val colorsPerRow = if (isWide) COLOR_PLACES else COLOR_PLACES / 2
+}
+
+/** Nine colours and the bucket. */
+private const val COLOR_PLACES = 10
 
 internal object KidTestTags {
     const val STEP_HEADER = "kid_step_header"
@@ -25,14 +62,8 @@ internal object KidTestTags {
     const val DRAW_NEXT = "kid_draw_next"
     const val LANGUAGE_HOLD = "kid_language_hold"
     const val GALAXY_HOLD = "kid_galaxy_hold"
-    const val TOP_BAR = "kid_top_bar"
-    const val DRAW_TITLE = "kid_draw_title"
+    const val FRIENDS_BACK = "kid_friends_back"
+    const val LAUNCH = "kid_launch"
+    const val LAUNCHED = "kid_launched"
+    const val MAKE_ANOTHER = "kid_make_another"
 }
-
-@Composable
-internal fun compactCanvasMinHeight(): Dp =
-    if (LocalCompactWidth.current) {
-        COMPACT_MIN_CANVAS_HEIGHT
-    } else {
-        TABLET_MIN_CANVAS_HEIGHT
-    }

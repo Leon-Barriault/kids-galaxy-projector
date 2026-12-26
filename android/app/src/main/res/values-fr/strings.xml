@@ -1,10 +1,9 @@
 <resources>
     <string name="app_name">Kids Galaxy</string>
 
-    <string name="screen_title">Crée ta planète 🌍</string>
-    <string name="step_style">1  Style</string>
-    <string name="step_draw">2  Dessine</string>
-    <string name="step_friends">3  Amis</string>
+    <string name="step_style">Forme</string>
+    <string name="step_draw">Peinture</string>
+    <string name="step_friends">Amis</string>
     <string name="style_intro_title">D’abord, choisis la forme de ta planète\u00A0!</string>
     <string name="style_intro_body">Tu vas la peindre à l’écran suivant.</string>
     <string name="style_classic">Classique</string>
@@ -12,50 +11,38 @@
     <string name="style_cratered">Avec cratères</string>
     <string name="style_spiky">Pics montagneux</string>
     <string name="style_spiky_help">Les planètes à pics ont des montagnes de la couleur choisie.</string>
-    <string name="picked">✓ Choisi</string>
+    <string name="picked">Choisi</string>
     <string name="tap_to_pick">Touche pour choisir</string>
-    <string name="next_paint">Suivant\u00A0: Peins-la\u00A0!  🎨</string>
-    <string name="paint_your_planet">Peins ta planète %1$s</string>
+    <string name="next_paint">Suivant\u00A0: Peins-la\u00A0!</string>
     <string name="ring_color_title">Couleur de l’anneau</string>
-    <string name="ring_color_hint">Choisis la couleur de l’anneau autour de ta planète.</string>
     <string name="crater_color_title">Couleur des cratères</string>
-    <string name="crater_color_hint">Choisis la couleur à l’intérieur des cratères.</string>
     <string name="mountain_color_title">Couleur des montagnes</string>
-    <string name="mountain_color_hint">Choisis la couleur des sommets montagneux.</string>
-    <string name="back_style">← Style</string>
-    <string name="next_friends">Suivant\u00A0: Amis de l’espace  🚀</string>
+    <string name="back_style">Retour à la forme</string>
+    <string name="next_friends">Suivant\u00A0: Amis de l’espace</string>
     <string name="friends_title">Ajoute des amis de l’espace\u00A0!</string>
     <string name="friends_body">Choisis-en autant que tu veux. Ils bougeront autour de ta planète\u00A0!</string>
     <string name="friend_moon">Lune</string>
     <string name="friend_stars">Étoiles</string>
     <string name="friend_satellite">Satellite</string>
     <string name="friend_astronaut">Astronaute</string>
-    <string name="added">✓ Ajouté</string>
+    <string name="added">Ajouté</string>
     <string name="tap_to_add">Touche pour ajouter</string>
-    <string name="back_paint">← Peindre</string>
-    <string name="launch">🚀  Lancer\u00A0!</string>
+    <string name="back_paint">Retour à la peinture</string>
+    <string name="launch">Lancer\u00A0!</string>
     <string name="launching">En route vers le système…</string>
-    <string name="language_toggle">EN / FR</string>
-    <string name="language_toggle_description">Basculer entre l’anglais et le français</string>
 
     <string name="name_your_planet">Nomme ta planète</string>
     <string name="name_placeholder">ex. Monde étincelant</string>
-    <string name="pick_a_color">Choisis une couleur</string>
-    <string name="fill_background">🪣 Remplir le fond de la planète</string>
-    <string name="fill_background_hint">Utilise la couleur choisie comme couleur principale. Les traits déjà dessinés restent par-dessus.</string>
-    <string name="brush_size">Taille du pinceau</string>
-    <string name="brush_small">Petit</string>
-    <string name="brush_medium">Moyen</string>
-    <string name="brush_big">Grand</string>
+    <string name="fill_background">Remplir le fond de la planète</string>
+    <string name="brush_small">Petit pinceau</string>
+    <string name="brush_medium">Pinceau moyen</string>
+    <string name="brush_big">Gros pinceau</string>
     <string name="undo">Annuler</string>
     <string name="clear">Effacer</string>
     <string name="clear_drawing_title">Effacer ce dessin\u00A0?</string>
     <string name="clear_drawing_body">Cela efface la planète que tu as peinte. Tu peux continuer si tu touches Garder.</string>
     <string name="clear_drawing_confirm">Effacer</string>
     <string name="clear_drawing_keep">Garder</string>
-    <string name="launch_rocket_description">Fusée qui vole vers le système</string>
-    <string name="launch_into_galaxy">Envoyer sur le système\u00A0!</string>
-    <string name="sending_to_galaxy">Envoi sur le système…</string>
     <string name="drawing_canvas_description">Zone de dessin. Glisse ton doigt pour peindre ta planète.</string>
 
     <string name="color_red">Rouge</string>
@@ -82,9 +69,9 @@
 
     <string name="oops">Oups\u00A0!</string>
     <string name="ok">OK</string>
-    <string name="launched_title">🚀 Planète lancée\u00A0!</string>
-    <string name="launched_body">Envoyée sur le système\u00A0!\nRegarde le projecteur\u00A0!</string>
-    <string name="awesome">Super\u00A0!</string>
+    <string name="launched_title">Regarde le mur\u00A0!</string>
+    <string name="launched_body">%1$s s’envole vers sa place dans le ciel.</string>
+    <string name="awesome">Faire une autre planète</string>
     <string name="error_draw_first">Dessine quelque chose d’abord\u00A0!</string>
     <string name="error_rate_limited">Attends un petit moment, le système accueille encore ta dernière planète\u00A0!</string>
     <string name="error_invalid_planet">Cette planète n’a pas pu être envoyée. Vérifie son style et réessaie\u00A0!</string>
@@ -93,8 +80,6 @@
     <string name="error_wifi">Impossible de joindre la galaxie. La tablette est-elle connectée au Wi-Fi KidsGalaxy\u00A0?</string>
     <string name="default_planet_name">Ma super planète</string>
 
-    <string name="language_toggle_english_selected">EN ●  FR</string>
-    <string name="language_toggle_french_selected">EN  ● FR</string>
     <string name="default_galaxy_name">Galaxie par défaut</string>
 
     <string name="adult_hold_language">Maintenez pour changer la langue. Pour un adulte.</string>

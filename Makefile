@@ -70,7 +70,8 @@ lint-shell:
 lint-kotlin:
 	@command -v ktlint >/dev/null 2>&1 || { echo "Install ktlint: https://github.com/pinterest/ktlint"; exit 1; }
 	cd android && ktlint --relative --editorconfig=.editorconfig \
-		"app/src/**/*.kt" "manager/src/**/*.kt" "connection/src/**/*.kt"
+		"app/src/**/*.kt" "manager/src/**/*.kt" "connection/src/**/*.kt" \
+		"look/src/**/*.kt"
 
 # -------------------- architecture --------------------
 

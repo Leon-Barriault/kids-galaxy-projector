@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -18,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -205,10 +207,9 @@ private fun AdultKeypad(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .height(64.dp)
-                        .semantics { contentDescription = deleteLabel },
+                        .height(64.dp),
             ) {
-                Text("⌫", fontSize = 22.sp)
+                Icon(painter = painterResource(R.drawable.ic_backspace), contentDescription = deleteLabel)
             }
         }
     }

@@ -2,8 +2,10 @@ package com.kidsgalaxy.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kidsgalaxy.domain.model.BrushSize
 import com.kidsgalaxy.domain.model.CanvasSize
 import com.kidsgalaxy.domain.model.PlanetCompanion
+import com.kidsgalaxy.domain.model.PlanetGuide
 import com.kidsgalaxy.domain.model.PlanetStyle
 import com.kidsgalaxy.domain.model.Point
 import com.kidsgalaxy.domain.model.StrokePath
@@ -81,8 +83,8 @@ class DrawingViewModel(
         _uiState.update { it.copy(currentColorArgb = colorArgb) }
     }
 
-    fun changeStrokeWidth(width: Float) {
-        _uiState.update { it.copy(currentStrokeWidth = width) }
+    fun changeBrush(brush: BrushSize) {
+        _uiState.update { it.copy(brush = brush) }
     }
 
     /**
@@ -121,7 +123,7 @@ class DrawingViewModel(
             StrokePath(
                 points = currentPoints.toList(),
                 colorArgb = state.currentColorArgb,
-                strokeWidth = state.currentStrokeWidth,
+                strokeWidth = state.brush.widthOn(PlanetGuide.forCanvas(state.drawing.canvasSize)),
             )
         currentPoints.clear()
         _uiState.update { it.copy(drawing = it.drawing.addStroke(stroke)) }
@@ -145,14 +147,14 @@ class DrawingViewModel(
 
     /**
      * Reset the drawing after a successful launch while preserving the
-     * child's current colour and stroke-width preferences.
+     * child's current colour and brush.
      */
     fun startNewPlanet() {
         _uiState.update {
             DrawingUiState(
                 drawing = it.drawing.clear(),
                 currentColorArgb = it.currentColorArgb,
-                currentStrokeWidth = it.currentStrokeWidth,
+                brush = it.brush,
             )
         }
     }

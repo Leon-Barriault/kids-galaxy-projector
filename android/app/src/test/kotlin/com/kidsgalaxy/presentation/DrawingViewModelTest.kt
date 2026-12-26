@@ -1,5 +1,6 @@
 package com.kidsgalaxy.presentation
 
+import com.kidsgalaxy.domain.model.BrushSize
 import com.kidsgalaxy.domain.model.CanvasSize
 import com.kidsgalaxy.domain.model.Drawing
 import com.kidsgalaxy.domain.model.Point
@@ -93,16 +94,35 @@ class DrawingViewModelTest {
     }
 
     @Test
-    fun `stroke records the selected colour and width`() {
+    fun `stroke records the selected colour and brush`() {
         viewModel.changeColor(0xFF2196F3.toInt())
-        viewModel.changeStrokeWidth(48f)
+        viewModel.changeBrush(BrushSize.BIG)
         drawOneStroke()
 
         val stroke =
             viewModel.uiState.value.drawing.strokes
                 .single()
         assertEquals(0xFF2196F3.toInt(), stroke.colorArgb)
-        assertEquals(48f, stroke.strokeWidth, 0.001f)
+        // The planet of a surface of 600 by 800 has a radius of 252.
+        assertEquals(0.17f * 252f, stroke.strokeWidth, 0.01f)
+    }
+
+    @Test
+    fun `turning the tablet keeps the drawing on the planet`() {
+        viewModel.onCanvasSizeChanged(600f, 600f)
+        viewModel.startStroke(Point(300f, 300f))
+        viewModel.continueStroke(Point(426f, 300f))
+        viewModel.endStroke()
+
+        viewModel.onCanvasSizeChanged(1200f, 1600f)
+
+        val (centre, halfWay) =
+            viewModel.uiState.value.drawing.strokes
+                .single()
+                .points
+        assertEquals(Point(600f, 800f), centre)
+        assertEquals(852f, halfWay.x, 0.01f)
+        assertEquals(800f, halfWay.y, 0.01f)
     }
 
     @Test

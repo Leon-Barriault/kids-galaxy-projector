@@ -25,6 +25,7 @@ Deployable pieces:
 | Drawing tablet app | `android/app` | Kotlin, Jetpack Compose, AGP 9 |
 | Manager app | `android/manager` | Separate `applicationId` `com.kidsgalaxy.manager` |
 | Shared tablet connection | `android/connection` | Discovery, target parsing, mTLS |
+| Shared tablet look | `android/look` | Colours, letters, sky and buttons of the wall |
 | Server side | `pi-server/` | FastAPI, Pillow, SSE |
 | Projector page | `pi-server/static/` | Three.js r185, vendored, offline |
 
@@ -155,7 +156,8 @@ shellcheck -x scripts/setup_hotspot.sh scripts/start_kiosk.sh \
  scripts/lib/install_preflight.sh scripts/lib/enroll.sh scripts/lib/wall.sh \
  pi-server/certs/generate_certs.sh
 cd android && ktlint --relative --editorconfig=.editorconfig \
-    "app/src/**/*.kt" "manager/src/**/*.kt" "connection/src/**/*.kt"
+    "app/src/**/*.kt" "manager/src/**/*.kt" "connection/src/**/*.kt" \
+    "look/src/**/*.kt"
 make arch
 cd pi-server && python -m pytest tests/ -q
 bash scripts/check_production_certs.sh

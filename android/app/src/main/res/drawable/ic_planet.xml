@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The planet of the wall and of its pages. The ring goes round behind it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FFFFB14A"
+        android:pathData="M24,11.5a12.5,12.5 0,1 1,0 25a12.5,12.5 0,1 1,0 -25z" />
+    <path
+        android:pathData="M38.73,11.97L40.81,12.11L42.36,12.64L43.33,13.51L43.70,14.72L43.45,16.22L42.58,17.96L41.14,19.90L39.15,21.96L36.69,24.08L33.83,26.21L30.66,28.26L27.29,30.18L23.81,31.91L20.33,33.38L16.97,34.57L13.83,35.42L11.02,35.91L8.60,36.03L6.68,35.77L5.29,35.14L4.50,34.16L4.31,32.87L4.75,31.29L5.79,29.48"
+        android:strokeColor="#FFCFE0FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.6" />
+</vector>
