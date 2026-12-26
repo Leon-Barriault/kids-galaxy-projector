@@ -152,7 +152,11 @@ if [[ "$START" -eq 1 ]]; then
   if ! have_docker; then
     die "Docker is not running, so the galaxy program was not started."
   fi
-  compose up -d --no-build || compose up -d --build
+  # The signer still listens on the socket that was just moved aside.
+  # shellcheck source=SCRIPTDIR/lib/enroll.sh
+  source "$ROOT/scripts/lib/enroll.sh"
+  ensure_enrollment_runtime
+  start_room_stack
   bash "$ROOT/scripts/check_room.sh"
 else
   echo "Start the room with: bash scripts/setup_room.sh"

@@ -21,7 +21,8 @@ COPY . .
 # Non-root user for security
 RUN useradd -m -u 1000 appuser \
     && mkdir -p /app/uploads /app/certs \
-    && chown -R appuser:appuser /app
+    && chown -R appuser:appuser /app \
+    && chmod -R a+rX /app
 USER appuser
 
 ARG ROOM_VERSION=dev

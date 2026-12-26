@@ -526,7 +526,7 @@ reload_gateway() {
     echo "The galaxy program is not running. The cancel list is saved for the next start."
     return 0
   fi
-  if compose ps --status running --services 2>/dev/null | grep -qx 'mtls-gateway'; then
+  if service_runs mtls-gateway; then
     if ! compose exec -T mtls-gateway nginx -s reload; then
       compose restart mtls-gateway
     fi
@@ -543,7 +543,7 @@ restart_gateway() {
     echo "The galaxy program is not running. The cancel list is saved for the next start."
     return 0
   fi
-  if compose ps --status running --services 2>/dev/null | grep -qx 'mtls-gateway'; then
+  if service_runs mtls-gateway; then
     compose restart mtls-gateway
     echo "The tablet door was restarted so cancelled cards stop working now."
   else

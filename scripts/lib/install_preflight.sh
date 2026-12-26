@@ -11,6 +11,8 @@ INSTALL_MIN_DISK_MB="${INSTALL_MIN_DISK_MB:-2048}"
 INSTALL_TABLET_PORT="${INSTALL_TABLET_PORT:-8443}"
 INSTALL_PROJECTOR_PORT="${INSTALL_PROJECTOR_PORT:-8000}"
 INSTALL_MDNS_PORT="${INSTALL_MDNS_PORT:-5353}"
+# Ubuntu 22.04 ships 3.10. The room scripts and the enrollment signer use it.
+INSTALL_MIN_PYTHON="${INSTALL_MIN_PYTHON:-3.10}"
 
 kg_os_name() {
   uname -s 2>/dev/null || printf 'unknown'
@@ -49,8 +51,42 @@ kg_port_in_use() {
 
 kg_our_stack_owns_ports() {
   command -v docker >/dev/null 2>&1 || return 1
-  docker compose -f "${COMPOSE_FILE:-docker-compose.secure.yml}" ps --status running --services 2>/dev/null \
-    | grep -qx 'mtls-gateway'
+  local running
+  running="$(docker compose -f "${COMPOSE_FILE:-docker-compose.secure.yml}" \
+    ps --status running --services 2>/dev/null || true)"
+  # Either half counts. A first run that failed halfway must not lock out the
+  # second run that would repair it.
+  grep -Eqx 'mtls-gateway|pi-server' <<<"$running"
+}
+
+# "ufw status" needs root. A normal user got an error, and the installer took it
+# for "no firewall". The same setting is in a file everyone can read.
+kg_ufw_is_active() {
+  command -v ufw >/dev/null 2>&1 || return 1
+  grep -qsE '^ENABLED=yes' "${UFW_CONF:-/etc/ufw/ufw.conf}"
+}
+
+kg_firewalld_is_active() {
+  command -v firewall-cmd >/dev/null 2>&1 || return 1
+  systemctl is-active --quiet firewalld 2>/dev/null
+}
+
+# What to do about one line of the preflight report.
+kg_preflight_advice() {
+  case "$1" in
+    *"this user cannot use it"*)
+      echo "Log out and log back in. If that does not help: sudo usermod -aG docker \"\$USER\"" ;;
+    "Python "*"is needed"*)
+      echo "Use Ubuntu 22.04 or newer." ;;
+    *"is missing.")
+      echo "Install it with: bash scripts/setup_host.sh" ;;
+    "Port ${INSTALL_PROJECTOR_PORT} is already in use.")
+      echo "Another program uses it. If it is the test version: docker compose down" ;;
+    "Port "*)
+      echo "Another program uses it. See which one: sudo ss -ltnp | grep ${INSTALL_TABLET_PORT}" ;;
+    "Need at least"*)
+      echo "Free some space, for example with: docker image prune" ;;
+  esac
 }
 
 # Print one problem per line. Empty output means the machine can install.
@@ -68,6 +104,11 @@ kg_preflight_report() {
   fi
   if ! command -v openssl >/dev/null 2>&1; then
     echo "OpenSSL is missing."
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "Python is missing."
+  elif ! python3 -c "import sys; sys.exit(sys.version_info[:2] < (${INSTALL_MIN_PYTHON/./, }))"; then
+    echo "Python ${INSTALL_MIN_PYTHON} or newer is needed. This computer has $(python3 -c 'import platform; print(platform.python_version())')."
   fi
   if ! command -v curl >/dev/null 2>&1; then
     echo "curl is missing."

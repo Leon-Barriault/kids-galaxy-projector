@@ -61,6 +61,7 @@ lint-shell:
 		scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
 		scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
 		scripts/install_room.sh scripts/check_install_room.sh \
+		scripts/check_room_scripts.sh \
 		scripts/js/run-checks.sh \
 		scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
 		scripts/lib/install_preflight.sh scripts/lib/enroll.sh \
@@ -152,7 +153,8 @@ pi-up:
 		-a -f pi-server/certs/server-fullchain.crt \
 		-a -f pi-server/certs/enrollment-ca.crt \
 		|| { echo "Generate certificates first: make certs SERVER_IP=<lan-ip>"; exit 1; }
-	docker compose -f docker-compose.secure.yml up -d --build
+	ROOM_UID="$$(id -u)" ROOM_GID="$$(id -g)" \
+		docker compose -f docker-compose.secure.yml up -d --build
 
 certs:
 	@test -n "$(SERVER_IP)" || { echo "Set SERVER_IP to this computer's LAN address."; exit 1; }

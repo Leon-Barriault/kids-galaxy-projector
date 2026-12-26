@@ -49,39 +49,61 @@ path.chmod(0o600)
 PY
 }
 
+signer_answers() {
+  python3 "$ROOT/scripts/enroll_signer.py" --socket "$STATE_DIR/enroll-signer.sock" --check \
+    2>/dev/null
+}
+
+# A process number is reused after a restart, and the file can come from a safety
+# copy made on another computer. Only stop a process that really is this signer.
+is_room_signer() {
+  local pid="$1"
+  [[ "$pid" =~ ^[0-9]+$ && -r "/proc/${pid}/cmdline" ]] || return 1
+  tr '\0' ' ' <"/proc/${pid}/cmdline" 2>/dev/null \
+    | grep -qF -- "enroll_signer.py --socket ${STATE_DIR}/enroll-signer.sock"
+}
+
+# Start the signer, or restart it so it runs the current files and socket.
+# Sets SIGNER_READY to 1 when it answers. A room without it still shows planets.
 ensure_enrollment_runtime() {
   : "${CERT_DIR:=$ROOT/pi-server/certs}"
   : "${STATE_DIR:=$ROOT/pi-server/state}"
+  export SIGNER_READY=0
   bash "$ROOT/scripts/production_certs.sh" init
   write_legacy_tablet_manifest
   mkdir -p "$STATE_DIR"
   chmod 770 "$STATE_DIR" || true
   local log_file="$STATE_DIR/enroll-signer.log"
-  local use_systemd=0
-  if command -v systemctl >/dev/null 2>&1 && [[ -d /etc/systemd/system ]]; then
-    if [[ -w /etc/systemd/system ]] || sudo -n true 2>/dev/null; then
+  local pid_file="$STATE_DIR/enroll-signer.pid"
+  local units="${SYSTEMD_DIR:-/etc/systemd/system}"
+  local use_systemd=0 old_pid="" signer_pid=""
+  if command -v systemctl >/dev/null 2>&1 && [[ -d "$units" ]]; then
+    if [[ -w "$units" ]] || sudo -n true 2>/dev/null; then
       use_systemd=1
     fi
   fi
-  if [[ -f "$STATE_DIR/enroll-signer.pid" ]]; then
-    old_pid="$(cat "$STATE_DIR/enroll-signer.pid" || true)"
-    if [[ -n "${old_pid}" ]] && kill -0 "$old_pid" 2>/dev/null; then
+  if [[ -f "$pid_file" ]]; then
+    old_pid="$(tr -d '[:space:]' <"$pid_file" || true)"
+    if is_room_signer "$old_pid"; then
       kill "$old_pid" || true
     fi
+    rm -f "$pid_file"
   fi
   if [[ "$use_systemd" -eq 0 ]]; then
     umask 007
-    python3 "$ROOT/scripts/enroll_signer.py" \
+    # Its own session, so closing this window does not close the signer.
+    setsid nohup python3 "$ROOT/scripts/enroll_signer.py" \
       --socket "$STATE_DIR/enroll-signer.sock" \
       --cert-dir "$CERT_DIR" \
       --state-dir "$STATE_DIR" \
-      >>"$log_file" 2>&1 &
-    echo $! >"$STATE_DIR/enroll-signer.pid"
-    chmod 600 "$log_file" "$STATE_DIR/enroll-signer.pid" || true
+      >>"$log_file" 2>&1 </dev/null &
+    signer_pid=$!
+    echo "$signer_pid" >"$pid_file"
+    chmod 600 "$log_file" "$pid_file" || true
     umask 022
   fi
   if [[ "$use_systemd" -eq 1 ]]; then
-    local unit="/etc/systemd/system/kids-galaxy-enroll-signer.service"
+    local unit="$units/kids-galaxy-enroll-signer.service"
     sudo tee "$unit" >/dev/null <<EOF
 [Unit]
 Description=Kids Galaxy enrollment signer
@@ -90,7 +112,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=${ROOT}
-ExecStart=/usr/bin/python3 ${ROOT}/scripts/enroll_signer.py --socket ${STATE_DIR}/enroll-signer.sock --cert-dir ${CERT_DIR} --state-dir ${STATE_DIR}
+ExecStart=/usr/bin/python3 "${ROOT}/scripts/enroll_signer.py" --socket "${STATE_DIR}/enroll-signer.sock" --cert-dir "${CERT_DIR}" --state-dir "${STATE_DIR}"
 Restart=always
 RestartSec=2
 User=$(id -un)
@@ -103,6 +125,20 @@ StandardError=append:${STATE_DIR}/enroll-signer.log
 WantedBy=multi-user.target
 EOF
     sudo systemctl daemon-reload || true
-    sudo systemctl enable --now kids-galaxy-enroll-signer.service || true
+    sudo systemctl enable kids-galaxy-enroll-signer.service || true
+    # "enable --now" leaves a running signer on its old files after an update.
+    sudo systemctl restart kids-galaxy-enroll-signer.service || true
   fi
+  for _ in $(seq 1 20); do
+    if signer_answers; then
+      export SIGNER_READY=1
+      return 0
+    fi
+    # It already gave up. Waiting longer will not bring it back.
+    if [[ -n "$signer_pid" ]] && ! kill -0 "$signer_pid" 2>/dev/null; then
+      break
+    fi
+    sleep 0.5
+  done
+  echo "The enrollment signer did not answer. New tablets cannot be linked for now."
 }

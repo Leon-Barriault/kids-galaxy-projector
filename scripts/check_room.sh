@@ -39,7 +39,7 @@ if ! command -v docker >/dev/null 2>&1; then
 elif ! docker info >/dev/null 2>&1; then
   note "Docker is installed, but this user cannot use it."
   problems=1
-elif ! compose ps --status running --services 2>/dev/null | grep -qx 'pi-server'; then
+elif ! service_runs pi-server; then
   note "The galaxy program is stopped."
   problems=1
 else

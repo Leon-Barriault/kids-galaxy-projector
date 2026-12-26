@@ -63,4 +63,9 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
+# Signing in to Windows starts the room that is installed. update_room.sh is what
+# changes it. Building here would wait for the internet at every daycare.
+if docker image inspect "kids-galaxy-pi-server:${ROOM_IMAGE_TAG:-room}" >/dev/null 2>&1; then
+  export KIDS_GALAXY_SKIP_BUILD=1
+fi
 exec bash "$ROOT/scripts/setup_room.sh"
