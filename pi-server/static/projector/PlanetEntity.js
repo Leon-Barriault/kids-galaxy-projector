@@ -98,6 +98,8 @@ export class PlanetEntity {
     this.fullBody = null;
     /** A light shape for the wide view, where all twelve planets are drawn. */
     this.wideBody = null;
+    /** The light shape once more, for the shadow on the ring during a close look. */
+    this.shadowBody = null;
     this.sculptedArtworkGroup = null;
     this._themeTerrainFeatures = [];
     this._themeHolidayDecorations = [];
@@ -407,10 +409,16 @@ export class PlanetEntity {
     return Boolean(this.mesh.visible && this.mesh.material.userData.kidsGalaxyManifestStrokeSurface);
   }
 
-  /** The body with every stroke in its shape for a close look, the light one from afar. */
+  /**
+   * The body with every stroke in its shape for a close look, the light one from
+   * afar. The shadow on the ring always comes from the light one.
+   */
   showFullBody(close) {
     if (this.disposed || !this.wideBody) return;
     this.mesh.geometry = close ? this.fullBody : this.wideBody;
+    if (!this.shadowBody) return;
+    this.shadowBody.visible = close;
+    this.mesh.castShadow = !close;
   }
 
   applyTexture(texture) {

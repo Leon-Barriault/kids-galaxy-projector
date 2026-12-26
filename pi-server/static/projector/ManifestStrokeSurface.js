@@ -16,7 +16,7 @@ import {
 } from './BeveledPatchRelief.js';
 import { normalizePlanetRendering, PLANET_RENDERING_FRONT_VIEW } from './FrontViewProjection.js';
 import { createLightBody, pictureOfNormals } from './PlanetBody.js';
-import { castShadowWithoutPicture } from './PlanetShadows.js';
+import { castShadowWithoutPicture, createShadowBody } from './PlanetShadows.js';
 import { prepareStrokeReveal } from './StrokeReplay.js';
 import { requestSurfaceMaps } from './ManifestMapsClient.js';
 import { attachAtmosphereRim } from './AtmosphereRim.js';
@@ -190,6 +190,9 @@ function lightenForWideView(entity) {
   entity.fullBody = mesh.geometry;
   entity.wideBody = light;
   mesh.geometry = light;
+  if (!mesh.castShadow) return;
+  entity.shadowBody = createShadowBody(light);
+  mesh.add(entity.shadowBody);
 }
 
 function reportFailure(entity, error) {

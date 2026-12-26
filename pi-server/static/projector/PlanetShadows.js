@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 /**
  * Shared shadow flags for planet meshes.
  *
@@ -27,4 +29,20 @@ export function castShadowWithoutPicture(mesh) {
   mesh.onBeforeShadow = (_renderer, _object, _camera, _shadowCamera, _geometry, shadowMaterial) => {
     shadowMaterial.map = null;
   };
+}
+
+/**
+ * A light body that is there only for its shadow.
+ *
+ * The sun draws every shadow up to six times a picture. From close by a planet shows
+ * all its strokes, but its ring needs no more than the outline.
+ */
+export function createShadowBody(geometry) {
+  const body = new THREE.Mesh(
+    geometry,
+    new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
+  );
+  body.castShadow = true;
+  body.visible = false;
+  return body;
 }

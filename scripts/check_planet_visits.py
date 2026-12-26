@@ -76,6 +76,35 @@ NAMELESS = """
 }
 """
 
+# What the graphics card has to draw at each moment of a visit, shadows included.
+DRAWN_ON_THE_WAY = """
+(id) => {
+  const { engine, renderer, kidPlanets } = window.kidsGalaxy;
+  const { visits, galaxyScene, cameraController } = engine;
+  const { plan } = visits;
+  const drawn = (camera) => {
+    galaxyScene.render(camera);
+    return renderer.info.render.triangles;
+  };
+  const at = (way) => {
+    plan.way = way;
+    return drawn(visits.update(0));
+  };
+  const wide = drawn(cameraController.camera);
+  plan.current = { id, kind: 'tour', near: false, stayed: 0, patience: 10, leaving: false };
+  visits.departing = true;
+  const start = at(0);
+  const way = Math.max(...[0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map(at));
+  const near = at(1);
+  plan.way = 0;
+  visits.update(5);
+  const jump = plan.way;
+  Object.assign(plan, { current: null, way: 0, rested: 0 });
+  visits.release();
+  return { wide, start, way, near, jump, full: kidPlanets.get(id).fullBody.index.count / 3 };
+}
+"""
+
 
 def open_wall(browser, server: Server, **options):
     page = browser.new_page(viewport=SIZE, **options)
@@ -155,12 +184,31 @@ def main() -> int:
         wait_for(page, IN_THE_WIDE_VIEW, 40_000)
         check(page.evaluate(IN_THE_WIDE_VIEW), "with the switch off, the camera goes back")
         page.evaluate(f"{PLAN}.rested = 1000")
-        second = server.upload("Mia", body_color="#ad1457")
+        second = server.upload("Mia", body_color="#ad1457", style="ringed")
         wait_for(page, is_finished(second), 30_000)
         page.wait_for_timeout(1500)
         check(page.evaluate(IN_THE_WIDE_VIEW), "and stays there when a planet arrives")
         wait_for(page, f"window.kidsGalaxy.kidPlanets.get('{second}').strokeReplayComplete", 20_000)
         check(page.evaluate(ON_THE_WALL, second)["painted"] == 1, "which is painted all the same")
+
+        print("\nthe way there is light")
+        page.evaluate(f"{PLAN}.rested = 0")
+        server.update_behavior(planet_visits=True)
+        wait_for(page, "window.kidsGalaxy.engine.visits.allowed")
+        drawn = page.evaluate(DRAWN_ON_THE_WAY, second)
+        check(
+            drawn["way"] <= drawn["wide"],
+            f"it is never more to draw than the wide view ({drawn['way']} of {drawn['wide']} triangles)",
+        )
+        check(
+            drawn["near"] - drawn["wide"] < 1.2 * drawn["full"],
+            f"near a planet with a ring its full body is drawn once, not for every shadow ({drawn['near']})",
+        )
+        check(
+            drawn["start"] - drawn["wide"] > 0.8 * drawn["full"],
+            f"the graphics card gets the full body before the camera moves ({drawn['start']})",
+        )
+        check(drawn["jump"] < 0.03, f"a late picture does not make the camera jump ({drawn['jump']:.3f})")
         check(not errors, f"no page error ({errors[:3]})")
         page.close()
 

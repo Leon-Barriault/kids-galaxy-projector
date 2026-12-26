@@ -287,8 +287,8 @@ These routes require the manager role in secure deployments, by owner decision.
   `cameraController.camera` stays the wide view. With reduced motion, or with
   `planet_visits` off, the camera never leaves it.
 - Shadows are a measured budget: the sun is a point light, so each caster is
-  drawn six more times per frame. Planet bodies cast only when ringed; keep
-  new casters small.
+  drawn six more times per frame. Planet bodies cast only when ringed, and always
+  with their light body, also during a visit. Keep new casters small.
 - All twelve planets are on the wall at once. The mesh of a planet shows its
   light body (`wideBody`); the full one (`fullBody`) is for a close look and for
   the printed card. Ask `fullBody` about relief, and measure the wall on a real

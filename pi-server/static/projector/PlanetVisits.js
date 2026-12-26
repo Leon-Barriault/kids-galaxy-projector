@@ -10,8 +10,14 @@ const STAND = Object.freeze({ beside: 0.9, sunward: 0.3, above: 0.24 });
 const ROOM_FOR_WORDS = 0.2;
 /** The camera flies in a gentle arc, above what lies between. */
 const ARC = 2.2;
-/** The body with every stroke in its shape, once the planet is large enough to show it. */
-const SHOW_FULL_BODY_FROM = 0.3;
+/**
+ * The body with every stroke in its shape, once the planet is large enough to show
+ * it. By then most other planets have left the picture, so the wall has about as much
+ * to draw as in the wide view. Earlier it had twice as much, and the flight stuttered.
+ */
+const SHOW_FULL_BODY_FROM = 0.75;
+/** After a picture that came late the camera goes on from where it was, without a jump. */
+const LONGEST_STEP_SECONDS = 0.1;
 /** A planet that is visited looks slowly from side to side instead of turning away. */
 const SWAY = 0.42;
 /** Whoever moves the view by hand has it to themselves for this long. */
@@ -42,6 +48,7 @@ export class PlanetVisits {
     /** The camera of a visit. The one of the wide view stays where people put it. */
     this.camera = view.camera.clone();
     this.guest = null;
+    this.departing = false;
     this.swayed = 0;
     this.handsOn = 0;
     this.eye = new THREE.Vector3();
@@ -76,6 +83,7 @@ export class PlanetVisits {
   }
 
   leaveWideView({ id, kind }) {
+    this.departing = true;
     this.swayed = 0;
     const { name } = this.planets.get(id).sourcePayload;
     this.celebration.startVisit(kind === 'tour' ? name : '');
@@ -94,10 +102,11 @@ export class PlanetVisits {
   }
 
   /**
-   * @param {number} seconds since the last picture
+   * @param {number} sinceLastPicture in seconds
    * @returns {any} the camera to draw this picture with
    */
-  update(seconds) {
+  update(sinceLastPicture) {
+    const seconds = Math.min(sinceLastPicture, LONGEST_STEP_SECONDS);
     this.handsOn = Math.max(0, this.handsOn - seconds);
     this.plan.advance(seconds, {
       allowed: this.allowed,
@@ -112,7 +121,10 @@ export class PlanetVisits {
     this.swayed += seconds;
     const { closeness } = this.plan;
     if (!visit.leaving) this.turnToRoom(closeness);
-    this.guest.showFullBody(closeness > SHOW_FULL_BODY_FROM);
+    // The very first picture shows the full body too: the graphics card takes it over
+    // while the camera still stands, and not in full flight.
+    this.guest.showFullBody(this.departing || closeness > SHOW_FULL_BODY_FROM);
+    this.departing = false;
     return this.moveCamera(closeness);
   }
 
