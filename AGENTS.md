@@ -208,6 +208,13 @@ Clear-all event:
 { "has_planet": false, "cleared": true }
 ```
 
+Names-cleared event. The planets stay, but their names are blank and their
+files have new addresses, so the wall reads the gallery again:
+
+```json
+{ "has_planet": false, "names_cleared": true }
+```
+
 Upload success includes `planet_id`, `name`, and `url`.
 Delete success includes `planet_id` and `name`.
 
@@ -241,6 +248,9 @@ These routes require the manager role in secure deployments, by owner decision.
   socket until the process is killed.
 - The wall treats a missing heartbeat as a dead socket, retries with backoff,
   and does not stop trying.
+- A wall with a healthy stream still reads the gallery and the behavior every
+  few minutes. Events can be dropped, themes change at midnight, and the
+  pack-up script clears names without the server.
 - A restored planet must not fire a new-arrival celebration.
 - Never replace `galaxy.js` wholesale to make a small change. A historical
   rewrite silently dropped OrbitControls, the star field, fog, orbit rings, and

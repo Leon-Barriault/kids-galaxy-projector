@@ -46,6 +46,11 @@ class GalaxyCleared:
 
 
 @dataclass(frozen=True)
+class PlanetNamesCleared:
+    """Every planet lost its name and got a new file name. The drawings stay."""
+
+
+@dataclass(frozen=True)
 class GalaxyBehaviorChanged:
     """Operator changed the galaxy behaviour settings (theme, speed, etc.).
 

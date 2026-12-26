@@ -9,7 +9,12 @@ imports are allowed here.
 
 import uuid
 
-from app.application.events import GalaxyCleared, PlanetCreated, PlanetRemoved
+from app.application.events import (
+    GalaxyCleared,
+    PlanetCreated,
+    PlanetNamesCleared,
+    PlanetRemoved,
+)
 from app.domain.drawing_manifest import normalize_drawing_manifest
 from app.domain.errors import NotFoundError, ValidationError
 from app.domain.image_rules import (
@@ -200,11 +205,14 @@ class DeletePlanetUseCase:
 class ClearPlanetNamesUseCase:
     """Blank stored planet names. The drawings stay. A second call is safe."""
 
-    def __init__(self, repository: PlanetRepository):
+    def __init__(self, repository: PlanetRepository, publisher: EventPublisher):
         self._repository = repository
+        self._publisher = publisher
 
     def execute(self) -> int:
-        return self._repository.clear_names()
+        planets = self._repository.clear_names()
+        self._publisher.publish(PlanetNamesCleared())
+        return planets
 
 
 class ClearPlanetsUseCase:

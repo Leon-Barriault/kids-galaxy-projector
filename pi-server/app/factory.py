@@ -137,7 +137,7 @@ def create_app(
         max_limit=settings.max_stored_planets,
     )
     delete_planet = DeletePlanetUseCase(repository=repository, publisher=publisher)
-    clear_planet_names = ClearPlanetNamesUseCase(repository)
+    clear_planet_names = ClearPlanetNamesUseCase(repository=repository, publisher=publisher)
     clear_planets = ClearPlanetsUseCase(repository=repository, publisher=publisher)
     get_behavior = GetGalaxyBehaviorUseCase(
         behavior_repository,

@@ -9,6 +9,12 @@ import { PlanetEntity } from './PlanetEntity.js';
 import { BUILD_HEADER } from './ProjectorBuildWatcher.js';
 
 const DEFAULT_POLL_INTERVAL_MS = 2500;
+/**
+ * How often a wall with a healthy stream looks again anyway. The pack-up script
+ * clears names without the server, a holiday starts at midnight, and a stream
+ * that falls behind drops events. Nobody is there to reload the page.
+ */
+export const RECHECK_INTERVAL_MS = 5 * 60 * 1000;
 const RGB_HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Owns the projector's planet collection and all server synchronization. */
@@ -34,8 +40,10 @@ export class PlanetLoader {
     this.kidPlanets = new Map();
     this.textureLoader = new THREE.TextureLoader();
     this.arrivalCounter = 0;
+    this.newestTimestamp = -Infinity;
     this.galleryReady = false;
     this.pollTimer = null;
+    this.recheckTimer = null;
     this.pollInFlight = false;
     this.liveUpdates = null;
     // How kid drawings are wrapped onto planets; chosen on the manager tablet.
@@ -160,6 +168,7 @@ export class PlanetLoader {
     entity.drawingManifest = null;
     entity.planetRendering = this.planetRendering;
     entity.sourcePayload = payload;
+    this.newestTimestamp = Math.max(this.newestTimestamp, payload.timestamp || 0);
     this.kidPlanets.set(payload.id, entity);
     this.ensureOrbitSlots();
 
@@ -229,18 +238,28 @@ export class PlanetLoader {
     const list = Array.isArray(body) ? body : body.planets || [];
 
     const live = new Set();
+    let renamed = false;
     for (let i = list.length - 1; i >= 0; i--) {
       const planet = list[i];
       if (!planet || !planet.id) continue;
       live.add(planet.id);
-      this.add(planet, celebrateNew && this.galleryReady);
+      const known = this.kidPlanets.get(planet.id);
+      if (known) {
+        // Clearing the names also moves the files. A later rebuild needs the
+        // new address, or the planet is dropped from the wall.
+        renamed ||= known.sourcePayload?.name !== planet.name;
+        known.sourcePayload = planet;
+      }
+      // Removing a planet brings an older one back into view. That is not news.
+      const isNews = !(planet.timestamp <= this.newestTimestamp);
+      this.add(planet, celebrateNew && this.galleryReady && isNews);
     }
 
     for (const id of Array.from(this.kidPlanets.keys())) {
       if (!live.has(id)) this.remove(id);
     }
 
-    if (list.length && !this.galleryReady) {
+    if (list.length && (renamed || !this.galleryReady)) {
       this.celebration.setPlanetName(this.displayNameOf(list[0]), false);
     }
   }
@@ -270,6 +289,23 @@ export class PlanetLoader {
     this.pollTimer = null;
   }
 
+  /** Ask the server for the sky and the theme as they are now. */
+  reconcile() {
+    this.syncGallery(true).catch(() => {});
+    this.behaviorController?.refresh().catch(() => {});
+  }
+
+  startRechecking() {
+    this.stopRechecking();
+    this.recheckTimer = setInterval(() => this.reconcile(), RECHECK_INTERVAL_MS);
+  }
+
+  stopRechecking() {
+    if (this.recheckTimer === null) return;
+    clearInterval(this.recheckTimer);
+    this.recheckTimer = null;
+  }
+
   handlePlanetEvent(raw) {
     let data;
     try {
@@ -281,6 +317,10 @@ export class PlanetLoader {
 
     if (data.cleared) {
       this.clear();
+      return;
+    }
+    if (data.names_cleared) {
+      this.syncGallery(false).catch(() => {});
       return;
     }
     if (!data.id) return;
@@ -307,10 +347,13 @@ export class PlanetLoader {
         // The stream only primes the latest planet. Reconcile the gallery so
         // a planet that arrived while the socket was down still shows up,
         // without celebrating planets the wall already has.
-        this.syncGallery(true).catch(() => {});
-        this.behaviorController?.refresh().catch(() => {});
+        this.reconcile();
+        this.startRechecking();
       },
-      onOffline: () => this.startPolling(),
+      onOffline: () => {
+        this.stopRechecking();
+        this.startPolling();
+      },
     });
     this.liveUpdates.start();
   }

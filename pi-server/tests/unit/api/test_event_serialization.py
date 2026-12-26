@@ -3,6 +3,7 @@ from app.application.events import (
     GalaxyBehaviorChanged,
     GalaxyCleared,
     PlanetCreated,
+    PlanetNamesCleared,
     PlanetRemoved,
 )
 from app.domain.behavior import (
@@ -119,4 +120,11 @@ def test_behavior_changed_has_its_own_typed_sse_channel():
             "calm_mode": True,
             "clean_wall": False,
         },
+    )
+
+
+def test_cleared_names_tell_the_wall_to_look_again():
+    assert serialize_event(PlanetNamesCleared()) == (
+        "planet",
+        {"has_planet": False, "names_cleared": True},
     )
