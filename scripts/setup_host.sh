@@ -46,7 +46,7 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y docker.io docker-compose-v2 openssl curl ca-certificates git adb
+apt-get install -y docker.io docker-compose-v2 openssl curl ca-certificates git adb python3 gnupg
 
 target_user="${SUDO_USER:-}"
 if [[ -n "$target_user" && "$target_user" != "root" ]]; then

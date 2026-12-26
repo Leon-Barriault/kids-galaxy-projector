@@ -10,12 +10,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from app.api.auth import ClientRole
+from app.api.blocking import run_blocking
 from app.api.container import ApiContainer
-from app.domain.enrollment_errors import (
-    EnrollmentRateLimitedError,
-    ManagerAlreadyLinkedError,
-    SetupLockedError,
-)
 from app.domain.room_host import tablet_facing_host
 from app.i18n.catalog import negotiate, render
 
@@ -115,13 +111,13 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
 
     @router.post("/api/enroll")
     async def enroll_tablet(body: EnrollRequest, request: Request):
-        result = enrollment.enroll(body.token, body.csr)
+        result = await run_blocking(enrollment.enroll, body.token, body.csr)
         result.pop("token", None)
         return _no_store(result)
 
     @router.get("/api/enroll/ca")
     async def enroll_ca():
-        fingerprint = enrollment.ensure_certificates_ready()
+        fingerprint = await run_blocking(enrollment.ensure_certificates_ready)
         return _no_store(
             {
                 "ca_certificate": enrollment.room_ca_pem(),
@@ -150,31 +146,31 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
                     "not_allowed",
                 ),
             )
-        enrollment.mark_seen(serial)
+        await run_blocking(enrollment.mark_seen, serial)
         return _no_store({"role": role.value if role else None, "serial": serial})
 
     @router.get("/api/admin/tablets", dependencies=[Depends(manager_only)])
     async def list_tablets(request: Request):
         language = negotiate(request.headers.get("accept-language"))
-        return enrollment.list_tablets(language)
+        return await run_blocking(enrollment.list_tablets, language)
 
     @router.post("/api/admin/tablets/enroll-tokens", dependencies=[Depends(manager_only)])
     async def mint_manager_token(body: MintTokenRequest, request: Request):
-        minted = enrollment.mint_token(body.role, cancel_existing_for_role=True)
+        minted = await run_blocking(enrollment.mint_token, body.role, cancel_existing_for_role=True)
         return _no_store(_mint_payload(container, minted))
 
     @router.delete("/api/admin/tablets/enroll-tokens", dependencies=[Depends(manager_only)])
     async def cancel_manager_tokens(role: str | None = None):
-        return _no_store(enrollment.cancel_tokens(role))
+        return _no_store(await run_blocking(enrollment.cancel_tokens, role))
 
     @router.post("/api/admin/tablets/{tablet_id}/remove", dependencies=[Depends(manager_only)])
     async def remove_tablet(tablet_id: str, request: Request):
         actor = container.authorizer.client_identity(request)
-        return enrollment.remove_tablet(tablet_id, actor)
+        return await run_blocking(enrollment.remove_tablet, tablet_id, actor)
 
     @router.post("/api/admin/tablets/{tablet_id}/relink", dependencies=[Depends(manager_only)])
     async def relink_tablet(tablet_id: str, request: Request):
-        minted = enrollment.prepare_relink(tablet_id)
+        minted = await run_blocking(enrollment.prepare_relink, tablet_id)
         return _no_store(_mint_payload(container, minted))
 
     @router.get("/setup", response_class=HTMLResponse)
@@ -202,14 +198,7 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
     @router.post("/api/setup/enroll-tokens")
     async def setup_mint(body: MintTokenRequest, request: Request):
         _require_setup_auth(request, container)
-        try:
-            minted = enrollment.mint_setup_token(body.role)
-        except SetupLockedError:
-            raise
-        except ManagerAlreadyLinkedError:
-            raise
-        except EnrollmentRateLimitedError:
-            raise
+        minted = await run_blocking(enrollment.mint_setup_token, body.role)
         return _no_store(_mint_payload(container, minted))
 
     return router

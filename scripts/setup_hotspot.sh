@@ -16,13 +16,12 @@ if is_wsl; then
 fi
 
 SSID="KidsGalaxy"
-IFACE="wlan0"
-PASSWORD_FILE="/etc/kids-galaxy-hotspot-password"
+PASSWORD_FILE="${HOTSPOT_PASSWORD_FILE:-/etc/kids-galaxy-hotspot-password}"
 
 echo "=== Kids Galaxy Projector - Hotspot Setup ==="
 
 # Check if running as root
-if [ "$EUID" -ne 0 ]; then
+if [ "$(id -u)" -ne 0 ]; then
   echo "Please run as root (sudo)"
   exit 1
 fi
@@ -48,6 +47,16 @@ fi
 # Ensure NetworkManager is active
 systemctl enable NetworkManager
 systemctl start NetworkManager
+
+# Laptops name the card wlp2s0, wlo1 and so on. Look before touching anything,
+# so a wrong guess does not cost the hotspot that already works.
+IFACE="${HOTSPOT_IFACE:-$(nmcli -t -f DEVICE,TYPE device 2>/dev/null | awk -F: '$2 == "wifi" { print $1; exit }')}"
+if [[ -z "$IFACE" ]]; then
+  echo "This computer has no Wi-Fi card that can make a hotspot."
+  echo "Use the travel router."
+  exit 1
+fi
+echo "Using the Wi-Fi card ${IFACE}."
 
 # Create / update hotspot
 nmcli connection delete Hotspot 2>/dev/null || true

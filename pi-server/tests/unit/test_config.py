@@ -8,6 +8,8 @@ disable a safety limit (e.g. the upload size cap) at runtime.
 
 from pathlib import Path
 
+import pytest
+
 from app.config import (
     DEFAULT_ADVERTISE_SCHEME,
     DEFAULT_MAX_FILE_SIZE,
@@ -167,3 +169,19 @@ class TestAuthorizationSettings:
             "::1",
             "10.0.0.2",
         )
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+@pytest.mark.parametrize(
+    ("key", "field"),
+    [
+        ("MAX_STORED_PLANETS", "max_stored_planets"),
+        ("GALLERY_SIZE", "gallery_size"),
+        ("MAX_FILE_SIZE", "max_file_size"),
+        ("MAX_DIMENSION", "max_dimension"),
+        ("TEXTURE_SIZE", "texture_size"),
+    ],
+)
+def test_a_limit_of_nothing_is_not_a_limit(key, field, value):
+    """MAX_STORED_PLANETS=0 kept every planet and showed none of them."""
+    assert getattr(Settings.from_env({key: value}), field) == getattr(Settings(), field)

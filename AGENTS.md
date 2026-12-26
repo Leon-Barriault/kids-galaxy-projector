@@ -139,16 +139,24 @@ shellcheck -x scripts/setup_hotspot.sh scripts/start_kiosk.sh \
  scripts/clear_planet_names.sh \
  scripts/restore_room.sh scripts/update_room.sh scripts/rollback_room.sh \
  scripts/production_certs.sh scripts/check_production_certs.sh \
+ scripts/enroll_tablet.sh \
  scripts/create_tablet_keystore.sh scripts/provision_kid_tablet.sh \
  scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
  scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
+ scripts/install_room.sh scripts/check_install_room.sh \
+ scripts/check_room_scripts.sh \
  scripts/js/run-checks.sh \
  scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
+ scripts/lib/install_preflight.sh scripts/lib/enroll.sh scripts/lib/wall.sh \
  pi-server/certs/generate_certs.sh
 cd android && ktlint --relative --editorconfig=.editorconfig \
     "app/src/**/*.kt" "manager/src/**/*.kt" "connection/src/**/*.kt"
 make arch
 cd pi-server && python -m pytest tests/ -q
+bash scripts/check_production_certs.sh
+bash scripts/check_wsl_detect.sh
+bash scripts/check_install_room.sh
+bash scripts/check_room_scripts.sh
 cd android && ./gradlew testDebugUnitTest assembleDebug
 ```
 
@@ -200,6 +208,13 @@ Clear-all event:
 { "has_planet": false, "cleared": true }
 ```
 
+Names-cleared event. The planets stay, but their names are blank and their
+files have new addresses, so the wall reads the gallery again:
+
+```json
+{ "has_planet": false, "names_cleared": true }
+```
+
 Upload success includes `planet_id`, `name`, and `url`.
 Delete success includes `planet_id` and `name`.
 
@@ -233,6 +248,9 @@ These routes require the manager role in secure deployments, by owner decision.
   socket until the process is killed.
 - The wall treats a missing heartbeat as a dead socket, retries with backoff,
   and does not stop trying.
+- A wall with a healthy stream still reads the gallery and the behavior every
+  few minutes. Events can be dropped, themes change at midnight, and the
+  pack-up script clears names without the server.
 - A restored planet must not fire a new-arrival celebration.
 - Never replace `galaxy.js` wholesale to make a small change. A historical
   rewrite silently dropped OrbitControls, the star field, fog, orbit rings, and

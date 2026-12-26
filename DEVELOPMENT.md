@@ -275,10 +275,11 @@ The scripts behind them:
 | `scripts/windows/kids-galaxy-autostart.ps1` | Sign-in task. Distro and user default to the Windows default distro |
 | `scripts/windows/kids-galaxy-hotspot.ps1` | Windows hotspot plan. `-WhatIf` does not start it. No uplink means stop |
 | `scripts/production_certs.sh` | Idempotent CA, server renewal, extra server names, per-tablet cards, CRL revoke |
-| `scripts/setup_room.sh` | Calls `production_certs.sh init`, then the secure compose stack |
+| `scripts/setup_room.sh` | Calls `production_certs.sh init`, starts the signer, then the secure compose stack. Without internet it starts the image that is already there |
 | `scripts/install_room.sh` | Preflight, optional GHCR pull, firewall, then `setup_room.sh`. `--dry-run` changes nothing |
 | `scripts/windows/kids-galaxy-install.ps1` | Windows/WSL2 entry point for the same installer |
-| `scripts/check_room.sh` | Health, tablet door, certificate dates, disk, backup presence |
+| `scripts/check_room.sh` | Health, tablet door, QR signer, dates of every card and cancel list, disk, backup presence |
+| `scripts/check_room_scripts.sh` | Runs the room scripts against stand-ins for Docker, sudo, and systemd. CI runs it |
 | `scripts/backup_room.sh` / `restore_room.sh` | Encrypted safety copy of planets, state, certificates, and the release keystore |
 | `scripts/update_room.sh` / `rollback_room.sh` | Retag `kids-galaxy-pi-server:room` and `:previous` |
 | `scripts/create_tablet_keystore.sh` | Room signing key, gitignored |

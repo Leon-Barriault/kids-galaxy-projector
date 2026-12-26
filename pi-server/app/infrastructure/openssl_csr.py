@@ -7,7 +7,7 @@ import hashlib
 import subprocess
 from pathlib import Path
 
-from app.domain.enrollment import MAX_CSR_BYTES, PublicKeyInfo
+from app.domain.tablet_identity import MAX_CSR_BYTES, PublicKeyInfo
 
 
 class CsrInspectionError(ValueError):

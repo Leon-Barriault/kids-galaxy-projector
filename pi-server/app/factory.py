@@ -1,5 +1,6 @@
 """Composition root for the Kids Galaxy service."""
 
+import asyncio
 import contextlib
 import logging
 import time
@@ -53,6 +54,7 @@ from app.infrastructure.room_health import InMemoryRoomHealth
 from app.infrastructure.service_advertiser import (
     NullServiceAdvertiser,
     ZeroconfServiceAdvertiser,
+    keep_advertised,
 )
 from app.infrastructure.webgl_planet_export_renderer import WebglPlanetExportRenderer
 from app.ports import CertificateSigner
@@ -67,10 +69,6 @@ def create_app(
     settings = settings or Settings.from_env()
     logging.basicConfig(level=logging.INFO)
 
-    repository = FileSystemPlanetRepository(
-        settings.upload_dir,
-        gallery_size=settings.gallery_size,
-    )
     room_health = InMemoryRoomHealth()
     behavior_repository = JsonBehaviorRepository(settings.state_dir)
     publisher = InMemoryEventPublisher()
@@ -81,6 +79,12 @@ def create_app(
     # serving an older clipped 700x700 capture after deployment. Existing planets
     # are republished when the projector page reloads and rebuilds its gallery.
     export_renderer = WebglPlanetExportRenderer(settings.state_dir / "projector-snapshots-v2")
+    repository = FileSystemPlanetRepository(
+        settings.upload_dir,
+        gallery_size=settings.gallery_size,
+        on_removed=export_renderer.discard_projector_snapshot,
+    )
+    export_renderer.keep_only_projector_snapshots(repository.stored_ids())
     enrollment_store = JsonEnrollmentStore(settings.state_dir)
     allow_local_dev_pki = (
         settings.insecure_dev
@@ -133,7 +137,7 @@ def create_app(
         max_limit=settings.max_stored_planets,
     )
     delete_planet = DeletePlanetUseCase(repository=repository, publisher=publisher)
-    clear_planet_names = ClearPlanetNamesUseCase(repository)
+    clear_planet_names = ClearPlanetNamesUseCase(repository=repository, publisher=publisher)
     clear_planets = ClearPlanetsUseCase(repository=repository, publisher=publisher)
     get_behavior = GetGalaxyBehaviorUseCase(
         behavior_repository,
@@ -166,7 +170,8 @@ def create_app(
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
-        advertiser.start()
+        # In the background: finding the network must not delay the first planet.
+        discovery = asyncio.create_task(keep_advertised(advertiser))
         restore_signals = install_graceful_stream_shutdown(publisher)
         try:
             yield
@@ -176,7 +181,8 @@ def create_app(
             # unblocks a graceful stop; this covers other shutdown paths.
             publisher.request_disconnect()
             restore_signals()
-            advertiser.stop()
+            discovery.cancel()
+            await asyncio.to_thread(advertiser.stop)
 
     app = FastAPI(
         lifespan=lifespan,

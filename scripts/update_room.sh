@@ -56,6 +56,13 @@ fi
 need_cmd docker "Docker is missing. Install it, then run this again."
 need_cmd git "Git is missing, so this computer cannot change version."
 docker info >/dev/null 2>&1 || die "Docker is installed, but this user cannot use it."
+require_room_owner
+
+if ! git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+  echo "This folder came from a ZIP file, so it cannot change version by itself." >&2
+  echo "Make a safety copy first: bash scripts/backup_room.sh" >&2
+  die "Then get the project again with git clone, and restore the copy there."
+fi
 
 if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then
   die "This computer has unfinished changes. Ask a helper before updating."
@@ -63,6 +70,7 @@ fi
 
 mkdir -p "$STATE_DIR"
 head_now="$(git -C "$ROOT" rev-parse HEAD)"
+place_now="$(git -C "$ROOT" symbolic-ref --quiet --short HEAD || echo "$head_now")"
 if docker image inspect "$IMAGE_REF" >/dev/null 2>&1; then
   docker tag "$IMAGE_REF" "$PREVIOUS_IMAGE"
   echo "The current program was saved for rollback."
@@ -91,10 +99,20 @@ fi
 room_version="$(git -C "$ROOT" describe --tags --always 2>/dev/null || echo dev)"
 export ROOM_VERSION="$room_version"
 echo "Building ${room_version}."
+if ! compose build; then
+  # The old program still runs. Only the files on disk moved, so put them back.
+  echo "The new program could not be built. An update needs the internet."
+  git -C "$ROOT" checkout --quiet "$place_now" \
+    || die "The files on this computer are still the new ones. Ask a helper."
+  echo "Nothing changed. The room still runs the program it had."
+  exit 1
+fi
 # shellcheck source=SCRIPTDIR/lib/enroll.sh
 source "$ROOT/scripts/lib/enroll.sh"
 ensure_enrollment_runtime
-compose up -d --build
+# A program that does not start is caught by the check below, which puts the
+# previous one back.
+compose up -d --no-build || true
 
 if ! bash "$ROOT/scripts/check_room.sh"; then
   echo "The new program did not answer. Putting the previous one back."

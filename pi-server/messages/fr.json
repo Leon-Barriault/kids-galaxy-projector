@@ -80,5 +80,6 @@
   "setup_manager_exists_title": "Une tablette de gestion est déjà associée.",
   "setup_manager_exists_body": "Ajoutez les autres tablettes depuis celle-ci.",
   "enrollment_certs_unavailable": "Les certificats d’association ne sont pas disponibles.",
+  "enrollment_signer_unavailable": "L’ordinateur de la galaxie ne peut pas créer de carte de tablette pour l’instant. Sur cet ordinateur, lancez : bash scripts/setup_room.sh",
   "room_certificate_expired": "Le certificat de la salle a expiré."
 }

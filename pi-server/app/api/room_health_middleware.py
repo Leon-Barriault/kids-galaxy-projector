@@ -36,11 +36,20 @@ class RoomHealthMiddleware(BaseHTTPMiddleware):
         self._authorizer = authorizer
 
     async def dispatch(self, request: Request, call_next) -> Response:
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            # The 500 is written further out, after this. It is the one error
+            # that is always ours, so the manager has to see it.
+            self._note(request, 500)
+            raise
+        self._note(request, response.status_code)
+        return response
+
+    def _note(self, request: Request, status_code: int) -> None:
         now = time.time()
         role = _role_for_presence(request, self._authorizer)
         if role is not None:
             self._recorder.note_client(role, client_key(request, self._authorizer), now)
-        if response.status_code >= 400:
-            self._recorder.note_error(response.status_code, request.url.path, now)
-        return response
+        if status_code >= 400:
+            self._recorder.note_error(status_code, request.url.path, now)

@@ -1,7 +1,10 @@
 """Planet names stay free text, and they must not travel with the kit."""
 
 import json
+import os
 from pathlib import Path
+
+import pytest
 
 from app.domain.naming import build_stored_filename
 from app.domain.planet_privacy import (
@@ -127,3 +130,42 @@ def test_backup_copy_does_not_damage_a_style_when_the_name_is_short(tmp_path: Pa
     metadata = (dest / f"abc123_{NEUTRAL_NAME}.json").read_text(encoding="utf-8")
     assert '"style": "ringed"' in metadata
     assert '"name": "Planet"' in metadata or '"name":"Planet"' in metadata
+
+
+@pytest.mark.parametrize("name", ["moon", "classic", "ringed", "#ff0000"])
+def test_a_name_that_is_also_our_word_does_not_change_other_planets(tmp_path: Path, name: str):
+    """A child called a planet "moon", and pack-up took the moons off every planet."""
+    uploads = tmp_path / "uploads"
+    _write_planet(uploads, "aaa111", name, style="classic")
+    _write_planet(uploads, "bbb222", "Neighbour", style="ringed")
+    neighbour = uploads / "bbb222_Neighbour.json"
+    design = json.loads(neighbour.read_text(encoding="utf-8")) | {"ring_color": "#ff0000"}
+    neighbour.write_text(json.dumps(design), encoding="utf-8")
+    backup = tmp_path / "backup"
+
+    redact_planet_names_for_backup(uploads, backup)
+    clear_stored_planet_names(uploads)
+
+    for folder in (uploads, backup):
+        kept = json.loads((folder / f"bbb222_{NEUTRAL_NAME}.json").read_text(encoding="utf-8"))
+        assert kept["style"] == "ringed"
+        assert kept["companions"] == ["moon"]
+        assert kept["ring_color"] == "#ff0000"
+
+
+def test_the_sky_keeps_its_order(tmp_path: Path):
+    """The date of the picture is the planet's place in the sky."""
+    uploads = tmp_path / "uploads"
+    ids = ["first1", "second", "third1"]
+    for place, planet_id in enumerate(ids):
+        _write_planet(uploads, planet_id, f"Child {place}")
+        # Newest first on disk, so a rewrite in folder order would show.
+        image = uploads / build_stored_filename(planet_id, f"Child {place}")
+        os.utime(image, (5000 - place, 5000 - place))
+    backup = tmp_path / "backup"
+
+    redact_planet_names_for_backup(uploads, backup)
+    clear_stored_planet_names(uploads)
+
+    for folder in (uploads, backup):
+        assert [planet.id for planet in FileSystemPlanetRepository(folder).recent(30)] == ids

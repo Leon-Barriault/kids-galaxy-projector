@@ -11,7 +11,10 @@ from app.application.events import (
     GalaxyBehaviorChanged,
     GalaxyCleared,
     PlanetCreated,
+    PlanetNamesCleared,
     PlanetRemoved,
 )
 
-type ApplicationEvent = PlanetCreated | PlanetRemoved | GalaxyCleared | GalaxyBehaviorChanged
+type ApplicationEvent = (
+    PlanetCreated | PlanetRemoved | GalaxyCleared | PlanetNamesCleared | GalaxyBehaviorChanged
+)

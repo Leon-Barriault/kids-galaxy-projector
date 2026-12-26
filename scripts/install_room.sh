@@ -90,33 +90,51 @@ if ! kg_is_linux; then
   exit 1
 fi
 
+if [[ "$DRY_RUN" -eq 0 ]]; then
+  require_room_owner
+fi
+
 report="$(kg_preflight_report "$ROOT")"
 if [[ -n "$report" ]]; then
   say "This computer is not ready:"
-  printf '%s\n' "$report"
-  if [[ "$DRY_RUN" -eq 1 ]]; then
-    exit 1
-  fi
-  if grep -qx 'Docker is missing.' <<<"$report" || grep -qx 'OpenSSL is missing.' <<<"$report"; then
-    say "Install the missing programs with: bash scripts/setup_host.sh"
-  fi
+  while IFS= read -r problem; do
+    say "- ${problem}"
+    advice="$(kg_preflight_advice "$problem")"
+    [[ -z "$advice" ]] || say "    ${advice}"
+  done <<<"$report"
   exit 1
 fi
 say "Preflight checks passed."
 
+as_root() {
+  if [[ "$EUID" -eq 0 ]]; then "$@"; else sudo "$@"; fi
+}
+
+# Tablets that cannot reach the room are hard to diagnose later, so a refused
+# firewall rule is said out loud instead of being skipped.
+firewall_failed() {
+  say "The firewall was not changed, so tablets may not reach this computer."
+  say "Paste these lines, then run this installer again:"
+  printf '  %s\n' "$@"
+}
+
 if [[ "$SKIP_FIREWALL" -eq 0 ]]; then
-  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q 'Status: active'; then
+  if kg_ufw_is_active; then
     plan "allow TCP 8443 and UDP 5353 on the active ufw firewall"
     if [[ "$DRY_RUN" -eq 0 ]]; then
-      ufw allow 8443/tcp comment 'Kids Galaxy tablet door' >/dev/null || true
-      ufw allow 5353/udp comment 'Kids Galaxy discovery' >/dev/null || true
+      if ! as_root ufw allow 8443/tcp comment 'Kids Galaxy tablet door' >/dev/null \
+        || ! as_root ufw allow 5353/udp comment 'Kids Galaxy discovery' >/dev/null; then
+        firewall_failed "sudo ufw allow 8443/tcp" "sudo ufw allow 5353/udp"
+      fi
     fi
-  elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+  elif kg_firewalld_is_active; then
     plan "allow TCP 8443 and UDP 5353 on firewalld"
     if [[ "$DRY_RUN" -eq 0 ]]; then
-      firewall-cmd --add-port=8443/tcp --permanent >/dev/null || true
-      firewall-cmd --add-port=5353/udp --permanent >/dev/null || true
-      firewall-cmd --reload >/dev/null || true
+      if ! as_root firewall-cmd --permanent --add-port=8443/tcp --add-port=5353/udp >/dev/null \
+        || ! as_root firewall-cmd --reload >/dev/null; then
+        firewall_failed "sudo firewall-cmd --permanent --add-port=8443/tcp --add-port=5353/udp" \
+          "sudo firewall-cmd --reload"
+      fi
     fi
   else
     say "No active Linux firewall tool was found. Windows firewall rules stay on the Windows side."

@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from app.application.events import GalaxyCleared, PlanetCreated, PlanetRemoved
+from app.application.events import GalaxyCleared, PlanetCreated, PlanetNamesCleared, PlanetRemoved
 from app.application.use_cases import (
+    ClearPlanetNamesUseCase,
     ClearPlanetsUseCase,
     DeletePlanetUseCase,
     GetCurrentPlanetUseCase,
@@ -361,3 +362,11 @@ class TestMutationUseCases:
         assert repository.planets == []
         assert len(publisher.events) == 1
         assert isinstance(publisher.events[0], GalaxyCleared)
+
+
+class TestClearPlanetNames:
+    def test_tells_the_wall(self, publisher):
+        """The wall kept the last child's name on screen until somebody reloaded it."""
+        repository = FakeRepository()
+        ClearPlanetNamesUseCase(repository, publisher).execute()
+        assert [type(event) for event in publisher.events] == [PlanetNamesCleared]

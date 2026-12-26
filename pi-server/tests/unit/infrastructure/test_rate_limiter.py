@@ -14,6 +14,9 @@ Time is injected as a clock function, so these tests are deterministic and
 instant - no sleeping, no patching of module internals.
 """
 
+import inspect
+import time
+
 import pytest
 
 from app.domain.errors import RateLimitedError
@@ -109,3 +112,12 @@ class TestEviction:
         assert limiter.tracked_clients <= 3
         with pytest.raises(RateLimitedError):
             limiter.check("10.0.0.9")  # most recent must still be throttled
+
+
+def test_the_cooldown_does_not_follow_the_clock_on_the_wall():
+    """
+    A room computer without internet can be hours wrong, and jump when it finds a
+    time server. Back in time, every tablet had to wait those hours.
+    """
+    clock = inspect.signature(InMemoryRateLimiter).parameters["clock"].default
+    assert clock is time.monotonic

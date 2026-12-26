@@ -6,6 +6,8 @@ test is deliberate: the *stored filename* must be safe for the filesystem,
 while the *display name* is what the child typed and must survive verbatim.
 """
 
+import pytest
+
 from app.domain.naming import (
     build_stored_filename,
     normalize_display_name,
@@ -83,3 +85,12 @@ class TestBuildStoredFilename:
         name = build_stored_filename("abc123", "../../etc/passwd")
         assert "/" not in name
         assert name.endswith(".png")
+
+
+@pytest.mark.parametrize("name", ["星" * 120, "ก" * 120, "𠮷" * 120, "é" * 120, "a" * 300])
+def test_a_long_name_fits_in_a_file_name(name):
+    """Linux counts bytes, and a Japanese letter takes three of them."""
+    stored = build_stored_filename("0123456789", name)
+    longest = stored.removesuffix(".png") + ".drawing.json.tmp"
+    assert len(longest.encode("utf-8")) <= 255
+    assert len(stored) > len("0123456789_.png")

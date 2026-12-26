@@ -8,12 +8,25 @@ stored list. A USB safety copy may still keep the drawings, but not the names.
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 NEUTRAL_NAME = "Planet"
 NAME_CLEARED = "name_cleared"
 DRAWING_SUFFIX = ".drawing.json"
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+# These hold words and colours this program wrote. A child who calls a planet
+# "moon" must not take the moon away from everybody else.
+_OWN_WORDS = {
+    "style",
+    "companions",
+    "ring_color",
+    "crater_color",
+    "mountain_color",
+    "body_color",
+    "background_color",
+    "color",
+}
 
 
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
@@ -83,7 +96,7 @@ def redact_planet_names_for_backup(source: Path, dest: Path) -> int:
             if path.name.endswith(DRAWING_SUFFIX):
                 _atomic_write_bytes(target, _scrubbed_manifest(path, fragments))
             elif path.suffix.lower() in _IMAGE_SUFFIXES:
-                _atomic_write_bytes(target, path.read_bytes())
+                _copy_drawing(path, target)
             else:
                 _atomic_write_bytes(target, _scrub_plain_text(path.read_bytes(), fragments))
 
@@ -92,10 +105,15 @@ def redact_planet_names_for_backup(source: Path, dest: Path) -> int:
             continue
         target = dest / path.name
         if path.suffix.lower() in _IMAGE_SUFFIXES:
-            _atomic_write_bytes(target, path.read_bytes())
+            _copy_drawing(path, target)
         else:
             _atomic_write_bytes(target, _scrub_plain_text(path.read_bytes(), fragments))
     return len(groups)
+
+
+def _copy_drawing(path: Path, target: Path) -> None:
+    """Keep the date too. It is the planet's place in the sky."""
+    shutil.copy2(path, target)
 
 
 def _clear_group(
@@ -121,18 +139,22 @@ def _clear_group(
     payload[NAME_CLEARED] = True
 
     written: dict[str, bytes] = {f"{new_stem}.json": _json_bytes(payload)}
+    drawings: list[Path] = []
     for path in paths:
         if metadata_path is not None and path.resolve() == metadata_path.resolve():
             continue
         if path.name.endswith(DRAWING_SUFFIX):
             written[_renamed(path, new_stem)] = _scrubbed_manifest(path, fragments)
         elif path.suffix.lower() in _IMAGE_SUFFIXES:
-            written[_renamed(path, new_stem)] = path.read_bytes()
+            drawings.append(path)
         else:
             written[_renamed(path, new_stem)] = _scrub_plain_text(path.read_bytes(), fragments)
 
     for name, data in written.items():
         _atomic_write_bytes(upload_dir / name, data)
+    for path in drawings:
+        # Renamed, not written again: its date is the planet's place in the sky.
+        path.replace(upload_dir / _renamed(path, new_stem))
     for path in paths:
         if path.name not in written:
             path.unlink(missing_ok=True)
@@ -226,7 +248,10 @@ def _scrub(value: object, fragments: set[str]) -> object:
     if isinstance(value, list):
         return [_scrub(item, fragments) for item in value]
     if isinstance(value, dict):
-        return {key: _scrub(item, fragments) for key, item in value.items()}
+        return {
+            key: item if key in _OWN_WORDS else _scrub(item, fragments)
+            for key, item in value.items()
+        }
     return value
 
 

@@ -6,6 +6,8 @@ services:
       args:
         ROOM_VERSION: ${ROOM_VERSION:-dev}
     network_mode: host
+    # The owner of state/ and uploads/. The room scripts fill this in.
+    user: "${ROOM_UID:-1000}:${ROOM_GID:-1000}"
     command:
       - uvicorn
       - main:app
@@ -18,6 +20,8 @@ services:
       - --timeout-graceful-shutdown
       - "3"
     environment:
+      # Holiday themes follow the room's calendar, not UTC.
+      TZ: ${ROOM_TZ:-America/Toronto}
       UPLOAD_DIR: /app/uploads
       STATE_DIR: /app/state
       STATIC_DIR: /app/static

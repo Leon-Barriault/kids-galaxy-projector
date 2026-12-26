@@ -14,6 +14,9 @@ internal id, e.g. "f31fc218ce My Planet".
 """
 
 MAX_FILENAME_NAME_LENGTH = 80
+# Linux allows 255 bytes, and one letter can take four of them. The rest is for
+# the id in front and the longest ending, ".drawing.json.tmp".
+MAX_FILENAME_NAME_BYTES = 220
 MAX_DISPLAY_NAME_LENGTH = 120
 DEFAULT_DISPLAY_NAME = "My Planet"
 FILENAME_FALLBACK = "planet"
@@ -36,7 +39,9 @@ def sanitize_filename(name: str | None) -> str:
         return FILENAME_FALLBACK
 
     safe = "".join(c for c in name if c.isalnum() or c in _ALLOWED_FILENAME_EXTRAS).strip()
-    return (safe[:MAX_FILENAME_NAME_LENGTH] or FILENAME_FALLBACK).strip() or FILENAME_FALLBACK
+    safe = safe[:MAX_FILENAME_NAME_LENGTH]
+    safe = safe.encode("utf-8")[:MAX_FILENAME_NAME_BYTES].decode("utf-8", "ignore")
+    return safe.strip() or FILENAME_FALLBACK
 
 
 def normalize_display_name(name: str | None) -> str:

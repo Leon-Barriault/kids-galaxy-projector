@@ -54,3 +54,19 @@ def test_room_health_is_manager_only_in_secure_mode(tmp_path):
     assert client.get("/api/admin/room-health").status_code == 403
     assert client.get("/api/admin/room-health", headers=kid).status_code == 403
     assert client.get("/api/admin/room-health", headers=manager).status_code == 200
+
+
+def test_the_manager_sees_a_launch_that_crashed(tmp_path, make_png_bytes, monkeypatch):
+    """The one kind of error that is always ours was the only one missing."""
+    app = create_app(settings(tmp_path))
+    client = TestClient(app, raise_server_exceptions=False)
+    monkeypatch.setattr(app.state.repository, "prune", lambda keep: 1 / 0)
+
+    launch = client.post(
+        "/api/upload", files={"file": ("planet.png", make_png_bytes(), "image/png")}
+    )
+    assert launch.status_code == 500
+
+    body = client.get("/api/admin/room-health").json()
+    assert {"status_code": 500, "path": "/api/upload"}.items() <= body["recent_errors"][0].items()
+    assert body["kid_tablets"] == 1

@@ -29,6 +29,7 @@ import {
   restoreSceneGpuResources,
 } from './projector/ProjectorLifecycle.js';
 import { ProjectorSnapshotPublisher } from './projector/ProjectorSnapshotPublisher.js';
+import { ScreenWakeLock } from './projector/ScreenWakeLock.js';
 import { ShuttlePointer } from './projector/ShuttlePointer.js';
 import { installThemedGalaxyEnvironment } from './projector/ThemedGalaxyEnvironment.js';
 
@@ -162,5 +163,6 @@ window.kidsGalaxy = {
   },
 };
 
+new ScreenWakeLock().start();
 lifecycle.start(animate);
 planetLoader.bootstrap();

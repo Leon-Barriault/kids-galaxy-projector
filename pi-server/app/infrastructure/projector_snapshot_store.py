@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import io
+import logging
+import shutil
 from pathlib import Path
 
 from PIL import Image
 
 from app.domain.errors import ValidationError
 from app.domain.planet import Planet
+
+logger = logging.getLogger(__name__)
 
 
 class ProjectorSnapshotStore:
@@ -50,6 +54,27 @@ class ProjectorSnapshotStore:
         temporary = target.with_suffix(".tmp")
         temporary.write_bytes(png_bytes)
         temporary.replace(target)
+
+    def discard(self, planet_id: str) -> None:
+        """Forget the picture of a planet that left the store."""
+        try:
+            (self.snapshot_dir / f"{planet_id}.png").unlink(missing_ok=True)
+        except OSError as error:
+            logger.warning("Could not remove the picture of %s: %s", planet_id, error)
+
+    def keep_only(self, planet_ids: set[str]) -> None:
+        """
+        Forget every picture without a planet, and the folders of older versions.
+
+        They are children's drawings. "Clear all" did not remove them before.
+        """
+        for path in self.snapshot_dir.glob("*.png"):
+            if path.stem not in planet_ids:
+                self.discard(path.stem)
+        generation = self.snapshot_dir.name.rsplit("-v", 1)[0]
+        for folder in self.snapshot_dir.parent.glob(f"{generation}*"):
+            if folder.is_dir() and folder != self.snapshot_dir:
+                shutil.rmtree(folder, ignore_errors=True)
 
     def read_png(self, planet: Planet) -> bytes | None:
         path = self.path_for(planet)

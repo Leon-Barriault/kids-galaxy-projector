@@ -48,6 +48,12 @@ class EnrollmentCertificatesUnavailableError(EnrollmentError):
     error_code = "enrollment_certs_unavailable"
 
 
+class EnrollmentSignerUnavailableError(EnrollmentCertificatesUnavailableError):
+    """The certificates are fine, but the program that signs with them is not running."""
+
+    default_message_key = "enrollment_signer_unavailable"
+
+
 class RoomCertificateExpiredError(EnrollmentError):
     default_message_key = "room_certificate_expired"
     error_code = "room_certificate_expired"

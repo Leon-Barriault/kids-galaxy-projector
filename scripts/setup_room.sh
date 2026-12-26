@@ -16,6 +16,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/scripts/lib/wsl.sh"
 # shellcheck source=SCRIPTDIR/lib/room_address.sh
 source "$ROOT/scripts/lib/room_address.sh"
+# shellcheck source=SCRIPTDIR/lib/room.sh
+source "$ROOT/scripts/lib/room.sh"
 cd "$ROOT"
 
 room_status=""
@@ -48,6 +50,8 @@ if ! docker info >/dev/null 2>&1; then
   echo "  sudo usermod -aG docker \"\$USER\""
   exit 1
 fi
+
+require_room_owner
 
 lan_ip() {
   local ip=""
@@ -184,11 +188,7 @@ source "$ROOT/scripts/lib/enroll.sh"
 ensure_enrollment_runtime
 
 echo "Starting the galaxy program. The first time can take several minutes."
-if [[ "${KIDS_GALAXY_SKIP_BUILD:-}" == "1" ]]; then
-  docker compose -f docker-compose.secure.yml up -d
-else
-  docker compose -f docker-compose.secure.yml up -d --build
-fi
+start_room_stack
 
 ready=0
 for _ in $(seq 1 60); do
@@ -222,4 +222,10 @@ if [[ -n "$room_status" ]]; then
 fi
 echo "The install password is in pi-server/state/room-card.txt on this computer."
 echo "Do not email that file. Children never type the password."
+if [[ "$SIGNER_READY" -ne 1 ]]; then
+  echo ""
+  echo "One thing is not ready: this room cannot link a new tablet with a QR code."
+  echo "Tablets that are already linked keep working."
+  echo "A helper can read why in pi-server/state/enroll-signer.log"
+fi
 echo "Next, show the picture: bash scripts/open_projector.sh"

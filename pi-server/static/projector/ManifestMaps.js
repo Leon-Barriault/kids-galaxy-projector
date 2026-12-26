@@ -20,7 +20,7 @@ import {
 } from './FrontViewProjection.js';
 import { bevelProfile, buildCreaseAoCanvas, createCanvas, edgeSeedDistance } from './ReliefFields.js';
 import {
-  closestPathParameter,
+  createPathClock,
   createPaintTimeline,
   paintTimeForStroke,
 } from './StrokePaintTimeline.js';
@@ -571,6 +571,7 @@ export function buildManifestMaps(manifest) {
   projections.forEach((projection, strokeOrder) => {
     const alpha = drawProjectedStroke(mask, projection);
     if (!alpha) return;
+    const pathClock = createPathClock(projection.points);
     for (let index = 0; index < texels; index += 1) {
       const covered = alpha[index * 4 + 3] / 255;
       if (covered <= 0.01) continue;
@@ -595,7 +596,7 @@ export function buildManifestMaps(manifest) {
       paintAt[index] = paintTimeForStroke(
         strokeOrder,
         strokeCount,
-        closestPathParameter(projection.points, u, v),
+        pathClock(u, v),
       );
     }
     closePole(owner, colour, projection, poleOwners, paintAt, strokeCount, strokeOrder);
@@ -741,6 +742,7 @@ function rasteriseDisc(manifest, projections) {
     const points = normalizedPoints(manifest.strokes[projection.strokeIndex]).map(toPixel);
     if (points.length < 2) return;
     const lineWidth = Math.max(2, strokeWidthInDiscRadii(projection.widthNormalized) * half);
+    const pathClock = createPathClock(points);
 
     // Only the stroke's own footprint is read back. A full-disc read per stroke
     // is a quarter of a million texels each, almost all of them empty.
@@ -792,7 +794,7 @@ function rasteriseDisc(manifest, projections) {
         paintAt[index] = paintTimeForStroke(
           strokeOrder,
           strokeTotal,
-          closestPathParameter(points, column, row),
+          pathClock(column, row),
         );
       }
     }

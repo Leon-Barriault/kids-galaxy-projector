@@ -681,8 +681,12 @@ The computer builds the program. It does not download a public copy.
 1. The setup line in the previous section builds the image.
    The image name is `kids-galaxy-pi-server:room`.
    The tablet door uses the nginx image named `nginx:stable-alpine`.
+   The first setup and an update need the internet.
+   After that, the room starts without it.
 
    **What you should see.** The setup line ends with the running message.
+   Without internet it also says `Starting the copy that is already on this computer.`
+   That is normal.
 
    **If not.** Run `bash scripts/check_room.sh` and read the last lines.
 
@@ -764,6 +768,9 @@ bash scripts/production_certs.sh list
 1. Run the room check once a month.
    If it says the address card expires within 30 days, renew it.
    Tablet cards stay valid when only the address card is renewed.
+   The check also says when a tablet card is about to end.
+   A manager tablet linked with a QR code has one year. A kid tablet has two.
+   Link that tablet again before the date.
 
    **What you should see.** The room check says the address card is in date.
 

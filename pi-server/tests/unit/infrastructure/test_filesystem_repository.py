@@ -6,9 +6,11 @@ disk I/O, so faking it would test nothing.
 """
 
 import json
+import threading
 
 import pytest
 
+from app.domain.orbit import preferred_orbit_slot
 from app.infrastructure.filesystem_repository import FileSystemPlanetRepository
 
 PNG = b"\x89PNG\r\n\x1a\n payload"
@@ -300,3 +302,119 @@ class TestClear:
         repo.clear()
 
         assert (tmp_path / "notes.txt").exists()
+
+
+class TestSeveralTabletsAtOnce:
+    """
+    The API serves every tablet from its own thread. One launch lists the sky
+    while another one prunes it, and a class that launches on "three, two, one"
+    does exactly that. The launch that lost the race was answered with a 500.
+    """
+
+    def test_a_file_that_vanishes_while_listing_is_skipped(self, repo, tmp_path):
+        repo.save("id1", "Still Here", PNG)
+        (tmp_path / "id2_Gone.png").symlink_to(tmp_path / "pruned-a-moment-ago")
+
+        assert [planet.id for planet in repo.recent(10)] == ["id1"]
+        assert repo.latest().id == "id1"
+        repo.prune(keep=1)
+
+    def test_launches_at_the_same_moment_all_succeed(self, tmp_path):
+        repo = FileSystemPlanetRepository(tmp_path)
+        for i in range(30):
+            repo.save(f"old{i:02d}", "Old", PNG)
+        together, failures = threading.Barrier(8), []
+
+        def launch(tablet: int) -> None:
+            for attempt in range(12):
+                together.wait()
+                try:
+                    repo.save(f"new{tablet}x{attempt}", "New", PNG)
+                    repo.prune(keep=30)
+                except OSError as error:
+                    failures.append(error)
+
+        tablets = [threading.Thread(target=launch, args=(number,)) for number in range(8)]
+        for tablet in tablets:
+            tablet.start()
+        for tablet in tablets:
+            tablet.join()
+
+        assert failures == []
+        lanes = [planet.orbit_slot for planet in repo.recent(12)]
+        assert sorted(lanes) == list(range(12))
+
+
+class TestOrbitLanes:
+    def test_a_planet_that_comes_back_into_view_takes_the_free_lane(self, repo, tmp_path):
+        """
+        The wall shows twelve planets and the server keeps more. Removing one
+        brings an older one back, with a lane that a newer planet has now.
+        """
+        import os
+
+        for i in range(13):
+            planet = repo.save(f"planet{i:02d}", "Planet", PNG)
+            os.utime(tmp_path / planet.filename, (1000 + i, 1000 + i))
+        before = {planet.id: planet.orbit_slot for planet in repo.recent(12)}
+
+        repo.delete("planet07")
+
+        after = {planet.id: planet.orbit_slot for planet in repo.recent(12)}
+        assert after.pop("planet00") == before.pop("planet07")
+        assert after == before
+
+    def test_a_short_list_does_not_hand_out_a_lane_that_is_taken(self, repo, tmp_path):
+        import os
+
+        older = repo.save("older", "Older", PNG)
+        os.utime(tmp_path / older.filename, (1000, 1000))
+        lane = older.orbit_slot
+        twin = next(name for name in map(str, range(99)) if preferred_orbit_slot(name) == lane)
+        repo.save(twin, "Newer", PNG)
+        (tmp_path / f"{twin}_Newer.json").write_text('{"name": "Newer"}', encoding="utf-8")
+
+        repo.recent(1)
+
+        newer_lane, older_lane = (planet.orbit_slot for planet in repo.recent(12))
+        assert older_lane == older.orbit_slot
+        assert newer_lane != older_lane
+
+
+class TestTellsWhenAPlanetLeaves:
+    """Pictures made from a planet are kept elsewhere, and must leave with it."""
+
+    @pytest.fixture
+    def gone(self):
+        return []
+
+    @pytest.fixture
+    def repo(self, tmp_path, gone):
+        return FileSystemPlanetRepository(tmp_path, on_removed=gone.append)
+
+    def test_after_a_delete(self, repo, gone):
+        repo.save("id1", "One", PNG)
+        repo.save("id2", "Two", PNG)
+        repo.delete("id1")
+        repo.delete("ghost")
+        assert gone == ["id1"]
+
+    def test_after_clearing_the_sky(self, repo, gone):
+        repo.save("id1", "One", PNG)
+        repo.save("id2", "Two", PNG)
+        repo.clear()
+        assert sorted(gone) == ["id1", "id2"]
+
+    def test_after_pruning(self, repo, gone, tmp_path):
+        import os
+
+        for i in range(3):
+            planet = repo.save(f"id{i}", "Planet", PNG)
+            os.utime(tmp_path / planet.filename, (1000 + i, 1000 + i))
+        repo.prune(keep=1)
+        assert sorted(gone) == ["id0", "id1"]
+
+    def test_knows_every_planet_it_keeps(self, repo):
+        repo.save("id1", "One", PNG)
+        repo.save("id2", "Two", PNG)
+        assert repo.stored_ids() == {"id1", "id2"}

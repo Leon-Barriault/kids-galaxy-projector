@@ -3,6 +3,7 @@
  */
 import {
   closestPathParameter,
+  createPathClock,
   paintTimeForStroke,
 } from './StrokePaintTimeline.js';
 import {
@@ -39,6 +40,79 @@ const path = [
 check('path start is 0', close(closestPathParameter(path, 0, 0), 0));
 check('path end is 1', close(closestPathParameter(path, 1, 0), 1));
 check('path middle is halfway', close(closestPathParameter(path, 0.5, 0.2), 0.5, 1e-6));
+
+/** The definition: look at every piece of the line, and keep the first nearest one. */
+function measuredTheLongWay(points, x, y) {
+  const lengths = points
+    .slice(1)
+    .map(([x1, y1], i) => Math.hypot(x1 - points[i][0], y1 - points[i][1]));
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  let nearest = Infinity;
+  let along = 0;
+  let walked = 0;
+  lengths.forEach((length, i) => {
+    const [x0, y0] = points[i];
+    const dx = points[i + 1][0] - x0;
+    const dy = points[i + 1][1] - y0;
+    const square = dx * dx + dy * dy;
+    const t = square <= 1e-12 ? 0 : Math.min(1, Math.max(0, ((x - x0) * dx + (y - y0) * dy) / square));
+    const distance = Math.hypot(x - (x0 + dx * t), y - (y0 + dy * t));
+    if (distance < nearest) {
+      nearest = distance;
+      along = (walked + length * t) / total;
+    }
+    walked += length;
+  });
+  return along;
+}
+
+let seed = 11;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function scribble(count, step) {
+  const points = [[0.5, 0.5]];
+  let angle = 0;
+  while (points.length < count) {
+    angle += (random() - 0.5) * 1.2;
+    const [x, y] = points[points.length - 1];
+    points.push([
+      Math.min(0.95, Math.max(0.05, x + Math.cos(angle) * step)),
+      Math.min(0.95, Math.max(0.05, y + Math.sin(angle) * step)),
+    ]);
+  }
+  return points;
+}
+
+for (const [name, points] of [
+  ['a short line', scribble(5, 0.1)],
+  ['a scribble', scribble(300, 0.02)],
+  ['a finger that rested', [[0.2, 0.2], [0.2, 0.2], [0.2, 0.2], [0.7, 0.3], [0.7, 0.3]]],
+  ['a line back over itself', [[0.1, 0.5], [0.9, 0.5], [0.1, 0.5], [0.9, 0.5]]],
+]) {
+  const clock = createPathClock(points);
+  let worst = 0;
+  // Row by row like the surface builder, then jumping around.
+  for (let row = 0; row < 40; row += 1) {
+    for (let column = 0; column < 40; column += 1) {
+      const at = [column / 39, row / 39];
+      worst = Math.max(worst, Math.abs(clock(...at) - measuredTheLongWay(points, ...at)));
+      const jump = [random(), random()];
+      worst = Math.max(worst, Math.abs(clock(...jump) - measuredTheLongWay(points, ...jump)));
+    }
+  }
+  check(`the quick clock agrees on ${name}`, worst < 1e-9, `largest difference ${worst}`);
+}
+check('a single point has no length', createPathClock([[0.5, 0.5]])(0.1, 0.1) === 0);
+check('a finger that never moved has no length', createPathClock([[0.5, 0.5], [0.5, 0.5]])(0, 0) === 0);
+
+// Four minutes without lifting the finger. Measuring the whole line again for
+// every painted texel kept such a planet off the wall for over half a minute.
+const longLine = createPathClock(scribble(8192, 0.02));
+const started = performance.now();
+for (let row = 0; row < 250; row += 1) {
+  for (let column = 0; column < 250; column += 1) longLine(column / 249, row / 249);
+}
+const took = performance.now() - started;
+check('a very long line is still quick', took < 2500, `${Math.round(took)} ms`);
 
 console.log('\n2. replay is only for a new celebrating planet with a manifest');
 const ready = {

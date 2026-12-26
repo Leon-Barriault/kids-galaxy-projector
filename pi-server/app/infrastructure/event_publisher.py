@@ -10,11 +10,13 @@ Design notes:
   the SSE connection closes.
 - request_disconnect() wakes every subscriber with None so a graceful stop
   can finish the stream instead of waiting on it forever.
+- Uploads publish from worker threads. Each queue belongs to the event loop of
+  its stream, so every change to it is handed to that loop.
 """
 
 import asyncio
 import contextlib
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 
 from app.application.event_types import ApplicationEvent
 from app.ports import EventPublisher
@@ -33,7 +35,9 @@ class InMemoryEventPublisher(EventPublisher):
                 accumulate an unbounded backlog.
         """
         self._queue_size = queue_size
-        self._subscribers: set[asyncio.Queue[ApplicationEvent | None]] = set()
+        self._subscribers: dict[
+            asyncio.Queue[ApplicationEvent | None], asyncio.AbstractEventLoop
+        ] = {}
         self._closing = False
 
     @property
@@ -43,15 +47,23 @@ class InMemoryEventPublisher(EventPublisher):
 
     def publish(self, event: ApplicationEvent) -> None:
         """Deliver an event to all current subscribers without blocking."""
-        for queue in list(self._subscribers):
-            with contextlib.suppress(asyncio.QueueFull):
-                queue.put_nowait(event)
+        self._for_each_stream(lambda queue: self._offer(queue, event))
+
+    def _for_each_stream(self, action: Callable[[asyncio.Queue], None]) -> None:
+        for queue, loop in list(self._subscribers.items()):
+            # RuntimeError: that loop has closed, so nobody is listening any more.
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(action, queue)
+
+    @staticmethod
+    def _offer(queue: asyncio.Queue[ApplicationEvent | None], event: ApplicationEvent) -> None:
+        with contextlib.suppress(asyncio.QueueFull):
+            queue.put_nowait(event)
 
     def request_disconnect(self) -> None:
         """Unblock subscribers so their streams can end during shutdown."""
         self._closing = True
-        for queue in list(self._subscribers):
-            self._offer_stop(queue)
+        self._for_each_stream(self._offer_stop)
 
     def _offer_stop(self, queue: asyncio.Queue[ApplicationEvent | None]) -> None:
         """Queue the stop signal, dropping one pending event if the queue is full."""
@@ -76,10 +88,10 @@ class InMemoryEventPublisher(EventPublisher):
         disconnects). A queued None means the process is shutting down.
         """
         queue: asyncio.Queue[ApplicationEvent | None] = asyncio.Queue(maxsize=self._queue_size)
-        self._subscribers.add(queue)
+        self._subscribers[queue] = asyncio.get_running_loop()
         if self._closing:
             self._offer_stop(queue)
         try:
             yield queue
         finally:
-            self._subscribers.discard(queue)
+            self._subscribers.pop(queue, None)

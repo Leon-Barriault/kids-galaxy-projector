@@ -681,8 +681,12 @@ L’ordinateur construit le programme. Il ne télécharge pas une copie publique
 1. La ligne d’installation de la section précédente construit l’image.
    Le nom de l’image est `kids-galaxy-pi-server:room`.
    La porte des tablettes utilise l’image nginx nommée `nginx:stable-alpine`.
+   La première installation et une mise à jour ont besoin d’Internet.
+   Ensuite, la salle démarre sans Internet.
 
    **Ce que vous devez voir.** La ligne d’installation finit par le message de démarrage.
+   Sans Internet, elle dit aussi `Starting the copy that is already on this computer.`
+   C’est normal.
 
    **Sinon.** Lancez `bash scripts/check_room.sh` et lisez les dernières lignes.
 
@@ -764,6 +768,9 @@ bash scripts/production_certs.sh list
 1. Lancez la vérification de la salle une fois par mois.
    Si elle dit que la carte d’adresse expire dans les 30 jours, renouvelez-la.
    Les cartes des tablettes restent valides si seule la carte d’adresse est renouvelée.
+   La vérification dit aussi quand la carte d’une tablette va expirer.
+   Une tablette de gestion liée avec un code QR a un an. Une tablette d’enfant en a deux.
+   Liez cette tablette de nouveau avant la date.
 
    **Ce que vous devez voir.** La vérification dit que la carte d’adresse est à jour.
 

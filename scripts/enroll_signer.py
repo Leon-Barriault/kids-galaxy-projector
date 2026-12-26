@@ -3,6 +3,9 @@
 
 This process holds the enrollment intermediate key. It never loads the root
 CA private key. FastAPI talks to it over a restricted local socket.
+
+It runs on the room computer's own Python, which is 3.10 on Ubuntu 22.04. Import
+only modules that work there: see pi-server/app/domain/tablet_identity.py.
 """
 
 from __future__ import annotations
@@ -19,16 +22,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pi-server"))
 
-from app.domain.enrollment import (  # noqa: E402
+from app.domain.tablet_identity import (  # noqa: E402
+    CERTIFICATE_DAYS,
     SERIAL_RE,
     TABLET_ID_RE,
-    TabletRole,
     normalize_serial,
 )
-from app.infrastructure.certificate_signer import (  # noqa: E402
-    _revoke_with_ca,
-    _sign_csr,
+from app.infrastructure.enrollment_ca import (  # noqa: E402
     reload_nginx_gateway,
+    revoke_with_ca,
+    sign_csr,
     write_nginx_crl,
 )
 from app.infrastructure.openssl_csr import fingerprint_sha256, inspect_csr_pem  # noqa: E402
@@ -50,6 +53,11 @@ class EnrollmentSigner:
     def handle(self, request: dict) -> bytes:
         op = request.get("op")
         try:
+            if op == "ping":
+                for name in ("enrollment-ca.crt", "enrollment-ca.key"):
+                    with open(self.cert_dir / name, encoding="utf-8"):
+                        pass
+                return _reply(True)
             if op == "inspect":
                 info = inspect_csr_pem(request.get("csr") or "")
                 return _reply(
@@ -80,7 +88,9 @@ class EnrollmentSigner:
     def _sign(self, request: dict) -> str:
         csr_pem = request.get("csr") or ""
         inspect_csr_pem(csr_pem)
-        role = TabletRole(request["role"])
+        role = str(request.get("role") or "")
+        if role not in CERTIFICATE_DAYS:
+            raise ValueError("role")
         common_name = str(request.get("common_name") or "")
         serial_hex = normalize_serial(str(request.get("serial_hex") or ""))
         if not TABLET_ID_RE.fullmatch(common_name):
@@ -101,7 +111,7 @@ class EnrollmentSigner:
                 "extendedKeyUsage=critical,clientAuth\n",
                 encoding="utf-8",
             )
-            _sign_csr(
+            sign_csr(
                 csr_path=csr_path,
                 cert_path=cert_path,
                 ext_path=ext_path,
@@ -127,7 +137,7 @@ class EnrollmentSigner:
         if not legacy:
             if not issued.is_file():
                 raise ValueError("unknown serial")
-            _revoke_with_ca(
+            revoke_with_ca(
                 cert_path=issued,
                 ca_cert=self.cert_dir / "enrollment-ca.crt",
                 ca_key=self.cert_dir / "enrollment-ca.key",
@@ -146,39 +156,71 @@ def serve(socket_path: Path, cert_dir: Path, state_dir: Path) -> None:
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     server.bind(str(socket_path))
     os.chmod(socket_path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IWGRP)
-    server.listen(8)
+    server.listen(64)
     server.settimeout(None)
     while True:
         conn, _ = server.accept()
-        conn.settimeout(SOCKET_TIMEOUT_SECONDS)
         with conn:
-            data = b""
-            while b"\n" not in data:
-                if len(data) >= MAX_REQUEST_BYTES:
-                    conn.sendall(_reply(False, error="too_large"))
-                    data = b""
-                    break
-                piece = conn.recv(min(4096, MAX_REQUEST_BYTES - len(data)))
-                if not piece:
-                    break
-                data += piece
-            if not data:
-                continue
             try:
-                request = json.loads(data.decode("utf-8"))
-            except json.JSONDecodeError:
-                conn.sendall(_reply(False, error="json"))
-                continue
-            conn.sendall(signer.handle(request))
+                _answer(conn, signer)
+            except OSError as error:
+                # A client that stays silent, or hangs up before the answer.
+                # One bad conversation must not take the signer from the room.
+                print(f"signer: lost a client ({error!r})", file=sys.stderr, flush=True)
+
+
+def _answer(conn: socket.socket, signer: EnrollmentSigner) -> None:
+    conn.settimeout(SOCKET_TIMEOUT_SECONDS)
+    data = b""
+    while b"\n" not in data:
+        if len(data) >= MAX_REQUEST_BYTES:
+            conn.sendall(_reply(False, error="too_large"))
+            return
+        piece = conn.recv(min(4096, MAX_REQUEST_BYTES - len(data)))
+        if not piece:
+            break
+        data += piece
+    if not data:
+        return
+    try:
+        request = json.loads(data.decode("utf-8"))
+    except ValueError:
+        request = None
+    if not isinstance(request, dict):
+        conn.sendall(_reply(False, error="json"))
+        return
+    conn.sendall(signer.handle(request))
+
+
+def is_answering(socket_path: Path) -> bool:
+    """Whether a signer is running behind this socket and can read its key."""
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+            client.settimeout(SOCKET_TIMEOUT_SECONDS)
+            client.connect(str(socket_path))
+            client.sendall(b'{"op": "ping"}\n')
+            with client.makefile("rb") as reply:
+                return json.loads(reply.readline()).get("ok") is True
+    except (OSError, ValueError):
+        return False
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Kids Galaxy enrollment signer")
-    parser.add_argument("--socket", required=True)
-    parser.add_argument("--cert-dir", required=True)
-    parser.add_argument("--state-dir", required=True)
+    parser.add_argument("--socket", required=True, type=Path)
+    parser.add_argument("--cert-dir", type=Path)
+    parser.add_argument("--state-dir", type=Path)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="ask the running signer if it is ready, then exit with 0 or 1",
+    )
     args = parser.parse_args()
-    serve(Path(args.socket), Path(args.cert_dir), Path(args.state_dir))
+    if args.check:
+        raise SystemExit(0 if is_answering(args.socket) else 1)
+    if args.cert_dir is None or args.state_dir is None:
+        parser.error("--cert-dir and --state-dir are required to run the signer")
+    serve(args.socket, args.cert_dir, args.state_dir)
 
 
 if __name__ == "__main__":

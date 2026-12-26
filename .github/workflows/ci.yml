@@ -79,9 +79,11 @@ jobs:
             scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
             scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
             scripts/install_room.sh scripts/check_install_room.sh \
+            scripts/check_room_scripts.sh \
             scripts/js/run-checks.sh \
             scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
             scripts/lib/install_preflight.sh scripts/lib/enroll.sh \
+            scripts/lib/wall.sh \
             pi-server/certs/generate_certs.sh
 
       - name: Set up Java (for ktlint)
@@ -298,6 +300,16 @@ jobs:
         run: |
           bash scripts/check_wsl_detect.sh
           bash scripts/check_install_room.sh
+
+      # The room guide installs Ubuntu 22.04. Its Python runs the signer.
+      - name: Set up the Python of the room computer
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+
+      - name: Room scripts survive a real room
+        timeout-minutes: 5
+        run: bash scripts/check_room_scripts.sh
 
   android:
     name: Android build + unit tests

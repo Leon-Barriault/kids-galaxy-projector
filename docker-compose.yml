@@ -27,6 +27,7 @@ services:
       - ./pi-server/static:/app/static:ro
     environment:
       - ENVIRONMENT=development
+      - TZ=${ROOM_TZ:-America/Toronto}
       - INSECURE_DEV=1
       - AUTHORIZATION_ENABLED=false
       - UPLOAD_DIR=/app/uploads

@@ -226,11 +226,15 @@ class ServiceAdvertiser(ABC):
 
     @abstractmethod
     def start(self) -> None:
-        """Publish this galaxy on the local network."""
+        """Publish this galaxy on the local network. May block."""
+
+    def refresh(self) -> None:
+        """Publish again if the computer's address changed. The default does nothing."""
+        return
 
     @abstractmethod
     def stop(self) -> None:
-        """Withdraw the local-network advertisement."""
+        """Withdraw the local-network advertisement. May block."""
 
 
 class ImageProcessor(ABC):
@@ -294,6 +298,14 @@ class EnrollmentStore(ABC):
 
 class CertificateSigner(ABC):
     """Signs tablet certificates without exposing a CA private key to the API."""
+
+    def ensure_ready(self) -> None:
+        """Raise CertificateSignerUnavailable when no card can be signed right now.
+
+        Asked before a QR code is shown and before its token is spent, so a
+        signer that is down costs a clear message and not a wasted code.
+        """
+        return
 
     @abstractmethod
     def inspect_csr(self, csr_pem: str) -> PublicKeyInfo:

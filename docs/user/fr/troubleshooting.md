@@ -406,8 +406,7 @@ NEW_CERTIFICATES=1 bash scripts/setup_room.sh
    Appuyez sur F5 dans Chrome.
 
    **Ce que vous devez voir.** Les planètes déjà enregistrées.
-   Une reconnexion automatique n’est pas encore là.
-   Ce correctif arrive à part.
+   Après un arrêt puis un démarrage, le mur se reconnecte tout seul en environ 15 secondes.
 
    **Sinon.** Vérifiez `KidsGalaxy`, puis essayez un seul autre lancement.
 
@@ -565,7 +564,7 @@ bash scripts/setup_host.sh
    **Ce que vous devez voir.** La nouvelle planète sur le mur.
 
    **Sinon.** Rechargez la page du mur.
-   Une reconnexion automatique n’est pas encore là.
+   Le mur se reconnecte aussi tout seul en environ 15 secondes.
 
 <!-- fix: onsite-tablet -->
 
