@@ -22,5 +22,5 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | `feat/manager-page` | 2026-12-26 | | | Waiting for Léon |
-| B2 | `feat/manager-page` | 2026-12-26 | | | On the same branch as B1, so there is one thing to merge |
+| B1 | #99, `feat/manager-page` | 2026-12-26 | Approved: "yes you can merge 98 and 99" | 2026-12-26 14:26 | The desktop shortcut has not been tried on a real Windows computer |
+| B2 | #99, `feat/manager-page` | 2026-12-26 | Approved with B1 | 2026-12-26 14:26 | On the same branch as B1, so there is one thing to merge |
