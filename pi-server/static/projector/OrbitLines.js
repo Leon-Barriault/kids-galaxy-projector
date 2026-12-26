@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { SUN_RADIUS } from './LivingSun.js';
+
 const TURN = Math.PI * 2;
 const SEGMENTS = 256;
 /** The most planets one orbit holds, see ORBITS in PlanetAnimator.js. */
@@ -7,9 +9,10 @@ const MOST_PLANETS = 5;
 /** How far behind its planet a line still glows, in radians. */
 const TAIL_LENGTH = 1.25;
 /** Half the width of the line at the middle of the gallery, in scene units. */
-const HALF_WIDTH = 0.038;
+const HALF_WIDTH = 0.032;
 const GALLERY_DEPTH = 34;
-const CIRCLE_LIGHT = 0.09;
+const CIRCLE_LIGHT = 0.08;
+const TAIL_LIGHT = 0.42;
 const CIRCLE_COLOUR = new THREE.Color(0x8fb8ff);
 
 // A ribbon that always faces the viewer and never gets thinner than the wall can
@@ -57,6 +60,9 @@ const FRAGMENT = `
       float beside = length(toPlanet - dot(toPlanet, look) * look);
       free *= smoothstep(uPlanets[i].w, uPlanets[i].w * 1.6, beside);
     }
+    // Nor across the sun, which stands in the middle of the galaxy.
+    vec3 toSun = -cameraPosition;
+    free *= smoothstep(${SUN_RADIUS.toFixed(2)}, ${(SUN_RADIUS * 1.35).toFixed(2)}, length(toSun - dot(toSun, look) * look));
     gl_FragColor = vec4(light * free * (1.0 - vSide * vSide), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -66,7 +72,7 @@ const FRAGMENT = `
 /** A colour that can be seen as a thin line on a dark sky, whatever the child chose. */
 function lightOf(colour) {
   const { h, s } = new THREE.Color(colour).getHSL({ h: 0, s: 0, l: 0 });
-  return new THREE.Color().setHSL(h, Math.min(0.85, s), 0.66).multiplyScalar(0.55);
+  return new THREE.Color().setHSL(h, Math.min(0.85, s), 0.66).multiplyScalar(TAIL_LIGHT);
 }
 
 function circleGeometry(radius, inclination) {

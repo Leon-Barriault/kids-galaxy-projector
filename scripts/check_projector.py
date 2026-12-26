@@ -670,7 +670,7 @@ def main() -> int:
         orbits = {place.split("@")[0] for place in places}
         check(len(orbits) == 3, f"the gallery shares three orbits (got {len(orbits)})")
         lines = page.evaluate("window.kidsGalaxy.engine.galaxyScene.orbitLines.lines.size")
-        check(lines == 4, f"one line for each orbit and one for the small rock (got {lines})")
+        check(lines == 3, f"one line for each orbit (got {lines})")
         seen = seen_on_wall(page)
         check(
             seen["reach"] <= 1,

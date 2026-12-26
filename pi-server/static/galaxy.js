@@ -142,6 +142,7 @@ const lifecycle = new ProjectorLifecycle({
   onContextLost: () => celebration.showRecovering(),
   onContextRestored: () => {
     restoreSceneGpuResources(galaxyScene.scene);
+    galaxyScene.repaint();
     celebration.restoreStatus();
   },
 });

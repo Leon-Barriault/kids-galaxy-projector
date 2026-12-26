@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { LivingSun } from './LivingSun.js';
 import { OrbitLines } from './OrbitLines.js';
 import { applyPiRenderBudget } from './ProjectorQuality.js';
 import { SkyBackdrop } from './SkyBackdrop.js';
@@ -58,7 +59,7 @@ export class GalaxyScene {
     container.appendChild(this.renderer.domElement);
 
     this.addLights();
-    this.sky = new SkyBackdrop(this.scene);
+    this.sky = new SkyBackdrop(this.scene, this.renderer);
     this.stars = this.sky.stars;
 
     this.sunGroup = new THREE.Group();
@@ -67,7 +68,8 @@ export class GalaxyScene {
 
     this.orbitLines = new OrbitLines(this.scene);
     this.companions = [];
-    // One small rock between the sun and the first orbit gives scale.
+    // One small rock between the sun and the first orbit gives scale. It has no
+    // line of its own: that close, it would only cross the sun.
     this.addCompanion(0.13, 0xb9a08c, 2.45, 0, 0.16, 1.0);
     /** Where the camera looks from; the rings lean towards it. */
     this.viewer = null;
@@ -94,84 +96,15 @@ export class GalaxyScene {
     this.scene.add(this.viewerLight, this.viewerLight.target);
   }
 
-  createStarField(count = 3200) {
-    const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(count * 3);
-    const colors = new Float32Array(count * 3);
-
-    for (let i = 0; i < count; i += 1) {
-      const r = 90 + Math.random() * 150;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      positions[i * 3 + 2] = r * Math.cos(phi);
-
-      const roll = Math.random();
-      if (roll < 0.15) {
-        colors[i * 3] = 1.0;
-        colors[i * 3 + 1] = 0.85;
-        colors[i * 3 + 2] = 0.55;
-      } else if (roll < 0.35) {
-        colors[i * 3] = 0.7;
-        colors[i * 3 + 1] = 0.85;
-        colors[i * 3 + 2] = 1.0;
-      } else {
-        const c = 0.75 + Math.random() * 0.25;
-        colors[i * 3] = c;
-        colors[i * 3 + 1] = c;
-        colors[i * 3 + 2] = c;
-      }
-    }
-
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-    return new THREE.Points(
-      geometry,
-      new THREE.PointsMaterial({
-        size: 0.4,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.95,
-        sizeAttenuation: true,
-      }),
-    );
-  }
-
   createSun() {
-    const sun = new THREE.Mesh(
-      new THREE.SphereGeometry(1.85, 48, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffe066 }),
-    );
-    this.sunGroup.add(sun);
-
-    [
-      { r: 2.2, color: 0xffb020, opacity: 0.36 },
-      { r: 2.9, color: 0xff8800, opacity: 0.16 },
-      { r: 3.7, color: 0xff6600, opacity: 0.08 },
-      { r: 4.8, color: 0xffc266, opacity: 0.04 },
-    ].forEach(({ r, color, opacity }) => {
-      this.sunGroup.add(
-        new THREE.Mesh(
-          new THREE.SphereGeometry(r, 32, 32),
-          new THREE.MeshBasicMaterial({
-            color,
-            transparent: true,
-            opacity,
-            side: THREE.BackSide,
-            depthWrite: false,
-          }),
-        ),
-      );
-    });
-
+    this.star = new LivingSun(this.renderer);
+    this.sunGroup.add(this.star.group);
     // Light that fades with the square of the distance left the outer planets
     // nearly dark. This one fades gently: every orbit is lit by the sun, none is
     // burnt out and none is lost.
     this.sunLight = new THREE.PointLight(0xfff0d6, 7.4, 130, 0.42);
     this.sunGroup.add(this.sunLight);
-    return sun;
+    return this.star.surface;
   }
 
   addCompanion(radius, color, a, _e, inclination, periodScale) {
@@ -184,13 +117,8 @@ export class GalaxyScene {
       }),
     );
     this.scene.add(mesh);
-    const line = this.orbitLines.join(
-      { a, i: inclination },
-      { colour: color, position: mesh.position, clear: radius * 1.3 },
-    );
     this.companions.push({
       mesh,
-      line,
       a,
       e: 0,
       i: inclination,
@@ -285,13 +213,11 @@ export class GalaxyScene {
   }
 
   update(t) {
-    this.sun.rotation.y += 0.003;
-    this.sunGroup.scale.setScalar(1 + Math.sin(t * 1.6) * 0.02);
+    this.star.update(t);
 
     for (const companion of this.companions) {
       companion.mesh.position.copy(this.animator.positionOnOrbit(companion, t));
       companion.mesh.rotation.y += 0.01;
-      companion.line.angle = companion.M0 + companion.n * t;
     }
 
     this.sky?.update(t);
@@ -299,6 +225,15 @@ export class GalaxyScene {
       this.seasonalParticles.rotation.y -= 0.0008;
       this.seasonalParticles.rotation.x = Math.sin(t * 0.08) * 0.04;
     }
+  }
+
+  /**
+   * The browser lost the graphics card and has it back with an empty memory.
+   * Drawings are uploaded again by themselves. What the card had painted is not.
+   */
+  repaint() {
+    this.sky.repaint();
+    this.star.repaint();
   }
 
   render(camera) {

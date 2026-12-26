@@ -34,7 +34,7 @@ function preserveStudioFill({ ambientLight, fillLight }) {
 
 /** Apply the high-quality rendering profile now that the projector runs from a laptop. */
 export function applyDesktopVisualUpgrade(galaxyScene) {
-  const { renderer, scene, sunLight } = galaxyScene;
+  const { renderer, sunLight } = galaxyScene;
 
   renderer.shadowMap.enabled = true;
   // PCFShadowMap, not PCFSoftShadowMap: the soft variant is deprecated as of
@@ -60,17 +60,6 @@ export function applyDesktopVisualUpgrade(galaxyScene) {
   sunLight.shadow.camera.far = 90;
   sunLight.shadow.bias = -0.00035;
   sunLight.shadow.normalBias = 0.035;
-
-  if (galaxyScene.sky) {
-    galaxyScene.sky.rebuild('default', 7200);
-    galaxyScene.stars = galaxyScene.sky.stars;
-  } else if (galaxyScene.stars) {
-    scene.remove(galaxyScene.stars);
-    galaxyScene.stars.geometry?.dispose();
-    galaxyScene.stars.material?.dispose();
-    galaxyScene.stars = galaxyScene.createStarField(7200);
-    scene.add(galaxyScene.stars);
-  }
 
   const originalSeasonalParticles = galaxyScene.createSeasonalParticles.bind(galaxyScene);
   galaxyScene.createSeasonalParticles = (palette, count = 1200) =>
