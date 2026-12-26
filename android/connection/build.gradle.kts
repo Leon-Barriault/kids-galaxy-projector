@@ -28,7 +28,11 @@ android {
 
     sourceSets {
         getByName("main") { java.srcDirs("src/main/kotlin") }
-        getByName("test") { java.srcDirs("src/test/kotlin") }
+        getByName("test") {
+            java.srcDirs("src/test/kotlin")
+            // Every module puts the pictures of its screens on a page in the same way.
+            kotlin.srcDirs("../look/src/pictures/kotlin")
+        }
     }
 
     testOptions {
@@ -49,6 +53,7 @@ dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
 
+    implementation(project(":look"))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)

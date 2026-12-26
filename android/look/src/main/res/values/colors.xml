@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GalaxyColors.night, for what Android draws before the first screen is ready. -->
+    <color name="look_night">#070B22</color>
+</resources>

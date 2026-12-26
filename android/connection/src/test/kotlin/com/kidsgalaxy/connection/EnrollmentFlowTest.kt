@@ -1,0 +1,131 @@
+package com.kidsgalaxy.connection
+
+import android.Manifest
+import android.app.Application
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.test.core.app.ApplicationProvider
+import com.kidsgalaxy.look.GalaxyTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** From the first screen to a code, with a scanner that needs no camera. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "en-rUS")
+class EnrollmentFlowTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val application = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+    private var readCode: (String) -> Unit = {}
+    private var cancel: () -> Unit = {}
+
+    private val screen =
+        object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+
+    /** Nobody allows the camera when the tablet asks. */
+    private val refusal =
+        object : ActivityResultRegistryOwner {
+            override val activityResultRegistry =
+                object : ActivityResultRegistry() {
+                    override fun <I, O> onLaunch(
+                        requestCode: Int,
+                        contract: ActivityResultContract<I, O>,
+                        input: I,
+                        options: ActivityOptionsCompat?,
+                    ) {
+                        dispatchResult(requestCode, false)
+                    }
+                }
+        }
+
+    private fun show(role: String = "kid") {
+        screen.lifecycle.currentState = Lifecycle.State.RESUMED
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalLifecycleOwner provides screen,
+                LocalActivityResultRegistryOwner provides refusal,
+            ) {
+                GalaxyTheme {
+                    TabletEnrollmentFlow(
+                        expectedRole = role,
+                        onLinked = {},
+                        scanner = { onCancel, onCode ->
+                            cancel = onCancel
+                            readCode = onCode
+                            Text("the camera looks")
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    private fun press(words: String) {
+        composeRule.onNodeWithText(words).performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun see(words: String) {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(words).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a code of something else can be scanned again`() {
+        application.grantPermissions(Manifest.permission.CAMERA)
+        show()
+        press("Scan the QR code")
+        readCode("https://example.com")
+        see("This QR code is not a Kids Galaxy code.")
+
+        press("Scan again")
+        see("the camera looks")
+        cancel()
+        see("Welcome to Kids Galaxy")
+    }
+
+    @Test
+    fun `a code for the other tablet names the app to open`() {
+        application.grantPermissions(Manifest.permission.CAMERA)
+        show(role = "kid")
+        press("Scan the QR code")
+        readCode("KG1|kids-galaxy.local|8443|${"ab".repeat(32)}|manager|token-value-123456")
+        see("This code is for a manager tablet.")
+        see("Open the Kids Galaxy Manager app on this tablet, or create a code for a kid tablet.")
+    }
+
+    @Test
+    fun `a camera that is allowed in the settings looks for the code at once`() {
+        application.denyPermissions(Manifest.permission.CAMERA)
+        show()
+        press("Scan the QR code")
+        see("Kids Galaxy uses the camera only to read this code. No photo is kept.")
+        press("Allow the camera")
+        see("Allow the camera in the tablet settings.")
+
+        screen.lifecycle.currentState = Lifecycle.State.STARTED
+        application.grantPermissions(Manifest.permission.CAMERA)
+        screen.lifecycle.currentState = Lifecycle.State.RESUMED
+        see("the camera looks")
+    }
+}

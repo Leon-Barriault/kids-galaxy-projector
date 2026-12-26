@@ -286,7 +286,7 @@ The scripts behind them:
 | `scripts/reset_manager_pin.sh` | Forget the PIN of the manager page and lock the open ones |
 | `scripts/check_manager_page.py` | Drive the manager page in a real browser, in a room with real cards. CI runs it |
 | `scripts/check_setup_page.py` | Link the first tablet on the setup page, in the same room. CI runs it |
-| `scripts/capture_manager_pictures.py` | Take the pictures of the Sky tab from the real wall. Run it after a change to the wall |
+| `scripts/capture_manager_pictures.py` | Take the pictures of the Sky tab from the real wall, for the page and the tablet. Run it after a change to the wall |
 | `scripts/check_room.sh` | Health, tablet door, QR signer, dates of every card and cancel list, disk, backup presence |
 | `scripts/check_room_scripts.sh` | Runs the room scripts against stand-ins for Docker, sudo, and systemd. CI runs it |
 | `scripts/backup_room.sh` / `restore_room.sh` | Encrypted safety copy of planets, state, certificates, and the release keystore |

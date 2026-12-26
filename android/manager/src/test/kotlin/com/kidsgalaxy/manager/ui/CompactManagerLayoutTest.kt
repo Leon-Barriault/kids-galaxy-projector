@@ -1,149 +1,145 @@
 package com.kidsgalaxy.manager.ui
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.kidsgalaxy.connection.GalaxyTarget
 import com.kidsgalaxy.connection.UiLanguage
-import com.kidsgalaxy.manager.FakeManagerApi
-import com.kidsgalaxy.manager.FakePlanetExports
-import com.kidsgalaxy.manager.ManagerViewModel
-import okhttp3.OkHttpClient
+import com.kidsgalaxy.look.TOUCH_TARGET
+import com.kidsgalaxy.manager.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
+/** Every tool is within reach on every screen, in both languages. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "en-rUS")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CompactManagerLayoutTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val galaxy = GalaxyTarget.create("Room Galaxy With A Long Name", "http://10.0.2.2:8000/")
+    private val screens =
+        listOf(
+            DpSize(360.dp, 640.dp),
+            DpSize(360.dp, 740.dp),
+            DpSize(412.dp, 915.dp),
+            DpSize(800.dp, 1280.dp),
+            DpSize(1280.dp, 800.dp),
+            DpSize(1024.dp, 600.dp),
+            DpSize(960.dp, 600.dp),
+        )
 
     @Test
-    fun `english compact manager screens keep primary actions visible`() {
-        renderManager(360.dp, 640.dp, UiLanguage.ENGLISH)
-        composeRule.onNodeWithText("Kids Galaxy Manager").assertIsDisplayed()
-        composeRule.onNodeWithText("Planets").assertIsDisplayed()
-        composeRule.onNodeWithText("System").assertIsDisplayed()
-        composeRule.onNodeWithText("Before you leave").assertIsDisplayed()
-        composeRule.onNodeWithText("System").performClick()
-        composeRule.onNodeWithText("System controls").assertIsDisplayed()
-        composeRule.onNodeWithText("Classic").assertIsDisplayed()
-        composeRule.onNodeWithText("Like the drawing").assertIsDisplayed()
+    fun `english tools are within reach`() {
+        screens.forEach { screen ->
+            useAllTools(screen, UiLanguage.ENGLISH, "en-rUS")
+            assertEquals("Sky", say(R.string.tab_sky))
+        }
     }
 
     @Test
     @Config(sdk = [35], qualifiers = "fr-rCA")
-    fun `french compact manager screens keep primary actions visible`() {
-        renderManager(360.dp, 640.dp, UiLanguage.FRENCH)
-        composeRule.onNodeWithText("Gestionnaire Kids Galaxy").assertIsDisplayed()
-        composeRule.onNodeWithText("Planètes").assertIsDisplayed()
-        composeRule.onNodeWithText("Système").assertIsDisplayed()
-        composeRule.onNodeWithText("Avant de partir").assertIsDisplayed()
-        composeRule.onNodeWithText("Système").performClick()
-        composeRule.onNodeWithText("Contrôles du système").assertIsDisplayed()
-        composeRule.onNodeWithText("Classique").assertIsDisplayed()
-        composeRule.onNodeWithText("Comme le dessin").assertIsDisplayed()
-    }
-
-    @Test
-    fun `tablet manager layout still shows planets and galaxy controls`() {
-        renderManager(800.dp, 1280.dp, UiLanguage.ENGLISH)
-        composeRule.onNodeWithText("Kids Galaxy Manager").assertIsDisplayed()
-        composeRule.onNodeWithText("Tablets").assertIsDisplayed()
-        composeRule.onNodeWithText("System").performClick()
-        composeRule.onNodeWithText("System controls").assertIsDisplayed()
-        composeRule.onNodeWithText("Health").performClick()
-        composeRule.onNodeWithText("Room health").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Check again").assertIsDisplayed()
-    }
-
-    @Test
-    fun `the manager chooses how long the newest planet is named`() {
-        var chosen = -1
-        renderManager(
-            800.dp,
-            1280.dp,
-            UiLanguage.ENGLISH,
-            isLoading = false,
-            onNewestNameSecondsChange = { chosen = it },
-        )
-        composeRule.onNodeWithText("System").performClick()
-        val settings = composeRule.onNode(hasScrollToNodeAction())
-        settings.performScrollToNode(hasText("Name of the newest planet"))
-
-        settings.performScrollToNode(hasText("1 min"))
-        composeRule.onNodeWithText("1 min").performClick()
-        assertEquals(60, chosen)
-        settings.performScrollToNode(hasText("Always"))
-        composeRule.onNodeWithText("Always").performClick()
-        assertEquals(0, chosen)
-    }
-
-    private fun renderManager(
-        width: androidx.compose.ui.unit.Dp,
-        height: androidx.compose.ui.unit.Dp,
-        language: UiLanguage,
-        isLoading: Boolean = true,
-        onNewestNameSecondsChange: (Int) -> Unit = {},
-    ) {
-        val viewModel = ManagerViewModel(FakeManagerApi(), FakePlanetExports())
-        val state = viewModel.uiState.value.copy(isBehaviorLoading = isLoading)
-        composeRule.setContent {
-            DeviceConfigurationOverride(
-                DeviceConfigurationOverride.ForcedSize(DpSize(width, height)),
-            ) {
-                MaterialTheme(colorScheme = darkColorScheme()) {
-                    ManagerTabbedScreen(
-                        state = state,
-                        galaxy = galaxy,
-                        language = language,
-                        httpClient = OkHttpClient(),
-                        viewModel = viewModel,
-                        onToggleLanguage = {},
-                        onProjectorLanguageChange = {},
-                        onConfigureGalaxy = {},
-                        onRefresh = {},
-                        onDelete = {},
-                        onClearAll = {},
-                        onClearNames = {},
-                        onClearError = {},
-                        onRegionChange = {},
-                        onAsteroidBeltChange = {},
-                        onCometsChange = {},
-                        onCometFrequencyChange = {},
-                        onFlybyAsteroidsChange = {},
-                        onFlybyFrequencyChange = {},
-                        onBehaviorModeChange = {},
-                        onManualThemeChange = {},
-                        onThemeEnabledChange = { _, _ -> },
-                        onAmbientEffectsChange = {},
-                        onPlanetRenderingChange = {},
-                        onCalmModeChange = {},
-                        onCleanWallChange = {},
-                        onPlanetVisitsChange = {},
-                        onNewestNameSecondsChange = onNewestNameSecondsChange,
-                        onRefreshRoomHealth = {},
-                    )
-                }
-            }
+    fun `french tools are within reach`() {
+        screens.forEach { screen ->
+            useAllTools(screen, UiLanguage.FRENCH, "fr-rCA")
+            assertEquals("Ciel", say(R.string.tab_sky))
         }
+    }
+
+    private fun useAllTools(
+        screen: DpSize,
+        language: UiLanguage,
+        locale: String,
+    ) {
+        RuntimeEnvironment.setQualifiers(
+            "$locale-w${screen.width.value.toInt()}dp-h${screen.height.value.toInt()}dp",
+        )
+        val tablet = ManagerTablet(composeRule)
+        tablet.show(language, galaxyName = "Room Galaxy With A Long Name", size = screen)
+        composeRule.onNodeWithTag(ManagerTestTags.LANGUAGE).assertIsDisplayed()
+        composeRule.onNodeWithTag(ManagerTestTags.GALAXY).assertIsDisplayed()
+        ManagerTab.entries.forEach { composeRule.onNodeWithText(say(it.title)).assertIsDisplayed() }
+
+        planets(tablet, screen)
+        sky(tablet, screen)
+        tablet.open(ManagerTab.HEALTH)
+        listOf(R.string.room_health_title, R.string.room_health_server_ok, R.string.room_health_wall_ok)
+            .forEach { tablet.reach(it).assertIsDisplayed() }
+        assertTouchTargets(screen)
+        tablets(tablet, screen)
+    }
+
+    private fun planets(
+        tablet: ManagerTablet,
+        screen: DpSize,
+    ) {
+        composeRule.onNodeWithText(say(R.string.planets_on_wall, 11)).assertIsDisplayed()
+        composeRule.onNodeWithText(say(R.string.clear_all)).assertIsDisplayed()
+        assertTouchTargets(screen)
+        tablet.reach(R.string.before_you_leave_why).assertIsDisplayed()
+        tablet.reach(R.string.erase_names).assertIsDisplayed()
+        tablet.reach("Jungle").performClick()
+        listOf(R.string.print_card, R.string.save_model, R.string.remove_this_planet)
+            .forEach { tablet.reach(it).assertIsDisplayed() }
+        assertTouchTargets(screen)
+    }
+
+    private fun sky(
+        tablet: ManagerTablet,
+        screen: DpSize,
+    ) {
+        tablet.open(ManagerTab.SKY)
+        listOf(R.string.theme, R.string.theme_auto, R.string.theme_manual, R.string.theme_new_year)
+            .forEach { tablet.reach(it).assertIsDisplayed() }
+        assertTouchTargets(screen)
+        listOf(
+            R.string.theme_christmas,
+            R.string.canadian_region,
+            R.string.planet_look_front_view,
+            R.string.calm_sky,
+            R.string.newest_name_always,
+            R.string.flyby_asteroids,
+            R.string.projector_french,
+        ).forEach { tablet.reach(it).assertIsDisplayed() }
+        assertTouchTargets(screen)
+    }
+
+    private fun tablets(
+        tablet: ManagerTablet,
+        screen: DpSize,
+    ) {
+        tablet.open(ManagerTab.TABLETS)
+        listOf(R.string.tablets_title, R.string.tablets_add).forEach { tablet.reach(it).assertIsDisplayed() }
+        tablet.reach("Manager tablet 1").assertIsDisplayed()
+        assertTouchTargets(screen)
+        tablet.reach(R.string.tablets_add).performClick()
+        tablet.reach(R.string.tablet_role_kid).performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag(ManagerTestTags.QR_CODE).assertExists()
+        listOf(R.string.qr_steps_kid, R.string.qr_new_code, R.string.cancel)
+            .forEach { tablet.reach(it).assertIsDisplayed() }
+        assertTouchTargets(screen)
+    }
+
+    private fun assertTouchTargets(screen: DpSize) {
+        composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { node ->
+            // A side is a whole number of pixels, so it can be a part of a pixel short.
+            val smallest = with(node.layoutInfo.density) { TOUCH_TARGET.toPx() } - 1f
+            assertTrue(
+                "$screen: ${node.config} is ${node.size}, less than $smallest",
+                node.size.width >= smallest && node.size.height >= smallest,
+            )
+        }
     }
 }

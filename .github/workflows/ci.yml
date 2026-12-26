@@ -383,12 +383,28 @@ jobs:
             android/look/build/reports/tests/
           if-no-files-found: ignore
 
-      # One page with every screen of the kid tablet. It opens in the browser.
+      # Pages with a picture of every screen. They open in the browser.
       - name: Upload pictures of the kid tablet
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           path: android/app/build/pictures/kid-tablet.html
+          archive: false
+          if-no-files-found: ignore
+
+      - name: Upload pictures of the manager tablet
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          path: android/manager/build/pictures/manager-tablet.html
+          archive: false
+          if-no-files-found: ignore
+
+      - name: Upload pictures of linking a tablet
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          path: android/connection/build/pictures/linking.html
           archive: false
           if-no-files-found: ignore
 

@@ -185,7 +185,11 @@ android {
 
     sourceSets {
         getByName("main") { java.srcDirs("src/main/kotlin") }
-        getByName("test") { java.srcDirs("src/test/kotlin") }
+        getByName("test") {
+            java.srcDirs("src/test/kotlin")
+            // Every module puts the pictures of its screens on a page in the same way.
+            kotlin.srcDirs("../look/src/pictures/kotlin")
+        }
     }
 
     testOptions {
@@ -207,6 +211,7 @@ dependencies {
     implementation(composeBom)
 
     implementation(project(":connection"))
+    implementation(project(":look"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -214,7 +219,6 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.core)
 
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)

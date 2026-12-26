@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Take the pictures of the manager page from the real wall.
+"""Take the pictures of the manager page and of the manager tablet from the real wall.
 
-The Sky tab shows every theme, and both ways a drawing can lie on a planet. Run
+Their Sky tab shows every theme, and both ways a drawing can lie on a planet. Run
 this again after a change to the wall, then commit what changed:
 
     python scripts/capture_manager_pictures.py
@@ -13,6 +13,7 @@ import io
 import json
 import math
 import os
+import shutil
 import sys
 
 from _projector_deps import require as _require_projector_dependencies
@@ -26,6 +27,7 @@ from playwright.sync_api import Page, sync_playwright
 from check_projector import REPO_ROOT, Server, chromium_executable
 
 PAGE = REPO_ROOT / "pi-server" / "static" / "manager"
+TABLET = REPO_ROOT / "android" / "manager" / "src" / "main" / "res" / "drawable-nodpi"
 THEMES = (
     *("default", "new-year", "family-day", "easter", "fete-nationale", "canada-day"),
     *("thanksgiving", "halloween", "remembrance-day", "christmas", "night-sky"),
@@ -78,6 +80,15 @@ def smile() -> bytes:
     ).encode()
 
 
+def keep(picture: Image.Image, kind: str, name: str, quality: int) -> None:
+    """The page and the tablet show the same picture. Android allows no dash in its name."""
+    on_page = PAGE / f"{kind}s" / f"{name}.webp"
+    on_page.parent.mkdir(exist_ok=True)
+    picture.save(on_page, quality=quality)
+    shutil.copyfile(on_page, TABLET / f"{kind}_{name.replace('-', '_')}.webp")
+    print(f"{kind} {name}", flush=True)
+
+
 def wait_for_wall(page: Page, planets: int) -> None:
     page.wait_for_function(
         "(count) => window.kidsGalaxy?.kidPlanets.size === count", arg=planets, timeout=60_000
@@ -88,8 +99,6 @@ def wait_for_wall(page: Page, planets: int) -> None:
 
 
 def themes(browser) -> None:
-    folder = PAGE / "themes"
-    folder.mkdir(exist_ok=True)
     with Server() as server:
         for number, planet in enumerate(SKY):
             server.upload(f"{number}", **planet)
@@ -106,14 +115,11 @@ def themes(browser) -> None:
             )
             page.wait_for_timeout(2_500)
             picture = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
-            picture.resize((480, 300), Image.LANCZOS).save(folder / f"{theme}.webp", quality=80)
-            print(f"theme {theme}", flush=True)
+            keep(picture.resize((480, 300), Image.LANCZOS), "theme", theme, quality=80)
         page.close()
 
 
 def looks(browser) -> None:
-    folder = PAGE / "looks"
-    folder.mkdir(exist_ok=True)
     for look in LOOKS:
         with Server() as server:
             server.update_behavior(planet_rendering=look)
@@ -131,8 +137,7 @@ def looks(browser) -> None:
             face = Image.open(io.BytesIO(answer.content)).convert("RGBA")
             face = face.crop(face.getchannel("A").point(lambda a: 255 * (a > 8)).getbbox())
             face.thumbnail((240, 240), Image.LANCZOS)
-            face.save(folder / f"{look}.webp", quality=85)
-            print(f"look {look}", flush=True)
+            keep(face, "look", look, quality=85)
             page.close()
 
 

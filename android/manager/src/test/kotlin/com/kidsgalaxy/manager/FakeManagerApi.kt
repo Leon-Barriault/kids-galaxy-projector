@@ -5,6 +5,7 @@ import com.kidsgalaxy.manager.data.BehaviorStateDto
 import com.kidsgalaxy.manager.data.ClearNamesResponse
 import com.kidsgalaxy.manager.data.ClearResponse
 import com.kidsgalaxy.manager.data.DeleteResponse
+import com.kidsgalaxy.manager.data.EffectiveBehaviorDto
 import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.MintTokenDto
 import com.kidsgalaxy.manager.data.MintedTokenDto
@@ -12,8 +13,10 @@ import com.kidsgalaxy.manager.data.PlanetDto
 import com.kidsgalaxy.manager.data.PlanetExports
 import com.kidsgalaxy.manager.data.PlanetListResponse
 import com.kidsgalaxy.manager.data.RoomHealthDto
+import com.kidsgalaxy.manager.data.TabletDto
 import com.kidsgalaxy.manager.data.TabletListDto
 import com.kidsgalaxy.manager.data.TabletStatusDto
+import okhttp3.Headers
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -29,7 +32,24 @@ class FakeManagerApi : ManagerApi {
     var behaviorCode: Int = 200
     var updateBehaviorCode: Int = 200
     var throwOnList: Boolean = false
+
+    /** How many of the newest planets the wall shows. */
+    var placesOnWall: Int = 12
     var behavior: BehaviorSettingsDto = BehaviorSettingsDto()
+    var themeToday: String = "christmas"
+
+    /** What happens while an answer is on its way. */
+    var beforeListAnswer: suspend () -> Unit = {}
+    var beforeBehaviorAnswer: suspend () -> Unit = {}
+    val sentBehaviors = mutableListOf<BehaviorSettingsDto>()
+
+    /** The wall's pictures by planet. For the others the server draws a stand-in. */
+    var finishedPictures: Map<String, ByteArray> = emptyMap()
+    val askedPictures = mutableListOf<String>()
+    var tablets: List<TabletDto> = emptyList()
+    var throwOnTablets: Boolean = false
+    var removeTabletCode: Int = 200
+    val cancelledRoles = mutableListOf<String?>()
     var printResponse: Response<ResponseBody> = Response.success(pdfBytes().toResponseBody(PDF))
     var stlResponse: Response<ResponseBody> = Response.success(stlBytes().toResponseBody(STL))
     var lastDeletedId: String? = null
@@ -42,6 +62,7 @@ class FakeManagerApi : ManagerApi {
     var relinkCalls: Int = 0
     var relinkRole: String = "kid"
     var throwOnMint: Exception? = null
+    var codePicture: String = TINY_PNG
     var roomHealthCode: Int = 200
     var roomHealth: RoomHealthDto =
         RoomHealthDto(
@@ -54,11 +75,26 @@ class FakeManagerApi : ManagerApi {
 
     override suspend fun listPlanets(limit: Int): Response<PlanetListResponse> {
         if (throwOnList) error("network down")
+        val answer = PlanetListResponse(planets)
+        beforeListAnswer()
         return if (listCode in 200..299) {
-            Response.success(PlanetListResponse(planets))
+            Response.success(answer)
         } else {
             Response.error(listCode, "{}".toResponseBody(JSON))
         }
+    }
+
+    override suspend fun scene(): Response<PlanetListResponse> =
+        Response.success(PlanetListResponse(planets.take(placesOnWall)))
+
+    override suspend fun planetPicture(id: String): Response<ResponseBody> {
+        askedPictures += id
+        val finished = finishedPictures[id]
+        val source = if (finished == null) "fallback" else "webgl"
+        return Response.success(
+            (finished ?: "stand-in of $id".encodeToByteArray()).toResponseBody(PNG),
+            Headers.headersOf("X-Kids-Galaxy-Render-Source", source),
+        )
     }
 
     override suspend fun printPdf(id: String): Response<ResponseBody> {
@@ -104,15 +140,20 @@ class FakeManagerApi : ManagerApi {
 
     override suspend fun getBehavior(): Response<BehaviorStateDto> =
         if (behaviorCode in 200..299) {
-            Response.success(BehaviorStateDto(behavior))
+            Response.success(BehaviorStateDto(behavior, EffectiveBehaviorDto(themeToday)))
         } else {
             Response.error(behaviorCode, "{}".toResponseBody(JSON))
         }
 
-    override suspend fun tablets(): Response<TabletListDto> = Response.success(TabletListDto())
+    override suspend fun tablets(): Response<TabletListDto> {
+        if (throwOnTablets) throw IOException("network down")
+        return Response.success(TabletListDto(tablets))
+    }
 
-    override suspend fun cancelEnrollTokens(role: String?): Response<ResponseBody> =
-        Response.success("{}".toResponseBody(JSON))
+    override suspend fun cancelEnrollTokens(role: String?): Response<ResponseBody> {
+        cancelledRoles += role
+        return Response.success("{}".toResponseBody(JSON))
+    }
 
     override suspend fun mintEnrollToken(body: MintTokenDto): Response<MintedTokenDto> {
         mintCalls += 1
@@ -120,8 +161,12 @@ class FakeManagerApi : ManagerApi {
         return mintedResponse(body.role)
     }
 
-    override suspend fun removeTablet(id: String): Response<TabletStatusDto> =
-        Response.success(TabletStatusDto(id, "removed"))
+    override suspend fun removeTablet(id: String): Response<TabletStatusDto> {
+        if (throwOnTablets) throw IOException("network down")
+        if (removeTabletCode !in 200..299) return Response.error(removeTabletCode, "{}".toResponseBody(JSON))
+        tablets = tablets.map { if (it.tabletId == id) it.copy(status = "removed") else it }
+        return Response.success(TabletStatusDto(id, "removed"))
+    }
 
     override suspend fun relinkTablet(id: String): Response<MintedTokenDto> {
         relinkCalls += 1
@@ -140,7 +185,7 @@ class FakeManagerApi : ManagerApi {
                         token = "token",
                         role = role,
                         ttlSeconds = 300,
-                        qrPngBase64 = TINY_PNG,
+                        qrPngBase64 = codePicture,
                         qrPayload = "KG1",
                     ),
                 )
@@ -154,16 +199,20 @@ class FakeManagerApi : ManagerApi {
             Response.error(roomHealthCode, "{}".toResponseBody(JSON))
         }
 
-    override suspend fun updateBehavior(settings: BehaviorSettingsDto): Response<BehaviorStateDto> =
-        if (updateBehaviorCode in 200..299) {
-            behavior = settings
-            Response.success(BehaviorStateDto(settings))
-        } else {
-            Response.error(updateBehaviorCode, "{}".toResponseBody(JSON))
+    override suspend fun updateBehavior(settings: BehaviorSettingsDto): Response<BehaviorStateDto> {
+        sentBehaviors += settings
+        beforeBehaviorAnswer()
+        if (updateBehaviorCode !in 200..299) {
+            return Response.error(updateBehaviorCode, "{}".toResponseBody(JSON))
         }
+        behavior = settings
+        if (settings.mode == "manual") themeToday = settings.manualTheme
+        return Response.success(BehaviorStateDto(settings, EffectiveBehaviorDto(themeToday)))
+    }
 
     companion object {
         val JSON = "application/json".toMediaType()
+        val PNG = "image/png".toMediaType()
         val PDF = "application/pdf".toMediaType()
         val STL = "model/stl".toMediaType()
 
@@ -182,6 +231,10 @@ class FakeManagerApi : ManagerApi {
         }
     }
 }
+
+/** A file of src/test/resources. */
+internal fun testFile(name: String): ByteArray =
+    checkNotNull(FakeManagerApi::class.java.getResourceAsStream("/$name")).use { it.readBytes() }
 
 class FakePlanetExports : PlanetExports {
     var printBytes: ByteArray = FakeManagerApi.pdfBytes()

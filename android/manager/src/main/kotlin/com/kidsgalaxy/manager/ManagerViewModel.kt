@@ -1,30 +1,32 @@
 package com.kidsgalaxy.manager
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.kidsgalaxy.manager.data.ApiFactory
 import com.kidsgalaxy.manager.data.BehaviorSettingsDto
+import com.kidsgalaxy.manager.data.BehaviorStateDto
 import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.PlanetDto
 import com.kidsgalaxy.manager.data.PlanetExportClient
 import com.kidsgalaxy.manager.data.PlanetExportHttpException
 import com.kidsgalaxy.manager.data.PlanetExportPayloadException
 import com.kidsgalaxy.manager.data.PlanetExports
+import com.kidsgalaxy.manager.data.PlanetListResponse
 import com.kidsgalaxy.manager.data.RoomHealthDto
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import retrofit2.Response
 import java.io.IOException
 
 sealed interface ManagerStatus {
-    data class Stored(
-        val count: Int,
-    ) : ManagerStatus
-
     data class Removed(
         val name: String?,
     ) : ManagerStatus
@@ -34,10 +36,6 @@ sealed interface ManagerStatus {
     ) : ManagerStatus
 
     data object NamesCleared : ManagerStatus
-
-    data class ProjectorLanguageChanged(
-        val language: String,
-    ) : ManagerStatus
 }
 
 sealed interface ManagerError {
@@ -57,19 +55,11 @@ sealed interface ManagerError {
         val code: Int,
     ) : ManagerError
 
-    data class BehaviorLoadFailed(
-        val code: Int,
-    ) : ManagerError
-
     data class BehaviorUpdateFailed(
         val code: Int,
     ) : ManagerError
 
     data object Network : ManagerError
-
-    data class RoomHealthFailed(
-        val code: Int,
-    ) : ManagerError
 }
 
 sealed interface ExportError {
@@ -121,14 +111,19 @@ data class StlSaveRequest(
 )
 
 data class ManagerUiState(
+    /** Nothing is known about the room before the first answer. */
+    val hasLooked: Boolean = false,
+    /** Why the last look at the room failed. The tablet keeps looking. */
+    val lookError: ManagerError? = null,
     val planets: List<PlanetDto> = emptyList(),
-    val isLoading: Boolean = false,
+    val idsOnWall: Set<String> = emptySet(),
     val deletingIds: Set<String> = emptySet(),
     val isClearing: Boolean = false,
     val isClearingNames: Boolean = false,
     val behaviorSettings: BehaviorSettingsDto = BehaviorSettingsDto(),
-    val isBehaviorLoading: Boolean = true,
-    val isUpdatingBehavior: Boolean = false,
+    /** The sky on the wall now. With the calendar it is not the one of the settings. */
+    val themeToday: String = "default",
+    val roomHealth: RoomHealthDto? = null,
     val error: ManagerError? = null,
     val status: ManagerStatus? = null,
     val preparingPrintId: String? = null,
@@ -138,105 +133,96 @@ data class ManagerUiState(
     val stlSave: StlSaveRequest? = null,
     val exportError: ExportError? = null,
     val exportNotice: ExportNotice? = null,
-    val roomHealth: RoomHealthDto? = null,
-    val isRoomHealthLoading: Boolean = false,
-    val roomHealthReachable: Boolean = false,
 ) {
-    val canClearAll: Boolean get() = planets.isNotEmpty() && !isClearing && !isLoading
-    val projectorLanguage: String get() = behaviorSettings.projectorLanguage
-    val isProjectorLanguageLoading: Boolean get() = isBehaviorLoading
-    val isUpdatingProjectorLanguage: Boolean get() = isUpdatingBehavior
+    val planetsOnWall: List<PlanetDto> get() = planets.filter { it.id in idsOnWall }
+
+    /** The wall shows the newest planets. The computer keeps more of them. */
+    val olderPlanets: List<PlanetDto> get() = planets.filter { it.id !in idsOnWall }
 }
 
 class ManagerViewModel(
     private val api: ManagerApi,
     private val exports: PlanetExports,
+    decodePhoto: suspend (ByteArray) -> PlanetPhoto? = ::decodePlanetPhoto,
+    now: () -> Long = SystemClock::elapsedRealtime,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ManagerUiState())
     val uiState: StateFlow<ManagerUiState> = _uiState.asStateFlow()
+
+    private val planetPictures = PlanetPictures(api, decodePhoto, now)
+    val pictures: StateFlow<Map<String, PlanetPhoto>> = planetPictures.all
+    private var loadingPictures: Job? = null
+
+    /** What this tablet has changed in the room, and what it is changing now. */
+    private var changesMade = 0
+    private var changesUnderWay = 0
+
+    /** The last setting that was pressed and has not left yet. */
+    private var wanted: BehaviorSettingsDto? = null
+    private var isSending = false
 
     private var pendingPrintPdf: ByteArray? = null
     private var pendingStl: ByteArray? = null
     private var lastPrintFallbackDetail: String? = null
 
-    init {
-        refresh()
-        refreshBehavior()
-        refreshRoomHealth()
-    }
-
-    fun refresh() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
-            try {
-                val response = api.listPlanets(limit = 30)
-                if (response.isSuccessful) {
-                    val planets = response.body()?.planets.orEmpty()
-                    _uiState.update {
-                        it.copy(
-                            planets = planets,
-                            isLoading = false,
-                            status = ManagerStatus.Stored(planets.size),
-                        )
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            error = ManagerError.LoadFailed(response.code()),
-                        )
-                    }
-                }
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        error = ManagerError.Network,
-                    )
-                }
+    /** Look at the room once. Nobody asked for it, so a failure does not ask for an answer either. */
+    suspend fun look() {
+        val before = changesMade
+        try {
+            val listed = api.listPlanets(limit = LISTED_PLANETS)
+            val onWall = api.scene()
+            val behavior = api.getBehavior()
+            val health = api.roomHealth()
+            val refused = listOf(listed, onWall, behavior, health).firstOrNull { !it.isSuccessful }
+            if (refused != null) {
+                _uiState.update { it.copy(lookError = ManagerError.LoadFailed(refused.code())) }
+                return
             }
+            _uiState.update { it.copy(lookError = null, roomHealth = health.body()) }
+            // An answer from before a change, or during one, would turn it back for a moment.
+            if (changesUnderWay == 0 && before == changesMade) {
+                show(listed.body(), onWall.body(), behavior.body())
+            }
+            loadPictures()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            _uiState.update { it.copy(lookError = ManagerError.Network) }
         }
     }
 
-    fun refreshBehavior() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isBehaviorLoading = true) }
-            try {
-                val response = api.getBehavior()
-                if (response.isSuccessful) {
-                    val settings = response.body()?.settings
-                    _uiState.update {
-                        it.copy(
-                            behaviorSettings = settings ?: it.behaviorSettings,
-                            isBehaviorLoading = false,
-                        )
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isBehaviorLoading = false,
-                            error = ManagerError.BehaviorLoadFailed(response.code()),
-                        )
-                    }
-                }
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isBehaviorLoading = false,
-                        error = ManagerError.Network,
-                    )
-                }
-            }
+    private fun show(
+        listed: PlanetListResponse?,
+        onWall: PlanetListResponse?,
+        behavior: BehaviorStateDto?,
+    ) {
+        if (listed == null || onWall == null || behavior == null) return
+        _uiState.update {
+            it
+                .copy(
+                    hasLooked = true,
+                    planets = listed.planets,
+                    idsOnWall = onWall.planets.map { planet -> planet.id }.toSet(),
+                ).with(behavior)
         }
+    }
+
+    private fun ManagerUiState.with(behavior: BehaviorStateDto): ManagerUiState =
+        copy(
+            behaviorSettings = behavior.settings,
+            themeToday = behavior.effective?.theme ?: themeToday,
+        )
+
+    /** The first look at an old gallery takes a while. The looks go on meanwhile. */
+    private fun loadPictures() {
+        if (loadingPictures?.isActive == true) return
+        loadingPictures = viewModelScope.launch { planetPictures.load(_uiState.value.planets) }
     }
 
     fun setProjectorLanguage(language: String) {
         val normalized = language.lowercase()
         if (normalized !in setOf("en", "fr")) return
-        updateBehavior(
-            status = { ManagerStatus.ProjectorLanguageChanged(it.projectorLanguage) },
-            transform = { it.copy(projectorLanguage = normalized) },
-        )
+        updateBehavior { it.copy(projectorLanguage = normalized) }
     }
 
     fun setRegion(region: String) {
@@ -307,6 +293,8 @@ class ManagerViewModel(
         val normalized = rendering.lowercase()
         if (normalized !in PLANET_RENDERINGS) return
         updateBehavior { it.copy(planetRendering = normalized) }
+        // The wall paints every planet the other way and photographs it again.
+        planetPictures.askAgain()
     }
 
     fun setCalmMode(enabled: Boolean) {
@@ -326,112 +314,64 @@ class ManagerViewModel(
         updateBehavior { it.copy(newestNameSeconds = seconds) }
     }
 
-    fun refreshRoomHealth() {
+    /** Show it at once, then send it. Several quick presses go out as one. */
+    private fun updateBehavior(transform: (BehaviorSettingsDto) -> BehaviorSettingsDto) {
+        val state = _uiState.value
+        if (!state.hasLooked) return
+        val updated = transform(state.behaviorSettings)
+        if (updated == state.behaviorSettings) return
+        _uiState.update { it.copy(behaviorSettings = updated) }
+        wanted = updated
+        if (isSending) return
+        isSending = true
+        changesUnderWay += 1
         viewModelScope.launch {
-            _uiState.update { it.copy(isRoomHealthLoading = true) }
-            try {
-                val response = api.roomHealth()
-                if (response.isSuccessful) {
-                    _uiState.update {
-                        it.copy(
-                            roomHealth = response.body(),
-                            isRoomHealthLoading = false,
-                            roomHealthReachable = true,
-                        )
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isRoomHealthLoading = false,
-                            roomHealthReachable = false,
-                            error = ManagerError.RoomHealthFailed(response.code()),
-                        )
-                    }
-                }
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isRoomHealthLoading = false,
-                        roomHealthReachable = false,
-                        error = ManagerError.Network,
-                    )
-                }
-            }
+            sendBehavior(before = state.behaviorSettings)
+            isSending = false
+            changesUnderWay -= 1
+            changesMade += 1
         }
     }
 
-    private fun updateBehavior(
-        status: ((BehaviorSettingsDto) -> ManagerStatus?)? = null,
-        transform: (BehaviorSettingsDto) -> BehaviorSettingsDto,
-    ) {
-        val currentState = _uiState.value
-        if (currentState.isBehaviorLoading || currentState.isUpdatingBehavior) return
-        val updated = transform(currentState.behaviorSettings)
-        if (updated == currentState.behaviorSettings) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isUpdatingBehavior = true, error = null) }
-            try {
-                val response = api.updateBehavior(updated)
-                if (response.isSuccessful) {
-                    val settings = response.body()?.settings ?: updated
-                    _uiState.update {
-                        it.copy(
-                            behaviorSettings = settings,
-                            isUpdatingBehavior = false,
-                            status = status?.invoke(settings) ?: it.status,
-                        )
-                    }
+    private suspend fun sendBehavior(before: BehaviorSettingsDto) {
+        var inTheRoom = BehaviorStateDto(before)
+        var error: ManagerError? = null
+        try {
+            while (error == null) {
+                val settings = wanted ?: break
+                wanted = null
+                val response = api.updateBehavior(settings)
+                val answer = response.body()
+                if (response.isSuccessful && answer != null) {
+                    inTheRoom = answer
                 } else {
-                    _uiState.update {
-                        it.copy(
-                            isUpdatingBehavior = false,
-                            error = ManagerError.BehaviorUpdateFailed(response.code()),
-                        )
-                    }
-                }
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isUpdatingBehavior = false,
-                        error = ManagerError.Network,
-                    )
+                    error = ManagerError.BehaviorUpdateFailed(response.code())
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            error = ManagerError.Network
         }
+        wanted = null
+        _uiState.update { it.with(inTheRoom).copy(error = error ?: it.error) }
     }
 
     fun deletePlanet(id: String) {
         if (id in _uiState.value.deletingIds) return
         viewModelScope.launch {
             _uiState.update { it.copy(deletingIds = it.deletingIds + id, error = null) }
-            try {
-                val response = api.deletePlanet(id)
-                if (response.isSuccessful) {
-                    val name = response.body()?.name
-                    _uiState.update { state ->
-                        state.copy(
-                            planets = state.planets.filterNot { it.id == id },
-                            deletingIds = state.deletingIds - id,
-                            status = ManagerStatus.Removed(name),
-                        )
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            deletingIds = it.deletingIds - id,
-                            error = ManagerError.DeleteFailed(response.code()),
-                        )
-                    }
-                }
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(
-                        deletingIds = it.deletingIds - id,
-                        error = ManagerError.Network,
+            val error =
+                remove(
+                    request = { api.deletePlanet(id) },
+                    refusal = { ManagerError.DeleteFailed(it) },
+                ) { state, answer ->
+                    state.copy(
+                        planets = state.planets.filterNot { it.id == id },
+                        status = ManagerStatus.Removed(answer?.name),
                     )
                 }
-            }
+            _uiState.update { it.copy(deletingIds = it.deletingIds - id, error = error ?: it.error) }
         }
     }
 
@@ -439,34 +379,14 @@ class ManagerViewModel(
         if (_uiState.value.isClearing) return
         viewModelScope.launch {
             _uiState.update { it.copy(isClearing = true, error = null) }
-            try {
-                val response = api.clearPlanets()
-                if (response.isSuccessful) {
-                    val removed = response.body()?.removed ?: 0
-                    _uiState.update {
-                        it.copy(
-                            planets = emptyList(),
-                            deletingIds = emptySet(),
-                            isClearing = false,
-                            status = ManagerStatus.Cleared(removed),
-                        )
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isClearing = false,
-                            error = ManagerError.ClearFailed(response.code()),
-                        )
-                    }
+            val error =
+                remove(
+                    request = { api.clearPlanets() },
+                    refusal = { ManagerError.ClearFailed(it) },
+                ) { state, answer ->
+                    state.copy(planets = emptyList(), status = ManagerStatus.Cleared(answer?.removed ?: 0))
                 }
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isClearing = false,
-                        error = ManagerError.Network,
-                    )
-                }
-            }
+            _uiState.update { it.copy(isClearing = false, error = error ?: it.error) }
         }
     }
 
@@ -474,44 +394,52 @@ class ManagerViewModel(
         if (_uiState.value.isClearingNames) return
         viewModelScope.launch {
             _uiState.update { it.copy(isClearingNames = true, error = null) }
-            try {
-                val response = api.clearPlanetNames()
-                if (response.isSuccessful) {
-                    val listed = api.listPlanets(limit = 30)
-                    val planets =
-                        if (listed.isSuccessful) {
-                            listed.body()?.planets.orEmpty()
-                        } else {
-                            _uiState.value.planets.map { planet -> planet.copy(name = "") }
-                        }
-                    _uiState.update {
-                        it.copy(
-                            planets = planets,
-                            isClearingNames = false,
-                            status = ManagerStatus.NamesCleared,
-                        )
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isClearingNames = false,
-                            error = ManagerError.NamesClearFailed(response.code()),
-                        )
-                    }
-                }
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isClearingNames = false,
-                        error = ManagerError.Network,
+            val error =
+                remove(
+                    request = { api.clearPlanetNames() },
+                    refusal = { ManagerError.NamesClearFailed(it) },
+                ) { state, _ ->
+                    state.copy(
+                        planets = state.planets.map { it.copy(name = "") },
+                        status = ManagerStatus.NamesCleared,
                     )
                 }
+            _uiState.update { it.copy(isClearingNames = false, error = error ?: it.error) }
+        }
+    }
+
+    /** @return what went wrong, or null when [whenGone] was applied */
+    private suspend fun <T> remove(
+        request: suspend () -> Response<T>,
+        refusal: (Int) -> ManagerError,
+        whenGone: (ManagerUiState, T?) -> ManagerUiState,
+    ): ManagerError? {
+        changesUnderWay += 1
+        return try {
+            val response = request()
+            if (response.isSuccessful) {
+                _uiState.update { whenGone(it, response.body()) }
+                null
+            } else {
+                refusal(response.code())
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            ManagerError.Network
+        } finally {
+            changesUnderWay -= 1
+            changesMade += 1
         }
     }
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    /** The sentence about the last change has been shown long enough. */
+    fun clearStatus() {
+        _uiState.update { it.copy(status = null) }
     }
 
     fun requestPrint(planet: PlanetDto) {
@@ -683,6 +611,7 @@ class ManagerViewModel(
     }
 
     companion object {
+        private const val LISTED_PLANETS = 30
         private val EVENT_FREQUENCIES = setOf("rare", "normal", "frequent")
         private val PLANET_RENDERINGS = setOf("classic", "front-view")
         private val CANADIAN_REGIONS =
