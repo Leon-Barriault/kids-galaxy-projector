@@ -15,7 +15,7 @@ Times are America/Toronto.
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | | 2026-12-26 | | | Waiting for green CI and for Léon |
+| B1 | None: merged with git at Léon's request | 2026-12-26 | Approved: "push these to main" | 2026-12-26 08:35 | Every check that can run outside GitHub passed on the merged result. GitHub runs its own checks on `main` after the push |
 
 ## Release
 
