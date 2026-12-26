@@ -129,6 +129,7 @@ check-projector:
 	python3 scripts/check_seasonal_themes.py
 	python3 scripts/check_projector_reconnect.py
 	python3 scripts/check_manager_page.py
+	python3 scripts/check_setup_page.py
 
 check-render-math:
 	@command -v node >/dev/null || { echo "node required"; exit 1; }
