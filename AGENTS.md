@@ -58,6 +58,9 @@ Do not re-litigate these unless the owner explicitly asks to change them.
   request directly to `main`, and release tags are cut on `main`. Owner
   decision, December 25, 2026. See [AI-DLC.md](AI-DLC.md) and
   [docs/decisions/0004-adopt-ai-dlc.md](docs/decisions/0004-adopt-ai-dlc.md).
+- The long checks of the wall play at night and before a release, not on pull
+  requests. Owner decision, December 26, 2026. See
+  [ADR 0007](docs/decisions/0007-long-wall-checks-at-night.md).
 
 ---
 
@@ -175,9 +178,11 @@ Run locally when changing `pi-server/static/`:
 make check-projector
 ```
 
-Projector CI also installs Chromium/Playwright and runs the core
-`check_projector.py` contract as a required gate, followed by the focused
-sculpted-artwork, artwork-coverage, ring-colour, and explicit-body-colour checks.
+It plays every browser check and takes about ten minutes. Say in the pull request
+that you ran it, because the pull request itself only takes a quick look: Projector
+CI runs the core `check_projector.py` contract, the reconnect check, and the setup
+and manager pages. The long checks play every night and with **Run workflow** on
+*Long wall checks* ([ADR 0007](docs/decisions/0007-long-wall-checks-at-night.md)).
 The syntax job parses every active projector ES module, verifies the runtime
 stays offline/self-hosted, and runs the rendering-maths checks
 (`make check-render-math`).

@@ -16,7 +16,7 @@ help:
 	@echo "  make test-android     - JVM unit tests for the Android app"
 	@echo "  make build-android    - assemble the debug APK"
 	@echo "  make verify           - lint + arch + all tests (what CI runs)"
-	@echo "  make check-projector  - drive the projector in headless Chromium"
+	@echo "  make check-projector  - play every browser check of the wall and its pages"
 	@echo "  make check-render-math - bevel/environment/tone-curve checks, no GPU needed"
 	@echo "  make dev-up           - full debug environment: server + emulator"
 	@echo "  make docker-up        - start local stack (no hardware needed)"
@@ -121,19 +121,27 @@ build-android:
 verify: lint arch i18n test test-android
 
 # The projector needs WebGL, a live server and a real EventSource. This target
-# drives that real page locally; Projector CI runs the same core and seasonal
-# contracts in Chromium so projector regressions are required gates as well.
+# plays every browser check, about ten minutes. Run it before a pull request that
+# changes the wall: the pull request itself only runs the first four. GitHub plays
+# the others at night (.github/workflows/wall-checks.yml).
 check-projector:
 	@command -v python3 >/dev/null || { echo "python3 required"; exit 1; }
 	python3 scripts/check_projector.py
-	python3 scripts/check_seasonal_themes.py
 	python3 scripts/check_projector_reconnect.py
+	python3 scripts/check_setup_page.py
 	python3 scripts/check_manager_page.py
-	python3 scripts/check_stroke_edges.py
+	python3 scripts/check_webgl_export_snapshot.py
+	python3 scripts/check_ring_color_fidelity.py
+	python3 scripts/check_wall_memory.py
+	python3 scripts/check_projector_live_after_snapshot.py
+	python3 scripts/check_manifest_stroke_projection.py
 	python3 scripts/check_graphics_recovery.py
 	python3 scripts/check_planet_visits.py
-	python3 scripts/check_wall_memory.py
-	python3 scripts/check_setup_page.py
+	python3 scripts/check_seasonal_themes.py
+	python3 scripts/check_spherical_projection_and_astronauts.py
+	python3 scripts/check_projector_snapshot_framing.py
+	python3 scripts/check_front_view_rendering.py
+	python3 scripts/check_stroke_edges.py
 
 check-render-math:
 	@command -v node >/dev/null || { echo "node required"; exit 1; }

@@ -18,7 +18,9 @@ and [AGENTS.md](AGENTS.md). The decision to adopt this lifecycle is recorded in
    the repository next to the code.
 4. Quality gates stay as they are: lint, architecture boundaries, unit and
    integration tests, Android builds, certificates, projector WebGL, English
-   and French parity, pip-audit, and Docker smoke.
+   and French parity, pip-audit, and Docker smoke. The long checks of the wall
+   play at night and before a release
+   ([ADR 0007](docs/decisions/0007-long-wall-checks-at-night.md)).
 5. A Bolt lasts hours to a day.
 6. Work uses a short branch from `main` and a pull request to `main`.
 7. Ceremony matches the change. A feature runs every step. A small fix runs

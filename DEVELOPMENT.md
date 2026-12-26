@@ -102,16 +102,20 @@ state, and the shared connection module.
 
 ### Projector tests
 
-The projector requires a real browser/WebGL runtime. Run the core smoke contract
-locally with:
+The projector requires a real browser/WebGL runtime. Play every check of the wall
+and of its pages locally with:
 
 ```bash
 make check-projector
 ```
 
-Projector CI installs Chromium/Playwright and runs that core contract plus the
-focused sculpted-artwork, coverage, ring-color and explicit-body-color checks.
-These are required CI gates, not documentation-only manual steps.
+That takes about ten minutes. Do it before you open a pull request that changes the
+wall, and say so in the pull request.
+
+On the pull request itself, Projector CI takes a quick look: the wall starts,
+planets arrive and leave, and the setup and manager pages work. The long checks
+play at night when something changed, and with **Run workflow** on
+*Long wall checks* in GitHub Actions. When a night is red, GitHub opens an issue.
 
 ## Architecture boundaries
 
