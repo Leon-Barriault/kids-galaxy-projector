@@ -99,6 +99,7 @@ DRAWN_ON_THE_WAY = """
   const { engine, renderer, kidPlanets } = window.kidsGalaxy;
   const { visits, galaxyScene, cameraController } = engine;
   const { plan } = visits;
+  delete visits.update;
   const drawn = (camera) => {
     galaxyScene.render(camera);
     return renderer.info.render.triangles;
@@ -123,10 +124,27 @@ DRAWN_ON_THE_WAY = """
 """
 
 
+# After a late picture the camera goes on from where it was, so it never jumps. A computer
+# without a graphics card is always late, and a short flight would take it a minute. Here the
+# camera takes every step that belongs to the time that went by.
+KEEP_TIME = """
+() => {
+  const { visits } = window.kidsGalaxy.engine;
+  const step = visits.update.bind(visits);
+  visits.update = (seconds) => {
+    let left = seconds;
+    for (; left > 0.1; left -= 0.1) step(0.1);
+    return step(left);
+  };
+}
+"""
+
+
 def open_wall(browser, server: Server, **options):
     page = browser.new_page(viewport=SIZE, **options)
     page.goto(f"{server.base}/", wait_until="load")
     wait_for(page, "window.kidsGalaxy?.engine.planetLoader.liveUpdates?.live", 20_000)
+    page.evaluate(KEEP_TIME)
     page.wait_for_timeout(1000)
     return page
 
@@ -285,9 +303,12 @@ def main() -> int:
 
         print("\nreduced motion")
         server.update_behavior(planet_visits=True, projector_language="en")
+        # A full wall takes a slow computer half a minute to draw again.
+        server.clear()
+        alone = server.upload("Zoé", body_color="#26a69a")
         page = open_wall(browser, server, reduced_motion="reduce")
-        wait_for(page, is_finished(second), 30_000)
-        before = page.evaluate(ON_THE_WALL, second)["camera"]
+        wait_for(page, is_finished(alone), 30_000)
+        before = page.evaluate(ON_THE_WALL, alone)["camera"]
         third = server.upload("Tom", body_color="#ffd600")
         wait_for(page, "document.getElementById('celebration').classList.contains('show')", 10_000)
         words = page.evaluate(READABLE)
