@@ -1,189 +1,264 @@
 import * as THREE from 'three';
 
+import { isQuietNight } from './AtmosphereRim.js';
 import { wallPrefersCalmMotion } from './MotionPolicy.js';
+import { NOISE, PaintedOnce } from './PaintedOnce.js';
 import { normalizeTheme, themeDefinition } from './ThemeRegistry.js';
+
+const [WIDTH, HEIGHT] = [2048, 1024];
+/** The plane of our own galaxy, tilted so that its band crosses behind the sun. */
+const NORTH = new THREE.Vector3(-0.47, 0.85, -0.235).normalize();
+const CENTRE = new THREE.Vector3(0.4, -0.035, -0.92).normalize();
+const EVERYDAY_BLUE = new THREE.Color().setRGB(0.04, 0.08, 0.24);
+
+const PANORAMA = `
+  varying vec2 vUv;
+  uniform vec3 uNorth;
+  uniform vec3 uCentre;
+  uniform vec3 uBase;
+  uniform vec3 uDeep;
+  uniform vec3 uTintA;
+  uniform vec3 uTintB;
+  uniform vec2 uSeason;
+  uniform float uRichness;
+  ${NOISE}
+  void main() {
+    vec3 at = directionAt(vUv);
+    vec3 stir = vec3(fbm(at * 2.1 + 3.0), fbm(at * 2.1 + 9.0), fbm(at * 2.1 + 17.0)) - 0.5;
+    float height = dot(at, uNorth) + stir.x * 0.16;
+    float bulge = pow(max(0.0, dot(at, uCentre)), 5.0);
+    float width = mix(0.13, 0.24, bulge);
+    float band = exp(-pow(height / width, 2.0));
+    float clouds = fbm(at * 5.2 + stir * 2.4);
+    float fine = fbm(at * 23.0 + stir * 4.0);
+    float glow = band * (0.32 + 0.9 * bulge) * smoothstep(0.26, 0.86, clouds * 0.66 + fine * 0.46);
+    // The dark rift: dust in front of the stars, thickest near the middle.
+    float dust = smoothstep(0.47, 0.66, fbm(at * 6.4 + stir * 3.4 + 31.0)) * exp(-pow(height / (width * 0.62), 2.0));
+    glow *= 1.0 - 0.86 * dust;
+    vec3 warm = vec3(1.0, 0.78, 0.62);
+    vec3 cool = vec3(0.46, 0.60, 1.0);
+    vec3 colour = uBase + mix(cool, warm, clamp(bulge * 1.15 + 0.02, 0.0, 1.0)) * pow(glow, 1.7) * 0.10;
+    // Hydrogen: small pink clouds that sit on the band.
+    float hydrogen = smoothstep(0.63, 0.80, fbm(at * 8.5 + 51.0)) * band * (1.0 - dust);
+    colour += vec3(0.95, 0.24, 0.50) * hydrogen * 0.05;
+    // The colours of the season, far away and wide.
+    float veilA = smoothstep(0.46, 0.84, fbm(at * 1.6 + 71.0 + stir));
+    float veilB = smoothstep(0.48, 0.86, fbm(at * 1.9 + 113.0 + stir));
+    colour += (uTintA * veilA * uSeason.x + uTintB * veilB * uSeason.y) * (1.0 - 0.6 * band);
+    // A deep blue breath along the band, so the dark is never a flat black.
+    colour += uDeep * exp(-pow(height / 0.40, 2.0)) * (0.02 + 0.13 * clouds);
+    gl_FragColor = vec4(mix(uBase, colour, uRichness), 1.0);
+  }
+`;
+
+// The dome turns with the sky but never comes nearer.
+const DOME_VERTEX = `
+  varying vec3 vDirection;
+  void main() {
+    vDirection = position;
+    gl_Position = (projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0)).xyww;
+  }
+`;
+
+const DOME_FRAGMENT = `
+  varying vec3 vDirection;
+  uniform sampler2D uPanorama;
+  void main() {
+    vec3 at = normalize(vDirection);
+    vec2 place = vec2(atan(at.z, at.x) / 6.2831853 + 0.5, asin(clamp(at.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+    gl_FragColor = vec4(texture2DLodEXT(uPanorama, place, 0.0).rgb, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
 
 const STAR_VERTEX = `
   attribute float starSize;
   attribute float starPhase;
   varying vec3 vColor;
+  varying float vSize;
   uniform float uTime;
   uniform float uTwinkle;
+  uniform float uPixels;
   void main() {
     vColor = color;
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    float pulse = 1.0 + uTwinkle * 0.28 * sin(uTime * (0.55 + starPhase) + starPhase * 6.2832);
-    gl_PointSize = starSize * pulse * (280.0 / max(1.0, -mvPosition.z));
-    gl_Position = projectionMatrix * mvPosition;
+    vSize = starSize;
+    float pulse = 1.0 + uTwinkle * 0.22 * sin(uTime * (0.5 + starPhase) + starPhase * 6.2832);
+    gl_PointSize = max(1.6, starSize * uPixels * pulse);
+    gl_Position = (projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0)).xyww;
   }
 `;
 
 const STAR_FRAGMENT = `
   varying vec3 vColor;
+  varying float vSize;
   uniform float uOpacity;
   void main() {
-    vec2 centred = gl_PointCoord - vec2(0.5);
-    float radius = length(centred);
-    if (radius > 0.5) discard;
-    float glow = smoothstep(0.5, 0.08, radius);
-    gl_FragColor = vec4(vColor, glow * uOpacity);
+    vec2 from = gl_PointCoord * 2.0 - 1.0;
+    float reach = length(from);
+    if (reach > 1.0) discard;
+    float core = exp(-reach * reach * 9.0);
+    float halo = pow(1.0 - reach, 3.0) * 0.32;
+    // Only the brightest few get the fine cross that a lens gives them.
+    float cross = smoothstep(7.0, 11.0, vSize) * 0.45 * (exp(-abs(from.x) * 42.0) + exp(-abs(from.y) * 42.0)) * pow(1.0 - reach, 1.6);
+    gl_FragColor = vec4(vColor * (core * 1.5 + halo + cross) * uOpacity, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
-function starColour(roll) {
-  if (roll < 0.15) return [1.0, 0.86, 0.58];
-  if (roll < 0.35) return [0.72, 0.86, 1.0];
-  const grey = 0.78 + Math.random() * 0.22;
-  return [grey, grey, grey];
+/** Star colours follow temperature: most are white, a few are blue or amber. */
+const STAR_COLOURS = [
+  [0.62, 0.75, 1.0],
+  [0.78, 0.86, 1.0],
+  [0.95, 0.97, 1.0],
+  [1.0, 0.97, 0.92],
+  [1.0, 0.88, 0.7],
+  [1.0, 0.74, 0.5],
+];
+
+/** Many faint stars, fewer clear ones and a handful that shine. */
+const LAYERS = [
+  { count: 26000, quiet: 9000, onBand: 0.88, from: 1.2, to: 2.1, rare: 2.0, opacity: 0.8, dim: 0.4 },
+  { count: 3000, quiet: 1800, onBand: 0.35, from: 2.2, to: 5.0, rare: 2.6, opacity: 0.95, dim: 0.55 },
+  { count: 150, quiet: 60, onBand: 0.1, from: 7, to: 17, rare: 2.6, opacity: 1, dim: 0.55 },
+];
+
+function randomDirection(target) {
+  const height = Math.random() * 2 - 1;
+  const angle = Math.random() * Math.PI * 2;
+  const flat = Math.sqrt(1 - height * height);
+  return target.set(flat * Math.cos(angle), height, flat * Math.sin(angle));
 }
 
-function createStarLayer({ count, radiusMin, radiusMax, sizeMin, sizeMax, opacity }) {
-  const geometry = new THREE.BufferGeometry();
+function createStarLayer({ count, onBand, from, to, rare, opacity }) {
   const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
+  const colours = new Float32Array(count * 3);
   const sizes = new Float32Array(count);
   const phases = new Float32Array(count);
-
+  const direction = new THREE.Vector3();
   for (let index = 0; index < count; index += 1) {
-    const radius = radiusMin + Math.random() * (radiusMax - radiusMin);
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.acos(2 * Math.random() - 1);
-    positions[index * 3] = radius * Math.sin(phi) * Math.cos(theta);
-    positions[index * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
-    positions[index * 3 + 2] = radius * Math.cos(phi);
-    const colour = starColour(Math.random());
-    colors[index * 3] = colour[0];
-    colors[index * 3 + 1] = colour[1];
-    colors[index * 3 + 2] = colour[2];
-    sizes[index] = sizeMin + Math.random() * (sizeMax - sizeMin);
+    // Stars crowd towards the band, as they do in a real sky.
+    do {
+      randomDirection(direction);
+    } while (Math.random() > 1 - onBand + onBand * Math.exp(-((direction.dot(NORTH) / 0.3) ** 2)));
+    direction.multiplyScalar(100).toArray(positions, index * 3);
+    const middling = Math.abs(Math.random() + Math.random() - 1) * 4 + Math.random() * 2.4;
+    const tint = STAR_COLOURS[Math.min(STAR_COLOURS.length - 1, Math.floor(middling))];
+    const strength = 0.65 + Math.random() * 0.35;
+    colours.set(tint.map((channel) => channel * strength), index * 3);
+    sizes[index] = from + (to - from) * Math.random() ** rare;
     phases[index] = Math.random();
   }
-
+  const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   geometry.setAttribute('starSize', new THREE.BufferAttribute(sizes, 1));
   geometry.setAttribute('starPhase', new THREE.BufferAttribute(phases, 1));
-
-  const material = new THREE.ShaderMaterial({
-    uniforms: {
-      uTime: { value: 0 },
-      uTwinkle: { value: 1 },
-      uOpacity: { value: opacity },
-    },
-    vertexShader: STAR_VERTEX,
-    fragmentShader: STAR_FRAGMENT,
-    vertexColors: true,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const points = new THREE.Points(geometry, material);
+  const points = new THREE.Points(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uTwinkle: { value: 1 },
+        uOpacity: { value: opacity },
+        uPixels: { value: 1 },
+      },
+      vertexShader: STAR_VERTEX,
+      fragmentShader: STAR_FRAGMENT,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
   points.userData.kidsGalaxyStarLayer = true;
   points.frustumCulled = false;
+  points.renderOrder = -9;
   return points;
 }
 
-function paintNebulaCanvas(colours) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const context = canvas.getContext('2d');
-  context.clearRect(0, 0, 512, 512);
-  colours.forEach((colour, index) => {
-    const cx = 140 + ((index * 97) % 240);
-    const cy = 120 + ((index * 67) % 260);
-    const radius = 150 + (index % 3) * 40;
-    const gradient = context.createRadialGradient(cx, cy, 8, cx, cy, radius);
-    gradient.addColorStop(0, colour);
-    gradient.addColorStop(1, 'rgba(0,0,0,0)');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 512, 512);
-  });
-  return canvas;
-}
-
-function nebulaPalette(theme) {
-  const definition = themeDefinition(theme);
-  if (definition.nebula?.length) return definition.nebula;
-  return ['rgba(70, 110, 190, 0.28)', 'rgba(120, 70, 170, 0.18)', 'rgba(40, 80, 140, 0.22)'];
+/** The colour of the dark: the background of the season, brought to one brightness. */
+function deepColour(theme) {
+  if (theme === 'default') return EVERYDAY_BLUE;
+  const { h, s } = new THREE.Color(themeDefinition(theme).background).getHSL({ h: 0, s: 0, l: 0 });
+  return new THREE.Color().setHSL(h, Math.max(0.55, s), 0.2);
 }
 
 /**
- * Layered starfield and a soft nebula wash behind the gallery.
- * Motion stays gentle, and calm / night / reduced-motion skies do not twinkle.
+ * A Milky Way, painted once by the graphics card, with real star colours in front
+ * of it. Motion stays gentle, and calm, night and reduced-motion skies do not
+ * twinkle.
  */
 export class SkyBackdrop {
-  constructor(scene) {
+  constructor(scene, renderer) {
     this.scene = scene;
+    this.renderer = renderer;
     this.group = new THREE.Group();
     this.group.userData.kidsGalaxySkyBackdrop = true;
     this.theme = 'default';
     this.calm = false;
     this.starRotationSpeed = 0.00035;
-    this.rebuild('default', 7200);
+    this.rebuild('default');
     scene.add(this.group);
   }
 
-  rebuild(theme, starCount = 7200) {
+  rebuild(theme) {
     this.disposeContents();
     this.theme = normalizeTheme(theme);
-    const night = this.theme === 'night-sky' || this.theme === 'remembrance-day';
-    const distant = createStarLayer({
-      count: Math.round(starCount * 0.62),
-      radiusMin: 140,
-      radiusMax: 240,
-      sizeMin: night ? 0.8 : 1.05,
-      sizeMax: night ? 1.6 : 2.2,
-      opacity: night ? 0.55 : 0.78,
-    });
-    const near = createStarLayer({
-      count: Math.round(starCount * 0.38),
-      radiusMin: 90,
-      radiusMax: 150,
-      sizeMin: night ? 1.2 : 1.7,
-      sizeMax: night ? 2.6 : 3.8,
-      opacity: night ? 0.7 : 0.95,
-    });
+    const quiet = isQuietNight(this.theme);
     this.stars = new THREE.Group();
-    this.stars.add(distant, near);
     this.stars.userData.kidsGalaxyStarField = true;
-    this.group.add(this.stars);
-
-    const nebulaTexture = new THREE.CanvasTexture(paintNebulaCanvas(nebulaPalette(this.theme)));
-    nebulaTexture.colorSpace = THREE.SRGBColorSpace;
-    this.nebulaTexture = nebulaTexture;
-    this.nebula = new THREE.Group();
-    const opacity = night ? 0.18 : 0.5;
-    [
-      { scale: 210, position: [-40, 18, -90], rotation: 0.4 },
-      { scale: 180, position: [55, -22, -70], rotation: -0.7 },
-      { scale: 160, position: [10, 30, 80], rotation: 1.1 },
-    ].forEach((spec) => {
-      const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: nebulaTexture,
-          transparent: true,
-          opacity,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      );
-      sprite.scale.setScalar(spec.scale);
-      sprite.position.set(...spec.position);
-      sprite.material.rotation = spec.rotation;
-      sprite.userData.kidsGalaxyNebula = true;
-      this.nebula.add(sprite);
-    });
-    this.group.add(this.nebula);
+    this.stars.add(
+      ...LAYERS.map((layer) =>
+        createStarLayer(quiet ? { ...layer, count: layer.quiet, opacity: layer.dim } : layer),
+      ),
+    );
+    this.panorama = this.paintPanorama(quiet);
+    this.nebula = new THREE.Mesh(
+      new THREE.SphereGeometry(100, 48, 32),
+      new THREE.ShaderMaterial({
+        uniforms: { uPanorama: { value: this.panorama.texture } },
+        vertexShader: DOME_VERTEX,
+        fragmentShader: DOME_FRAGMENT,
+        side: THREE.BackSide,
+        depthWrite: false,
+      }),
+    );
+    this.nebula.userData.kidsGalaxyNebula = true;
+    this.nebula.frustumCulled = false;
+    this.nebula.renderOrder = -10;
+    this.group.add(this.stars, this.nebula);
     this.applyMotion();
+  }
+
+  paintPanorama(quiet) {
+    const { background, particles } = themeDefinition(this.theme);
+    const [first = 0x2d58c8, second = 0x7a34b8] = particles ?? [];
+    const everyday = this.theme === 'default';
+    return new PaintedOnce(this.renderer, {
+      width: WIDTH,
+      height: HEIGHT,
+      fragmentShader: PANORAMA,
+      uniforms: {
+        uNorth: { value: NORTH },
+        uCentre: { value: CENTRE },
+        uBase: { value: new THREE.Color(background).multiplyScalar(0.34) },
+        uDeep: { value: deepColour(this.theme) },
+        uTintA: { value: new THREE.Color(first) },
+        uTintB: { value: new THREE.Color(second) },
+        // An everyday sky is blue. A season brings its own colours.
+        uSeason: { value: everyday ? new THREE.Vector2(0.012, 0.01) : new THREE.Vector2(0.05, 0.04) },
+        uRichness: { value: quiet ? 0.5 : 1 },
+      },
+    });
   }
 
   applyBehavior(behavior) {
     const theme = normalizeTheme(behavior?.theme);
-    const definition = themeDefinition(theme);
     const ambientEnabled = behavior?.ambient_effects !== false;
     this.starRotationSpeed = ambientEnabled
-      ? definition.starRotationSpeed
+      ? themeDefinition(theme).starRotationSpeed
       : theme === 'remembrance-day'
         ? 0.00005
         : 0.0002;
@@ -193,31 +268,36 @@ export class SkyBackdrop {
   }
 
   applyMotion() {
-    const twinkle = this.calm || this.theme === 'night-sky' || this.theme === 'remembrance-day' ? 0 : 1;
-    this.stars?.traverse((child) => {
-      if (child.material?.uniforms?.uTwinkle) child.material.uniforms.uTwinkle.value = twinkle;
-    });
+    const twinkle = this.calm || isQuietNight(this.theme) ? 0 : 1;
+    this.eachStarLayer(({ uTwinkle }) => { uTwinkle.value = twinkle; });
+  }
+
+  eachStarLayer(change) {
+    this.stars.children.forEach(({ material }) => change(material.uniforms));
   }
 
   update(t) {
-    this.group.rotation.y += this.starRotationSpeed;
-    this.stars?.traverse((child) => {
-      if (child.material?.uniforms?.uTime) child.material.uniforms.uTime.value = t;
+    this.group.rotation.y += this.starRotationSpeed * (this.calm ? 0.25 : 1);
+    // Stars are a share of the picture, so a sharper wall does not have smaller ones.
+    const pixels = this.renderer.domElement.height / 900;
+    this.eachStarLayer(({ uTime, uPixels }) => {
+      uTime.value = t;
+      uPixels.value = pixels;
     });
-    if (this.nebula && !this.calm) {
-      this.nebula.rotation.y -= this.starRotationSpeed * 0.35;
-    }
+  }
+
+  /** The graphics card lost its pictures and has them back empty. */
+  repaint() {
+    this.panorama.paint();
   }
 
   disposeContents() {
     this.group.traverse((child) => {
       child.geometry?.dispose();
-      if (!child.material) return;
-      const materials = Array.isArray(child.material) ? child.material : [child.material];
-      materials.forEach((material) => material.dispose());
+      child.material?.dispose();
     });
-    this.nebulaTexture?.dispose();
-    this.nebulaTexture = null;
+    this.panorama?.dispose();
+    this.panorama = null;
     this.group.clear();
   }
 

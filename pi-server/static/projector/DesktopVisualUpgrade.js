@@ -1,37 +1,40 @@
 import * as THREE from 'three';
 
-const MIN_AMBIENT_INTENSITY = 0.56;
-const MIN_FILL_INTENSITY = 0.42;
+// Low enough that a planet has a day side and a night side.
+const MIN_AMBIENT_INTENSITY = 0.16;
+const MIN_FILL_INTENSITY = 0.14;
 const STUDIO_GROUND_COLOR = 0x52617f;
 const STUDIO_AMBIENT_TARGET = new THREE.Color(0xd7e0f4);
 const STUDIO_SKY_TARGET = new THREE.Color(0xe2eaff);
 
-function preserveStudioFill(galaxyScene) {
-  if (galaxyScene.ambientLight) {
-    galaxyScene.ambientLight.intensity = Math.max(
-      MIN_AMBIENT_INTENSITY,
-      galaxyScene.ambientLight.intensity,
-    );
-    // Keep seasonal/theme tinting, but pull the nondirectional fill toward a
-    // neutral studio source so saturated kid colours survive on the night side.
-    galaxyScene.ambientLight.color.lerp(STUDIO_AMBIENT_TARGET, 0.34);
-  }
-  if (galaxyScene.fillLight) {
-    galaxyScene.fillLight.intensity = Math.max(
-      MIN_FILL_INTENSITY,
-      galaxyScene.fillLight.intensity,
-    );
-    galaxyScene.fillLight.color.lerp(STUDIO_SKY_TARGET, 0.32);
-    // The Raspberry-Pi-era ground colour was almost black. On a curved molded
-    // piece that made every downward-facing bevel read like an ink outline.
-    // A cool mid-value lower fill keeps physical depth without destroying hue.
-    galaxyScene.fillLight.groundColor.setHex(STUDIO_GROUND_COLOR);
-  }
+/**
+ * Pull the light without a direction towards a neutral studio, and never let it
+ * go below a floor. The tint of the season stays, and saturated colours survive
+ * on the night side. Used for the wall and, with higher floors, for the card.
+ */
+export function studioTint({ ambient, fill, ambientFloor, fillFloor }) {
+  ambient.intensity = Math.max(ambientFloor, ambient.intensity);
+  ambient.color.lerp(STUDIO_AMBIENT_TARGET, 0.34);
+  fill.intensity = Math.max(fillFloor, fill.intensity);
+  fill.color.lerp(STUDIO_SKY_TARGET, 0.32);
+  // An almost black ground made every downward-facing bevel of a curved, moulded
+  // piece read like an ink outline. A cool mid-value fill keeps the depth without
+  // destroying the hue.
+  fill.groundColor.setHex(STUDIO_GROUND_COLOR);
+}
+
+function preserveStudioFill({ ambientLight, fillLight }) {
+  studioTint({
+    ambient: ambientLight,
+    fill: fillLight,
+    ambientFloor: MIN_AMBIENT_INTENSITY,
+    fillFloor: MIN_FILL_INTENSITY,
+  });
 }
 
 /** Apply the high-quality rendering profile now that the projector runs from a laptop. */
 export function applyDesktopVisualUpgrade(galaxyScene) {
-  const { renderer, scene, sunLight } = galaxyScene;
+  const { renderer, sunLight } = galaxyScene;
 
   renderer.shadowMap.enabled = true;
   // PCFShadowMap, not PCFSoftShadowMap: the soft variant is deprecated as of
@@ -58,17 +61,6 @@ export function applyDesktopVisualUpgrade(galaxyScene) {
   sunLight.shadow.bias = -0.00035;
   sunLight.shadow.normalBias = 0.035;
 
-  if (galaxyScene.sky) {
-    galaxyScene.sky.rebuild('default', 7200);
-    galaxyScene.stars = galaxyScene.sky.stars;
-  } else if (galaxyScene.stars) {
-    scene.remove(galaxyScene.stars);
-    galaxyScene.stars.geometry?.dispose();
-    galaxyScene.stars.material?.dispose();
-    galaxyScene.stars = galaxyScene.createStarField(7200);
-    scene.add(galaxyScene.stars);
-  }
-
   const originalSeasonalParticles = galaxyScene.createSeasonalParticles.bind(galaxyScene);
   galaxyScene.createSeasonalParticles = (palette, count = 1200) =>
     originalSeasonalParticles(palette, count);
@@ -82,10 +74,9 @@ export function applyDesktopVisualUpgrade(galaxyScene) {
   };
   preserveStudioFill(galaxyScene);
 
-  scene.traverse((object) => {
-    if (!object.isMesh) return;
-    if (object === galaxyScene.sun) return;
-    object.castShadow = true;
-    object.receiveShadow = true;
+  // The small rock takes shadows and casts none: that close to the sun, a pebble
+  // would throw a shadow as large as a planet.
+  galaxyScene.companions.forEach(({ mesh }) => {
+    mesh.receiveShadow = true;
   });
 }

@@ -50,6 +50,10 @@ export class PlanetLoader {
     this.ticket = 0;
     this.appliedTicket = 0;
     this.liveUpdates = null;
+    this.welcome = (entity) => {
+      this.celebration.show(entity.sourcePayload);
+      entity.startPainting();
+    };
     // How kid drawings are wrapped onto planets; chosen on the manager tablet.
     this.planetRendering = PLANET_RENDERING_CLASSIC;
   }
@@ -187,7 +191,14 @@ export class PlanetLoader {
       this.loadTexture(payload, entity, textureUrl);
     });
 
-    if (celebrate) this.celebration.show(payload);
+    if (!celebrate) return;
+    this.nameNewest();
+    this.welcome(entity);
+  }
+
+  /** Who welcomes a new planet, wired in the composition root. */
+  welcomeWith(welcome) {
+    this.welcome = welcome;
   }
 
   /** A planet leaves the wall, and its name with it. */
@@ -221,9 +232,9 @@ export class PlanetLoader {
   }
 
   /**
-   * Keep every planet on its own lane. Server-assigned slots stay put so a
+   * Give every planet a place of its own. Server-assigned slots stay put so a
    * deletion or reload does not reshuffle the sky; missing slots are filled
-   * from the planet id without taking a lane another planet already holds.
+   * from the planet id without taking a place another planet already holds.
    */
   ensureOrbitSlots() {
     if (typeof this.animator?.assignSlot !== 'function') return;
@@ -235,7 +246,7 @@ export class PlanetLoader {
         continue;
       }
       const slot = this.animator.assignSlot(entity.id, occupied, this.gallerySize);
-      Object.assign(entity, this.animator.orbitParamsFor(entity.id, this.gallerySize, slot));
+      entity.takeOrbit(this.animator.orbitParamsFor(entity.id, this.gallerySize, slot));
       occupied.add(slot);
     }
   }
@@ -285,7 +296,7 @@ export class PlanetLoader {
       if (!live.has(id)) this.remove(id);
     }
 
-    if (this.kidPlanets.size && (renamed || !this.galleryReady)) this.nameNewest();
+    if (renamed || !this.galleryReady) this.nameNewest();
   }
 
   startPolling() {

@@ -422,7 +422,7 @@ bash scripts/open_projector.sh
 
    Chrome opens on Windows.
 
-   **What you should see.** A dark sky and the words `Kids Galaxy Projector`.
+   **What you should see.** A dark sky with a sun, and the words `Kids Galaxy`.
    A desktop shortcut named `Kids Galaxy wall` is also created.
 
    **If not.** On Windows, open Chrome and go to `http://127.0.0.1:8000/`.
@@ -437,10 +437,9 @@ bash scripts/open_projector.sh
 
 <!-- photo: projector-words -->
 
-![The words on the projector before a planet arrives](../images/projector-words-en.png)
+![The words on the projector before a planet arrives](../images/projector-words-en.jpg)
 
-The stars fill the rest of the wall when the picture is live.
-This photo shows the words only, so you can check the language.
+The words are at the bottom left. Check that they are in your language.
 
 <!-- fix: picture -->
 

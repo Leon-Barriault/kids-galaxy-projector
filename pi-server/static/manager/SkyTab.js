@@ -97,6 +97,7 @@ export class SkyTab {
         h('h2', {}, words.say('onTheWall')),
         this.#switch('calm_mode', () => ['calmSky', 'calmSkyWhy']),
         this.#switch('clean_wall', () => ['cleanWall', 'cleanWallWhy']),
+        this.#switch('planet_visits', () => ['planetVisits', 'planetVisitsWhy']),
         this.#switch('ambient_effects', () => ['ambient', 'ambientWhy']),
         this.#switch('asteroid_belt_enabled', (easter) =>
           easter ? ['eggBelt', 'eggBeltWhy'] : ['asteroidBelt', 'asteroidBeltWhy'],

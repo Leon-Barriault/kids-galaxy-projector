@@ -176,6 +176,8 @@ It is not locked.
    Calm sky starts on, so the wall already moves slowly.
    Turn Calm sky off if the wall should move faster.
    Turn on Clean wall to hide names and messages.
+   The wall also visits the planets one by one.
+   Turn off Visit each planet to keep the whole galaxy on the wall.
    Night sky is a manual theme on that tab.
 
    **What you should see.** The wall moves more slowly, or the names hide.
@@ -320,8 +322,10 @@ About 2 minutes.
 
 2. On the kid tablet, finish the drawing and tap Launch.
 
-   **What you should see.** The new planet arrives.
-   The child's strokes paint themselves onto the spinning planet, then settle.
+   **What you should see.** The wall glides to the new planet.
+   The child's strokes paint themselves onto it, one after the other.
+   Then the wall shows the whole galaxy again.
+   When several planets arrive together, each one waits for its turn.
    A child can launch again after a short wait.
 
    **If not.** Join `KidsGalaxy`, then tap Launch once more.

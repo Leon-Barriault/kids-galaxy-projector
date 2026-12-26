@@ -13,9 +13,11 @@
  *
  * These checks exist because that failure was invisible. The load-bearing one is
  * the last: fill and relief are asserted together, so the two halves cannot come
- * apart again without something going red.
+ * apart again without something going red. The colours of the same gaps follow the
+ * same rule at full size, see check_painted_strokes.mjs.
  */
 import { fillInternalBandGaps, roundedRelief } from './ManifestStrokeSurface.js';
+import { softenRelief } from './ReliefFields.js';
 
 let failures = 0;
 const check = (name, ok, detail = '') => {
@@ -27,32 +29,22 @@ const W = 512;
 const H = 256;
 
 // Two wrapped bands with a gap between them, and unpainted sky at both poles.
-const BAND_A = { from: 60, to: 90, colour: [220, 40, 40] };
-const BAND_B = { from: 120, to: 150, colour: [40, 90, 220] };
+const BAND_A = { from: 60, to: 90 };
+const BAND_B = { from: 120, to: 150 };
 
 function paintedMaps() {
   const owner = new Int32Array(W * H).fill(-1);
-  const colour = new Uint8ClampedArray(W * H * 3);
   const coverage = new Float32Array(W * H);
-  const body = [30, 30, 40];
-  for (let i = 0; i < W * H; i += 1) {
-    colour[i * 3] = body[0];
-    colour[i * 3 + 1] = body[1];
-    colour[i * 3 + 2] = body[2];
-  }
   [BAND_A, BAND_B].forEach((band, index) => {
     for (let v = band.from; v <= band.to; v += 1) {
       for (let u = 0; u < W; u += 1) {
         const texel = v * W + u;
         owner[texel] = index;
-        colour[texel * 3] = band.colour[0];
-        colour[texel * 3 + 1] = band.colour[1];
-        colour[texel * 3 + 2] = band.colour[2];
         coverage[texel] = 1;
       }
     }
   });
-  return { owner, colour, coverage };
+  return { owner, coverage };
 }
 
 const projections = [
@@ -67,7 +59,7 @@ const profiles = [
 console.log('\n1. the gap between two bands is closed');
 const maps = paintedMaps();
 const gapRows = BAND_B.from - BAND_A.to - 1;
-const result = fillInternalBandGaps(maps.owner, maps.colour, maps.coverage, projections);
+const result = fillInternalBandGaps(maps.owner, maps.coverage, projections);
 check('something was filled', result.texels > 0, `${result.texels} texels`);
 check(
   'the whole gap was filled, every longitude',
@@ -83,20 +75,12 @@ check(
   `owner=${maps.owner[midRow * W + 0]}`,
 );
 check('filled texels are fully covered, not feathered', maps.coverage[midRow * W + 0] === 1);
+// Nearer neighbour wins, so each half belongs to its own band rather than one
+// arbitrarily flooding the whole gap.
 check(
-  'filled colour comes from a band, not the body',
-  maps.colour[midRow * W * 3] > 100,
-  `r=${maps.colour[midRow * W * 3]}`,
-);
-// Nearer neighbour wins, so the two halves keep their own band's colour rather
-// than one arbitrarily flooding the whole gap.
-const nearA = (BAND_A.to + 2) * W;
-const nearB = (BAND_B.from - 2) * W;
-check(
-  'each half takes the colour of its nearer band',
-  maps.colour[nearA * 3] === BAND_A.colour[0] && maps.colour[nearB * 3 + 2] === BAND_B.colour[2],
-  `${maps.colour[nearA * 3]},${maps.colour[nearA * 3 + 1]},${maps.colour[nearA * 3 + 2]} / ` +
-    `${maps.colour[nearB * 3]},${maps.colour[nearB * 3 + 1]},${maps.colour[nearB * 3 + 2]}`,
+  'each half belongs to its nearer band',
+  maps.owner[(BAND_A.to + 2) * W] === 0 && maps.owner[(BAND_B.from - 2) * W] === 1,
+  `${maps.owner[(BAND_A.to + 2) * W]} / ${maps.owner[(BAND_B.from - 2) * W]}`,
 );
 
 console.log('\n2. the sky is not a gap');
@@ -116,7 +100,7 @@ const lone = paintedMaps();
 for (let v = BAND_B.from; v <= BAND_B.to; v += 1) {
   for (let u = 0; u < W; u += 1) lone.owner[v * W + u] = -1;
 }
-const loneResult = fillInternalBandGaps(lone.owner, lone.colour, lone.coverage, [projections[0]]);
+const loneResult = fillInternalBandGaps(lone.owner, lone.coverage, [projections[0]]);
 check('nothing is filled with only one band', loneResult.texels === 0, `${loneResult.texels}`);
 
 console.log('\n4. filled means raised - the half that broke silently');
@@ -124,7 +108,7 @@ console.log('\n4. filled means raised - the half that broke silently');
 // ordinary relief pass with real height. This is the assertion that would have
 // caught the regression: colour filled, nothing raised.
 const filled = paintedMaps();
-fillInternalBandGaps(filled.owner, filled.colour, filled.coverage, projections);
+fillInternalBandGaps(filled.owner, filled.coverage, projections);
 const { height } = roundedRelief(filled.owner, profiles, filled.coverage);
 
 const trenchHeight = height[midRow * W + 0];
@@ -134,6 +118,23 @@ check(
   'and raised to a comparable height, so there is no trench',
   trenchHeight > bandHeight * 0.5,
   `gap ${trenchHeight.toFixed(3)} vs band ${bandHeight.toFixed(3)}`,
+);
+
+// The canvas covers the last row of a band in part. Once the gap is closed that
+// row lies inside the paint, and treating it as an edge scratched a groove there.
+const joined = paintedMaps();
+for (let u = 0; u < W; u += 1) {
+  joined.coverage[BAND_A.to * W + u] = 0.6;
+  joined.coverage[BAND_B.from * W + u] = 0.6;
+}
+fillInternalBandGaps(joined.owner, joined.coverage, projections);
+const { height: whole } = roundedRelief(joined.owner, profiles, joined.coverage);
+const surface = softenRelief(whole, joined.coverage, W, H);
+const inside = surface[(BAND_A.to - 6) * W];
+check(
+  'the old edge of a band leaves no groove in the closed paint',
+  Math.abs(surface[BAND_A.to * W] - inside) < 0.01,
+  `${surface[BAND_A.to * W].toFixed(3)} beside ${inside.toFixed(3)}`,
 );
 
 // Guards the guard: without the fill, that same texel must be flat. If this ever

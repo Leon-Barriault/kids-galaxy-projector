@@ -80,7 +80,7 @@ globalThis.fetch = async (url) => {
 };
 let wallReloads = 0;
 const loader = new PlanetLoader({
-  scene: { createOrbitRing: () => ({}) },
+  scene: {},
   animator: {},
   celebration: { show() {}, displayName: () => '', setPlanetName() {}, resetWaiting() {} },
   gallerySize: 12,

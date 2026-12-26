@@ -32,6 +32,39 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Changed
 
+- **Every planet is large and always on the wall.** Twelve planets share three
+  orbits instead of having one each. At 1080p a planet is never smaller than
+  75 pixels (most were 24 to 43), none leaves the wall during its turn, on
+  projectors of any shape, and the sun lights all of them. Two planets still
+  never touch, rings included, and a planet keeps its place when others leave.
+- **Brush strokes are clean from close by.** The colours of a drawing are painted
+  at four times the size, and the raised paint follows the line the child drew.
+  The printed card keeps its framing, light and colours; its brush edges are
+  smoother too.
+- **A sky worth looking at.** The sun has a moving surface and a soft golden edge.
+  Behind it stands a Milky Way with clouds of dust, and stars of many sizes and
+  colours. Every theme brings its own colours to the sky, and Night sky and
+  Remembrance Day stay quiet. The moon has craters, the satellite has gold foil
+  and solar panels, and comets have two real tails. Holiday lights and dust are
+  soft and round.
+- **Every planet gets its moment.** When a planet is launched, the wall glides to it
+  and the child's lines are painted one after the other, each on top of the one
+  before. When nobody launches, the wall visits every planet in turn and says whose
+  it is. Planets that arrive together wait for each other, less than a minute. The
+  manager can turn this off with **Visit each planet**, and the wall stays where it
+  is when the computer asks for reduced motion.
+- A new planet is painted in Calm sky too, the setting most rooms use. Night sky and
+  Remembrance Day show it finished.
+- The picture for the printed card is ready before the painting starts.
+- **The wall writes in the room's own letters.** The newest planet is named at the
+  bottom left, like a caption, with one sentence at a time under it and no emoji.
+  Both fonts come from the room, so every computer shows the same wall.
+- **A new room shows planets "Like the drawing".** A room that saved its settings
+  keeps its look, and an older manager tablet that does not know the setting now
+  leaves it alone instead of switching to Classic.
+- **The wall stays smooth on a slower computer.** When too many pictures come
+  late, it is drawn with a few pixels less, step by step, and the pixels come
+  back when the computer has cooled down. The words stay sharp.
 - Local Docker / `INSECURE_DEV` starts now mint a self-signed CA and server
   certificate when none exist or the local cards are expired, so Manager QR
   enrollment works on a laptop bench. Secure rooms still refuse missing or
@@ -47,9 +80,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - `android/local.properties` is gitignored. Copy
   `android/local.properties.example` for local SDK and debug-host settings.
 - Manager release builds now run R8, matching the kid app.
-- Planets reach the wall sooner. Building the surface of an ordinary drawing
-  takes a third to a fifth of the time, and a long scribble up to 50 times less.
-  The finished planet is the same, byte for byte.
+- A long scribble reaches the wall much sooner: building its planet takes up to 40
+  times less. An ordinary drawing takes about a quarter of a second, while the wall
+  keeps moving.
 - The galaxy wall runs faster and barely pauses when a drawing arrives.
   Measured with the real server and Chrome on an Intel Iris Xe, 12 planets at
   1920×1080:
@@ -86,17 +119,15 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   needs a factory reset and USB.
 - The manager app has a Tablets tab to add, remove, and link a tablet again.
 - Dependabot also groups weekly Docker updates for `/pi-server`.
-- The galaxy wall has a deeper starfield, a soft nebula wash, and a gentle
-  atmosphere rim around each kid planet. Night sky and Calm sky stay still:
-  stars do not twinkle, and a new planet appears already finished.
-- When a planet arrives, the child's own brush strokes paint themselves onto
-  the spinning planet over about three seconds, then settle into the exact
-  finished surface. Planets restored from the gallery skip that painting.
+- A gentle rim of air surrounds each kid planet. Night sky and Calm sky stay
+  still: stars do not twinkle.
+- When a planet arrives, the child's own brush strokes paint themselves onto it
+  over about three seconds. Planets restored from the gallery skip that painting.
 - The kid tablet screens sit on a still starfield with clearer step chips.
 - The manager System tab can slow the wall with **Calm sky**, hide wall names
   and messages with **Clean wall**, and choose a **Night sky** theme. The wall
   also slows down when the projector asks for reduced motion.
-- Kid planets keep their own orbit lanes, so they no longer overlap on the wall.
+- Kid planets keep their own places on the orbits, so they no longer overlap.
 - The kid tablet asks before Clear wipes a drawing, plays a short rocket launch
   with a haptic tap, and returns to the first step after a successful launch.
 - The manager Health tab shows whether the server, the wall, and the tablets
@@ -135,8 +166,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   room sees from the front and its mirror image covers the back; a stripe across
   the disc still closes into a ring. Switching rebuilds the planets already on
   the wall without celebrating them again. Stored as `planet_rendering`
-  (`classic` | `front-view`) in the galaxy behavior; it defaults to classic, and
-  older manager builds that do not send it keep working.
+  (`classic` | `front-view`) in the galaxy behavior.
 
 ### Fixed
 
@@ -181,6 +211,10 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - A planet launched at the moment the wall looks at the gallery stays on the wall.
   The answer was older than the launch and took the planet away again, for up to
   five minutes. In the same way, a planet that was just removed could come back.
+- After the browser lost the graphics card for a moment, planets keep the light of
+  the studio. They looked flat until the next reload.
+- A new room says "Waiting for a planet…" on the wall. The words were there, but
+  could not be seen.
 - The setup page can link the first manager tablet with a QR code again. In a room
   prepared with `setup_room.sh` it always said that a manager tablet was linked:
   it counted the card that waits for a tablet prepared with a cable.

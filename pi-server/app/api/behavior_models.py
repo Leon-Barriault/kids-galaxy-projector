@@ -26,13 +26,14 @@ class BehaviorUpdateRequest(BaseModel):
     comet_frequency: EventFrequency = EventFrequency.NORMAL
     flyby_asteroids_enabled: bool = False
     flyby_frequency: EventFrequency = EventFrequency.NORMAL
-    # Optional on the wire so manager builds that predate it keep working.
-    planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
+    # Left out by manager builds that predate them: the room keeps what it has.
+    planet_rendering: PlanetRendering | None = None
+    planet_visits: bool | None = None
     calm_mode: bool = True
     clean_wall: bool = False
     enabled_themes: list[GalaxyTheme] = Field(default_factory=lambda: list(DEFAULT_ENABLED_THEMES))
 
-    def to_domain(self) -> GalaxyBehaviorSettings:
+    def to_domain(self, current: GalaxyBehaviorSettings) -> GalaxyBehaviorSettings:
         return GalaxyBehaviorSettings(
             mode=self.mode,
             manual_theme=self.manual_theme,
@@ -45,8 +46,11 @@ class BehaviorUpdateRequest(BaseModel):
             comet_frequency=self.comet_frequency,
             flyby_asteroids_enabled=self.flyby_asteroids_enabled,
             flyby_frequency=self.flyby_frequency,
-            planet_rendering=self.planet_rendering,
+            planet_rendering=self.planet_rendering or current.planet_rendering,
             calm_mode=self.calm_mode,
             clean_wall=self.clean_wall,
+            planet_visits=(
+                current.planet_visits if self.planet_visits is None else self.planet_visits
+            ),
             enabled_themes=tuple(self.enabled_themes),
         )

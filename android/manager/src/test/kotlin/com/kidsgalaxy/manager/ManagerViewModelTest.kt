@@ -149,6 +149,17 @@ class ManagerViewModelTest {
         }
 
     @Test
+    fun `planet visits start on and can be turned off`() =
+        runTest(dispatcher) {
+            advanceUntilIdle()
+            assertEquals(true, viewModel.uiState.value.behaviorSettings.planetVisits)
+
+            viewModel.setPlanetVisits(false)
+            advanceUntilIdle()
+            assertEquals(false, viewModel.uiState.value.behaviorSettings.planetVisits)
+        }
+
+    @Test
     fun `room health loads the latest snapshot`() =
         runTest(dispatcher) {
             advanceUntilIdle()

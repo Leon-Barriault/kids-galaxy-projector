@@ -100,12 +100,12 @@ export function composeApplyTexture(entity, texture, applyBaseTexture) {
   applyBaseTexture(texture);
   enableBodyShadows(entity);
   amplifyKidArtwork(entity);
-  // PlanetLoader waits on this before capturing the planet's print snapshot.
-  // Arrival replay is part of that wait so a snapshot never catches a planet
-  // halfway through painting itself.
-  entity.surfaceReady = buildManifestSurface(entity).then((applied) => {
-    if (!applied || entity.disposed) return applied;
-    return playArrivalPresentation(entity).then(() => applied);
+  // PlanetLoader waits on this before capturing the planet's print snapshot. The
+  // painting of a new planet may come much later, when the camera visits it; the
+  // card shows the finished drawing all the same.
+  entity.surfaceReady = buildManifestSurface(entity);
+  entity.surfaceReady.then((applied) => {
+    if (applied && !entity.disposed) playArrivalPresentation(entity);
   });
 }
 

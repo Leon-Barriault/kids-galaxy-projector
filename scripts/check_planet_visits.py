@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""The camera welcomes a new planet and visits the others in turn.
+
+check_visit_plan.mjs holds whose turn it is. This check looks at the wall in a
+real browser: how large the planet gets, which side it shows, what is painted and
+what can be read, and that the camera stays where it is when it should.
+"""
+
+from __future__ import annotations
+
+import math
+
+# Checked before the third-party imports below, so a missing Playwright or
+# Pillow reports one install command instead of a bare ModuleNotFoundError.
+from _projector_deps import require as _require_projector_dependencies
+
+_require_projector_dependencies()
+
+from playwright.sync_api import sync_playwright
+
+from check_projector import FAILURES, Server, check, chromium_executable, wait_for
+
+SIZE = {"width": 640, "height": 360}
+PLAN = "window.kidsGalaxy.engine.visits.plan"
+NEAR = f"{PLAN}.current?.near === true"
+IN_THE_WIDE_VIEW = f"{PLAN}.current === null"
+
+ON_THE_WALL = """
+(id) => {
+  const { kidPlanets, engine } = window.kidsGalaxy;
+  const { visits, cameraController } = engine;
+  const camera = visits.plan.current ? visits.camera : cameraController.camera;
+  const planet = kidPlanets.get(id);
+  const { position, rotation } = planet.mesh;
+  const middle = position.clone().project(camera);
+  const distance = position.distanceTo(camera.position);
+  const radius = 1.05 / (distance * Math.tan((camera.fov * Math.PI) / 360)) / 2;
+  const words = document.querySelector('#celebration .msg').getBoundingClientRect();
+  const x = (middle.x + 1) / 2;
+  const front = { x: Math.sin(rotation.y), z: Math.cos(rotation.y) };
+  const toCamera = { x: camera.position.x - position.x, z: camera.position.z - position.z };
+  const away = Math.acos(
+    (front.x * toCamera.x + front.z * toCamera.z) / Math.hypot(toCamera.x, toCamera.z),
+  );
+  return {
+    height: radius * 2,
+    x,
+    y: (1 - middle.y) / 2,
+    left: x - (radius * innerHeight) / innerWidth,
+    wordsEnd: words.right / innerWidth,
+    turnedAway: (away * 180) / Math.PI,
+    painted: planet.strokeReveal.uPaintedUpTo.value,
+    fullBody: planet.mesh.geometry === planet.fullBody,
+    camera: camera.position.toArray(),
+  };
+}
+"""
+
+READABLE = """
+() => Object.fromEntries(
+  [['kicker', '#kicker'], ['name', '#planet-name'], ['sentence', '#status'], ['welcome', '#celebration .msg']]
+    .map(([key, place]) => [key, document.querySelector(place)])
+    .filter(([, element]) => element.checkVisibility()
+      && !element.closest('.without-caption')
+      && !element.closest('#celebration:not(.show)')
+      && element.innerText.trim())
+    .map(([key, element]) => [key, element.innerText.trim()]),
+)
+"""
+
+NAMELESS = """
+(id) => {
+  const { kidPlanets, engine } = window.kidsGalaxy;
+  kidPlanets.get(id).sourcePayload.name = undefined;
+  engine.visits.leaveWideView({ id, kind: 'tour' });
+}
+"""
+
+# What the graphics card has to draw at each moment of a visit, shadows included.
+DRAWN_ON_THE_WAY = """
+(id) => {
+  const { engine, renderer, kidPlanets } = window.kidsGalaxy;
+  const { visits, galaxyScene, cameraController } = engine;
+  const { plan } = visits;
+  const drawn = (camera) => {
+    galaxyScene.render(camera);
+    return renderer.info.render.triangles;
+  };
+  const at = (way) => {
+    plan.way = way;
+    return drawn(visits.update(0));
+  };
+  const wide = drawn(cameraController.camera);
+  plan.current = { id, kind: 'tour', near: false, stayed: 0, patience: 10, leaving: false };
+  visits.departing = true;
+  const start = at(0);
+  const way = Math.max(...[0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map(at));
+  const near = at(1);
+  plan.way = 0;
+  visits.update(5);
+  const jump = plan.way;
+  Object.assign(plan, { current: null, way: 0, rested: 0 });
+  visits.release();
+  return { wide, start, way, near, jump, full: kidPlanets.get(id).fullBody.index.count / 3 };
+}
+"""
+
+
+def open_wall(browser, server: Server, **options):
+    page = browser.new_page(viewport=SIZE, **options)
+    page.goto(f"{server.base}/", wait_until="load")
+    wait_for(page, "window.kidsGalaxy?.engine.planetLoader.liveUpdates?.live", 20_000)
+    page.wait_for_timeout(1000)
+    return page
+
+
+def is_finished(planet_id: str) -> str:
+    return f"window.kidsGalaxy.kidPlanets.get('{planet_id}')?.isFinished === true"
+
+
+def main() -> int:
+    with Server() as server, sync_playwright() as playwright:
+        server.update_behavior(
+            mode="manual", manual_theme="default", planet_rendering="front-view", planet_visits=True
+        )
+        browser = playwright.chromium.launch(
+            executable_path=chromium_executable(),
+            args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+        )
+        page = open_wall(browser, server)
+        errors: list[str] = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+
+        print("\na new planet is welcomed")
+        first = server.upload("Océana", body_color="#1e6fd9", companions="moon")
+        wait_for(page, f"{PLAN}.current?.kind === 'arrival'", 5_000)
+        check(page.evaluate(f"{PLAN}.current?.id") == first, "the camera leaves for it at once")
+        check(page.evaluate(READABLE) == {}, "the wall is quiet while the camera is on its way")
+        wait_for(page, NEAR, 40_000)
+        start = page.evaluate(ON_THE_WALL, first)
+        check(0.6 <= start["height"] <= 0.75, f"it fills two thirds of the height ({start['height']:.2f})")
+        check(start["painted"] < 0.5, f"its painting starts now ({start['painted']:.2f})")
+        words = page.evaluate(READABLE)
+        check(words == {"welcome": "Océana joined the sky!"}, f"only its welcome can be read ({words})")
+        wait_for(page, f"window.kidsGalaxy.kidPlanets.get('{first}').strokeReplayComplete", 20_000)
+        end = page.evaluate(ON_THE_WALL, first)
+        check(end["painted"] == 1, "every line is painted while the camera is there")
+        check(page.evaluate(f"{PLAN}.current?.leaving") is False, "and there is time left to look")
+        check(end["turnedAway"] < 30, f"the drawn side faces the room ({end['turnedAway']:.0f} degrees)")
+        check(end["fullBody"], "every stroke has its full shape")
+        check(end["left"] > end["wordsEnd"], f"the words stay off it ({end['wordsEnd']:.2f} < {end['left']:.2f})")
+        wait_for(page, IN_THE_WIDE_VIEW, 40_000)
+        back = page.evaluate(ON_THE_WALL, first)
+        check(back["height"] < 0.2 and not back["fullBody"], "then the whole galaxy is shown again")
+        words = page.evaluate(READABLE)
+        check(
+            words.get("kicker") == "Newest planet" and words.get("name") == "Océana",
+            f"with the name of the newest planet ({words})",
+        )
+
+        print("\nevery planet has its turn")
+        server.update_behavior(projector_language="fr")
+        wait_for(page, "document.documentElement.lang === 'fr-CA'")
+        page.evaluate(f"{PLAN}.rested = 1000")
+        wait_for(page, NEAR, 40_000)
+        words = page.evaluate(READABLE)
+        check(
+            words.get("kicker") == "En visite chez" and words.get("name") == "Océana",
+            f"the wall says who is visited, in French too ({words})",
+        )
+        visit = page.evaluate(ON_THE_WALL, first)
+        check(visit["painted"] == 1, "a planet is painted only once")
+        check(visit["turnedAway"] < 30, f"the drawn side faces the room ({visit['turnedAway']:.0f} degrees)")
+
+        print("\nthe manager decides")
+        server.update_behavior(clean_wall=True)
+        wait_for(page, "document.body.classList.contains('clean-wall')")
+        check(page.evaluate(READABLE) == {}, "a clean wall has no words during a visit")
+        server.update_behavior(clean_wall=False)
+        wait_for(page, "!document.body.classList.contains('clean-wall')")
+        page.evaluate(NAMELESS, first)
+        check(page.evaluate(READABLE) == {}, "a planet without a name is visited without words")
+        server.update_behavior(planet_visits=False)
+        wait_for(page, IN_THE_WIDE_VIEW, 40_000)
+        check(page.evaluate(IN_THE_WIDE_VIEW), "with the switch off, the camera goes back")
+        page.evaluate(f"{PLAN}.rested = 1000")
+        second = server.upload("Mia", body_color="#ad1457", style="ringed")
+        wait_for(page, is_finished(second), 30_000)
+        page.wait_for_timeout(1500)
+        check(page.evaluate(IN_THE_WIDE_VIEW), "and stays there when a planet arrives")
+        wait_for(page, f"window.kidsGalaxy.kidPlanets.get('{second}').strokeReplayComplete", 20_000)
+        check(page.evaluate(ON_THE_WALL, second)["painted"] == 1, "which is painted all the same")
+
+        print("\nthe way there is light")
+        page.evaluate(f"{PLAN}.rested = 0")
+        server.update_behavior(planet_visits=True)
+        wait_for(page, "window.kidsGalaxy.engine.visits.allowed")
+        drawn = page.evaluate(DRAWN_ON_THE_WAY, second)
+        check(
+            drawn["way"] <= drawn["wide"],
+            f"it is never more to draw than the wide view ({drawn['way']} of {drawn['wide']} triangles)",
+        )
+        check(
+            drawn["near"] - drawn["wide"] < 1.2 * drawn["full"],
+            f"near a planet with a ring its full body is drawn once, not for every shadow ({drawn['near']})",
+        )
+        check(
+            drawn["start"] - drawn["wide"] > 0.8 * drawn["full"],
+            f"the graphics card gets the full body before the camera moves ({drawn['start']})",
+        )
+        check(drawn["jump"] < 0.03, f"a late picture does not make the camera jump ({drawn['jump']:.3f})")
+        check(not errors, f"no page error ({errors[:3]})")
+        page.close()
+
+        print("\nreduced motion")
+        server.update_behavior(planet_visits=True, projector_language="en")
+        page = open_wall(browser, server, reduced_motion="reduce")
+        wait_for(page, is_finished(second), 30_000)
+        before = page.evaluate(ON_THE_WALL, second)["camera"]
+        third = server.upload("Tom", body_color="#ffd600")
+        wait_for(page, "document.getElementById('celebration').classList.contains('show')", 10_000)
+        words = page.evaluate(READABLE)
+        check(words.get("welcome") == "Tom joined the sky!", f"a new planet is still welcomed ({words})")
+        wait_for(page, is_finished(third), 30_000)
+        page.wait_for_timeout(1500)
+        after = page.evaluate(ON_THE_WALL, third)
+        # The view comes to rest from its first moments, before the room's settings.
+        moved = math.dist(after["camera"], before)
+        check(moved < 0.1, f"the camera stays where it is ({moved:.3f})")
+        check(after["painted"] == 1, "and the planet appears finished")
+        browser.close()
+
+    if FAILURES:
+        print(f"\n{len(FAILURES)} visit check(s) FAILED")
+        return 1
+    print("\nEvery planet gets its moment.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

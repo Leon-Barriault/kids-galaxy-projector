@@ -124,7 +124,19 @@ class GalaxyBehaviorSettings:
     planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
     calm_mode: bool = True
     clean_wall: bool = False
+    # The camera welcomes a new planet, then visits every planet in turn.
+    planet_visits: bool = True
     enabled_themes: tuple[GalaxyTheme, ...] = DEFAULT_ENABLED_THEMES
+
+    @classmethod
+    def for_new_room(cls) -> "GalaxyBehaviorSettings":
+        """What a room shows before the manager has saved anything.
+
+        A drawing is shown as it was drawn. A room that saved its settings before
+        this look existed keeps the classic one, which is why the field above still
+        defaults to it.
+        """
+        return cls(planet_rendering=PlanetRendering.FRONT_VIEW)
 
     def __post_init__(self) -> None:
         if not 0.25 <= self.planet_speed <= 2.0:
@@ -158,6 +170,7 @@ class GalaxyBehavior:
     planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
     calm_mode: bool = True
     clean_wall: bool = False
+    planet_visits: bool = True
 
 
 class SeasonalThemeResolver:
@@ -267,4 +280,5 @@ class SeasonalThemeResolver:
             planet_rendering=settings.planet_rendering,
             calm_mode=settings.calm_mode,
             clean_wall=settings.clean_wall,
+            planet_visits=settings.planet_visits,
         )

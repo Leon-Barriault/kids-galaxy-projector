@@ -171,10 +171,13 @@ class Server:
             if self._process.poll() is not None:
                 break
             try:
-                if httpx.get(f"{self.base}/health", timeout=1).status_code == 200:
-                    return self
+                answers = httpx.get(f"{self.base}/health", timeout=1).status_code == 200
             except httpx.HTTPError:
-                time.sleep(0.2)
+                answers = False
+            if answers:
+                self.prepare()
+                return self
+            time.sleep(0.2)
 
         self._log.flush()
         detail = Path(self._log.name).read_text(encoding="utf-8", errors="replace").strip()
@@ -182,6 +185,13 @@ class Server:
             "server did not start"
             + (f"; last output:\n{detail[-2000:]}" if detail else " and logged nothing")
         )
+
+    def prepare(self) -> None:
+        """Keep the camera in the wide view, where these checks look.
+
+        check_planet_visits.py lets it travel.
+        """
+        self.update_behavior(planet_visits=False)
 
     def __exit__(self, *_exc: object) -> None:
         if self._process:
@@ -264,6 +274,20 @@ def wait_for(page, expression: str, timeout_ms: int = 8000) -> None:
         pass
 
 
+def words_on_wall(page) -> dict:
+    """The words a visitor can read on the wall now, by the id of their place."""
+    return page.evaluate(
+        """
+        () => Object.fromEntries(
+          ['badge', 'kicker', 'planet-name', 'status']
+            .map((id) => document.getElementById(id))
+            .filter((place) => place && place.checkVisibility() && place.innerText.trim())
+            .map((place) => [place.id, place.innerText.trim()]),
+        )
+        """
+    )
+
+
 def frames_reaching_the_screen(page, frames: int = 20) -> dict:
     """Count render() calls by destination over a run of animation frames.
 
@@ -314,6 +338,33 @@ def frames_reaching_the_screen(page, frames: int = 20) -> dict:
     )
 
 
+def seen_on_wall(page) -> dict:
+    """How far towards the edge of the wall any planet gets during its whole turn, and how small."""
+    return page.evaluate(
+        """
+        () => {
+          const { kidPlanets, engine } = window.kidsGalaxy;
+          const { camera } = engine.cameraController;
+          camera.updateMatrixWorld(true);
+          const slope = Math.tan((camera.fov * Math.PI) / 360);
+          const seen = { reach: 0, smallest: Infinity };
+          for (const planet of kidPlanets.values()) {
+            for (let step = 0; step < 180; step += 1) {
+              const turn = (Math.PI * 2) / planet.n;
+              const at = engine.animator.positionOnOrbit(planet, (step / 180) * turn).clone();
+              const half = Math.tan(Math.asin(1.05 / at.distanceTo(camera.position))) / slope;
+              at.project(camera);
+              seen.reach = Math.max(
+                seen.reach, Math.abs(at.x) + half / camera.aspect, Math.abs(at.y) + half);
+              seen.smallest = Math.min(seen.smallest, half * 1080);
+            }
+          }
+          return seen;
+        }
+        """
+    )
+
+
 def planet_ids(page) -> list[str]:
     return page.evaluate("Array.from(window.kidsGalaxy.kidPlanets.keys())")
 
@@ -331,9 +382,11 @@ def core_render_state(page, planet_id: str) -> dict:
           // from radial is the load-bearing number: on a smooth sphere every
           // normal is radial, and a displacementMap leaves them that way because
           // three.js does not recompute normals after displacing.
+          // The wide view shows a light body; the full one is for a close look.
+          const body = p.fullBody;
           const relief = (() => {
-            const position = p.mesh.geometry.attributes.position;
-            const normal = p.mesh.geometry.attributes.normal;
+            const position = body.attributes.position;
+            const normal = body.attributes.normal;
             let minRadius = Infinity;
             let maxRadius = 0;
             let maxTilt = 0;
@@ -355,15 +408,17 @@ def core_render_state(page, planet_id: str) -> dict:
             pipeline: kg.renderPipeline || [],
             qualityProfile: g.renderer.userData.kidsGalaxyQualityProfile,
             material: m.type,
-            widthSegments: p.mesh.geometry.parameters.widthSegments,
-            heightSegments: p.mesh.geometry.parameters.heightSegments,
+            widthSegments: body.parameters.widthSegments,
+            heightSegments: body.parameters.heightSegments,
+            shownTriangles: p.mesh.geometry.index.count / 3,
+            strokeLight: Boolean(m.normalMap) && m.normalMapType === 1,
             manifest: Boolean(p.drawingManifest),
             manifestSurface: Boolean(m.userData.kidsGalaxyManifestStrokeSurface),
             projectionMode: m.userData.kidsGalaxyDesignProjectionMode || '',
             strokeCount: m.userData.kidsGalaxyEmbossedStrokeCount || 0,
             layerLevels: m.userData.kidsGalaxyEmbossLayerLevels || [],
             background: p.mesh.userData.kidsGalaxyManifestBackground || '',
-            beveledRelief: Boolean(p.mesh.geometry.userData?.kidsGalaxyBeveledRelief),
+            beveledRelief: Boolean(body.userData?.kidsGalaxyBeveledRelief),
             reliefDepth: relief.maxRadius - relief.minRadius,
             reliefFraction: (relief.maxRadius - relief.minRadius) / relief.minRadius,
             maxNormalTiltDeg: relief.maxNormalTiltDeg,
@@ -522,11 +577,16 @@ def main() -> int:
         check(state["qualityProfile"] == "laptop-high", "renderer uses laptop-high profile")
         check(state["widthSegments"] >= 96, "planet sphere uses high-density geometry")
         check(state["heightSegments"] >= 72, "planet sphere has dense vertical tessellation")
+        check(
+            state["shownTriangles"] < 10_000 and state["strokeLight"],
+            "the wide view draws a light body and still lights every stroke "
+            f"({state['shownTriangles']} triangles)",
+        )
         check(state["manifest"], "drawing manifest is loaded before rendering")
         check(state["manifestSurface"], "manifest stroke surface owns planet appearance")
         check(
-            state["projectionMode"] == "manifest-strokes-layered-on-body",
-            "diagnostics identify the single manifest projection",
+            state["projectionMode"] == "manifest-front-view-mirrored",
+            "a new room shows planets like the drawing",
         )
         check(state["strokeCount"] == 3, "all authored fixture strokes reach the renderer")
         check(len(state["layerLevels"]) == 3, "each authored stroke receives a relief layer")
@@ -595,6 +655,11 @@ def main() -> int:
         fourth = server.upload("Delta", (220, 220, 40))
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 4")
         check(fourth in planet_ids(page), "live SSE upload appears without reload")
+        words = words_on_wall(page)
+        check(
+            words.get("kicker") == "Newest planet" and words.get("planet-name") == "Delta",
+            f"the wall names the newest planet ({words})",
+        )
         check(server.delete(cratered) == 200, "DELETE returns 200 in development smoke server")
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 3")
         check(cratered not in planet_ids(page), "deleted planet leaves the sky")
@@ -625,23 +690,66 @@ def main() -> int:
         removed_planet_ids.update(ids_before_fillers - set(ids))
         check(len(ids) == cap, f"sky is capped at {cap} planets (got {len(ids)})")
         check(oldest_remaining not in ids, "oldest planet is evicted at the gallery cap")
-        lanes = page.evaluate(
-            "Array.from(window.kidsGalaxy.kidPlanets.values()).map((planet) => planet.a)"
+        places = page.evaluate(
+            "Array.from(window.kidsGalaxy.kidPlanets.values())"
+            ".map((planet) => [planet.a.toFixed(4), planet.M0.toFixed(4)].join('@'))"
         )
-        unique_lanes = len(set(round(radius, 5) for radius in lanes))
-        check(unique_lanes == cap, f"each planet owns a distinct orbit lane (got {unique_lanes})")
-        ordered = sorted(lanes)
-        gaps = [ordered[index] - ordered[index - 1] for index in range(1, len(ordered))]
-        check(min(gaps) >= 4.5, f"orbit lanes stay far enough apart (min gap {min(gaps):.2f})")
+        check(len(set(places)) == cap, f"every planet has a place of its own (got {len(set(places))})")
+        # check_orbit_lanes.mjs measures that these orbits never let two planets touch.
+        orbits = {place.split("@")[0] for place in places}
+        check(len(orbits) == 3, f"the gallery shares three orbits (got {len(orbits)})")
+        lines = page.evaluate("window.kidsGalaxy.engine.galaxyScene.orbitLines.lines.size")
+        check(lines == 3, f"one line for each orbit (got {lines})")
+        seen = seen_on_wall(page)
+        check(
+            seen["reach"] <= 1,
+            f"every planet is on the wall for its whole turn (reaches {seen['reach']:.2f})",
+        )
+        check(
+            seen["smallest"] >= 75,
+            f"no planet is smaller than 75 pixels at 1080p ({seen['smallest']:.0f})",
+        )
         removed_planet_ids.update(ids)
         check(server.clear() == 200, "clear-all returns 200 in development smoke server")
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 0")
         check(planet_ids(page) == [], "clear event empties the whole sky")
+        words = words_on_wall(page)
+        check(
+            words
+            == {
+                "badge": "Kids Galaxy",
+                "planet-name": "Waiting for a planet…",
+                "status": "Draw on the tablet and launch into space!",
+            },
+            f"an empty sky says what to do ({words})",
+        )
         server.upload("After The Clear")
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 1")
         check(len(planet_ids(page)) == 1, "planets can arrive again after clear")
 
         print("\nwall presentation")
+        server.update_behavior(projector_language="fr")
+        wait_for(page, "document.documentElement.lang === 'fr-CA'")
+        words = words_on_wall(page)
+        check(
+            words
+            == {
+                "badge": "Kids Galaxy",
+                "kicker": "La dernière planète",
+                "planet-name": "After The Clear",
+                "status": "Ta planète tourne autour du soleil et sur elle-même",
+            },
+            f"the same words appear in French, one sentence at a time ({words})",
+        )
+        server.update_behavior(projector_language="en")
+        fonts = page.evaluate(
+            "() => [...document.fonts].filter((font) => font.status === 'loaded')"
+            ".map((font) => font.family.replaceAll('\"', ''))"
+        )
+        check(
+            {"Baloo 2", "Nunito"} <= set(fonts),
+            f"the wall writes with the two fonts the room serves ({fonts})",
+        )
         page.evaluate(
             """
             () => {

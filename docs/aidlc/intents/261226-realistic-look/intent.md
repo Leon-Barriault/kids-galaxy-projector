@@ -64,20 +64,20 @@ and the setup page look like one product.
   there: the development workspace has no graphics card.
 - `galaxy.js` stays the composition root and the render stages keep their order.
 
-## Open questions for Léon
+## Questions Léon answered
 
-1. **Camera visits.** On by default, with a switch on the manager tablet?
-   Proposed: yes.
-2. **Planet look.** "Classic" is the default and turns a face or a heart into
-   bands. Make "Like the drawing" the default for new rooms? Proposed: yes.
-   Rooms that already chose keep their choice.
-3. **Names during a visit.** Show the planet name while the camera is close?
-   Proposed: yes, unless "Clean wall" is on.
+He approved the four proposed answers on 2026-12-26, see [gates.md](gates.md).
+
+1. **Camera visits.** On by default, with a switch on the manager tablet.
+2. **Planet look.** "Classic" is the default today and turns a face or a heart
+   into bands. "Like the drawing" becomes the default for new rooms. Rooms that
+   already chose keep their choice.
+3. **Names during a visit.** The planet name shows while the camera is close,
+   unless "Clean wall" is on.
 4. **Painting a new planet in calm mode.** Today "Calm sky" skips the painting
    animation, and calm sky starts on, so a room that keeps the default never
-   shows it. The arrival in Story 3 needs it. Show it for a new planet in calm
-   mode too, but never with reduced motion, Night sky or Remembrance Day?
-   Proposed: yes.
+   shows it. A new planet is painted in calm mode too, but never with reduced
+   motion, Night sky or Remembrance Day.
 
 ## Specialist notes
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { createMoon, createSatellite, createStars } from './CompanionModels.js';
 import {
   applySculptedArtwork,
   createMoldedAccentEdgeMaterial,
@@ -19,12 +20,15 @@ import {
   composePlanetRing,
   composePlanetUpdate,
 } from './PlanetComposition.js';
+import { faceRingToViewer, RING_OUTER_RADIUS } from './SaturnPlanetRings.js';
+import { forgetStrokeReveal } from './StrokeReplay.js';
 
 const VALID_STYLES = new Set(['classic', 'ringed', 'cratered', 'spiky']);
 const VALID_COMPANIONS = new Set(['moon', 'stars', 'satellite', 'astronaut']);
 const DEFAULT_RING_COLOR = '#d8a6ff';
 const DEFAULT_CRATER_COLOR = '#858c98';
 const DEFAULT_MOUNTAIN_COLOR = '#8d6e63';
+const DEFAULT_LINE_COLOR = '#8fb8ff';
 
 const MOUNTAIN_RANGE_SPECS = [
   [0.8, 0.2, 0.55, 0.68, 0.34, 0.31],
@@ -48,8 +52,9 @@ function shiftedColor(color, lightnessDelta, saturationDelta = 0) {
 function disposeMaterial(material) {
   if (!material) return;
   Object.entries(material).forEach(([key, value]) => {
-    // The environment map is one studio texture shared by every planet.
-    if (key === 'envMap' || !value?.isTexture) return;
+    // The environment map is one studio texture shared by every planet, and so
+    // are the pictures of the moon and of the satellite's wings.
+    if (key === 'envMap' || !value?.isTexture || value.userData.kidsGalaxyShared) return;
     value.dispose();
   });
   material.dispose();
@@ -85,14 +90,16 @@ export class PlanetEntity {
     this.sourcePayload = null;
     this.celebrate = Boolean(celebrate);
     this.strokeReplayComplete = !celebrate;
+    // A new planet waits for its moment before its strokes appear.
+    this.turnToPaint = new Promise((resolve) => { this.startPainting = resolve; });
     this.atmosphereRim = null;
-    this.strokeReplayColourMap = null;
-    this.strokeReplayWorkingCanvas = null;
-    this.strokeReplayColourImage = null;
-    this.strokeReplayRevealImage = null;
-    this.strokeReplayBody = null;
-    this.strokeReplayAoMap = null;
-    this.strokeReplayRoughnessMap = null;
+    this.strokeReveal = null;
+    /** The full shape, for a close look and for the printed card. */
+    this.fullBody = null;
+    /** A light shape for the wide view, where all twelve planets are drawn. */
+    this.wideBody = null;
+    /** The light shape once more, for the shadow on the ring during a close look. */
+    this.shadowBody = null;
     this.sculptedArtworkGroup = null;
     this._themeTerrainFeatures = [];
     this._themeHolidayDecorations = [];
@@ -100,6 +107,7 @@ export class PlanetEntity {
     this.a = 0;
     this.e = 0;
     this.i = 0;
+    this.n = 0;
     this.spin = 0;
     this.M0 = 0;
 
@@ -128,10 +136,27 @@ export class PlanetEntity {
     if (this.style === 'spiky') this.addMountainRanges();
     this.addSelectedCompanions();
 
-    this.ring = scene.createOrbitRing(this.a, this.e, this.i);
-    scene.add(this.ring);
+    this.lineColor = this.normalizeFeatureColor(payload.body_color, DEFAULT_LINE_COLOR);
+    this.orbitLine = null;
+    this.joinOrbitLine();
     // Scale-in waits until the manifest surface is on screen, so a celebrating
     // planet does not finish growing while it is still hidden.
+  }
+
+  /** Move to another orbit, for a planet that has to make room for one that was there first. */
+  takeOrbit(orbit) {
+    Object.assign(this, orbit);
+    this.joinOrbitLine();
+  }
+
+  joinOrbitLine() {
+    const { orbitLines } = this.scene;
+    orbitLines.leave(this.orbitLine);
+    this.orbitLine = orbitLines.join(this, {
+      colour: this.lineColor,
+      position: this.mesh.position,
+      clear: this.style === 'ringed' ? RING_OUTER_RADIUS : undefined,
+    });
   }
 
   normalizeFeatureColor(value, fallback) {
@@ -301,66 +326,16 @@ export class PlanetEntity {
   createCompanion(type) {
     switch (type) {
       case 'moon':
-        return new THREE.Mesh(
-          new THREE.SphereGeometry(0.24, 24, 20),
-          createPolishedFeatureMaterial(0xbfc5d1, { roughness: 0.72, clearcoat: 0.12 }),
-        );
+        return createMoon();
       case 'stars':
-        return this.createStars();
+        return createStars();
       case 'satellite':
-        return this.createSatellite();
+        return createSatellite();
       case 'astronaut':
         return this.createAstronaut();
       default:
         return null;
     }
-  }
-
-  createStars() {
-    const group = new THREE.Group();
-    const positions = [
-      [-0.18, 0.06, 0],
-      [0.16, 0.16, 0.04],
-      [0.08, -0.15, -0.03],
-      [-0.05, 0.26, 0.02],
-    ];
-    positions.forEach((position, index) => {
-      const star = new THREE.Mesh(
-        new THREE.OctahedronGeometry(index === 0 ? 0.1 : 0.075, 0),
-        new THREE.MeshBasicMaterial({ color: index % 2 === 0 ? 0xffef72 : 0xffbd4a }),
-      );
-      star.position.set(...position);
-      group.add(star);
-    });
-    return group;
-  }
-
-  createSatellite() {
-    const group = new THREE.Group();
-    const bodyMaterial = new THREE.MeshStandardMaterial({
-      color: 0xd6dbe3,
-      roughness: 0.35,
-      metalness: 0.65,
-    });
-    const panelMaterial = new THREE.MeshStandardMaterial({
-      color: 0x2878d0,
-      roughness: 0.45,
-      metalness: 0.3,
-    });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 0.28), bodyMaterial);
-    const left = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.025, 0.2),
-      panelMaterial.clone(),
-    );
-    const right = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.025, 0.2),
-      panelMaterial.clone(),
-    );
-    left.position.x = -0.29;
-    right.position.x = 0.29;
-    group.add(body, left, right);
-    group.scale.setScalar(0.9);
-    return group;
   }
 
   createAstronaut() {
@@ -378,10 +353,11 @@ export class PlanetEntity {
     const animatedTime = t * speed;
     this.mesh.position.copy(this.animator.positionOnOrbit(this, animatedTime));
     this.mesh.rotation.y += this.spin * 0.01 * speed;
+    this.orbitLine.angle = this.M0 + this.n * animatedTime;
 
-    this.decorations.forEach((decoration, index) => {
-      decoration.position.copy(this.mesh.position);
-      decoration.rotation.z += 0.0015 * (index + 1) * speed;
+    this.decorations.forEach((ring) => {
+      ring.position.copy(this.mesh.position);
+      if (this.scene.viewer) faceRingToViewer(ring, this.scene.viewer);
     });
     this.updateCompanions(animatedTime);
 
@@ -428,6 +404,23 @@ export class PlanetEntity {
     });
   }
 
+  /** Whether the drawing is on the planet, so that it can be shown. */
+  get isFinished() {
+    return Boolean(this.mesh.visible && this.mesh.material.userData.kidsGalaxyManifestStrokeSurface);
+  }
+
+  /**
+   * The body with every stroke in its shape for a close look, the light one from
+   * afar. The shadow on the ring always comes from the light one.
+   */
+  showFullBody(close) {
+    if (this.disposed || !this.wideBody) return;
+    this.mesh.geometry = close ? this.fullBody : this.wideBody;
+    if (!this.shadowBody) return;
+    this.shadowBody.visible = close;
+    this.mesh.castShadow = !close;
+  }
+
   applyTexture(texture) {
     composeApplyTexture(this, texture, (nextTexture) => this.applyBaseTexture(nextTexture));
   }
@@ -455,7 +448,7 @@ export class PlanetEntity {
   disposeObject(object) {
     this.scene.remove(object);
     object.traverse((child) => {
-      if (child.geometry) child.geometry.dispose();
+      if (child.geometry && !child.geometry.userData.kidsGalaxyShared) child.geometry.dispose();
       if (!child.material) return;
       const materials = Array.isArray(child.material) ? child.material : [child.material];
       materials.forEach((material) => {
@@ -476,19 +469,16 @@ export class PlanetEntity {
     });
     this.retiredResources = [];
     this.atmosphereRim = null;
-    this.strokeReplayColourMap = null;
-    this.strokeReplayWorkingCanvas = null;
-    this.strokeReplayColourImage = null;
-    this.strokeReplayRevealImage = null;
-    this.strokeReplayBody = null;
-    this.strokeReplayAoMap = null;
-    this.strokeReplayRoughnessMap = null;
+    forgetStrokeReveal(this);
+    // The mesh frees the one it shows; the other is freed here.
+    this.fullBody?.dispose();
+    this.wideBody?.dispose();
+    this.fullBody = null;
+    this.wideBody = null;
     this.reliefMap = null;
     this.accentMask = null;
     this.decorations.forEach((object) => this.disposeObject(object));
     this.companions.forEach(({ object }) => this.disposeObject(object));
-    this.scene.remove(this.ring);
-    this.ring.geometry.dispose();
-    this.ring.material.dispose();
+    this.scene.orbitLines.leave(this.orbitLine);
   }
 }

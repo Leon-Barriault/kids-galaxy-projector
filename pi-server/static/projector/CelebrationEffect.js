@@ -6,19 +6,30 @@ const FIREWORK_THEMES = new Set(['canada-day', 'fete-nationale', 'new-year']);
 
 /** Owns the projector's DOM feedback for arrivals, localization and empty state. */
 export class CelebrationEffect {
-  constructor({ planetNameEl, statusEl, celebrationEl, sparklesEl, badgeLabelEl, hintEl }) {
+  constructor({ captionEl, kickerEl, planetNameEl, statusEl, celebrationEl, sparklesEl, badgeLabelEl }) {
+    this.captionEl = captionEl;
+    this.kickerEl = kickerEl;
     this.planetNameEl = planetNameEl;
     this.statusEl = statusEl;
     this.celebrationEl = celebrationEl;
     this.sparklesEl = sparklesEl;
     this.badgeLabelEl = badgeLabelEl;
-    this.hintEl = hintEl;
     this.timer = null;
     this.language = 'en';
     this.theme = 'default';
-    this.state = 'waiting';
+    /** The newest planet, or null while the wall waits for one. */
     this.lastName = null;
+    /** The planet the camera visits, if it does. */
+    this.visit = null;
+    /** The planet that was welcomed last. */
+    this.announced = null;
+    this.textureFailed = false;
+    this.recovering = false;
     this.setLanguage(this.language);
+    // A name is measured to fit, so measure it again in the real letters and
+    // when the wall changes size.
+    document.fonts?.ready.then(() => fitPlanetName(this.planetNameEl));
+    window.addEventListener('resize', () => fitPlanetName(this.planetNameEl));
   }
 
   copy() {
@@ -39,11 +50,14 @@ export class CelebrationEffect {
     this.clearCelebration();
   }
 
+  clearTimer() {
+    if (this.timer === null) return;
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+
   clearCelebration() {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
+    this.clearTimer();
     this.celebrationEl?.classList.remove('show');
     this.sparklesEl?.replaceChildren();
     this.planetNameEl?.classList.remove('celebrate');
@@ -55,21 +69,37 @@ export class CelebrationEffect {
     const copy = this.copy();
     if (copy.title) document.title = copy.title;
     if (this.badgeLabelEl) this.badgeLabelEl.textContent = copy.badge;
-    if (this.hintEl) this.hintEl.textContent = copy.orbitHint;
+    this.writeCaption();
 
-    if (this.state === 'waiting') {
-      if (this.planetNameEl) this.planetNameEl.textContent = copy.waiting;
-      this.setStatus(copy.drawHint);
-    } else if (this.state === 'texture-failed') {
-      this.setStatus(copy.textureFailed);
-    } else {
-      this.setStatus(copy.drawHint);
-    }
-
-    if (this.celebrationEl?.classList.contains('show') && this.lastName) {
+    if (this.celebrationEl?.classList.contains('show')) {
       const msg = this.celebrationEl.querySelector('.msg');
-      if (msg) msg.textContent = this.joinedSky(this.lastName);
+      if (msg) msg.textContent = this.joinedSky(this.announced);
     }
+  }
+
+  /**
+   * The planet that is visited, the newest one, or that the wall waits for one, and
+   * one sentence. A visit without a name leaves the words out.
+   */
+  writeCaption() {
+    this.captionEl?.classList.toggle('without-caption', this.visit?.name === '');
+    if (this.visit?.name === '') return;
+    const copy = this.copy();
+    const name = this.visit?.name ?? this.lastName;
+    if (this.kickerEl) {
+      this.kickerEl.textContent = this.visit ? copy.visiting : name === null ? '' : copy.newest;
+    }
+    if (this.planetNameEl) {
+      this.planetNameEl.textContent = name ?? copy.waiting;
+      fitPlanetName(this.planetNameEl);
+    }
+    if (this.statusEl) this.statusEl.textContent = this.sentence(copy);
+  }
+
+  sentence(copy) {
+    if (this.recovering) return copy.recovering;
+    if (this.textureFailed) return copy.textureFailed;
+    return this.lastName === null ? copy.drawHint : copy.orbitHint;
   }
 
   displayName(payload) {
@@ -77,12 +107,11 @@ export class CelebrationEffect {
   }
 
   setPlanetName(name, celebrate = false) {
-    this.state = 'planet';
     this.lastName = name;
+    this.textureFailed = false;
+    this.writeCaption();
     if (!this.planetNameEl) return;
-    this.planetNameEl.textContent = '🌍 ' + name;
     this.planetNameEl.classList.add('visible');
-    fitPlanetName(this.planetNameEl);
     if (!celebrate) return;
 
     this.planetNameEl.classList.remove('celebrate');
@@ -90,38 +119,27 @@ export class CelebrationEffect {
     this.planetNameEl.classList.add('celebrate');
   }
 
-  setStatus(message) {
-    if (this.statusEl) this.statusEl.textContent = message;
-  }
-
   resetWaiting() {
-    this.state = 'waiting';
     this.lastName = null;
-    if (this.planetNameEl) {
-      this.planetNameEl.textContent = this.copy().waiting;
-      this.planetNameEl.classList.remove('celebrate');
-      fitPlanetName(this.planetNameEl);
-    }
-    this.setStatus(this.copy().drawHint);
+    this.textureFailed = false;
+    this.writeCaption();
+    this.planetNameEl?.classList.add('visible');
+    this.planetNameEl?.classList.remove('celebrate');
   }
 
   textureLoadFailed() {
-    this.state = 'texture-failed';
-    this.setStatus(this.copy().textureFailed);
+    this.textureFailed = true;
+    this.writeCaption();
   }
 
   showRecovering() {
-    this.setStatus(this.copy().recovering);
+    this.recovering = true;
+    this.writeCaption();
   }
 
   restoreStatus() {
-    if (this.state === 'waiting') {
-      this.setStatus(this.copy().drawHint);
-    } else if (this.state === 'texture-failed') {
-      this.setStatus(this.copy().textureFailed);
-    } else {
-      this.setStatus(this.copy().drawHint);
-    }
+    this.recovering = false;
+    this.writeCaption();
   }
 
   sparkleShape(el, index) {
@@ -177,29 +195,61 @@ export class CelebrationEffect {
     }
   }
 
+  /** Welcome a new planet seen from afar. */
   show(payload) {
     const name = this.displayName(payload);
     const effect = this.arrivalEffect();
     this.setPlanetName(name, effect.celebrate);
     if (!effect.celebrate) return;
 
-    if (FIREWORK_THEMES.has(this.theme)) {
-      const first = Math.ceil(effect.count * 0.58);
-      this.burstSparkles(first, effect.colors, 0.43, 0.34);
-      this.burstSparkles(effect.count - first, effect.colors, 0.58, 0.3);
-    } else {
-      this.burstSparkles(effect.count, effect.colors);
-    }
-
-    if (!this.celebrationEl) return;
-    const msg = this.celebrationEl.querySelector('.msg');
-    if (msg) msg.textContent = this.joinedSky(name);
-    this.celebrationEl.classList.add('show');
-
-    if (this.timer !== null) clearTimeout(this.timer);
+    this.burst(effect, FIREWORK_THEMES.has(this.theme) ? [[0.43, 0.34], [0.58, 0.3]] : [[0.5, 0.35]]);
+    this.announce(name, { near: false });
     this.timer = setTimeout(() => {
-      this.celebrationEl.classList.remove('show');
+      this.celebrationEl?.classList.remove('show');
       this.timer = null;
     }, 2800);
+  }
+
+  /** Welcome a new planet while the camera is near it: it fills the right half. */
+  welcomeNear(payload) {
+    const effect = this.arrivalEffect();
+    if (!effect.celebrate) {
+      this.finishVisit();
+      return;
+    }
+    this.burst(effect, [[0.6, 0.3], [0.8, 0.3]]);
+    this.announce(this.displayName(payload), { near: true });
+  }
+
+  /**
+   * The camera is on its way to a planet. A planet without a name, and a new one
+   * that is not painted yet, have the wall to themselves.
+   */
+  startVisit(name) {
+    this.clearCelebration();
+    this.visit = { name: name || '' };
+    this.writeCaption();
+  }
+
+  /** The camera turns back: name the newest planet again. */
+  finishVisit() {
+    this.visit = null;
+    this.celebrationEl?.classList.remove('show');
+    this.writeCaption();
+  }
+
+  announce(name, { near }) {
+    this.clearTimer();
+    this.announced = name;
+    const msg = this.celebrationEl?.querySelector('.msg');
+    if (!msg) return;
+    msg.textContent = this.joinedSky(name);
+    this.celebrationEl.classList.toggle('near', near);
+    this.celebrationEl.classList.add('show');
+  }
+
+  burst({ count, colors }, places) {
+    const share = Math.ceil(count / places.length);
+    places.forEach(([x, y]) => this.burstSparkles(share, colors, x, y));
   }
 }

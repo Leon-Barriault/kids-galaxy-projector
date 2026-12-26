@@ -1,7 +1,7 @@
 /**
- * The per-planet surface maps, built from a drawing manifest: albedo, the relief
+ * The per-planet surface maps, built from a drawing manifest: colour, the relief
  * height field, crease occlusion and roughness, plus the per-stroke diagnostics
- * the acceptance scripts read.
+ * the acceptance scripts read. The colours are painted by PaintedColour.js.
  *
  * Pure data work - no three.js, no DOM beyond a 2D canvas - so the same code
  * runs in ManifestMapsWorker.js off the main thread, or on the page as a
@@ -18,18 +18,29 @@ import {
   sampleDiscOntoSphere,
   strokeWidthInDiscRadii,
 } from './FrontViewProjection.js';
-import { bevelProfile, buildCreaseAoCanvas, createCanvas, edgeSeedDistance } from './ReliefFields.js';
+import { gapsBetweenBands, paintDisc, paintRibbons, traceRoundPlanet } from './PaintedColour.js';
 import {
-  createPathClock,
-  createPaintTimeline,
-  paintTimeForStroke,
-} from './StrokePaintTimeline.js';
+  AO_TEXELS,
+  bevelProfile,
+  buildCreaseAoCanvas,
+  createCanvas,
+  edgeSeedDistance,
+  softenRelief,
+} from './ReliefFields.js';
+import { createPathClock, PaintTimeline, paintTimeForStroke } from './StrokePaintTimeline.js';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export const TEXTURE_WIDTH = 512;
 export const TEXTURE_HEIGHT = 256;
+/** How dull the bare planet is, of 255. Paint is shinier the higher it stands. */
+export const BARE_ROUGHNESS = 238;
+/**
+ * The soft shadow beside a line appears together with the line. The time is handed
+ * on from neighbour to neighbour, and a slanted way takes a few steps more.
+ */
+export const PAINT_TIME_REACH = AO_TEXELS + 3;
 const POLE_CLAIM_THRESHOLD = 0.22;
 // The widest run of background the gap fill will bridge, as a fraction of
 // latitude. Without a ceiling it bridged any gap at all, so a child drawing two
@@ -41,7 +52,7 @@ const POLE_CLAIM_THRESHOLD = 0.22;
 // approaching a quarter of the planet is a decision. 0.22 sits above the 0.16
 // that the export contract requires be bridgeable and well below the 0.40 that
 // was being swallowed.
-const MAX_INTERNAL_GAP_FRACTION = 0.22;
+const TALLEST_GAP = 0.22 * TEXTURE_HEIGHT;
 const VERTICAL_ASPECT_THRESHOLD = 1.55;
 const HORIZONTAL_POLE_ASPECT_THRESHOLD = 1.1;
 const WRAP_ASPECT_THRESHOLD = 0.72;
@@ -237,107 +248,69 @@ function strokeProjection(stroke, strokeIndex) {
  * ownership map and the relief follows, because relief is computed from
  * ownership a few lines further down.
  *
- * It also drops a texel-colour distance test in favour of the ownership map,
- * which is exact. The old pass had to ask "is this pixel close to the background
- * colour", which cannot distinguish unpainted body from a stroke the child
- * happened to paint in their background colour.
+ * It reads the ownership map, which is exact: a test on colours cannot tell
+ * unpainted body from a stroke painted in the background colour. The colours of
+ * the same gaps are closed at full size by PaintedColour, with the same rule.
  */
-export function fillInternalBandGaps(owner, colour, coverage, projections, paintAt = null) {
-  const bandCentres = projections
-    .filter((projection) => projection.wrapsLongitude)
-    .map((projection) => projection.centerY);
-  if (bandCentres.length < 2) return { texels: 0, widestRun: 0 };
-
+export function fillInternalBandGaps(owner, coverage, projections, timeline = null) {
   let texels = 0;
   let widestRun = 0;
-
-  for (let u = 0; u < TEXTURE_WIDTH; u += 1) {
-    let v = 0;
-    while (v < TEXTURE_HEIGHT) {
-      if (owner[v * TEXTURE_WIDTH + u] >= 0) {
-        v += 1;
-        continue;
-      }
-      const start = v;
-      while (v < TEXTURE_HEIGHT && owner[v * TEXTURE_WIDTH + u] < 0) v += 1;
-      const end = v - 1;
-
-      // Touching either pole makes this the outside, not a gap.
-      if (start === 0 || end === TEXTURE_HEIGHT - 1) continue;
-
-      const midY = ((start + end) * 0.5) / Math.max(1, TEXTURE_HEIGHT - 1);
-      const bracketed =
-        bandCentres.some((centre) => centre < midY) && bandCentres.some((centre) => centre > midY);
-      if (!bracketed) continue;
-
-      // Wide enough to be the child's own background rather than a sliver the
-      // projection opened up.
-      if (end - start + 1 > MAX_INTERNAL_GAP_FRACTION * TEXTURE_HEIGHT) continue;
-
-      const above = (start - 1) * TEXTURE_WIDTH + u;
-      const below = (end + 1) * TEXTURE_WIDTH + u;
-      if (owner[above] < 0 || owner[below] < 0) continue;
-
-      widestRun = Math.max(widestRun, end - start + 1);
-      for (let row = start; row <= end; row += 1) {
-        const texel = row * TEXTURE_WIDTH + u;
-        // Nearer neighbour wins, so a gap between two different colours splits
-        // down the middle rather than picking one arbitrarily. Ownership and
-        // colour are taken from the same source texel, which is what keeps the
-        // albedo edge on the bevel wall instead of a few texels off it.
-        const source = row - start + 1 <= end - row + 1 ? above : below;
-        owner[texel] = owner[source];
-        colour[texel * 3] = colour[source * 3];
-        colour[texel * 3 + 1] = colour[source * 3 + 1];
-        colour[texel * 3 + 2] = colour[source * 3 + 2];
-        // Filled, not feathered: this texel is interior paint now, so it must
-        // not be treated as a partly covered edge by the relief pass.
-        coverage[texel] = 1;
-        // Gap fill is part of the finished surface, so it appears as the
-        // replay settles rather than while a neighbouring stroke is drawing.
-        if (paintAt) paintAt[texel] = 1;
-        texels += 1;
-      }
+  const gaps = gapsBetweenBands({
+    width: TEXTURE_WIDTH,
+    height: TEXTURE_HEIGHT,
+    isPainted: (texel) => owner[texel] >= 0,
+    centres: bandCentres(projections),
+    tallest: TALLEST_GAP,
+  });
+  for (const { column, from, to } of gaps) {
+    widestRun = Math.max(widestRun, to - from + 1);
+    // The bands meet now, so what used to be their edge is inside the paint.
+    for (const row of [from - 2, from - 1, to + 1, to + 2]) {
+      const edge = row * TEXTURE_WIDTH + column;
+      if (owner[edge] >= 0) coverage[edge] = 1;
+    }
+    for (let row = from; row <= to; row += 1) {
+      const texel = row * TEXTURE_WIDTH + column;
+      // Nearer neighbour wins, so a gap between two strokes splits down the
+      // middle rather than picking one arbitrarily.
+      owner[texel] = owner[(row - from <= to - row ? from - 1 : to + 1) * TEXTURE_WIDTH + column];
+      // Filled, not feathered: this texel is interior paint now, so it must
+      // not be treated as a partly covered edge by the relief pass.
+      coverage[texel] = 1;
+      // Gap fill is part of the finished surface, so it appears as the
+      // replay settles rather than while a neighbouring stroke is drawing.
+      timeline?.cover(texel, owner[texel], 1, -1);
+      texels += 1;
     }
   }
-
   return { texels, widestRun };
 }
 
-function drawProjectedStroke(mask, projection) {
+/** Where the bands that go right round the planet sit, from pole to pole. */
+function bandCentres(projections) {
+  return projections
+    .filter((projection) => projection.wrapsLongitude)
+    .map((projection) => projection.centerY);
+}
+
+/** A stroke of the classic look in texels of the map: a line that may run right round. */
+function ribbonOf(projection) {
+  return {
+    lineWidth: Math.max(2, projection.widthNormalized * TEXTURE_HEIGHT),
+    points: projection.points.map(([x, y]) => [x * TEXTURE_WIDTH, y * (TEXTURE_HEIGHT - 1)]),
+  };
+}
+
+function drawRibbon(mask, ribbon) {
   const context = mask?.getContext('2d', { alpha: true, willReadFrequently: true });
   if (!context) return null;
   context.clearRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
   context.strokeStyle = '#ffffff';
   context.lineCap = 'round';
   context.lineJoin = 'round';
-  context.lineWidth = Math.max(2, projection.widthNormalized * TEXTURE_HEIGHT);
-  for (const shift of [-TEXTURE_WIDTH, 0, TEXTURE_WIDTH]) {
-    context.beginPath();
-    projection.points.forEach(([x, y], index) => {
-      const px = x * TEXTURE_WIDTH + shift;
-      const py = y * (TEXTURE_HEIGHT - 1);
-      if (index === 0) context.moveTo(px, py);
-      else context.lineTo(px, py);
-    });
-    context.stroke();
-  }
+  context.lineWidth = ribbon.lineWidth;
+  traceRoundPlanet(context, ribbon.points, TEXTURE_WIDTH);
   return context.getImageData(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT).data;
-}
-
-function paintRows(owner, colour, projection, from, to, paintAt = null, strokeCount = 1, strokeOrder = 0) {
-  const start = Math.max(0, Math.floor(from));
-  const end = Math.min(TEXTURE_HEIGHT - 1, Math.ceil(to));
-  for (let v = start; v <= end; v += 1) {
-    for (let u = 0; u < TEXTURE_WIDTH; u += 1) {
-      const texel = v * TEXTURE_WIDTH + u;
-      owner[texel] = projection.strokeIndex;
-      colour[texel * 3] = projection.colour[0];
-      colour[texel * 3 + 1] = projection.colour[1];
-      colour[texel * 3 + 2] = projection.colour[2];
-      if (paintAt) paintAt[texel] = paintTimeForStroke(strokeOrder, strokeCount, 1);
-    }
-  }
 }
 
 function choosePoleOwners(projections) {
@@ -364,31 +337,17 @@ function choosePoleOwners(projections) {
   return { north: north?.strokeIndex ?? -1, south: south?.strokeIndex ?? -1 };
 }
 
-function closePole(owner, colour, projection, poleOwners, paintAt = null, strokeCount = 1, strokeOrder = 0) {
+/** Rows of the map a stroke covers all the way round because it closes a pole. */
+function capRows(projection, poleOwners) {
+  const last = TEXTURE_HEIGHT - 1;
+  const caps = [];
   if (projection.strokeIndex === poleOwners.north) {
-    paintRows(
-      owner,
-      colour,
-      projection,
-      0,
-      projection.bandTo * (TEXTURE_HEIGHT - 1),
-      paintAt,
-      strokeCount,
-      strokeOrder,
-    );
+    caps.push([0, Math.min(last, Math.ceil(projection.bandTo * last))]);
   }
   if (projection.strokeIndex === poleOwners.south) {
-    paintRows(
-      owner,
-      colour,
-      projection,
-      projection.bandFrom * (TEXTURE_HEIGHT - 1),
-      TEXTURE_HEIGHT - 1,
-      paintAt,
-      strokeCount,
-      strokeOrder,
-    );
+    caps.push([Math.max(0, Math.floor(projection.bandFrom * last)), last]);
   }
+  return caps;
 }
 
 function normalizedMetricScores(projections, selector) {
@@ -525,33 +484,46 @@ export function roundedRelief(owner, profiles, coverage) {
   return { height, distance };
 }
 
-function scalarCanvas(height, writer) {
+/** A picture as large as the relief. `paint` writes the three channels of a texel. */
+function paintedCanvas(paint) {
   const canvas = createCanvas(TEXTURE_WIDTH, TEXTURE_HEIGHT);
   const context = canvas?.getContext('2d', { alpha: false });
   if (!context) return null;
-  const values = context.createImageData(TEXTURE_WIDTH, TEXTURE_HEIGHT);
-  for (let index = 0; index < height.length; index += 1) {
-    const value = writer(height[index]);
-    values.data[index * 4] = value;
-    values.data[index * 4 + 1] = value;
-    values.data[index * 4 + 2] = value;
-    values.data[index * 4 + 3] = 255;
+  const picture = context.createImageData(TEXTURE_WIDTH, TEXTURE_HEIGHT);
+  const { data } = picture;
+  for (let texel = 0, at = 0; at < data.length; texel += 1, at += 4) {
+    paint(texel, data, at);
+    data[at + 3] = 255;
   }
-  context.putImageData(values, 0, 0);
+  context.putImageData(picture, 0, 0);
   return canvas;
 }
 
-export function buildManifestMaps(manifest) {
-  const body = rgbOf(manifest.background_color);
-  const texels = TEXTURE_WIDTH * TEXTURE_HEIGHT;
-  const colour = new Uint8ClampedArray(texels * 3);
-  const owner = new Int32Array(texels).fill(-1);
-  for (let index = 0; index < texels; index += 1) {
-    colour[index * 3] = body[0];
-    colour[index * 3 + 1] = body[1];
-    colour[index * 3 + 2] = body[2];
-  }
+/**
+ * How the drawing is painted, for StrokeReplay.js: a picture of the times, the last
+ * line in red and the line beneath it in green, and one of the colours beneath.
+ */
+function paintingOf(timeline, owner, profiles, body) {
+  timeline.spread(owner, PAINT_TIME_REACH);
+  const { paintAt, beneath, beneathAt } = timeline;
+  const colours = new Map(profiles.map(({ strokeIndex, colour }) => [strokeIndex, rgbOf(colour)]));
+  return {
+    reveal: paintedCanvas((texel, data, at) => {
+      data[at] = Math.round(paintAt[texel] * 255);
+      data[at + 1] = Math.round(beneathAt[texel] * 255);
+    }),
+    beneath: paintedCanvas((texel, data, at) => {
+      // Where nothing lies beneath, the line itself: blending with a neighbour must
+      // not bring in a colour that neither of them has.
+      const colour = colours.get(beneath[texel]) ?? colours.get(owner[texel]) ?? body;
+      [data[at], data[at + 1], data[at + 2]] = colour;
+    }),
+  };
+}
 
+export function buildManifestMaps(manifest) {
+  const texels = TEXTURE_WIDTH * TEXTURE_HEIGHT;
+  const owner = new Int32Array(texels).fill(-1);
   const projections = manifest.strokes
     .map((stroke, strokeIndex) => strokeProjection(stroke, strokeIndex))
     .filter(Boolean);
@@ -559,90 +531,74 @@ export function buildManifestMaps(manifest) {
   const profiles = strokeProfiles(projections, poleOwners);
   const mask = createCanvas(TEXTURE_WIDTH, TEXTURE_HEIGHT);
   if (!mask) return null;
-  let renderedStrokeCount = 0;
 
   // How much of each texel the owning stroke actually covers. The canvas
   // rasteriser anti-aliases, so this is free - it was being thresholded away at
   // alpha 32 and discarded, which is what quantised every edge to whole texels.
   const coverage = new Float32Array(texels);
-  const paintAt = createPaintTimeline(texels);
+  const timeline = new PaintTimeline(TEXTURE_WIDTH, TEXTURE_HEIGHT);
   const strokeCount = Math.max(1, projections.length);
+  const strokes = [];
 
   projections.forEach((projection, strokeOrder) => {
-    const alpha = drawProjectedStroke(mask, projection);
+    const ribbon = ribbonOf(projection);
+    const alpha = drawRibbon(mask, ribbon);
     if (!alpha) return;
     const pathClock = createPathClock(projection.points);
     for (let index = 0; index < texels; index += 1) {
       const covered = alpha[index * 4 + 3] / 255;
       if (covered <= 0.01) continue;
-      // Ownership still flips at the halfway point, so the geometric edge and
-      // the colour edge agree; coverage records where inside the texel it fell.
-      if (covered >= 0.5) {
-        owner[index] = projection.strokeIndex;
-        colour[index * 3] = projection.colour[0];
-        colour[index * 3 + 1] = projection.colour[1];
-        colour[index * 3 + 2] = projection.colour[2];
-      } else {
-        // Partly covered and not claimed: blend so the albedo edge is as smooth
-        // as the geometry edge rather than a hard texel step beside it.
-        const keep = 1 - covered;
-        colour[index * 3] = colour[index * 3] * keep + projection.colour[0] * covered;
-        colour[index * 3 + 1] = colour[index * 3 + 1] * keep + projection.colour[1] * covered;
-        colour[index * 3 + 2] = colour[index * 3 + 2] * keep + projection.colour[2] * covered;
-      }
-      if (covered > coverage[index]) coverage[index] = covered;
       const u = (index % TEXTURE_WIDTH) / TEXTURE_WIDTH;
       const v = Math.floor(index / TEXTURE_WIDTH) / Math.max(1, TEXTURE_HEIGHT - 1);
-      paintAt[index] = paintTimeForStroke(
-        strokeOrder,
-        strokeCount,
-        pathClock(u, v),
-      );
+      const time = paintTimeForStroke(strokeOrder, strokeCount, pathClock(u, v));
+      timeline.cover(index, projection.strokeIndex, time, owner[index]);
+      // Ownership flips at the halfway point, which is where the painted colour
+      // changes too; coverage records where inside the texel the edge fell.
+      if (covered >= 0.5) owner[index] = projection.strokeIndex;
+      if (covered > coverage[index]) coverage[index] = covered;
     }
-    closePole(owner, colour, projection, poleOwners, paintAt, strokeCount, strokeOrder);
-    renderedStrokeCount += 1;
+    const caps = capRows(projection, poleOwners);
+    for (const [from, to] of caps) {
+      const time = paintTimeForStroke(strokeOrder, strokeCount, 1);
+      for (let index = from * TEXTURE_WIDTH; index < (to + 1) * TEXTURE_WIDTH; index += 1) {
+        timeline.cover(index, projection.strokeIndex, time, owner[index]);
+        owner[index] = projection.strokeIndex;
+      }
+    }
+    strokes.push({ ...ribbon, caps, colour: projection.colour });
   });
 
   // Before the relief pass, so a bridged gap is raised by the same code that
   // raises everything else rather than by a later correction.
-  const gaps = fillInternalBandGaps(owner, colour, coverage, projections, paintAt);
+  const gaps = fillInternalBandGaps(owner, coverage, projections, timeline);
 
   return finishManifestMaps({
     owner,
-    colour,
+    colour: paintRibbons({
+      body: rgbOf(manifest.background_color),
+      strokes,
+      centres: bandCentres(projections),
+      tallest: TALLEST_GAP,
+      width: TEXTURE_WIDTH,
+      height: TEXTURE_HEIGHT,
+    }),
     coverage,
     profiles,
     gaps,
-    renderedStrokeCount,
+    renderedStrokeCount: strokes.length,
     poleOwners,
-    paintAt,
+    timeline,
+    body: rgbOf(manifest.background_color),
   });
 }
 
 /**
- * Relief, albedo, occlusion and roughness from finished ownership maps.
+ * Relief, occlusion and roughness from finished ownership maps.
  *
  * Shared by both projections so the painted-toy finish cannot drift between
  * them: whichever way the drawing was laid onto the sphere, the paint is
  * raised, creased and coated by exactly the same code.
  */
-function revealCanvasFromTimeline(paintAt) {
-  if (!paintAt) return null;
-  const canvas = createCanvas(TEXTURE_WIDTH, TEXTURE_HEIGHT);
-  const context = canvas?.getContext('2d', { alpha: false });
-  if (!context) return null;
-  const image = context.createImageData(TEXTURE_WIDTH, TEXTURE_HEIGHT);
-  for (let index = 0; index < paintAt.length; index += 1) {
-    const value = Math.round(clamp(paintAt[index], 0, 1) * 255);
-    image.data[index * 4] = value;
-    image.data[index * 4 + 1] = value;
-    image.data[index * 4 + 2] = value;
-    image.data[index * 4 + 3] = 255;
-  }
-  context.putImageData(image, 0, 0);
-  return canvas;
-}
-
 function finishManifestMaps({
   owner,
   colour,
@@ -651,27 +607,12 @@ function finishManifestMaps({
   gaps,
   renderedStrokeCount,
   poleOwners,
-  paintAt = null,
+  timeline,
+  body,
 }) {
-  const texels = TEXTURE_WIDTH * TEXTURE_HEIGHT;
-  const { height, distance } = roundedRelief(owner, profiles, coverage);
-  const colourCanvas = createCanvas(TEXTURE_WIDTH, TEXTURE_HEIGHT);
-  const context = colourCanvas?.getContext('2d', { alpha: false });
-  if (!context) return null;
-  // Albedo is the stroke colour the tablet sent and nothing else. The edge
-  // darkening that used to be multiplied in here is an aoMap now: baked into the
-  // colour it dimmed the diffuse term while clearcoat and environment reflection
-  // carried on over the top at full strength, so the crease washed out and the
-  // flat colours went muddy at the same time.
-  const image = context.createImageData(TEXTURE_WIDTH, TEXTURE_HEIGHT);
-  for (let index = 0; index < texels; index += 1) {
-    image.data[index * 4] = colour[index * 3];
-    image.data[index * 4 + 1] = colour[index * 3 + 1];
-    image.data[index * 4 + 2] = colour[index * 3 + 2];
-    image.data[index * 4 + 3] = 255;
-  }
-  context.putImageData(image, 0, 0);
-
+  if (!colour) return null;
+  const { height: sharp, distance } = roundedRelief(owner, profiles, coverage);
+  const height = softenRelief(sharp, coverage, TEXTURE_WIDTH, TEXTURE_HEIGHT);
   const diagnostics = profiles.map((profile) => ({
     strokeId: profile.strokeId,
     strokeIndex: profile.strokeIndex,
@@ -682,7 +623,9 @@ function finishManifestMaps({
     components: { ...profile.components },
   }));
   return {
-    colour: colourCanvas,
+    // The stroke colours the tablet sent and nothing else. Creases are darkened
+    // by the occlusion map: baked in here they made the flat colours muddy.
+    colour,
     // No height canvas: the relief is in the vertices, so handing a
     // displacementMap to the material as well would raise every stroke twice.
     reliefField: height,
@@ -692,7 +635,9 @@ function finishManifestMaps({
       width: TEXTURE_WIDTH,
       height: TEXTURE_HEIGHT,
     }),
-    roughness: scalarCanvas(height, (relief) => 238 - relief * 72),
+    roughness: paintedCanvas((texel, data, at) => {
+      data.fill(BARE_ROUGHNESS - height[texel] * 72, at, at + 3);
+    }),
     internalGapTexels: gaps.texels,
     internalGapWidestRun: gaps.widestRun,
     strokeCount: renderedStrokeCount,
@@ -700,7 +645,7 @@ function finishManifestMaps({
     strokeProfiles: diagnostics,
     northPoleStroke: poleOwners.north,
     southPoleStroke: poleOwners.south,
-    reveal: revealCanvasFromTimeline(paintAt),
+    ...paintingOf(timeline, owner, profiles, body),
   };
 }
 
@@ -708,40 +653,27 @@ function finishManifestMaps({
  * Rasterise the manifest strokes in the disc the child actually saw.
  *
  * Same ownership rule as the classic pass - the owning stroke flips at half
- * coverage and partial texels blend - only in disc space and without any of
- * the ribbon, pole or gap interpretation, because in this projection nothing
- * needs interpreting: a mark stays where it was drawn.
+ * coverage - only in disc space and without any of the ribbon, pole or gap
+ * interpretation, because in this projection nothing needs interpreting: a mark
+ * stays where it was drawn.
+ *
+ * @param {any[]} strokes `strokeIndex`, and `points` and `lineWidth` in disc radii
  */
-function rasteriseDisc(manifest, projections) {
+function rasteriseDisc(strokes) {
   const size = DISC_RASTER_SIZE;
   const texels = size * size;
-  const body = rgbOf(manifest.background_color);
   const owner = new Int32Array(texels).fill(-1);
-  const colour = new Uint8ClampedArray(texels * 3);
   const coverage = new Float32Array(texels);
-  const paintAt = createPaintTimeline(texels);
-  for (let index = 0; index < texels; index += 1) {
-    colour[index * 3] = body[0];
-    colour[index * 3 + 1] = body[1];
-    colour[index * 3 + 2] = body[2];
-  }
+  const timeline = new PaintTimeline(size, size);
 
   const mask = createCanvas(size, size);
   const context = mask?.getContext('2d', { alpha: true, willReadFrequently: true });
   if (!context) return null;
-  const geometry = discGeometryOf(manifest.canvas);
   const half = size / 2;
-  const toPixel = (point) => {
-    const [dx, dy] = canvasPointToDisc(point, geometry);
-    return [half + dx * half, half + dy * half];
-  };
-
-  let strokeCount = 0;
-  const strokeTotal = Math.max(1, projections.length);
-  projections.forEach((projection, strokeOrder) => {
-    const points = normalizedPoints(manifest.strokes[projection.strokeIndex]).map(toPixel);
-    if (points.length < 2) return;
-    const lineWidth = Math.max(2, strokeWidthInDiscRadii(projection.widthNormalized) * half);
+  strokes.forEach((stroke, strokeOrder) => {
+    /** @type {Array<[number, number]>} */
+    const points = stroke.points.map(([x, y]) => [half + x * half, half + y * half]);
+    const lineWidth = stroke.lineWidth * half;
     const pathClock = createPathClock(points);
 
     // Only the stroke's own footprint is read back. A full-disc read per stroke
@@ -779,29 +711,16 @@ function rasteriseDisc(manifest, projections) {
         const covered = alpha[((row - top) * boxWidth + (column - left)) * 4 + 3] / 255;
         if (covered <= 0.01) continue;
         const index = row * size + column;
-        if (covered >= 0.5) {
-          owner[index] = projection.strokeIndex;
-          colour[index * 3] = projection.colour[0];
-          colour[index * 3 + 1] = projection.colour[1];
-          colour[index * 3 + 2] = projection.colour[2];
-        } else {
-          const keep = 1 - covered;
-          colour[index * 3] = colour[index * 3] * keep + projection.colour[0] * covered;
-          colour[index * 3 + 1] = colour[index * 3 + 1] * keep + projection.colour[1] * covered;
-          colour[index * 3 + 2] = colour[index * 3 + 2] * keep + projection.colour[2] * covered;
-        }
+        const time = paintTimeForStroke(strokeOrder, strokes.length, pathClock(column, row));
+        timeline.cover(index, stroke.strokeIndex, time, owner[index]);
+        if (covered >= 0.5) owner[index] = stroke.strokeIndex;
         if (covered > coverage[index]) coverage[index] = covered;
-        paintAt[index] = paintTimeForStroke(
-          strokeOrder,
-          strokeTotal,
-          pathClock(column, row),
-        );
       }
     }
-    strokeCount += 1;
   });
 
-  return { size, owner, colour, coverage, strokeCount, paintAt };
+  const { line, paintAt, beneath, beneathAt } = timeline;
+  return { size, owner, coverage, line, paintAt, beneath, beneathAt };
 }
 
 /**
@@ -818,25 +737,41 @@ export function buildFrontViewMaps(manifest) {
     // Stroke metadata (order, width, coverage) still drives relief height. The
     // pole term does not apply here - nothing is claiming a cap.
     .map((projection) => ({ ...projection, horizontalPoleCandidate: false }));
-  const disc = rasteriseDisc(manifest, projections);
+  const geometry = discGeometryOf(manifest.canvas);
+  const strokes = projections.map((projection) => ({
+    strokeIndex: projection.strokeIndex,
+    colour: projection.colour,
+    // Never thinner than two texels of the disc the relief is read from.
+    lineWidth: Math.max(4 / DISC_RASTER_SIZE, strokeWidthInDiscRadii(projection.widthNormalized)),
+    points: normalizedPoints(manifest.strokes[projection.strokeIndex]).map((point) =>
+      canvasPointToDisc(point, geometry),
+    ),
+  }));
+  const disc = rasteriseDisc(strokes);
   if (!disc) return null;
-  const { owner, colour, coverage, paintAt } = sampleDiscOntoSphere(disc, {
+  const { owner, coverage, ...times } = sampleDiscOntoSphere(disc, {
     width: TEXTURE_WIDTH,
     height: TEXTURE_HEIGHT,
   });
+  const timeline = Object.assign(new PaintTimeline(TEXTURE_WIDTH, TEXTURE_HEIGHT), times);
   const poleOwners = { north: -1, south: -1 };
   return finishManifestMaps({
     owner,
-    colour,
+    colour: paintDisc({
+      body: rgbOf(manifest.background_color),
+      strokes,
+      width: TEXTURE_WIDTH,
+      height: TEXTURE_HEIGHT,
+    }),
     coverage,
     profiles: strokeProfiles(projections, poleOwners),
     gaps: { texels: 0, widestRun: 0 },
-    renderedStrokeCount: disc.strokeCount,
+    renderedStrokeCount: strokes.length,
     poleOwners,
-    paintAt,
+    timeline,
+    body: rgbOf(manifest.background_color),
   });
 }
-
 
 /** Maps for whichever rendering the operator chose on the manager tablet. */
 export function buildSurfaceMaps(manifest, rendering) {
@@ -846,7 +781,7 @@ export function buildSurfaceMaps(manifest, rendering) {
     : buildManifestMaps(manifest);
 }
 
-const CANVAS_KEYS = ['colour', 'occlusion', 'roughness', 'reveal'];
+const CANVAS_KEYS = ['colour', 'occlusion', 'roughness', 'reveal', 'beneath'];
 
 /**
  * Turn built maps into something postMessage can transfer: canvases become raw

@@ -128,10 +128,79 @@ export function paintTimeForStroke(strokeOrder, strokeCount, pathT) {
   return Math.max(1e-3, (order + along) / count);
 }
 
+/** The soft edge of a line lies this far outside the line itself, in texels. */
+const EDGE_REACH = 2;
+
 /**
- * @param {number} texelCount
- * @returns {Float32Array}
+ * What every texel shows while a drawing is painted: when its last line comes, and
+ * which earlier line can be seen there until then.
  */
-export function createPaintTimeline(texelCount) {
-  return new Float32Array(texelCount);
+export class PaintTimeline {
+  /**
+   * @param {number} width longitude, which wraps
+   * @param {number} height
+   */
+  constructor(width, height) {
+    this.width = width;
+    const texels = width * height;
+    /** The line that comes last, or -1 where the planet stays bare. */
+    this.line = new Int32Array(texels).fill(-1);
+    /** When it comes, 0..1. */
+    this.paintAt = new Float32Array(texels);
+    /** The line that can be seen until then, or -1 for the bare planet. */
+    this.beneath = new Int32Array(texels).fill(-1);
+    this.beneathAt = new Float32Array(texels);
+  }
+
+  /**
+   * A line comes over a texel.
+   *
+   * @param {number} texel
+   * @param {number} line
+   * @param {number} time
+   * @param {number} owner the line that filled this texel until now, or -1
+   */
+  cover(texel, line, time, owner) {
+    if (this.line[texel] !== line) {
+      // Under the soft edge of a line, what lies beneath is known already.
+      if (this.line[texel] === owner) this.beneathAt[texel] = this.paintAt[texel];
+      else if (owner < 0) this.beneathAt[texel] = 0;
+      this.beneath[texel] = owner;
+      this.line[texel] = line;
+    }
+    this.paintAt[texel] = time;
+  }
+
+  /**
+   * Let every line reach a little past its edge. The picture of the times is read
+   * with blending, and its texels are larger than those of the colours, so without
+   * this the outline of a line would show before the line. The soft shadow beside
+   * a line reaches further, but only over bare planet, which looks the same before
+   * and after.
+   *
+   * @param {Int32Array} owner the line that fills each texel in the end, or -1
+   * @param {number} reach in texels
+   */
+  spread(owner, reach) {
+    for (let step = 0; step < reach; step += 1) this.handOn(owner, step < EDGE_REACH);
+  }
+
+  handOn(owner, overOtherLines) {
+    const { width } = this;
+    const [line, time] = [this.line.slice(), this.paintAt.slice()];
+    for (let texel = 0; texel < time.length; texel += 1) {
+      if (time[texel] > 0 && !overOtherLines) continue;
+      const column = texel % width;
+      let from = texel;
+      for (const neighbour of [
+        column + 1 < width ? texel + 1 : texel + 1 - width,
+        column > 0 ? texel - 1 : texel - 1 + width,
+        texel - width,
+        texel + width,
+      ]) {
+        if (time[neighbour] > time[from] && line[neighbour] !== line[texel]) from = neighbour;
+      }
+      if (from !== texel) this.cover(texel, line[from], time[from], owner[texel]);
+    }
+  }
 }

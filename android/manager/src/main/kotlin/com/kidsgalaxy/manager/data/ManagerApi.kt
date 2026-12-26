@@ -56,6 +56,7 @@ data class BehaviorSettingsDto(
     @SerializedName("planet_rendering") val planetRendering: String = "classic",
     @SerializedName("calm_mode") val calmMode: Boolean = true,
     @SerializedName("clean_wall") val cleanWall: Boolean = false,
+    @SerializedName("planet_visits") val planetVisits: Boolean = true,
     @SerializedName("enabled_themes")
     val enabledThemes: List<String> =
         listOf(

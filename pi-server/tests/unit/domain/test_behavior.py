@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -182,6 +183,13 @@ def test_planet_speed_outside_safe_range_is_rejected(speed):
 
 def test_planet_rendering_defaults_to_classic_so_existing_walls_look_unchanged():
     assert GalaxyBehaviorSettings().planet_rendering == PlanetRendering.CLASSIC
+
+
+def test_a_new_room_shows_planets_like_the_drawing():
+    new_room = GalaxyBehaviorSettings.for_new_room()
+
+    assert new_room.planet_rendering == PlanetRendering.FRONT_VIEW
+    assert replace(new_room, planet_rendering=PlanetRendering.CLASSIC) == GalaxyBehaviorSettings()
 
 
 def test_calm_sky_defaults_to_on():

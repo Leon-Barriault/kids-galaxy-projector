@@ -1,8 +1,17 @@
 import * as THREE from 'three';
 
+import { Comet } from './Comet.js';
+import { softSprite } from './SoftSprite.js';
+
 const BELT_ROCK_COUNT = 260;
 const BELT_DUST_COUNT = 520;
-const COMET_TAIL_LENGTH = 4.2;
+/** The belt lies just outside the outer orbit. */
+export const BELT_SCALE = 0.27;
+/**
+ * Comets and passing rocks come from the edge of the wall and cross all of it.
+ * The longest path ends 29 units from the sun, short of the viewer at 34.
+ */
+export const PASSING_SCALE = 0.6;
 const FREQUENCY_SECONDS = {
   comet: {
     rare: [70, 110],
@@ -102,6 +111,7 @@ export class GalaxyEnvironment {
     group.userData.kidsGalaxyAsteroidBelt = true;
     group.rotation.x = 0.08;
     group.rotation.z = -0.04;
+    group.scale.setScalar(BELT_SCALE);
 
     const geometry = new THREE.DodecahedronGeometry(0.16, 0);
     const material = new THREE.MeshStandardMaterial({
@@ -157,11 +167,12 @@ export class GalaxyEnvironment {
       dustGeometry,
       new THREE.PointsMaterial({
         color: 0xaaa094,
-        size: 0.075,
+        size: 0.22,
         transparent: true,
         opacity: 0.52,
         sizeAttenuation: true,
         depthWrite: false,
+        map: softSprite(),
       }),
     );
     dust.userData.kidsGalaxyAsteroidBeltDust = true;
@@ -177,66 +188,22 @@ export class GalaxyEnvironment {
     start.add(miss);
     end.add(miss.clone().multiplyScalar(0.45));
 
-    const group = new THREE.Group();
-    group.userData.kidsGalaxyComet = true;
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.2, 16, 12),
-      new THREE.MeshBasicMaterial({ color: 0xe8fbff }),
-    );
-    const halo = new THREE.Mesh(
-      new THREE.SphereGeometry(0.34, 14, 10),
-      new THREE.MeshBasicMaterial({
-        color: 0x8fd8ff,
-        transparent: true,
-        opacity: 0.2,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    const tail = new THREE.Mesh(
-      new THREE.ConeGeometry(0.52, COMET_TAIL_LENGTH, 12, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: 0x9bdfff,
-        transparent: true,
-        opacity: 0.24,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    tail.userData.kidsGalaxyCometTailAntiSolar = true;
-    tail.userData.tipFacesSun = true;
-    group.add(head, halo, tail);
-    this.scene.add(group);
-
+    const comet = new Comet();
+    comet.moveTo(start.multiplyScalar(PASSING_SCALE));
+    this.scene.add(comet.group);
     this.comets.push({
-      group,
-      head,
-      halo,
-      tail,
+      comet,
       start,
-      end,
+      end: end.multiplyScalar(PASSING_SCALE),
       bornAt: this.lastTime,
       lifetime: randomBetween(13, 18),
     });
   }
 
-  updateComet(comet, t) {
-    const progress = THREE.MathUtils.clamp((t - comet.bornAt) / comet.lifetime, 0, 1);
+  updateComet({ comet, start, end, bornAt, lifetime }, t) {
+    const progress = THREE.MathUtils.clamp((t - bornAt) / lifetime, 0, 1);
     const eased = THREE.MathUtils.smoothstep(progress, 0, 1);
-    const position = new THREE.Vector3().lerpVectors(comet.start, comet.end, eased);
-    comet.head.position.copy(position);
-    comet.halo.position.copy(position);
-
-    // A comet tail is controlled by the solar wind, not by travel direction.
-    // The narrow tip/head remains sunward even after periapsis while the tail
-    // extends anti-solar, which is especially important as the comet goes away.
-    const sunward = position.clone().normalize().multiplyScalar(-1);
-    const antiSolar = sunward.clone().multiplyScalar(-1);
-    comet.tail.position.copy(position).addScaledVector(antiSolar, COMET_TAIL_LENGTH * 0.5);
-    comet.tail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sunward);
-    comet.tail.scale.x = 0.75 + Math.sin(t * 3.7) * 0.08;
-    comet.tail.scale.z = comet.tail.scale.x;
+    comet.moveTo(new THREE.Vector3().lerpVectors(start, end, eased));
     return progress >= 1;
   }
 
@@ -250,6 +217,7 @@ export class GalaxyEnvironment {
 
     const group = new THREE.Group();
     group.userData.kidsGalaxyAsteroidFlyby = true;
+    group.scale.setScalar(PASSING_SCALE);
     const count = 5 + Math.floor(Math.random() * 4);
     const geometry = new THREE.DodecahedronGeometry(0.28, 0);
     const material = new THREE.MeshStandardMaterial({
@@ -298,7 +266,7 @@ export class GalaxyEnvironment {
   }
 
   clearComets() {
-    this.comets.forEach(({ group }) => disposeObject(this.scene, group));
+    this.comets.forEach(({ comet }) => disposeObject(this.scene, comet.group));
     this.comets = [];
     this.nextCometAt = Infinity;
   }
@@ -317,9 +285,9 @@ export class GalaxyEnvironment {
       this.spawnComet();
       this.nextCometAt = this.scheduleNext('comet', this.settings.cometFrequency, t);
     }
-    this.comets = this.comets.filter((comet) => {
-      if (!this.updateComet(comet, t)) return true;
-      disposeObject(this.scene, comet.group);
+    this.comets = this.comets.filter((passing) => {
+      if (!this.updateComet(passing, t)) return true;
+      disposeObject(this.scene, passing.comet.group);
       return false;
     });
 
@@ -329,7 +297,9 @@ export class GalaxyEnvironment {
     }
     this.flybys = this.flybys.filter((flyby) => {
       const progress = THREE.MathUtils.clamp((t - flyby.bornAt) / flyby.lifetime, 0, 1);
-      flyby.group.position.lerpVectors(flyby.start, flyby.end, progress);
+      flyby.group.position
+        .lerpVectors(flyby.start, flyby.end, progress)
+        .multiplyScalar(PASSING_SCALE);
       flyby.group.rotation.x += flyby.spin;
       flyby.group.rotation.y += flyby.spin * 1.4;
       if (progress < 1) return true;

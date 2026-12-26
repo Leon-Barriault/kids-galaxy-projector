@@ -154,6 +154,65 @@ export function relaxDistanceField(distance, width, height) {
   return distance;
 }
 
+/** A texel that a stroke covers in part stands up in part, as high as the paint beside it. */
+function featherEdges(height, coverage, width, rows) {
+  const feathered = height.slice();
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < width; column += 1) {
+      const texel = row * width + column;
+      const covered = coverage[texel];
+      if (covered <= 0 || covered >= 1) continue;
+      let beside = 0;
+      for (let down = Math.max(0, row - 1); down <= Math.min(rows - 1, row + 1); down += 1) {
+        for (let across = column - 1; across <= column + 1; across += 1) {
+          const neighbour = down * width + ((across + width) % width);
+          if (coverage[neighbour] >= 1) beside = Math.max(beside, height[neighbour]);
+        }
+      }
+      if (beside > 0) feathered[texel] = covered * beside;
+    }
+  }
+  return feathered;
+}
+
+/**
+ * Make the wall of the paint follow the line that was drawn.
+ *
+ * The wall used to rise within one texel, but the body has fewer points than the
+ * relief has texels: each point fell on one side of the wall or the other by
+ * chance, and every brush edge came out ragged. Here the edge sits where the
+ * stroke really ends inside its texel, and the height changes no faster than the
+ * grid can follow, which gives a clean, rounded edge.
+ *
+ * Longitude wraps and latitude clamps, like the distances above.
+ */
+export function softenRelief(height, coverage, width, rows, passes = 2) {
+  let from = featherEdges(height, coverage, width, rows);
+  for (let pass = 0; pass < passes; pass += 1) {
+    const across = new Float32Array(from.length);
+    for (let row = 0; row < rows; row += 1) {
+      const start = row * width;
+      for (let column = 0; column < width; column += 1) {
+        const at = (step) => from[start + ((column + step + width) % width)];
+        across[start + column] = (at(-2) + at(2) + 4 * (at(-1) + at(1)) + 6 * at(0)) / 16;
+      }
+    }
+    const down = new Float32Array(from.length);
+    for (let row = 0; row < rows; row += 1) {
+      const start = (step) => Math.min(rows - 1, Math.max(0, row + step)) * width;
+      const [a, b, c, d, e] = [start(-2), start(-1), start(0), start(1), start(2)];
+      for (let column = 0; column < width; column += 1) {
+        down[c + column] =
+          (across[a + column] + across[e + column] +
+            4 * (across[b + column] + across[d + column]) +
+            6 * across[c + column]) / 16;
+      }
+    }
+    from = down;
+  }
+  return from;
+}
+
 /**
  * Crease shading, as a greyscale canvas for aoMap.
  *

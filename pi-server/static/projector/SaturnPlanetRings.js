@@ -2,11 +2,34 @@ import * as THREE from 'three';
 
 const INNER_RADIUS = 1.28;
 const OUTER_RADIUS = 2.2;
+/** Planets keep clear of each other by this much, see check_orbit_lanes.mjs. */
+export const RING_OUTER_RADIUS = OUTER_RADIUS;
 const CASSINI_INNER = 1.73;
 const CASSINI_OUTER = 1.82;
 const FINE_DUST_COUNT = 16000;
 const MICRO_DUST_COUNT = 9000;
 const SPARKLE_COUNT = 1300;
+
+// On the wall a ring leans towards the viewer and hangs a little to one side, so
+// it is always seen as a ring. The printed card keeps the lean it always had.
+const LEAN_TO_VIEWER = 0.24;
+const HANGS_TO_ONE_SIDE = -0.2;
+const CARD_LEAN = Object.freeze([Math.PI / 2.55, 0, 0.18]);
+const UP = new THREE.Vector3(0, 1, 0);
+const LEAN = new THREE.Quaternion()
+  .setFromEuler(new THREE.Euler(0, 0, HANGS_TO_ONE_SIDE))
+  .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(LEAN_TO_VIEWER - Math.PI / 2, 0, 0)));
+
+/** Turn a ring so that it leans towards `eye` from where it is. */
+export function faceRingToViewer(ring, eye) {
+  const turn = Math.atan2(eye.x - ring.position.x, eye.z - ring.position.z);
+  ring.quaternion.setFromAxisAngle(UP, turn).multiply(LEAN);
+}
+
+/** The lean of the ring on the printed card. */
+export function leanRingForCard(ring) {
+  ring.rotation.set(...CARD_LEAN);
+}
 
 function seededRandom(seed) {
   let state = seed || 0x6d2b79f5;
@@ -303,8 +326,7 @@ export function addSaturnPlanetRing(entity) {
     ring.userData.kidsGalaxyRingParticleCount += object.userData.particleCount || 0;
   });
 
-  ring.rotation.x = Math.PI / 2.55;
-  ring.rotation.z = 0.18;
+  leanRingForCard(ring);
   entity.scene.add(ring);
   entity.decorations.push(ring);
 }

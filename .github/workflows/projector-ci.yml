@@ -76,6 +76,7 @@ jobs:
               python scripts/check_webgl_export_snapshot.py
               python scripts/check_projector_reconnect.py
               python scripts/check_ring_color_fidelity.py
+              python scripts/check_wall_memory.py
           - shard: live
             commands: |
               python scripts/check_projector_live_after_snapshot.py
@@ -83,11 +84,15 @@ jobs:
               python scripts/check_manager_page.py
               python scripts/check_setup_page.py
               python scripts/check_manifest_stroke_projection.py
+              python scripts/check_graphics_recovery.py
+              python scripts/check_planet_visits.py
           - shard: scene
             commands: |
               python scripts/check_seasonal_themes.py
               python scripts/check_spherical_projection_and_astronauts.py
               python scripts/check_projector_snapshot_framing.py
+              python scripts/check_front_view_rendering.py
+              python scripts/check_stroke_edges.py
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python

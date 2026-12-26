@@ -118,12 +118,22 @@ by Projector CI.
 | `projector/PlanetRenderPipeline.js` | Validates and installs the named, ordered planet-render stages |
 | `projector/PlanetEntity.js` | Planet object/lifecycle surface extended by rendering stages |
 | `projector/GalaxyScene.js`, `GalaxyEnvironment.js` | Scene, lighting, background/environment composition |
-| `projector/CameraController.js` | Camera and OrbitControls behavior |
-| `projector/PlanetLoader.js`, `PlanetAnimator.js` | Planet loading, lifecycle and animation |
+| `projector/SkyBackdrop.js`, `LivingSun.js`, `PaintedOnce.js` | The sky and the sun. The graphics card paints their rich pictures once and then only looks them up |
+| `projector/CompanionModels.js`, `AstronautCompanionOptions.js`, `Comet.js` | The friends of a planet, and the comets |
+| `projector/CelebrationEffect.js`, `WallPresentation.js`, `messages.js`, `fonts/` | The words on the wall, in English and French, in the two fonts the room serves |
+| `projector/CameraController.js`, `GalleryView.js` | Camera and OrbitControls behavior, and where the wall looks from |
+| `projector/PlanetLoader.js`, `PlanetAnimator.js` | Planet loading, lifecycle and animation, and the three shared orbits |
+| `projector/OrbitLines.js` | One line per shared orbit, bright behind each planet on it |
+| `projector/PlanetVisits.js`, `VisitPlan.js` | The camera that welcomes a new planet and visits the others in turn; the plan says whose turn it is (three-free) |
+| `projector/StrokeReplay.js`, `StrokePaintTimeline.js` | Paints a new planet line by line: when each line comes, and what shows beneath it until then (the timeline is three-free) |
+| `projector/PictureRate.js` | Lowers the sharpness of the wall on a computer that cannot keep up (three-free) |
 | `projector/ProjectorBehaviorController.js` | Runtime display/behavior policy |
 | `projector/ManifestStrokeSurface.js` | Every planet body: material, raised bevelled geometry, surface-ready hooks |
 | `projector/ManifestMaps.js`, `ManifestMapsWorker.js`, `ManifestMapsClient.js` | Surface maps built from the drawing manifest, off the main thread (three-free) |
+| `projector/PaintedColour.js` | The colours of a planet, painted at four times the size of its relief (three-free) |
 | `projector/ReliefFields.js`, `BeveledPatchRelief.js` | Bevel/distance/crease arithmetic (three-free) and relief geometry |
+| `projector/PlanetBody.js` | The light body of the wide view, made from the full one |
+| `projector/ProjectorSnapshotPublisher.js`, `CardLight.js`, `CardFriends.js` | The picture for the printed card, with a light, a finish and friends of its own |
 | `projector/FrontViewProjection.js` | Front-view ("Like the drawing") projection maths |
 | `*Rings*.js`, `HighFidelityPlanetFeatures.js`, `Reference*.js`, feature modules | Rings, craters, mountains, companions and theme stages |
 

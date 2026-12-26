@@ -250,7 +250,9 @@ These routes require the manager role in secure deployments, by owner decision.
   loading. Deferring insertion breaks dedupe, delete-while-loading, and eviction.
 - Eviction is by arrival order, not image decode completion.
 - Orbits are deterministic from planet id so reload/deletion does not reshuffle
-  the sky.
+  the sky. A slot is a place on one of three shared orbits. Change the orbits and
+  the view (`GalleryView.js`) together: `check_orbit_lanes.mjs` holds the promise
+  that nothing touches, nothing leaves the wall and nothing gets too small.
 - Keep the polling fallback alongside SSE; buffering proxies can otherwise leave
   a projector frozen. Polls must not pile up while the server is down, or they
   fill the browser's connection pool and the wall stops asking.
@@ -275,17 +277,38 @@ These routes require the manager role in secure deployments, by owner decision.
   quoted and absolute (`"/static/..."`) so the page rewrite can version them.
 - Planet surface maps are built in a module worker (`ManifestMapsWorker.js`).
   Module workers do not see the page's import map, so `ManifestMaps.js`,
-  `ReliefFields.js` and `FrontViewProjection.js` must never import `three`.
+  `PaintedColour.js`, `ReliefFields.js` and `FrontViewProjection.js` must never
+  import `three`.
   Anything that needs the finished surface (the polar twist, the print
-  snapshot) waits on `entity.surfaceReady` or registers a surface-ready hook.
+  snapshot) waits on `entity.surfaceReady` or registers a surface-ready hook. The
+  painting of a new planet comes later, when the camera is near it
+  (`entity.startPainting()`), so a finished surface can still look bare.
+- The wall is drawn with the camera that `PlanetVisits.update()` returns.
+  `cameraController.camera` stays the wide view. With reduced motion, or with
+  `planet_visits` off, the camera never leaves it.
 - Shadows are a measured budget: the sun is a point light, so each caster is
-  drawn six more times per frame. Planet bodies cast only when ringed; keep
-  new casters small.
+  drawn six more times per frame. Planet bodies cast only when ringed, and always
+  with their light body, also during a visit. Keep new casters small.
+- All twelve planets are on the wall at once. The mesh of a planet shows its
+  light body (`wideBody`); the full one (`fullBody`) is for a close look and for
+  the printed card. Ask `fullBody` about relief, and measure the wall on a real
+  graphics card before adding to it.
+- The wall has no pass over the finished picture. On an Iris Xe at 1080p, glow
+  and the smooth edges it needs took 15 of 24 ms. A light that glows brings its
+  own halo, as `LivingSun.js` does.
+- The printed card keeps the light, finish and ring of `CardLight.js` and the
+  friends of `CardFriends.js`. Changing the wall must not change a card.
 - A planet owns every GPU resource built for it. Materials or geometry a stage
-  replaces go to `retire()` and are freed in `PlanetEntity.dispose()`.
+  replaces go to `retire()` and are freed in `PlanetEntity.dispose()`. What all
+  planets share carries `userData.kidsGalaxyShared` and is never freed with one.
+  `check_wall_memory.py` plays a busy day and counts what is left behind.
+- The browser can lose the graphics card at any moment. Pictures the card painted
+  itself come back empty, so they are painted again in `GalaxyScene.repaint()`;
+  `check_graphics_recovery.py` compares the wall before and after.
 - Behavior can arrive from an SSE frame and a REST refresh at the same time.
   `ProjectorBehaviorController` tickets each arrival when it is requested and
-  drops results older than what is on screen; do not bypass that.
+  drops results older than what is on screen; do not bypass that. `PlanetLoader`
+  does the same for the gallery.
 - Visual comparison scripts may provide different lighting/reference profiles,
   but they must share contracts through explicit parameters rather than
   monkey-patching imported module globals.

@@ -92,7 +92,8 @@ def main() -> int:
               const kg = window.kidsGalaxy;
               const entity = kg.kidPlanets.get(id);
               const publisher = kg.engine.snapshotPublisher;
-              const geometry = entity.mesh.geometry;
+              // The card is taken from the full body, not from the light one.
+              const geometry = entity.fullBody;
               if (!geometry.boundingBox) geometry.computeBoundingBox();
 
               const box = geometry.boundingBox;

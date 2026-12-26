@@ -102,6 +102,8 @@
     <string name="calm_sky_hint">Slow the wall so planets drift gently. The wall also slows down when the projector asks for reduced motion.</string>
     <string name="clean_wall">Clean wall</string>
     <string name="clean_wall_hint">Hide the names and messages on the wall so only the galaxy is showing.</string>
+    <string name="planet_visits">Visit each planet</string>
+    <string name="planet_visits_hint">The wall glides to a new planet while it is painted, then visits each planet in turn.</string>
     <string name="room_health_title">Room health</string>
     <string name="room_health_subtitle">See whether this galaxy, the wall, and the tablets are talking.</string>
     <string name="room_health_server_ok">Galaxy server is reachable</string>
