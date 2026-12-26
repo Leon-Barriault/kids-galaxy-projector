@@ -184,6 +184,10 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
+- **The picture of a planet is whole and in the middle again.** On a slow computer
+  the planet was small and in a corner of its picture. On a screen that Windows
+  enlarges to 200 % only a corner of the planet was left. This was so on the printed
+  card and in the manager tools. Old pictures are replaced when the wall page opens.
 - **A room without internet starts again.** `setup_room.sh`, the line the guides
   use to repair a room, rebuilt the image every time, and that needs the
   internet. It now starts the program that is already there, and the Windows

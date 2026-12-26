@@ -21,6 +21,37 @@ SNAPSHOT_SIZE = 700
 MIN_VISIBLE_MARGIN = 24
 MAX_CENTRE_OFFSET = 36
 
+#: A slow computer draws the wall with 0.6 of its pixels. A sharp screen has twice as many.
+PHOTO_AT_EVERY_SHARPNESS = """
+async (id) => {
+  const { engine, renderer, kidPlanets } = window.kidsGalaxy;
+  const wall = renderer.getPixelRatio();
+  const bounds = {};
+  for (const sharpness of [1, 0.6, 2]) {
+    renderer.setPixelRatio(sharpness);
+    const photo = engine.snapshotPublisher.capture(kidPlanets.get(id));
+    renderer.setPixelRatio(wall);
+    const picture = await createImageBitmap(await photo);
+    const { width, height } = picture;
+    const context = new OffscreenCanvas(width, height).getContext('2d');
+    context.drawImage(picture, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    const box = [width, height, 0, 0];
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (data[(y * width + x) * 4 + 3] < 16) continue;
+        box[0] = Math.min(box[0], x);
+        box[1] = Math.min(box[1], y);
+        box[2] = Math.max(box[2], x + 1);
+        box[3] = Math.max(box[3], y + 1);
+      }
+    }
+    bounds[sharpness] = box;
+  }
+  return bounds;
+}
+"""
+
 
 def check(condition: bool, description: str, failures: list[str]) -> None:
     print(f"  {'PASS' if condition else 'FAIL'}  {description}")
@@ -200,6 +231,16 @@ def main() -> int:
                     f"(centre: {centre_x:.1f}, {centre_y:.1f})",
                     failures,
                 )
+
+        # The photo is printed, so it must not follow the sharpness of the wall.
+        photos = page.evaluate(PHOTO_AT_EVERY_SHARPNESS, planet_id)
+        for sharpness in ("0.6", "2"):
+            check(
+                all(abs(here - there) <= 2 for here, there in zip(photos[sharpness], photos["1"])),
+                f"the photo of a planet is the same on a wall of sharpness {sharpness} "
+                f"({photos[sharpness]} and {photos['1']})",
+                failures,
+            )
 
         browser.close()
 
