@@ -41,6 +41,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   at four times the size, and the raised paint follows the line the child drew.
   The printed card keeps its framing, light and colours; its brush edges are
   smoother too.
+- **A new room shows planets "Like the drawing".** A room that saved its settings
+  keeps its look, and an older manager tablet that does not know the setting now
+  leaves it alone instead of switching to Classic.
 - Local Docker / `INSECURE_DEV` starts now mint a self-signed CA and server
   certificate when none exist or the local cards are expired, so Manager QR
   enrollment works on a laptop bench. Secure rooms still refuse missing or

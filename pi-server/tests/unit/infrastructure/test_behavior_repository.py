@@ -9,8 +9,8 @@ from app.domain.behavior import (
 from app.infrastructure.behavior_repository import JsonBehaviorRepository
 
 
-def test_missing_state_file_uses_safe_defaults(tmp_path):
-    assert JsonBehaviorRepository(tmp_path).load() == GalaxyBehaviorSettings()
+def test_a_room_without_saved_settings_is_a_new_room(tmp_path):
+    assert JsonBehaviorRepository(tmp_path).load() == GalaxyBehaviorSettings.for_new_room()
 
 
 def test_saved_behavior_survives_repository_recreation(tmp_path):

@@ -24,7 +24,7 @@ class JsonBehaviorRepository(BehaviorRepository):
 
     def load(self) -> GalaxyBehaviorSettings:
         if not self._path.exists():
-            return GalaxyBehaviorSettings()
+            return GalaxyBehaviorSettings.for_new_room()
         try:
             raw = json.loads(self._path.read_text(encoding="utf-8"))
             if not isinstance(raw, dict):

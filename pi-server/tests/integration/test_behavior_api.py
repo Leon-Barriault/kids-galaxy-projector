@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.api.auth import PROXY_MARKER
@@ -50,7 +51,7 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
         "comet_frequency": "normal",
         "flyby_asteroids_enabled": False,
         "flyby_frequency": "normal",
-        "planet_rendering": "classic",
+        "planet_rendering": "front-view",
         "calm_mode": True,
         "clean_wall": False,
         "enabled_themes": [
@@ -75,7 +76,7 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
     assert body["effective"]["asteroid_belt_enabled"] is False
     assert body["effective"]["comets_enabled"] is False
     assert body["effective"]["flyby_asteroids_enabled"] is False
-    assert body["effective"]["planet_rendering"] == "classic"
+    assert body["effective"]["planet_rendering"] == "front-view"
 
 
 def test_manager_can_configure_theme_region_motion_language_and_space_activity(tmp_path):
@@ -262,13 +263,15 @@ def test_secure_mode_requires_manager_to_update_behavior(tmp_path):
     assert client.put("/api/behavior", json=payload, headers=manager_headers()).status_code == 200
 
 
-def test_older_manager_builds_that_omit_planet_rendering_get_classic(tmp_path):
+@pytest.mark.parametrize("chosen", ["classic", "front-view"])
+def test_older_manager_builds_that_omit_planet_rendering_leave_it_alone(tmp_path, chosen):
     client = TestClient(create_app(app_settings(tmp_path)))
+    client.put("/api/behavior", json={"planet_rendering": chosen})
 
     body = client.put("/api/behavior", json={"mode": "auto"}).json()
 
-    assert body["settings"]["planet_rendering"] == "classic"
-    assert body["effective"]["planet_rendering"] == "classic"
+    assert body["settings"]["planet_rendering"] == chosen
+    assert body["effective"]["planet_rendering"] == chosen
 
 
 def test_manager_can_enable_calm_mode_and_clean_wall(tmp_path):

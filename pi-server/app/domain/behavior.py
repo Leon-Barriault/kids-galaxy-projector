@@ -126,6 +126,16 @@ class GalaxyBehaviorSettings:
     clean_wall: bool = False
     enabled_themes: tuple[GalaxyTheme, ...] = DEFAULT_ENABLED_THEMES
 
+    @classmethod
+    def for_new_room(cls) -> "GalaxyBehaviorSettings":
+        """What a room shows before the manager has saved anything.
+
+        A drawing is shown as it was drawn. A room that saved its settings before
+        this look existed keeps the classic one, which is why the field above still
+        defaults to it.
+        """
+        return cls(planet_rendering=PlanetRendering.FRONT_VIEW)
+
     def __post_init__(self) -> None:
         if not 0.25 <= self.planet_speed <= 2.0:
             raise ValueError("planet_speed must be between 0.25 and 2.0")
