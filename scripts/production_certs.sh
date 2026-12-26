@@ -277,9 +277,14 @@ organizationalUnitName = optional
 organizationName = optional
 EOF
   if [[ ! -f "$CERT_DIR/enrollment-ca.crl" ]]; then
-    openssl ca -batch -config "$db/openssl.cnf" -gencrl -out "$CERT_DIR/enrollment-ca.crl"
-    chmod 644 "$CERT_DIR/enrollment-ca.crl"
+    renew_enrollment_crl
   fi
+}
+
+renew_enrollment_crl() {
+  openssl ca -batch -config "$CERT_DIR/enrollment-ca-db/openssl.cnf" -gencrl \
+    -out "$CERT_DIR/enrollment-ca.crl"
+  chmod 644 "$CERT_DIR/enrollment-ca.crl"
 }
 
 ensure_enrollment_ca() {
@@ -514,6 +519,11 @@ renew_crl() {
   run_ca -gencrl -out "$CERT_DIR/ca-root.crl"
   chmod 644 "$CERT_DIR/ca-root.crl"
   cp "$CERT_DIR/ca-root.crl" "$CERT_DIR/ca.crl"
+  # Tablets linked with a QR code have their own list, with its own end date.
+  if [[ -f "$CERT_DIR/enrollment-ca.crt" && -f "$CERT_DIR/enrollment-ca.key" ]]; then
+    ensure_enrollment_crl
+    renew_enrollment_crl
+  fi
   if [[ -f "$CERT_DIR/enrollment-ca.crl" ]]; then
     cat "$CERT_DIR/ca-root.crl" "$CERT_DIR/enrollment-ca.crl" >"$CERT_DIR/ca.crl"
   fi

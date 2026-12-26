@@ -437,6 +437,59 @@ hotspot_keeps_the_old_one_without_a_card() {
   fi
 }
 
+check_room() {
+  bash "$room/scripts/check_room.sh"
+}
+
+room_check_sees_every_cancel_list() {
+  fresh_room
+  touch "$FAKE/image"
+  setup >/dev/null 2>&1
+  check_room >"$tmp/out"
+  grep -q 'The cancel list is in date.' "$tmp/out" || fail "A good list was refused."
+  local certs="$room/pi-server/certs"
+  openssl ca -batch -config "$certs/enrollment-ca-db/openssl.cnf" -gencrl -crlsec 1 \
+    -out "$certs/enrollment-ca.crl"
+  cat "$certs/ca-root.crl" "$certs/enrollment-ca.crl" >"$certs/ca.crl"
+  sleep 2
+  if check_room >"$tmp/out"; then
+    fail "Tablets linked with a QR code are locked out, and the check said the room is fine."
+  fi
+  bash "$room/scripts/production_certs.sh" renew-crl
+  check_room >"$tmp/out" || fail "The renew command did not repair the cancel list."
+}
+
+room_check_sees_the_signer_and_the_room_card() {
+  fresh_room
+  touch "$FAKE/image"
+  setup >/dev/null 2>&1
+  check_room >"$tmp/out"
+  grep -q 'New tablets can be linked' "$tmp/out" || fail "The signer was not looked at."
+  grep -q 'The room card is in date.' "$tmp/out" || fail "The room card was not looked at."
+  pkill -f -- "--socket $room/pi-server/state/enroll-signer.sock"
+  check_room >"$tmp/out"
+  grep -q 'New tablets cannot be linked' "$tmp/out" || fail "A stopped signer was not reported."
+}
+
+room_check_warns_before_a_tablet_stops() {
+  fresh_room
+  touch "$FAKE/image"
+  setup >/dev/null 2>&1
+  local index="$room/pi-server/certs/enrollment-ca-db/index.txt"
+  local soon later
+  soon="$(date -u -d '+10 days' +%y%m%d)120000Z"
+  later="$(date -u -d '+200 days' +%y%m%d)120000Z"
+  {
+    printf 'V\t%s\t\t01\tunknown\t/O=Kids Galaxy/OU=manager/CN=tablet-a\n' "$soon"
+    printf 'V\t%s\t\t02\tunknown\t/O=Kids Galaxy/OU=kid/CN=tablet-b\n' "$later"
+    printf 'R\t%s\t%s\t03\tunknown\t/O=Kids Galaxy/OU=kid/CN=tablet-c\n' "$soon" "$soon"
+  } >>"$index"
+  check_room >"$tmp/out"
+  grep -q 'A manager tablet stops working on' "$tmp/out" || fail "Nobody was warned."
+  [[ "$(grep -c 'tablet stops working' "$tmp/out")" -eq 1 ]] \
+    || fail "A removed tablet, or one with months left, was reported too."
+}
+
 # -------------------- run --------------------
 
 failures=0
@@ -482,6 +535,9 @@ scenario "the wall opens in any known browser" the_wall_opens_in_any_known_brows
 scenario "a missing browser is said out loud" a_missing_browser_is_said_out_loud
 scenario "the hotspot finds the Wi-Fi card" hotspot_finds_the_wifi_card
 scenario "the hotspot keeps the old one without a card" hotspot_keeps_the_old_one_without_a_card
+scenario "the room check sees every cancel list" room_check_sees_every_cancel_list
+scenario "the room check sees the signer and the room card" room_check_sees_the_signer_and_the_room_card
+scenario "the room check warns before a tablet stops" room_check_warns_before_a_tablet_stops
 
 if [[ "$failures" -gt 0 ]]; then
   echo "${failures} room script checks failed." >&2
