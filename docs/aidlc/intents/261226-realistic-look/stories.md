@@ -119,4 +119,4 @@ so that I can help the children instead of reading a list.
 
 ### English and French copy
 
-- "Remove the names" / « Effacer les noms » with one line that explains it
+- "Erase the names" / « Effacer les noms » with one line that explains it

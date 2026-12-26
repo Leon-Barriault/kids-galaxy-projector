@@ -11,7 +11,7 @@ the tablet does not: it still needs a cable, developer options and a command on
 the computer. Léon asked for a temporary link that a tablet or a phone opens by
 scanning a code, without Internet, and that disappears after a while.
 
-The proposed screens were drawn for Léon on a design canvas on 2026-12-26.
+The proposed screens are [at the end of this page](#screens).
 
 ## Users
 
@@ -103,3 +103,15 @@ The adult who prepares the room, often alone and shortly before children arrive.
 - The server lists and serves two files from one read-only folder. Names are
   fixed, so no path comes from the request.
 - An ADR records the plain link and its limits.
+
+## Screens
+
+These are drawings: no code exists for them yet. The codes in them open nothing.
+
+| Room computer: a tablet or phone in use | Room computer: a new or wiped kid tablet |
+|---|---|
+| ![Three steps with codes: join the Wi-Fi, get the app, link it to the room](screens/add-tablet.jpg) | ![One code for the Wi-Fi, the app, lock mode and the link](screens/add-tablet-new.jpg) |
+
+| The page on the phone |
+|---|
+| <img src="screens/phone-page.jpg" width="300" alt="A page with a download button, the next three taps and the time left"> |

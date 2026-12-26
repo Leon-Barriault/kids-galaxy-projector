@@ -25,7 +25,7 @@ realistic. Looking at the wall as it is today shows more than a matter of taste:
 - **The tablets use emoji for planets and friends.** They change from one
   tablet to the next and do not look like what appears on the wall.
 
-The proposed screens were drawn for Léon on a design canvas on 2026-12-26.
+The proposed screens are [at the end of this page](#screens).
 
 ## Users
 
@@ -73,6 +73,11 @@ and the setup page look like one product.
    Rooms that already chose keep their choice.
 3. **Names during a visit.** Show the planet name while the camera is close?
    Proposed: yes, unless "Clean wall" is on.
+4. **Painting a new planet in calm mode.** Today "Calm sky" skips the painting
+   animation, and calm sky starts on, so a room that keeps the default never
+   shows it. The arrival in Story 3 needs it. Show it for a new planet in calm
+   mode too, but never with reduced motion, Night sky or Remembrance Day?
+   Proposed: yes.
 
 ## Specialist notes
 
@@ -94,8 +99,40 @@ and the setup page look like one product.
 - A working prototype is on `experiment/realistic-wall`. It is a study, not a
   merge candidate: it has no tests of its own, and checks that describe the old
   sky (`check_orbit_lanes.mjs` among them) must be rewritten first.
+- On 2026-12-26 the prototype passed 7 of the 9 browser checks of the wall. B1
+  to B3 must settle three things:
+  - The orbit checks ask for one orbit per planet. Story 1 replaces that rule.
+  - The printed card of a ringed planet gets a black rim, darker colours and an
+    almost flat ring. This is a mistake in the prototype: Story 2 says the card
+    does not change.
+  - The painting animation also plays in calm mode. See question 4.
 - All twelve planets are now on the screen together, so they are the largest
   cost, not the light effects. In a software renderer at 1080p one picture takes
   0.40 s today and 1.03 s in the prototype (1.68 s before the wide view got a
   lighter mesh). This says where to look. It does not predict the room computer,
   so B1 measures there first.
+
+## Screens
+
+The three wall pictures come from the prototype. The tablet screens are
+drawings: no app code exists for them yet.
+
+| The whole galaxy | A planet arrives |
+|---|---|
+| ![The wall: eleven painted planets on three shared orbits around a glowing sun](screens/wall-wide.jpg) | ![The wall close to a new pink planet with painted hearts, and the words "Cœurs de Mia joined the sky!"](screens/wall-arrival.jpg) |
+
+| Visiting a planet | Kid tablet: pick a shape |
+|---|---|
+| ![The wall close to a rainbow-striped planet with a golden ring](screens/wall-visit.jpg) | ![Four planet shapes shown as real planets](screens/kid-shape.jpg) |
+
+| Kid tablet: paint | Kid tablet: space friends |
+|---|---|
+| ![A large planet to paint on, with colours, brush sizes, undo and clear](screens/kid-paint.jpg) | ![The painted planet with a moon and a satellite, and the launch button](screens/kid-friends.jpg) |
+
+| Kid tablet: launched | Manager tablet: planets |
+|---|---|
+| ![The planet leaves through the top of the tablet, with the words "Look at the wall!"](screens/kid-launched.jpg) | ![The planets as pictures, with print, 3D file and remove for the chosen one](screens/manager-planets.jpg) |
+
+| Manager tablet: sky |
+|---|
+| ![Themes as pictures of the sky, the planet look and the wall switches](screens/manager-sky.jpg) |

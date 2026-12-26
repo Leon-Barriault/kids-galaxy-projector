@@ -10,7 +10,7 @@ The manager tools exist only as an Android app. Without a manager tablet at
 hand, the adult cannot remove a planet, change the sky, print a card or add a
 tablet, although the computer that runs everything is right there.
 
-The proposed screens were drawn for Léon on a design canvas on 2026-12-26.
+The proposed screens are [at the end of this page](#screens).
 
 ## Users
 
@@ -72,3 +72,11 @@ as the tablet. Nothing has to be installed.
 
 - The page uses the routes the manager app uses today. No second set of rules.
 - Plain HTML and JavaScript from the room, like the wall and the setup page.
+
+## Screens
+
+These are drawings: no code exists for them yet.
+
+| The manager page | Locked |
+|---|---|
+| ![The planets as pictures, with print, 3D file and remove for the chosen one](screens/manager-page.jpg) | ![A page that asks for a six-digit PIN](screens/manager-page-lock.jpg) |
