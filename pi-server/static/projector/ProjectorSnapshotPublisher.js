@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { createCardFriend } from './CardFriends.js';
 import { createCardLights, createCardRim, wearCardFinish } from './CardLight.js';
 import { leanRingForCard } from './SaturnPlanetRings.js';
 
@@ -305,9 +306,9 @@ export class ProjectorSnapshotPublisher {
     // their live relative positions, but omit the large gallery orbit guide. They
     // do not pull the main planet away from the centre of the hero frame.
     for (const record of entity.companions || []) {
-      const clone = record.object.clone(true);
-      clone.position.copy(record.object.position).sub(entity.mesh.position);
-      scene.add(clone);
+      const friend = createCardFriend(record);
+      friend.position.copy(record.object.position).sub(entity.mesh.position);
+      scene.add(friend);
     }
 
     const { ambient, fill, key } = createCardLights(this.galaxyScene.theme);

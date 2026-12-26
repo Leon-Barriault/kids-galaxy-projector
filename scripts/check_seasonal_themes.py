@@ -3,10 +3,23 @@
 
 from __future__ import annotations
 
+import io
+
+# Checked before the third-party imports below, so a missing Playwright or
+# Pillow reports one install command instead of a bare ModuleNotFoundError.
+from _projector_deps import require as _require_projector_dependencies
+
+_require_projector_dependencies()
+
+from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
 
 from check_projector import Server, check, chromium_executable, wait_for
 
+WALL = {"width": 1280, "height": 720}
+# A piece of sky that no planet, word or asteroid ever covers.
+SKY = {"x": 280, "y": 10, "width": 260, "height": 110}
+QUIET_NIGHTS = {"night-sky", "remembrance-day"}
 
 THEMES = {
     "halloween": {"rock", "pumpkin", "jack-o-lantern"},
@@ -46,6 +59,40 @@ def upload_bunny_candidate(server: Server) -> str:
         if fnv1a(f"{planet_id}-easter-bunny-0") % 2 == 0:
             return planet_id
     raise RuntimeError("could not create a deterministic Easter bunny fixture")
+
+
+def sky_state(page) -> dict:
+    """The colour of the sky as it is seen, and what moves or has corners in it."""
+    state = page.evaluate(
+        """
+        () => new Promise((resolve) => {
+          const { scene, renderer, engine } = window.kidsGalaxy;
+          const squares = [];
+          scene.traverseVisible(({ isPoints, material }) => {
+            if (!isPoints || !material.isPointsMaterial || material.map) return;
+            // A grain smaller than a pixel has no shape.
+            const pixels = (material.size * renderer.domElement.height) / 2 / 20;
+            if (pixels > 1) squares.push(pixels);
+          });
+          const answer = {
+            squares,
+            theme: scene.background.toArray(),
+            twinkles: engine.galaxyScene.stars.children.some(
+              ({ material }) => material.uniforms.uTwinkle.value > 0,
+            ),
+          };
+          // The picture on the screen is this theme two frames from now.
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve(answer)));
+        })
+        """
+    )
+    seen = Image.open(io.BytesIO(page.screenshot(clip=SKY, timeout=60_000))).convert("RGB")
+    state["colour"] = ImageStat.Stat(seen).mean
+    return state
+
+
+def main_channel(colour: list[float]) -> int:
+    return max(range(3), key=lambda channel: colour[channel])
 
 
 def theme_state(page, planet_id: str) -> dict:
@@ -186,6 +233,7 @@ def main() -> int:
             manual_theme="default",
             asteroid_belt_enabled=True,
             ambient_effects=True,
+            calm_mode=False,
         )
 
         with sync_playwright() as playwright:
@@ -193,7 +241,7 @@ def main() -> int:
                 executable_path=chromium_executable(),
                 args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"],
             )
-            page = browser.new_page(viewport={"width": 1280, "height": 720})
+            page = browser.new_page(viewport=WALL)
             # The projector keeps a live EventSource connection open by design,
             # so Playwright's network-idle state may never be reached. Wait for
             # DOM readiness and then for the actual projector composition state.
@@ -210,6 +258,9 @@ def main() -> int:
             baseline = theme_state(page, planet_id)
             check(baseline["terrainCount"] > 0, "spiky fixture starts with kid-authored mountain terrain")
             baseline_terrain = baseline["terrainCount"]
+            everyday = sky_state(page)
+            check(main_channel(everyday["colour"]) == 2, f"an everyday sky is blue ({everyday['colour']})")
+            check(everyday["twinkles"] is True, "the stars of an everyday sky twinkle")
 
             for theme, expected_styles in THEMES.items():
                 server.update_behavior(mode="manual", manual_theme=theme)
@@ -238,6 +289,19 @@ def main() -> int:
                     state["celebrationTheme"] == theme,
                     f"{theme}: arrival effect follows active theme",
                 )
+
+                sky = sky_state(page)
+                check(
+                    main_channel(sky["colour"]) == main_channel(sky["theme"]),
+                    f"{theme}: the sky has the colour of the theme ({sky['colour']})",
+                )
+                check(not sky["squares"], f"{theme}: no particle is a square ({sky['squares']})")
+                if theme in QUIET_NIGHTS:
+                    check(sky["twinkles"] is False, f"{theme}: the stars are still")
+                    check(
+                        sum(sky["colour"]) < sum(everyday["colour"]),
+                        f"{theme}: the night is darker than an everyday sky ({sky['colour']})",
+                    )
 
                 if theme == "remembrance-day":
                     check(

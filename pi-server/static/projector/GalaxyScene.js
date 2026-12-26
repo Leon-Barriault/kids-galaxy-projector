@@ -4,12 +4,15 @@ import { LivingSun } from './LivingSun.js';
 import { OrbitLines } from './OrbitLines.js';
 import { applyPiRenderBudget } from './ProjectorQuality.js';
 import { SkyBackdrop } from './SkyBackdrop.js';
+import { softSprite } from './SoftSprite.js';
 import { normalizeTheme, themeDefinition } from './ThemeRegistry.js';
 
 /** Where the soft light on the viewer's side stands, seen from the camera. */
 const VIEWER_LIGHT_FROM = Object.freeze([-22, 30, 40]);
 /** Holiday particles fill the space around the orbits and stay off the viewer. */
 const PARTICLE_SPACE = 0.35;
+/** Only the middle of a soft light is bright, so it is drawn larger than a dot. */
+const SOFT_PARTICLE = 3;
 
 /** Owns Three.js scene construction, ambient bodies, lights, and rendering. */
 export class GalaxyScene {
@@ -154,7 +157,7 @@ export class GalaxyScene {
       selected.particles,
       selected.particleCount,
     );
-    this.seasonalParticles.material.size = selected.particleSize * PARTICLE_SPACE;
+    this.seasonalParticles.material.size = selected.particleSize * SOFT_PARTICLE;
     this.seasonalParticles.material.opacity = selected.particleOpacity;
     this.seasonalParticles.userData.kidsGalaxySeasonalTheme = theme;
     this.seasonalParticles.userData.kidsGalaxyThemeRegistry = true;
@@ -187,11 +190,13 @@ export class GalaxyScene {
       geometry,
       new THREE.PointsMaterial({
         size: 0.28,
+        map: softSprite(),
         vertexColors: true,
         transparent: true,
         opacity: 0.78,
         sizeAttenuation: true,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
     );
   }

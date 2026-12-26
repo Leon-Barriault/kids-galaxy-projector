@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { BELT_SCALE, GalaxyEnvironment, PASSING_SCALE } from './GalaxyEnvironment.js';
+import { softSprite } from './SoftSprite.js';
 import {
   createThemeBodyGeometry,
   createThemeBodyMaterial,
@@ -184,11 +185,12 @@ function createBeltDust(theme) {
     dustGeometry,
     new THREE.PointsMaterial({
       color: definition.dustColor,
-      size: theme === 'default' ? 0.065 : 0.055,
+      size: theme === 'default' ? 0.2 : 0.17,
       transparent: true,
       opacity: theme === 'remembrance-day' ? 0.2 : theme === 'default' ? 0.42 : 0.3,
       sizeAttenuation: true,
       depthWrite: false,
+      map: softSprite(),
     }),
   );
   dust.userData.kidsGalaxyAsteroidBeltDust = true;

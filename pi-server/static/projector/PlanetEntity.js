@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { createMoon, createSatellite, createStars } from './CompanionModels.js';
 import {
   applySculptedArtwork,
   createMoldedAccentEdgeMaterial,
@@ -51,8 +52,9 @@ function shiftedColor(color, lightnessDelta, saturationDelta = 0) {
 function disposeMaterial(material) {
   if (!material) return;
   Object.entries(material).forEach(([key, value]) => {
-    // The environment map is one studio texture shared by every planet.
-    if (key === 'envMap' || !value?.isTexture) return;
+    // The environment map is one studio texture shared by every planet, and so
+    // are the pictures of the moon and of the satellite's wings.
+    if (key === 'envMap' || !value?.isTexture || value.userData.kidsGalaxyShared) return;
     value.dispose();
   });
   material.dispose();
@@ -320,66 +322,16 @@ export class PlanetEntity {
   createCompanion(type) {
     switch (type) {
       case 'moon':
-        return new THREE.Mesh(
-          new THREE.SphereGeometry(0.24, 24, 20),
-          createPolishedFeatureMaterial(0xbfc5d1, { roughness: 0.72, clearcoat: 0.12 }),
-        );
+        return createMoon();
       case 'stars':
-        return this.createStars();
+        return createStars();
       case 'satellite':
-        return this.createSatellite();
+        return createSatellite();
       case 'astronaut':
         return this.createAstronaut();
       default:
         return null;
     }
-  }
-
-  createStars() {
-    const group = new THREE.Group();
-    const positions = [
-      [-0.18, 0.06, 0],
-      [0.16, 0.16, 0.04],
-      [0.08, -0.15, -0.03],
-      [-0.05, 0.26, 0.02],
-    ];
-    positions.forEach((position, index) => {
-      const star = new THREE.Mesh(
-        new THREE.OctahedronGeometry(index === 0 ? 0.1 : 0.075, 0),
-        new THREE.MeshBasicMaterial({ color: index % 2 === 0 ? 0xffef72 : 0xffbd4a }),
-      );
-      star.position.set(...position);
-      group.add(star);
-    });
-    return group;
-  }
-
-  createSatellite() {
-    const group = new THREE.Group();
-    const bodyMaterial = new THREE.MeshStandardMaterial({
-      color: 0xd6dbe3,
-      roughness: 0.35,
-      metalness: 0.65,
-    });
-    const panelMaterial = new THREE.MeshStandardMaterial({
-      color: 0x2878d0,
-      roughness: 0.45,
-      metalness: 0.3,
-    });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 0.28), bodyMaterial);
-    const left = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.025, 0.2),
-      panelMaterial.clone(),
-    );
-    const right = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.025, 0.2),
-      panelMaterial.clone(),
-    );
-    left.position.x = -0.29;
-    right.position.x = 0.29;
-    group.add(body, left, right);
-    group.scale.setScalar(0.9);
-    return group;
   }
 
   createAstronaut() {
@@ -475,7 +427,7 @@ export class PlanetEntity {
   disposeObject(object) {
     this.scene.remove(object);
     object.traverse((child) => {
-      if (child.geometry) child.geometry.dispose();
+      if (child.geometry && !child.geometry.userData.kidsGalaxyShared) child.geometry.dispose();
       if (!child.material) return;
       const materials = Array.isArray(child.material) ? child.material : [child.material];
       materials.forEach((material) => {
