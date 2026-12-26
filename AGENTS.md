@@ -280,7 +280,12 @@ These routes require the manager role in secure deployments, by owner decision.
   `PaintedColour.js`, `ReliefFields.js` and `FrontViewProjection.js` must never
   import `three`.
   Anything that needs the finished surface (the polar twist, the print
-  snapshot) waits on `entity.surfaceReady` or registers a surface-ready hook.
+  snapshot) waits on `entity.surfaceReady` or registers a surface-ready hook. The
+  painting of a new planet comes later, when the camera is near it
+  (`entity.startPainting()`), so a finished surface can still look bare.
+- The wall is drawn with the camera that `PlanetVisits.update()` returns.
+  `cameraController.camera` stays the wide view. With reduced motion, or with
+  `planet_visits` off, the camera never leaves it.
 - Shadows are a measured budget: the sun is a point light, so each caster is
   drawn six more times per frame. Planet bodies cast only when ringed; keep
   new casters small.

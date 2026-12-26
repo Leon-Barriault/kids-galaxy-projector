@@ -124,6 +124,8 @@ by Projector CI.
 | `projector/CameraController.js`, `GalleryView.js` | Camera and OrbitControls behavior, and where the wall looks from |
 | `projector/PlanetLoader.js`, `PlanetAnimator.js` | Planet loading, lifecycle and animation, and the three shared orbits |
 | `projector/OrbitLines.js` | One line per shared orbit, bright behind each planet on it |
+| `projector/PlanetVisits.js`, `VisitPlan.js` | The camera that welcomes a new planet and visits the others in turn; the plan says whose turn it is (three-free) |
+| `projector/StrokeReplay.js`, `StrokePaintTimeline.js` | Paints a new planet line by line: when each line comes, and what shows beneath it until then (the timeline is three-free) |
 | `projector/PictureRate.js` | Lowers the sharpness of the wall on a computer that cannot keep up (three-free) |
 | `projector/ProjectorBehaviorController.js` | Runtime display/behavior policy |
 | `projector/ManifestStrokeSurface.js` | Every planet body: material, raised bevelled geometry, surface-ready hooks |

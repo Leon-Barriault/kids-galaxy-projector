@@ -176,6 +176,8 @@ Elle n’est pas verrouillée.
    Ciel calme est déjà activé, donc le mur bouge déjà lentement.
    Désactivez Ciel calme si le mur doit bouger plus vite.
    Activez Mur dégagé pour cacher les noms et les messages.
+   Le mur visite aussi les planètes une à une.
+   Désactivez Visiter chaque planète pour garder toute la galaxie sur le mur.
    Ciel de nuit est un thème manuel dans cet onglet.
 
    **Ce que vous devez voir.** Le mur bouge plus lentement, ou les noms se cachent.
@@ -320,8 +322,10 @@ Environ 2 minutes.
 
 2. Sur la tablette enfant, finissez le dessin et touchez Lancer.
 
-   **Ce que vous devez voir.** La nouvelle planète arrive.
-   Les traits de l’enfant se peignent sur la planète qui tourne, puis se posent.
+   **Ce que vous devez voir.** Le mur s’approche de la nouvelle planète.
+   Les traits de l’enfant se peignent sur elle, un après l’autre.
+   Puis le mur montre de nouveau toute la galaxie.
+   Quand plusieurs planètes arrivent ensemble, chacune attend son tour.
    Un enfant peut lancer de nouveau après une courte attente.
 
    **Sinon.** Joignez `KidsGalaxy`, puis touchez Lancer encore une fois.

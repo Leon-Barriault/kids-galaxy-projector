@@ -47,6 +47,15 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   Remembrance Day stay quiet. The moon has craters, the satellite has gold foil
   and solar panels, and comets have two real tails. Holiday lights and dust are
   soft and round.
+- **Every planet gets its moment.** When a planet is launched, the wall glides to it
+  and the child's lines are painted one after the other, each on top of the one
+  before. When nobody launches, the wall visits every planet in turn and says whose
+  it is. Planets that arrive together wait for each other, less than a minute. The
+  manager can turn this off with **Visit each planet**, and the wall stays where it
+  is when the computer asks for reduced motion.
+- A new planet is painted in Calm sky too, the setting most rooms use. Night sky and
+  Remembrance Day show it finished.
+- The picture for the printed card is ready before the painting starts.
 - **The wall writes in the room's own letters.** The newest planet is named at the
   bottom left, like a caption, with one sentence at a time under it and no emoji.
   Both fonts come from the room, so every computer shows the same wall.
@@ -108,10 +117,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - The manager app has a Tablets tab to add, remove, and link a tablet again.
 - Dependabot also groups weekly Docker updates for `/pi-server`.
 - A gentle rim of air surrounds each kid planet. Night sky and Calm sky stay
-  still: stars do not twinkle, and a new planet appears already finished.
-- When a planet arrives, the child's own brush strokes paint themselves onto
-  the spinning planet over about three seconds, then settle into the exact
-  finished surface. Planets restored from the gallery skip that painting.
+  still: stars do not twinkle.
+- When a planet arrives, the child's own brush strokes paint themselves onto it
+  over about three seconds. Planets restored from the gallery skip that painting.
 - The kid tablet screens sit on a still starfield with clearer step chips.
 - The manager System tab can slow the wall with **Calm sky**, hide wall names
   and messages with **Clean wall**, and choose a **Night sky** theme. The wall
