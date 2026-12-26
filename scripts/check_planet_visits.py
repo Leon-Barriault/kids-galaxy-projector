@@ -25,6 +25,7 @@ VISITS = "window.kidsGalaxy.engine.visits"
 PLAN = f"{VISITS}.plan"
 NEAR = f"{PLAN}.current?.near === true"
 IN_THE_WIDE_VIEW = f"{PLAN}.current === null"
+ON_ITS_WAY_BACK = f"{PLAN}.current?.leaving === true"
 
 ON_THE_WALL = """
 (id) => {
@@ -68,6 +69,8 @@ READABLE = """
     .map(([key, element]) => [key, element.innerText.trim()]),
 )
 """
+
+WITHOUT_WORDS = f"Object.keys(({READABLE.strip()})()).length === 0"
 
 LARGEST_ON_THE_WALL = """
 () => {
@@ -223,7 +226,28 @@ def main() -> int:
         wait_for(page, f"{PLAN}.current?.id === '{noah}'", 5_000)
         check(page.evaluate(f"{PLAN}.current.kind") == "arrival", "but a new planet is welcomed all the same")
 
-        wait_for(page, IN_THE_WIDE_VIEW, 60_000)
+        print("\nthe newest planet is named for as long as the manager chose")
+        server.update_behavior(newest_name_seconds=4)
+        wait_for(page, ON_ITS_WAY_BACK, 40_000)
+        words = page.evaluate(READABLE)
+        check(
+            words.get("kicker") == "La dernière planète" and words.get("name") == "Noah",
+            f"it is named when the camera turns back ({words})",
+        )
+        wait_for(page, WITHOUT_WORDS, 20_000)
+        check(page.evaluate(READABLE) == {}, "then the sky has the wall to itself")
+        wait_for(page, IN_THE_WIDE_VIEW, 40_000)
+        page.evaluate(f"{VISITS}.handsOn = 0; {PLAN}.rested = 1000")
+        wait_for(page, NEAR, 40_000)
+        words = page.evaluate(READABLE)
+        check(words.get("kicker") == "En visite chez", f"a planet that is visited is named ({words})")
+        wait_for(page, ON_ITS_WAY_BACK, 40_000)
+        check(page.evaluate(READABLE) == {}, "and after the visit the words are gone again")
+        server.update_behavior(newest_name_seconds=0)
+        wait_for(page, f"!{WITHOUT_WORDS}", 10_000)
+        words = page.evaluate(READABLE)
+        check(words.get("name") == "Noah", f"with 'always' the name comes back at once ({words})")
+        wait_for(page, IN_THE_WIDE_VIEW, 40_000)
 
         print("\non a full wall")
         for number in range(12 - page.evaluate("window.kidsGalaxy.kidPlanets.size")):

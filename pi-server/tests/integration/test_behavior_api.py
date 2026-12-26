@@ -55,6 +55,7 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
         "calm_mode": True,
         "clean_wall": False,
         "planet_visits": True,
+        "newest_name_seconds": 30,
         "enabled_themes": [
             "default",
             "halloween",
@@ -79,6 +80,7 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
     assert body["effective"]["flyby_asteroids_enabled"] is False
     assert body["effective"]["planet_rendering"] == "front-view"
     assert body["effective"]["planet_visits"] is True
+    assert body["effective"]["newest_name_seconds"] == 30
 
 
 def test_manager_can_configure_theme_region_motion_language_and_space_activity(tmp_path):
@@ -101,6 +103,7 @@ def test_manager_can_configure_theme_region_motion_language_and_space_activity(t
             "flyby_frequency": "rare",
             "planet_rendering": "front-view",
             "planet_visits": False,
+            "newest_name_seconds": 300,
             "enabled_themes": ["default", "halloween", "easter"],
         },
     )
@@ -124,6 +127,7 @@ def test_manager_can_configure_theme_region_motion_language_and_space_activity(t
         "calm_mode": False,
         "clean_wall": False,
         "planet_visits": False,
+        "newest_name_seconds": 300,
     }
 
 
@@ -287,6 +291,27 @@ def test_older_manager_builds_that_omit_planet_visits_leave_them_alone(tmp_path,
 
     assert body["settings"]["planet_visits"] is chosen
     assert body["effective"]["planet_visits"] is chosen
+
+
+@pytest.mark.parametrize("chosen", [0, 60])
+def test_older_manager_builds_that_omit_the_name_delay_leave_it_alone(tmp_path, chosen):
+    client = TestClient(create_app(app_settings(tmp_path)))
+    client.put("/api/behavior", json={"newest_name_seconds": chosen})
+
+    body = client.put("/api/behavior", json={"mode": "auto"}).json()
+
+    assert body["settings"]["newest_name_seconds"] == chosen
+    assert body["effective"]["newest_name_seconds"] == chosen
+
+
+@pytest.mark.parametrize("seconds", [-1, 3601, "soon"])
+def test_a_name_delay_that_makes_no_sense_is_refused(tmp_path, seconds):
+    client = TestClient(create_app(app_settings(tmp_path)))
+
+    response = client.put("/api/behavior", json={"newest_name_seconds": seconds})
+
+    assert response.status_code == 422
+    assert client.get("/api/behavior").json()["settings"]["newest_name_seconds"] == 30
 
 
 def test_manager_can_enable_calm_mode_and_clean_wall(tmp_path):

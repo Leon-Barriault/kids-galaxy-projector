@@ -62,6 +62,16 @@ private val ManualThemeChoices =
         "night-sky" to R.string.theme_night_sky,
     )
 
+/** In seconds. 0 is for as long as the planet is the newest. */
+private val NewestNameChoices =
+    listOf(
+        10 to R.string.newest_name_ten_seconds,
+        30 to R.string.newest_name_half_minute,
+        60 to R.string.newest_name_one_minute,
+        300 to R.string.newest_name_five_minutes,
+        0 to R.string.newest_name_always,
+    )
+
 private val SeasonalThemeChoices =
     ManualThemeChoices.filter { (theme, _) -> theme != "default" && theme != "night-sky" }
 
@@ -87,6 +97,7 @@ fun GalaxyAdminScreen(
     onCalmModeChange: (Boolean) -> Unit,
     onCleanWallChange: (Boolean) -> Unit,
     onPlanetVisitsChange: (Boolean) -> Unit,
+    onNewestNameSecondsChange: (Int) -> Unit,
 ) {
     val settings = state.behaviorSettings
     LazyColumn(
@@ -121,6 +132,7 @@ fun GalaxyAdminScreen(
                 onCalmModeChange = onCalmModeChange,
                 onCleanWallChange = onCleanWallChange,
                 onPlanetVisitsChange = onPlanetVisitsChange,
+                onNewestNameSecondsChange = onNewestNameSecondsChange,
             )
         }
         item {
@@ -225,6 +237,7 @@ private fun WallMotionCard(
     onCalmModeChange: (Boolean) -> Unit,
     onCleanWallChange: (Boolean) -> Unit,
     onPlanetVisitsChange: (Boolean) -> Unit,
+    onNewestNameSecondsChange: (Int) -> Unit,
 ) {
     SettingsCard(
         title = stringResource(R.string.calm_sky),
@@ -244,6 +257,13 @@ private fun WallMotionCard(
             enabled = enabled,
             onCheckedChange = onCleanWallChange,
         )
+        if (!settings.cleanWall) {
+            NewestNameSetting(
+                seconds = settings.newestNameSeconds,
+                enabled = enabled,
+                onSelect = onNewestNameSecondsChange,
+            )
+        }
         ToggleSetting(
             title = stringResource(R.string.planet_visits),
             subtitle = stringResource(R.string.planet_visits_hint),
@@ -251,6 +271,36 @@ private fun WallMotionCard(
             enabled = enabled,
             onCheckedChange = onPlanetVisitsChange,
         )
+    }
+}
+
+@Composable
+private fun NewestNameSetting(
+    seconds: Int,
+    enabled: Boolean,
+    onSelect: (Int) -> Unit,
+) {
+    Column {
+        Text(
+            stringResource(R.string.newest_name),
+            color = AdminText,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            stringResource(R.string.newest_name_hint),
+            color = AdminMuted,
+            fontSize = 12.sp,
+        )
+    }
+    ChoiceRow {
+        NewestNameChoices.forEach { (value, labelResource) ->
+            ChoiceButton(
+                selected = seconds == value,
+                enabled = enabled,
+                label = stringResource(labelResource),
+                onClick = { onSelect(value) },
+            )
+        }
     }
 }
 

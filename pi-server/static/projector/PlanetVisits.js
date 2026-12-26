@@ -60,7 +60,7 @@ export class PlanetVisits {
     this.plan = new VisitPlan({
       onStart: (visit) => this.leaveWideView(visit),
       onNear: (visit) => this.meet(visit),
-      onLeave: () => this.celebration.finishVisit(),
+      onLeave: ({ kind }) => this.celebration.finishVisit({ isNews: kind === 'arrival' }),
       onEnd: () => this.release(),
       onMissed: (id) => this.welcomeFromAfar(id),
     });

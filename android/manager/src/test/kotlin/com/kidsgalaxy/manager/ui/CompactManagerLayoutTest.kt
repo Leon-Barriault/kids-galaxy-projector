@@ -5,10 +5,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.kidsgalaxy.connection.GalaxyTarget
@@ -17,6 +20,7 @@ import com.kidsgalaxy.manager.FakeManagerApi
 import com.kidsgalaxy.manager.FakePlanetExports
 import com.kidsgalaxy.manager.ManagerViewModel
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,13 +74,37 @@ class CompactManagerLayoutTest {
         composeRule.onNodeWithContentDescription("Check again").assertIsDisplayed()
     }
 
+    @Test
+    fun `the manager chooses how long the newest planet is named`() {
+        var chosen = -1
+        renderManager(
+            800.dp,
+            1280.dp,
+            UiLanguage.ENGLISH,
+            isLoading = false,
+            onNewestNameSecondsChange = { chosen = it },
+        )
+        composeRule.onNodeWithText("System").performClick()
+        val settings = composeRule.onNode(hasScrollToNodeAction())
+        settings.performScrollToNode(hasText("Name of the newest planet"))
+
+        settings.performScrollToNode(hasText("1 min"))
+        composeRule.onNodeWithText("1 min").performClick()
+        assertEquals(60, chosen)
+        settings.performScrollToNode(hasText("Always"))
+        composeRule.onNodeWithText("Always").performClick()
+        assertEquals(0, chosen)
+    }
+
     private fun renderManager(
         width: androidx.compose.ui.unit.Dp,
         height: androidx.compose.ui.unit.Dp,
         language: UiLanguage,
+        isLoading: Boolean = true,
+        onNewestNameSecondsChange: (Int) -> Unit = {},
     ) {
         val viewModel = ManagerViewModel(FakeManagerApi(), FakePlanetExports())
-        val state = viewModel.uiState.value
+        val state = viewModel.uiState.value.copy(isBehaviorLoading = isLoading)
         composeRule.setContent {
             DeviceConfigurationOverride(
                 DeviceConfigurationOverride.ForcedSize(DpSize(width, height)),
@@ -110,6 +138,7 @@ class CompactManagerLayoutTest {
                         onCalmModeChange = {},
                         onCleanWallChange = {},
                         onPlanetVisitsChange = {},
+                        onNewestNameSecondsChange = onNewestNameSecondsChange,
                         onRefreshRoomHealth = {},
                     )
                 }

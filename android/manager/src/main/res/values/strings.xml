@@ -102,6 +102,13 @@
     <string name="calm_sky_hint">Slow the wall so planets drift gently. The wall also slows down when the projector asks for reduced motion.</string>
     <string name="clean_wall">Clean wall</string>
     <string name="clean_wall_hint">Hide the names and messages on the wall so only the galaxy is showing.</string>
+    <string name="newest_name">Name of the newest planet</string>
+    <string name="newest_name_hint">How long it stays on the wall.</string>
+    <string name="newest_name_ten_seconds">10 s</string>
+    <string name="newest_name_half_minute">30 s</string>
+    <string name="newest_name_one_minute">1 min</string>
+    <string name="newest_name_five_minutes">5 min</string>
+    <string name="newest_name_always">Always</string>
     <string name="planet_visits">Visit each planet</string>
     <string name="planet_visits_hint">The wall glides to a new planet while it is painted, then visits each planet in turn.</string>
     <string name="room_health_title">Room health</string>

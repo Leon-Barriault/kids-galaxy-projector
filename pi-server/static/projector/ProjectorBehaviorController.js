@@ -45,6 +45,7 @@ export class ProjectorBehaviorController {
     this.celebration.setTheme(presented.theme);
     this.environment?.applyBehavior(presented);
     this.celebration.setLanguage(presented.projector_language);
+    this.celebration.setNameSeconds(presented.newest_name_seconds);
     applyCleanWall(presented.clean_wall === true);
     this.cameraController?.applyMotion(presented, reducedMotion);
     // Behavior arrives on every poll and SSE frame; only an actual change of

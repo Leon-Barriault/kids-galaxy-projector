@@ -176,6 +176,8 @@ Elle n’est pas verrouillée.
    Ciel calme est déjà activé, donc le mur bouge déjà lentement.
    Désactivez Ciel calme si le mur doit bouger plus vite.
    Activez Mur dégagé pour cacher les noms et les messages.
+   Le nom de la dernière planète quitte le mur après 30 secondes.
+   Choisissez une autre durée sous Mur dégagé.
    Le mur visite aussi les planètes une à une.
    Désactivez Visiter chaque planète pour garder toute la galaxie sur le mur.
    Ciel de nuit est un thème manuel dans cet onglet.

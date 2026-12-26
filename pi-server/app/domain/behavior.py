@@ -95,6 +95,8 @@ ALWAYS_ENABLED_THEMES = (
 
 CALM_PLANET_SPEED = 0.25
 
+LONGEST_NAME_SECONDS = 3600
+
 FAMILY_DAY_REGIONS = frozenset(
     {
         CanadianRegion.ONTARIO,
@@ -126,6 +128,8 @@ class GalaxyBehaviorSettings:
     clean_wall: bool = False
     # The camera welcomes a new planet, then visits every planet in turn.
     planet_visits: bool = True
+    # How long the wall names the newest planet. 0 is for as long as it is the newest.
+    newest_name_seconds: int = 30
     enabled_themes: tuple[GalaxyTheme, ...] = DEFAULT_ENABLED_THEMES
 
     @classmethod
@@ -141,6 +145,8 @@ class GalaxyBehaviorSettings:
     def __post_init__(self) -> None:
         if not 0.25 <= self.planet_speed <= 2.0:
             raise ValueError("planet_speed must be between 0.25 and 2.0")
+        if not 0 <= self.newest_name_seconds <= LONGEST_NAME_SECONDS:
+            raise ValueError(f"newest_name_seconds must be between 0 and {LONGEST_NAME_SECONDS}")
 
         # Default is the safe visual fallback and therefore cannot be disabled.
         # Night sky is a look, not a seasonal holiday, and stays available even
@@ -171,6 +177,7 @@ class GalaxyBehavior:
     calm_mode: bool = True
     clean_wall: bool = False
     planet_visits: bool = True
+    newest_name_seconds: int = 30
 
 
 class SeasonalThemeResolver:
@@ -281,4 +288,5 @@ class SeasonalThemeResolver:
             calm_mode=settings.calm_mode,
             clean_wall=settings.clean_wall,
             planet_visits=settings.planet_visits,
+            newest_name_seconds=settings.newest_name_seconds,
         )

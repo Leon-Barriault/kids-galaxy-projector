@@ -176,6 +176,8 @@ It is not locked.
    Calm sky starts on, so the wall already moves slowly.
    Turn Calm sky off if the wall should move faster.
    Turn on Clean wall to hide names and messages.
+   The name of the newest planet leaves the wall after 30 seconds.
+   Choose another time under Clean wall.
    The wall also visits the planets one by one.
    Turn off Visit each planet to keep the whole galaxy on the wall.
    Night sky is a manual theme on that tab.

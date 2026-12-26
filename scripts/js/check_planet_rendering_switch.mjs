@@ -24,6 +24,7 @@ const scene = { applyBehavior() {} };
 const celebration = {
   setTheme() {},
   setLanguage() {},
+  setNameSeconds() {},
   show() {},
   displayName: () => '',
   setPlanetName() {},

@@ -120,6 +120,7 @@ def test_behavior_changed_has_its_own_typed_sse_channel():
             "calm_mode": True,
             "clean_wall": False,
             "planet_visits": True,
+            "newest_name_seconds": 30,
         },
     )
 

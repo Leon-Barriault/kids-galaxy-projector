@@ -368,6 +368,12 @@ def sky(browser: Browser, room: Room) -> None:
         eventually(lambda: room.settings()["comet_frequency"] == "rare"),
         "how often comets come can be chosen",
     )
+    named = page.get_by_role("group", name="Name of the newest planet")
+    named.get_by_role("button", name="1 min", exact=True).click()
+    check(
+        eventually(lambda: room.settings()["newest_name_seconds"] == 60),
+        "how long the newest planet is named can be chosen",
+    )
     kept = room.settings()
     check(
         (kept["manual_theme"], kept["planet_rendering"]) == ("night-sky", "front-view"),
@@ -378,6 +384,7 @@ def sky(browser: Browser, room: Room) -> None:
     after = {**kept, "calm_mode": False, "clean_wall": True, "planet_visits": False}
     after |= {"asteroid_belt_enabled": True, "flyby_asteroids_enabled": True}
     check(eventually(lambda: room.settings() == after), "quick presses all arrive")
+    check(named.is_hidden(), "a clean wall names nobody, so there is nothing to choose")
 
     room.change_from_the_tablet(clean_wall=False)
     switch = page.get_by_role("switch", name=re.compile("^Clean wall"))

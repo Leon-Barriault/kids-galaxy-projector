@@ -27,6 +27,7 @@ def test_saved_behavior_survives_repository_recreation(tmp_path):
         flyby_frequency=EventFrequency.RARE,
         planet_rendering=PlanetRendering.FRONT_VIEW,
         planet_visits=False,
+        newest_name_seconds=0,
         enabled_themes=(
             GalaxyTheme.DEFAULT,
             GalaxyTheme.HALLOWEEN,
@@ -55,6 +56,7 @@ def test_legacy_state_defaults_new_environment_settings_safely(tmp_path):
     assert loaded.planet_rendering == PlanetRendering.CLASSIC
     assert loaded.calm_mode is True
     assert loaded.planet_visits is True
+    assert loaded.newest_name_seconds == 30
     assert set(loaded.enabled_themes) == set(GalaxyTheme)
 
 

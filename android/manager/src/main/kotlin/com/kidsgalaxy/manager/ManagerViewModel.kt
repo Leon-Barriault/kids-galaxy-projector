@@ -321,6 +321,11 @@ class ManagerViewModel(
         updateBehavior { it.copy(planetVisits = enabled) }
     }
 
+    /** How long the wall names the newest planet. 0 is for as long as it is the newest. */
+    fun setNewestNameSeconds(seconds: Int) {
+        updateBehavior { it.copy(newestNameSeconds = seconds) }
+    }
+
     fun refreshRoomHealth() {
         viewModelScope.launch {
             _uiState.update { it.copy(isRoomHealthLoading = true) }
