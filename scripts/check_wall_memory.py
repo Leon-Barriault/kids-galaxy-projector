@@ -37,6 +37,9 @@ SEASONS = ("christmas", "easter", "default")
 # and one program for every kind of surface.
 WARM_UP_ROUNDS = 2
 HEAP_GROWTH_PER_ROUND_MB = 1.0
+# The rocks that fly by are drawn by lot, and a rare one brings its own program. A
+# program that every planet leaves behind would make dozens.
+LATE_PROGRAMS = 2
 
 EVERY_PLANET_IS_FINISHED = """
 () => {
@@ -65,10 +68,13 @@ async () => {
 
 
 # Everything visible is drawn once, on or off the screen, so that the card holds
-# all of it. What the card holds beyond that is not in use.
+# all of it. What the card holds beyond that is not in use, except the first round
+# body of a planet: it goes when the planet goes. The card holds that one only if
+# the planet was drawn before its painted body was ready, which is a matter of
+# luck. three.js listens to every shape that the card holds.
 HELD_AND_USED = """
 () => {
-  const { scene, renderer, engine } = window.kidsGalaxy;
+  const { scene, renderer, engine, kidPlanets } = window.kidsGalaxy;
   const shapes = new Set();
   const pictures = new Set();
   const note = (value) => value?.isTexture && pictures.add(value);
@@ -86,6 +92,10 @@ HELD_AND_USED = """
       Object.values(material.uniforms ?? {}).forEach((uniform) => note(uniform?.value));
     });
   });
+  [...kidPlanets.values()]
+    .flatMap((planet) => planet.retiredResources ?? [])
+    .filter((resource) => resource.isBufferGeometry && resource._listeners?.dispose?.length)
+    .forEach((shape) => shapes.add(shape));
   const { memory, programs } = renderer.info;
   return {
     shapes: memory.geometries,
@@ -169,9 +179,9 @@ def main() -> int:
     # Rounds alternate between the two looks: compare two rounds of the same look.
     start = WARM_UP_ROUNDS - 1 + (len(history) - WARM_UP_ROUNDS) % 2
     first, last = history[start], history[-1]
-    for name in ("unused shapes", "unused pictures", "programs"):
+    for name, late in (("unused shapes", 0), ("unused pictures", 0), ("programs", LATE_PROGRAMS)):
         check(
-            last[name] <= first[name],
+            last[name] <= first[name] + late,
             f"no new {name} ({first[name]} after round {start}, {last[name]} at the end)",
         )
     growth = (last["heap_mb"] - first["heap_mb"]) / (len(history) - 1 - start)

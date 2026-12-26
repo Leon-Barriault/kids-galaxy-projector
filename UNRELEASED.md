@@ -62,9 +62,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - `android/local.properties` is gitignored. Copy
   `android/local.properties.example` for local SDK and debug-host settings.
 - Manager release builds now run R8, matching the kid app.
-- Planets reach the wall sooner. Building the surface of an ordinary drawing
-  takes a third to a fifth of the time, and a long scribble up to 50 times less.
-  The finished planet is the same, byte for byte.
+- A long scribble reaches the wall much sooner: building its planet takes up to 40
+  times less. An ordinary drawing takes about a quarter of a second, while the wall
+  keeps moving.
 - The galaxy wall runs faster and barely pauses when a drawing arrives.
   Measured with the real server and Chrome on an Intel Iris Xe, 12 planets at
   1920×1080:
