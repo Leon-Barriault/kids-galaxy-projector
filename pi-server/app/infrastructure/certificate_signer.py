@@ -455,6 +455,7 @@ def write_nginx_crl(cert_dir: Path) -> None:
         texts.append(enrollment.read_text(encoding="utf-8"))
     if not texts:
         return
+    previous_mtime = current.stat().st_mtime if current.exists() else 0.0
     # Rewrite in place so Docker single-file bind mounts keep the same inode.
     payload = "".join(texts)
     if current.exists():
@@ -467,6 +468,20 @@ def write_nginx_crl(cert_dir: Path) -> None:
     else:
         current.write_text(payload, encoding="utf-8")
     current.chmod(0o644)
+    _mark_crl_updated(current, previous_mtime)
+
+
+def _mark_crl_updated(path: Path, previous_mtime: float) -> None:
+    """Force nginx 1.27.4+ to reload ssl_crl after an in-place rewrite.
+
+    Those versions reuse a cached CRL across ``nginx -s reload`` when the inode
+    and whole-second mtime are unchanged. Docker bind mounts need the same
+    inode, so the mtime has to move even when the rewrite lands in the same
+    second as the previous load. nginx compares ``st_mtime`` whole seconds.
+    """
+    info = path.stat()
+    next_mtime = max(info.st_mtime, previous_mtime) + 1
+    os.utime(path, (info.st_atime, next_mtime))
 
 
 def reload_nginx_gateway() -> None:
