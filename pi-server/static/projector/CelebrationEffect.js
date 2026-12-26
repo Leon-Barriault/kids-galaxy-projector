@@ -6,19 +6,25 @@ const FIREWORK_THEMES = new Set(['canada-day', 'fete-nationale', 'new-year']);
 
 /** Owns the projector's DOM feedback for arrivals, localization and empty state. */
 export class CelebrationEffect {
-  constructor({ planetNameEl, statusEl, celebrationEl, sparklesEl, badgeLabelEl, hintEl }) {
+  constructor({ kickerEl, planetNameEl, statusEl, celebrationEl, sparklesEl, badgeLabelEl }) {
+    this.kickerEl = kickerEl;
     this.planetNameEl = planetNameEl;
     this.statusEl = statusEl;
     this.celebrationEl = celebrationEl;
     this.sparklesEl = sparklesEl;
     this.badgeLabelEl = badgeLabelEl;
-    this.hintEl = hintEl;
     this.timer = null;
     this.language = 'en';
     this.theme = 'default';
-    this.state = 'waiting';
+    /** The planet the wall names now, or null while it waits for one. */
     this.lastName = null;
+    this.textureFailed = false;
+    this.recovering = false;
     this.setLanguage(this.language);
+    // A name is measured to fit, so measure it again in the real letters and
+    // when the wall changes size.
+    document.fonts?.ready.then(() => fitPlanetName(this.planetNameEl));
+    window.addEventListener('resize', () => fitPlanetName(this.planetNameEl));
   }
 
   copy() {
@@ -55,16 +61,7 @@ export class CelebrationEffect {
     const copy = this.copy();
     if (copy.title) document.title = copy.title;
     if (this.badgeLabelEl) this.badgeLabelEl.textContent = copy.badge;
-    if (this.hintEl) this.hintEl.textContent = copy.orbitHint;
-
-    if (this.state === 'waiting') {
-      if (this.planetNameEl) this.planetNameEl.textContent = copy.waiting;
-      this.setStatus(copy.drawHint);
-    } else if (this.state === 'texture-failed') {
-      this.setStatus(copy.textureFailed);
-    } else {
-      this.setStatus(copy.drawHint);
-    }
+    this.writeCaption();
 
     if (this.celebrationEl?.classList.contains('show') && this.lastName) {
       const msg = this.celebrationEl.querySelector('.msg');
@@ -72,17 +69,34 @@ export class CelebrationEffect {
     }
   }
 
+  /** The newest planet by name, or that the wall waits for one, and one sentence. */
+  writeCaption() {
+    const copy = this.copy();
+    const waiting = this.lastName === null;
+    if (this.kickerEl) this.kickerEl.textContent = waiting ? '' : copy.newest;
+    if (this.planetNameEl) {
+      this.planetNameEl.textContent = waiting ? copy.waiting : this.lastName;
+      fitPlanetName(this.planetNameEl);
+    }
+    if (this.statusEl) this.statusEl.textContent = this.sentence(copy);
+  }
+
+  sentence(copy) {
+    if (this.recovering) return copy.recovering;
+    if (this.textureFailed) return copy.textureFailed;
+    return this.lastName === null ? copy.drawHint : copy.orbitHint;
+  }
+
   displayName(payload) {
     return payload.name || payload.display_name || this.copy().newPlanet;
   }
 
   setPlanetName(name, celebrate = false) {
-    this.state = 'planet';
     this.lastName = name;
+    this.textureFailed = false;
+    this.writeCaption();
     if (!this.planetNameEl) return;
-    this.planetNameEl.textContent = '🌍 ' + name;
     this.planetNameEl.classList.add('visible');
-    fitPlanetName(this.planetNameEl);
     if (!celebrate) return;
 
     this.planetNameEl.classList.remove('celebrate');
@@ -90,38 +104,27 @@ export class CelebrationEffect {
     this.planetNameEl.classList.add('celebrate');
   }
 
-  setStatus(message) {
-    if (this.statusEl) this.statusEl.textContent = message;
-  }
-
   resetWaiting() {
-    this.state = 'waiting';
     this.lastName = null;
-    if (this.planetNameEl) {
-      this.planetNameEl.textContent = this.copy().waiting;
-      this.planetNameEl.classList.remove('celebrate');
-      fitPlanetName(this.planetNameEl);
-    }
-    this.setStatus(this.copy().drawHint);
+    this.textureFailed = false;
+    this.writeCaption();
+    this.planetNameEl?.classList.add('visible');
+    this.planetNameEl?.classList.remove('celebrate');
   }
 
   textureLoadFailed() {
-    this.state = 'texture-failed';
-    this.setStatus(this.copy().textureFailed);
+    this.textureFailed = true;
+    this.writeCaption();
   }
 
   showRecovering() {
-    this.setStatus(this.copy().recovering);
+    this.recovering = true;
+    this.writeCaption();
   }
 
   restoreStatus() {
-    if (this.state === 'waiting') {
-      this.setStatus(this.copy().drawHint);
-    } else if (this.state === 'texture-failed') {
-      this.setStatus(this.copy().textureFailed);
-    } else {
-      this.setStatus(this.copy().drawHint);
-    }
+    this.recovering = false;
+    this.writeCaption();
   }
 
   sparkleShape(el, index) {

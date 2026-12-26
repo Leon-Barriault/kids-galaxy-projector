@@ -550,7 +550,7 @@ def main(isolate_planet_fn=isolate_planet) -> int:
 
         print("\nvisual comparison artifacts")
         page.add_style_tag(
-            content="#ui, #status, #celebration, #planet-name, #hint, #badge-label, #sparkles { display:none !important; } body { margin:0 !important; }"
+            content="#ui, #celebration, #sparkles { display:none !important; } body { margin:0 !important; }"
         )
         isolate_planet_fn(page, classic, include_ring=False)
         page.locator("canvas").screenshot(path=str(ARTIFACT_DIR / "planet-classic.png"))

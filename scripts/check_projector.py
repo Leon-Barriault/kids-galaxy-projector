@@ -264,6 +264,20 @@ def wait_for(page, expression: str, timeout_ms: int = 8000) -> None:
         pass
 
 
+def words_on_wall(page) -> dict:
+    """The words a visitor can read on the wall now, by the id of their place."""
+    return page.evaluate(
+        """
+        () => Object.fromEntries(
+          ['badge', 'kicker', 'planet-name', 'status']
+            .map((id) => document.getElementById(id))
+            .filter((place) => place && place.checkVisibility() && place.innerText.trim())
+            .map((place) => [place.id, place.innerText.trim()]),
+        )
+        """
+    )
+
+
 def frames_reaching_the_screen(page, frames: int = 20) -> dict:
     """Count render() calls by destination over a run of animation frames.
 
@@ -631,6 +645,11 @@ def main() -> int:
         fourth = server.upload("Delta", (220, 220, 40))
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 4")
         check(fourth in planet_ids(page), "live SSE upload appears without reload")
+        words = words_on_wall(page)
+        check(
+            words.get("kicker") == "Newest planet" and words.get("planet-name") == "Delta",
+            f"the wall names the newest planet ({words})",
+        )
         check(server.delete(cratered) == 200, "DELETE returns 200 in development smoke server")
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 3")
         check(cratered not in planet_ids(page), "deleted planet leaves the sky")
@@ -684,11 +703,43 @@ def main() -> int:
         check(server.clear() == 200, "clear-all returns 200 in development smoke server")
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 0")
         check(planet_ids(page) == [], "clear event empties the whole sky")
+        words = words_on_wall(page)
+        check(
+            words
+            == {
+                "badge": "Kids Galaxy",
+                "planet-name": "Waiting for a planet…",
+                "status": "Draw on the tablet and launch into space!",
+            },
+            f"an empty sky says what to do ({words})",
+        )
         server.upload("After The Clear")
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 1")
         check(len(planet_ids(page)) == 1, "planets can arrive again after clear")
 
         print("\nwall presentation")
+        server.update_behavior(projector_language="fr")
+        wait_for(page, "document.documentElement.lang === 'fr-CA'")
+        words = words_on_wall(page)
+        check(
+            words
+            == {
+                "badge": "Kids Galaxy",
+                "kicker": "La dernière planète",
+                "planet-name": "After The Clear",
+                "status": "Ta planète tourne autour du soleil et sur elle-même",
+            },
+            f"the same words appear in French, one sentence at a time ({words})",
+        )
+        server.update_behavior(projector_language="en")
+        fonts = page.evaluate(
+            "() => [...document.fonts].filter((font) => font.status === 'loaded')"
+            ".map((font) => font.family.replaceAll('\"', ''))"
+        )
+        check(
+            {"Baloo 2", "Nunito"} <= set(fonts),
+            f"the wall writes with the two fonts the room serves ({fonts})",
+        )
         page.evaluate(
             """
             () => {

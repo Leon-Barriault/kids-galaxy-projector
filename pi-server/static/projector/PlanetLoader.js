@@ -285,7 +285,7 @@ export class PlanetLoader {
       if (!live.has(id)) this.remove(id);
     }
 
-    if (this.kidPlanets.size && (renamed || !this.galleryReady)) this.nameNewest();
+    if (renamed || !this.galleryReady) this.nameNewest();
   }
 
   startPolling() {

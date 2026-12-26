@@ -74,12 +74,12 @@ installPolarMagnetSweep3D();
 
 const container = document.getElementById('canvas-container');
 const celebration = new CelebrationEffect({
+  kickerEl: document.getElementById('kicker'),
   planetNameEl: document.getElementById('planet-name'),
   statusEl: document.getElementById('status'),
   celebrationEl: document.getElementById('celebration'),
   sparklesEl: document.getElementById('sparkles'),
   badgeLabelEl: document.getElementById('badge-label'),
-  hintEl: document.getElementById('hint'),
 });
 
 // The wall hides the system cursor; a shuttle follows the mouse instead.
