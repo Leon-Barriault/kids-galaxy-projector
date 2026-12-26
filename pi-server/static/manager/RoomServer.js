@@ -89,6 +89,16 @@ export class RoomServer {
     return this.#json('POST', `/api/admin/tablets/${encodeURIComponent(tabletId)}/remove`);
   }
 
+  /** Whether the setup command was run, and whether a manager tablet is linked. */
+  setupStatus() {
+    return this.#json('GET', '/api/setup/status');
+  }
+
+  /** The first code, for whoever can read the window where the setup command ran. */
+  firstLinkCode(role, setupCode) {
+    return this.#json('POST', '/api/setup/enroll-tokens', { role }, { 'X-Kids-Galaxy-Setup-Code': setupCode });
+  }
+
   removePlanet(id) {
     return this.#json('DELETE', `/api/planets/${encodeURIComponent(id)}`);
   }
@@ -118,13 +128,13 @@ export class RoomServer {
     return (await this.#ask('GET', `/api/admin/planets/${encodeURIComponent(id)}/model.stl`)).blob();
   }
 
-  async #json(method, path, body) {
-    return (await this.#ask(method, path, body)).json();
+  async #json(method, path, body, more) {
+    return (await this.#ask(method, path, body, more)).json();
   }
 
-  async #ask(method, path, body) {
+  async #ask(method, path, body, more = {}) {
     /** @type {Record<string, string>} */
-    const headers = { 'Accept-Language': this.words.language };
+    const headers = { 'Accept-Language': this.words.language, ...more };
     if (body) headers['Content-Type'] = 'application/json';
     const answer = await fetch(path, {
       method,

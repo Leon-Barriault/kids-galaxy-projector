@@ -103,6 +103,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   page exists only on that computer, locks after 10 minutes without use, and
   stays hidden when the wall would show the same picture. A forgotten PIN is
   reset with `bash scripts/reset_manager_pin.sh`.
+- The setup page has the look and the words of the manager page. It shows the line
+  to run, says when a setup code is wrong and when the tablet is linked, and hides
+  while the wall would show the same picture.
 - The kid and manager apps fit compact Android phones, with layout checks at
   360×640, 360×740, and 412×915. Device Owner kiosk mode stays for dedicated
   wiped tablets.
@@ -212,6 +215,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   the studio. They looked flat until the next reload.
 - A new room says "Waiting for a planet…" on the wall. The words were there, but
   could not be seen.
+- The setup page can link the first manager tablet with a QR code again. In a room
+  prepared with `setup_room.sh` it always said that a manager tablet was linked:
+  it counted the card that waits for a tablet prepared with a cable.
 - The Health tab shows a launch that crashed on the server. It no longer says
   "The wall is connected" when no wall is open: it mistook Docker's own health
   check for the wall.

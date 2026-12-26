@@ -103,6 +103,7 @@ def test_setup_page_is_hidden_from_the_gateway(tmp_path):
     local = client.get("/setup")
     assert local.status_code == 200
     assert "Kids Galaxy" in local.text
+    assert "script-src 'self'" in local.headers["Content-Security-Policy"]
 
 
 def test_revoked_serial_is_rejected_immediately(tmp_path):
@@ -191,6 +192,20 @@ def test_setup_unlock_required_for_first_manager(tmp_path):
     assert minted.json()["host"] not in {"127.0.0.1", "localhost", "::1"}
 
 
+def test_setup_page_learns_that_a_tablet_is_linked(tmp_path):
+    client = TestClient(_app(_secure_settings(tmp_path)))
+    client.app.state.enrollment.unlock_setup()
+    assert client.get("/api/setup/status").json()["tablets_linked"] == 0
+    minted = client.post(
+        "/api/setup/enroll-tokens", json={"role": "kid"}, headers=_setup_headers(client)
+    )
+    client.post(
+        "/api/enroll", json={"token": minted.json()["token"], "csr": make_csr(tmp_path)}
+    ).raise_for_status()
+    status = client.get("/api/setup/status").json()
+    assert (status["tablets_linked"], status["manager_linked"]) == (1, False)
+
+
 def test_csr_subject_is_ignored(tmp_path):
     settings = _secure_settings(tmp_path)
     client = TestClient(_app(settings))
@@ -252,3 +267,28 @@ def test_legacy_manifest_is_imported_without_private_keys(tmp_path):
     assert listed.status_code == 200
     serials = [item["serial"] for item in listed.json()["tablets"]]
     assert "AB" in serials
+
+
+def test_a_card_nobody_uses_does_not_block_the_first_manager_tablet(tmp_path):
+    """The room's own setup makes a manager card, for a tablet prepared with a cable."""
+    settings = _secure_settings(tmp_path)
+    settings.state_dir.mkdir(parents=True, exist_ok=True)
+    (settings.state_dir / "legacy-tablets.json").write_text(
+        '{"tablets":[{"name":"manager-1","role":"manager","serial":"1002"}]}',
+        encoding="utf-8",
+    )
+    client = TestClient(_app(settings))
+    client.app.state.enrollment.unlock_setup()
+
+    def first_code():
+        return client.post(
+            "/api/setup/enroll-tokens", json={"role": "manager"}, headers=_setup_headers(client)
+        )
+
+    assert client.get("/api/setup/status").json()["manager_linked"] is False
+    assert first_code().status_code == 200
+
+    # Once that tablet has called, it is the one that adds the others.
+    client.get("/api/session", headers=_manager_headers("1002"))
+    assert client.get("/api/setup/status").json()["manager_linked"] is True
+    assert first_code().status_code == 409

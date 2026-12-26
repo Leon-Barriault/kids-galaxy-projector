@@ -133,6 +133,7 @@ check-projector:
 	python3 scripts/check_graphics_recovery.py
 	python3 scripts/check_planet_visits.py
 	python3 scripts/check_wall_memory.py
+	python3 scripts/check_setup_page.py
 
 check-render-math:
 	@command -v node >/dev/null || { echo "node required"; exit 1; }

@@ -341,22 +341,18 @@ class EnrollmentUseCases:
         if not self.setup_is_unlocked():
             raise SetupLockedError()
         role = self._role(role_value)
-        if role is TabletRole.MANAGER:
-            with self._store.locked():
-                linked = [
-                    tablet
-                    for tablet in self._store.load_tablets()
-                    if tablet.role is TabletRole.MANAGER and tablet.status is TabletStatus.LINKED
-                ]
-            if linked:
-                raise ManagerAlreadyLinkedError()
+        if role is TabletRole.MANAGER and self.manager_already_linked():
+            raise ManagerAlreadyLinkedError()
         return self.mint_token(role.value, cancel_existing_for_role=True)
 
     def manager_already_linked(self) -> bool:
         return any(
-            tablet.role is TabletRole.MANAGER and tablet.status is TabletStatus.LINKED
+            tablet.role is TabletRole.MANAGER and tablet.is_in_use
             for tablet in self._store.load_tablets()
         )
+
+    def linked_tablet_count(self) -> int:
+        return sum(tablet.status is TabletStatus.LINKED for tablet in self._store.load_tablets())
 
     def is_revoked(self, serial: str | None) -> bool:
         if not serial:
