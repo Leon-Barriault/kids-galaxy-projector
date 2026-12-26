@@ -43,14 +43,17 @@ as the tablet. Nothing has to be installed.
   the unlocked session, not to every page on the computer.
 - No personal data on the wall.
 
-## Open questions for Léon
+## Answered questions
 
-1. **Print and STL.** The project has decided that only the manager app can
-   print and export. The computer is usually the one with the printer. Allow
-   both on this page? Proposed: yes, recorded in a new ADR.
-2. **PIN.** A PIN of 6 digits, chosen on first use. Proposed: 5 tries, then a
-   wait of 5 minutes, and a lock after 10 minutes without use.
-3. **Forgotten PIN.** Proposed: one command on the computer resets it.
+Léon approved the three proposals on 2026-12-26.
+
+1. **Print and STL.** The project had decided that only the manager app can
+   print and export. The computer is usually the one with the printer, so both
+   are allowed on this page. See
+   [ADR 0006](../../../decisions/0006-manager-page.md).
+2. **PIN.** A PIN of 6 digits, chosen on first use. 5 tries, then a wait of 5
+   minutes, and a lock after 10 minutes without use.
+3. **Forgotten PIN.** One command on the computer resets it.
 
 ## Specialist notes
 

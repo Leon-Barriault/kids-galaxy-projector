@@ -45,9 +45,11 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 - New tablet uploads keep the original authored drawing and send an explicit
   body/background colour when available.
 - Manager and kid tablets are separate applications.
-- Print/STL actions are exposed only by the manager APK, and the export
-  endpoints require the manager role in secure deployments. Owner decision,
-  November 2026: keep the role check; app separation alone is not the boundary.
+- Print/STL actions are exposed by the manager APK and by the manager page of
+  the room computer, after its PIN (owner decision, December 26, 2026, see
+  [ADR 0006](docs/decisions/0006-manager-page.md)). The export endpoints require
+  the manager role in secure deployments. Owner decision, November 2026: keep
+  the role check; app separation alone is not the boundary.
 - Delete, clear-all, and other authority-bearing manager operations remain
   protected by the role/auth layer in secure deployments.
 - STL v1 is one slicer-friendly radial planet mesh. Rings and orbiting
@@ -230,6 +232,15 @@ compatibility only.
 
 These routes require the manager role in secure deployments, by owner decision.
 `test_planet_exports_are_manager_only` holds that line; do not open them up.
+
+### Manager page of the room computer
+
+- `GET /manager`, and `/api/manager-page/` with `status`, `pin`, `unlock`,
+  `activity` and `lock`. They answer only on the computer itself.
+- An open page gets the manager role for the routes the app uses. The wall keeps
+  the projector role. `test_manager_page.py` holds that line.
+- Reading (`status`, the gallery) never keeps the page open. Only `activity`
+  does, and the page sends it when someone uses the mouse or the keyboard.
 
 ---
 
