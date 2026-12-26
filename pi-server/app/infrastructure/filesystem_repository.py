@@ -7,8 +7,13 @@ preserves background colour and authored brush paths without changing the
 backward-compatible metadata file used by older planets.
 """
 
+import contextlib
+import functools
 import json
 import logging
+import threading
+from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from app.domain.naming import build_stored_filename
@@ -44,11 +49,38 @@ def _atomic_write_text(path: Path, text: str) -> None:
     _atomic_write_bytes(path, text.encode("utf-8"))
 
 
+def _one_at_a_time(method):
+    """Let a call finish before the next tablet, wall or manager call starts."""
+
+    @functools.wraps(method)
+    def alone(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return alone
+
+
 class FileSystemPlanetRepository(PlanetRepository):
-    def __init__(self, directory: Path, gallery_size: int = GALLERY_LANE_COUNT):
+    def __init__(
+        self,
+        directory: Path,
+        gallery_size: int = GALLERY_LANE_COUNT,
+        on_removed: Callable[[str], None] | None = None,
+    ):
+        """
+        Args:
+            directory: Folder that holds the planets.
+            gallery_size: How many planets the wall shows, one per lane.
+            on_removed: Called with the id of each planet that leaves the store,
+                so pictures made from it can leave too.
+        """
         self._directory = Path(directory)
         self._directory.mkdir(parents=True, exist_ok=True)
         self._gallery_size = max(1, gallery_size)
+        self._on_removed = on_removed or (lambda _planet_id: None)
+        # Requests run on several threads. Without this, a launch could list a
+        # planet that another launch was pruning, or take the lane it took.
+        self._lock = threading.RLock()
 
     @property
     def directory(self) -> Path:
@@ -118,6 +150,7 @@ class FileSystemPlanetRepository(PlanetRepository):
             drawing_manifest=drawing_manifest,
         )
 
+    @_one_at_a_time
     def _save_designed(
         self,
         *,
@@ -186,26 +219,37 @@ class FileSystemPlanetRepository(PlanetRepository):
             logger.warning("Could not write drawing manifest for %s: %s", planet.id, e)
             raise
 
+    @_one_at_a_time
     def latest(self) -> Planet | None:
         images = self._images_newest_first()
         if not images:
             return None
-        return self._to_planet(images[0])
+        return self._to_planet(*images[0])
 
+    @_one_at_a_time
     def recent(self, limit: int) -> list[Planet]:
         if limit <= 0:
             return []
-        planets = [self._to_planet(image) for image in self._images_newest_first()[:limit]]
-        return self._backfill_orbit_slots(planets)
+        # Lanes belong to the whole gallery. Settle them before cutting the list.
+        images = self._images_newest_first()[: max(limit, self._gallery_size)]
+        planets = self._give_each_a_lane([self._to_planet(*image) for image in images])
+        return planets[:limit]
 
-    def _images_newest_first(self) -> list[Path]:
-        return sorted(
-            self._directory.glob("*.png"),
-            key=lambda p: (p.stat().st_mtime, p.name),
-            reverse=True,
-        )
+    @_one_at_a_time
+    def stored_ids(self) -> set[str]:
+        """The id of every planet in the store, in view or not."""
+        return {planet_id_from_name(path.name) for path, _ in self._images_newest_first()}
 
-    def _to_planet(self, image_path: Path) -> Planet:
+    def _images_newest_first(self) -> list[tuple[Path, float]]:
+        """Each picture with its date."""
+        dated: list[tuple[float, str, Path]] = []
+        for path in self._directory.glob("*.png"):
+            # The pack-up script renames planets from outside this process.
+            with contextlib.suppress(FileNotFoundError):
+                dated.append((path.stat().st_mtime, path.name, path))
+        return [(path, date) for date, _name, path in sorted(dated, reverse=True)]
+
+    def _to_planet(self, image_path: Path, created_at: float) -> Planet:
         stem = image_path.stem
         planet_id = stem.split("_", 1)[0] if "_" in stem else stem
         metadata = self._read_metadata(image_path)
@@ -258,7 +302,7 @@ class FileSystemPlanetRepository(PlanetRepository):
             id=planet_id,
             filename=image_path.name,
             display_name=display_name,
-            created_at=image_path.stat().st_mtime,
+            created_at=created_at,
             style=style,
             companions=companions,
             ring_color=ring_color,
@@ -278,35 +322,29 @@ class FileSystemPlanetRepository(PlanetRepository):
         taken = occupied_slots([planet.orbit_slot for planet in survivors])
         return assign_orbit_slot(planet_id, taken, self._gallery_size)
 
-    def _backfill_orbit_slots(self, planets: list[Planet]) -> list[Planet]:
-        gallery = planets[: self._gallery_size]
-        if all(planet.orbit_slot is not None for planet in gallery):
-            return planets
-        assigned: list[Planet] = []
+    def _give_each_a_lane(self, planets: list[Planet]) -> list[Planet]:
+        """
+        One lane per planet in view, and nobody on the wall moves for it.
+
+        A planet can arrive here without a lane (older files) or with one that a
+        newer planet has now (it was out of view, and a deletion brought it back).
+        """
         taken: set[int] = set()
-        for planet in reversed(gallery):
+        homeless: list[Planet] = []
+        for planet in planets[: self._gallery_size]:
             slot = planet.orbit_slot
             if slot is None or slot in taken or not 0 <= slot < self._gallery_size:
-                slot = assign_orbit_slot(planet.id, taken, self._gallery_size)
-                planet = Planet(
-                    id=planet.id,
-                    filename=planet.filename,
-                    display_name=planet.display_name,
-                    created_at=planet.created_at,
-                    style=planet.style,
-                    companions=planet.companions,
-                    ring_color=planet.ring_color,
-                    crater_color=planet.crater_color,
-                    mountain_color=planet.mountain_color,
-                    body_color=planet.body_color,
-                    has_drawing_manifest=planet.has_drawing_manifest,
-                    orbit_slot=slot,
-                )
-                self._write_metadata(planet)
+                homeless.append(planet)
+            else:
+                taken.add(slot)
+
+        housed: dict[str, Planet] = {}
+        for planet in reversed(homeless):
+            slot = assign_orbit_slot(planet.id, taken, self._gallery_size)
             taken.add(slot)
-            assigned.append(planet)
-        assigned.reverse()
-        return assigned + planets[self._gallery_size :]
+            housed[planet.id] = replace(planet, orbit_slot=slot)
+            self._write_metadata(housed[planet.id])
+        return [housed.get(planet.id, planet) for planet in planets]
 
     @staticmethod
     def _metadata_orbit_slot(metadata: dict) -> int | None:
@@ -336,18 +374,23 @@ class FileSystemPlanetRepository(PlanetRepository):
             )
             return {}
 
-    def _remove_sidecars(self, planet: Planet) -> None:
-        (self._directory / planet.metadata_filename).unlink(missing_ok=True)
-        (self._directory / planet.drawing_manifest_filename).unlink(missing_ok=True)
+    def _remove(self, planet: Planet) -> None:
+        for name in (
+            planet.filename,
+            planet.metadata_filename,
+            planet.drawing_manifest_filename,
+        ):
+            (self._directory / name).unlink(missing_ok=True)
+        self._on_removed(planet.id)
 
+    @_one_at_a_time
     def delete(self, planet_id: str) -> Planet | None:
-        for image_path in self._images_newest_first():
-            planet = self._to_planet(image_path)
+        for image in self._images_newest_first():
+            planet = self._to_planet(*image)
             if planet.id != planet_id:
                 continue
             try:
-                image_path.unlink(missing_ok=True)
-                self._remove_sidecars(planet)
+                self._remove(planet)
                 logger.info("Deleted planet %s", planet.id)
             except OSError as e:
                 logger.warning("Could not delete %s: %s", planet.id, e)
@@ -355,17 +398,18 @@ class FileSystemPlanetRepository(PlanetRepository):
             return planet
         return None
 
+    @_one_at_a_time
     def clear_names(self) -> int:
         """Blank every stored planet name. Drawings stay. Safe to call twice."""
         return clear_stored_planet_names(self._directory)
 
+    @_one_at_a_time
     def clear(self) -> list[Planet]:
         removed: list[Planet] = []
-        for image_path in self._images_newest_first():
-            planet = self._to_planet(image_path)
+        for image in self._images_newest_first():
+            planet = self._to_planet(*image)
             try:
-                image_path.unlink(missing_ok=True)
-                self._remove_sidecars(planet)
+                self._remove(planet)
             except OSError as e:
                 logger.warning("Could not clear %s: %s", planet.id, e)
                 continue
@@ -385,14 +429,14 @@ class FileSystemPlanetRepository(PlanetRepository):
             return None
         return candidate
 
+    @_one_at_a_time
     def prune(self, keep: int) -> None:
         if keep <= 0:
             return
         for stale in self._images_newest_first()[keep:]:
-            planet = self._to_planet(stale)
+            planet = self._to_planet(*stale)
             try:
-                stale.unlink(missing_ok=True)
-                self._remove_sidecars(planet)
+                self._remove(planet)
                 logger.info("Pruned old planet: %s", planet.id)
             except OSError as e:
                 logger.warning("Could not prune %s: %s", planet.id, e)

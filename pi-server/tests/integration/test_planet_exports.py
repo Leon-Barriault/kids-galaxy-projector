@@ -6,6 +6,8 @@ import struct
 
 from PIL import Image, ImageDraw
 
+from app.factory import create_app
+
 
 def _designed_planet_png() -> bytes:
     image = Image.new("RGB", (256, 256), "#4FC3F7")
@@ -339,3 +341,36 @@ def test_stl_diameter_is_bounded_by_api(client, upload_planet):
 
     assert too_small.status_code == 422
     assert too_large.status_code == 422
+
+
+def test_the_wall_picture_of_a_planet_leaves_with_it(client, tmp_path):
+    """Children's drawings stayed in the room memory after "clear all"."""
+    pictures = client.app.state.export_renderer.snapshot_dir
+    planets = [
+        _upload_designed_planet(client, name)["planet_id"] for name in ("One", "Two", "Three")
+    ]
+    for planet_id in planets:
+        _store_projector_snapshot(client, planet_id)
+    assert len(list(pictures.glob("*.png"))) == 3
+
+    assert client.delete(f"/api/planets/{planets[0]}").status_code == 200
+    assert {path.stem for path in pictures.glob("*.png")} == set(planets[1:])
+
+    assert client.delete("/api/planets").status_code == 200
+    assert list(pictures.iterdir()) == []
+
+
+def test_a_start_forgets_pictures_without_a_planet(client):
+    """They come from versions that never removed them."""
+    kept = _upload_designed_planet(client, "Kept")["planet_id"]
+    _store_projector_snapshot(client, kept)
+    pictures = client.app.state.export_renderer.snapshot_dir
+    (pictures / "0ld0ld0ld0.png").write_bytes(b"a drawing from last month")
+    earlier = pictures.parent / "projector-snapshots"
+    earlier.mkdir()
+    (earlier / "0ld0ld0ld0.png").write_bytes(b"a drawing from last year")
+
+    create_app(client.app.state.settings)
+
+    assert [path.stem for path in pictures.iterdir()] == [kept]
+    assert not earlier.exists()

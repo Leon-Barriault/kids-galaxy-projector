@@ -40,6 +40,12 @@ class WebglPlanetExportRenderer(PlanetExportRenderer):
     def store_projector_snapshot(self, planet: Planet, png_bytes: bytes) -> None:
         self._snapshots.store(planet, png_bytes)
 
+    def discard_projector_snapshot(self, planet_id: str) -> None:
+        self._snapshots.discard(planet_id)
+
+    def keep_only_projector_snapshots(self, planet_ids: set[str]) -> None:
+        self._snapshots.keep_only(planet_ids)
+
     def render_preview(self, planet: Planet, image_path: Path) -> bytes:
         snapshot = self._snapshots.read_png(planet)
         if snapshot is not None:

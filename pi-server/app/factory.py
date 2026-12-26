@@ -69,10 +69,6 @@ def create_app(
     settings = settings or Settings.from_env()
     logging.basicConfig(level=logging.INFO)
 
-    repository = FileSystemPlanetRepository(
-        settings.upload_dir,
-        gallery_size=settings.gallery_size,
-    )
     room_health = InMemoryRoomHealth()
     behavior_repository = JsonBehaviorRepository(settings.state_dir)
     publisher = InMemoryEventPublisher()
@@ -83,6 +79,12 @@ def create_app(
     # serving an older clipped 700x700 capture after deployment. Existing planets
     # are republished when the projector page reloads and rebuilds its gallery.
     export_renderer = WebglPlanetExportRenderer(settings.state_dir / "projector-snapshots-v2")
+    repository = FileSystemPlanetRepository(
+        settings.upload_dir,
+        gallery_size=settings.gallery_size,
+        on_removed=export_renderer.discard_projector_snapshot,
+    )
+    export_renderer.keep_only_projector_snapshots(repository.stored_ids())
     enrollment_store = JsonEnrollmentStore(settings.state_dir)
     allow_local_dev_pki = (
         settings.insecure_dev
