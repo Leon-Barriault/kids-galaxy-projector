@@ -288,13 +288,22 @@ These routes require the manager role in secure deployments, by owner decision.
   light body (`wideBody`); the full one (`fullBody`) is for a close look and for
   the printed card. Ask `fullBody` about relief, and measure the wall on a real
   graphics card before adding to it.
-- The printed card keeps the light, finish and ring of `CardLight.js`. Changing
-  the light on the wall must not change a card.
+- The wall has no pass over the finished picture. On an Iris Xe at 1080p, glow
+  and the smooth edges it needs took 15 of 24 ms. A light that glows brings its
+  own halo, as `LivingSun.js` does.
+- The printed card keeps the light, finish and ring of `CardLight.js` and the
+  friends of `CardFriends.js`. Changing the wall must not change a card.
 - A planet owns every GPU resource built for it. Materials or geometry a stage
-  replaces go to `retire()` and are freed in `PlanetEntity.dispose()`.
+  replaces go to `retire()` and are freed in `PlanetEntity.dispose()`. What all
+  planets share carries `userData.kidsGalaxyShared` and is never freed with one.
+  `check_wall_memory.py` plays a busy day and counts what is left behind.
+- The browser can lose the graphics card at any moment. Pictures the card painted
+  itself come back empty, so they are painted again in `GalaxyScene.repaint()`;
+  `check_graphics_recovery.py` compares the wall before and after.
 - Behavior can arrive from an SSE frame and a REST refresh at the same time.
   `ProjectorBehaviorController` tickets each arrival when it is requested and
-  drops results older than what is on screen; do not bypass that.
+  drops results older than what is on screen; do not bypass that. `PlanetLoader`
+  does the same for the gallery.
 - Visual comparison scripts may provide different lighting/reference profiles,
   but they must share contracts through explicit parameters rather than
   monkey-patching imported module globals.

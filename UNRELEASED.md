@@ -41,6 +41,15 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   at four times the size, and the raised paint follows the line the child drew.
   The printed card keeps its framing, light and colours; its brush edges are
   smoother too.
+- **A sky worth looking at.** The sun has a moving surface and a soft golden edge.
+  Behind it stands a Milky Way with clouds of dust, and stars of many sizes and
+  colours. Every theme brings its own colours to the sky, and Night sky and
+  Remembrance Day stay quiet. The moon has craters, the satellite has gold foil
+  and solar panels, and comets have two real tails. Holiday lights and dust are
+  soft and round.
+- **The wall writes in the room's own letters.** The newest planet is named at the
+  bottom left, like a caption, with one sentence at a time under it and no emoji.
+  Both fonts come from the room, so every computer shows the same wall.
 - **A new room shows planets "Like the drawing".** A room that saved its settings
   keeps its look, and an older manager tablet that does not know the setting now
   leaves it alone instead of switching to Classic.
@@ -98,9 +107,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   needs a factory reset and USB.
 - The manager app has a Tablets tab to add, remove, and link a tablet again.
 - Dependabot also groups weekly Docker updates for `/pi-server`.
-- The galaxy wall has a deeper starfield, a soft nebula wash, and a gentle
-  atmosphere rim around each kid planet. Night sky and Calm sky stay still:
-  stars do not twinkle, and a new planet appears already finished.
+- A gentle rim of air surrounds each kid planet. Night sky and Calm sky stay
+  still: stars do not twinkle, and a new planet appears already finished.
 - When a planet arrives, the child's own brush strokes paint themselves onto
   the spinning planet over about three seconds, then settle into the exact
   finished surface. Planets restored from the gallery skip that painting.
@@ -192,6 +200,10 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - A planet launched at the moment the wall looks at the gallery stays on the wall.
   The answer was older than the launch and took the planet away again, for up to
   five minutes. In the same way, a planet that was just removed could come back.
+- After the browser lost the graphics card for a moment, planets keep the light of
+  the studio. They looked flat until the next reload.
+- A new room says "Waiting for a planet…" on the wall. The words were there, but
+  could not be seen.
 - The Health tab shows a launch that crashed on the server. It no longer says
   "The wall is connected" when no wall is open: it mistook Docker's own health
   check for the wall.

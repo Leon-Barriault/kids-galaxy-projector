@@ -21,8 +21,8 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | | | | | |
-| B2 | | | | | |
+| B1 | `feat/wall-orbits-and-strokes` | 2026-12-26 | | | The printed card keeps its framing, light and colours, but its brush edges are smoother too. The picture rate on the room computer is still to be measured. |
+| B2 | `feat/wall-sky-and-words` | | | | Built before the rate of B1 was measured, to save a day. It is not proposed for merge until B1 holds the rate. |
 | B3 | | | | | |
 | B4 | | | | | |
 | B5 | | | | | |
