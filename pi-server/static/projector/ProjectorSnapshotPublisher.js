@@ -185,9 +185,6 @@ export class ProjectorSnapshotPublisher {
 
     const renderer = this.renderer;
     const previousTarget = renderer.getRenderTarget();
-    const previousViewport = renderer.getViewport(new THREE.Vector4());
-    const previousScissor = renderer.getScissor(new THREE.Vector4());
-    const previousScissorTest = renderer.getScissorTest();
     const previousAutoClear = renderer.autoClear;
     const previousClearColor = renderer.getClearColor(new THREE.Color());
     const previousClearAlpha = renderer.getClearAlpha();
@@ -195,10 +192,10 @@ export class ProjectorSnapshotPublisher {
     let frameAttempts = 0;
 
     try {
+      // The target fills itself. setViewport() would count in pixels of the wall,
+      // which has fewer on a slow computer and more on a sharp screen: the planet
+      // was small and in a corner of its card, or cut off.
       renderer.setRenderTarget(target);
-      renderer.setViewport(0, 0, SNAPSHOT_SIZE, SNAPSHOT_SIZE);
-      renderer.setScissor(0, 0, SNAPSHOT_SIZE, SNAPSHOT_SIZE);
-      renderer.setScissorTest(false);
       renderer.setClearColor(0x000000, 0);
       renderer.autoClear = true;
 
@@ -222,9 +219,6 @@ export class ProjectorSnapshotPublisher {
       // makes those frames invisible and, with overlapping captures, allowed
       // stale/disposed targets to be restored out of order.
       renderer.setRenderTarget(previousTarget);
-      renderer.setViewport(previousViewport);
-      renderer.setScissor(previousScissor);
-      renderer.setScissorTest(previousScissorTest);
       renderer.setClearColor(previousClearColor, previousClearAlpha);
       renderer.autoClear = previousAutoClear;
       target.dispose();
