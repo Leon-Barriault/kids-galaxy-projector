@@ -12,6 +12,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -57,18 +58,26 @@ def test_signer_code_stays_readable_by_ubuntu_22_04(path):
 
 
 @pytest.fixture
-def signer(tmp_path):
+def socket_path():
+    """A Unix socket path is limited to about a hundred characters.
+
+    pytest's own folders can be longer, and so can the path of a checkout.
+    """
+    with tempfile.TemporaryDirectory(prefix="kg-") as short:
+        yield str(Path(short) / "s")
+
+
+@pytest.fixture
+def signer(tmp_path, socket_path):
     """A real signer process, on the oldest Python this machine has."""
     certs = tmp_path / "certs"
     certs.mkdir()
     for name in ("enrollment-ca.crt", "enrollment-ca.key"):
         (certs / name).write_text("card\n", encoding="utf-8")
-    # A Unix socket path is limited to about a hundred characters.
-    path = Path(os.path.relpath(tmp_path / "s", REPO))
     python = shutil.which("python3.10") or shutil.which("python3.11") or sys.executable
     process = subprocess.Popen(
         [
-            *(python, str(SIGNER), "--socket", str(path)),
+            *(python, str(SIGNER), "--socket", socket_path),
             *("--cert-dir", str(certs), "--state-dir", str(tmp_path)),
         ],
         cwd=REPO,
@@ -76,10 +85,12 @@ def signer(tmp_path):
         text=True,
     )
     deadline = time.monotonic() + 10
-    while not (REPO / path).exists() and process.poll() is None and time.monotonic() < deadline:
+    while not os.path.exists(socket_path):
+        if process.poll() is not None or time.monotonic() > deadline:
+            break
         time.sleep(0.02)
     assert process.poll() is None, process.stderr.read()
-    yield process, str(REPO / path)
+    yield process, socket_path
     process.kill()
     process.wait()
 
