@@ -6,9 +6,9 @@ Times are America/Toronto.
 ## Gate 1: Inception
 
 - Ready for Léon: 2026-12-26
-- Decision:
-- Decided at:
-- Notes: four open questions in intent.md
+- Decision: Approved. "yes, please proceed with all 3 plans"
+- Decided at: 2026-12-26 09:07
+- Notes: The four proposed answers in intent.md are part of this approval.
 
 Approved artifacts:
 
