@@ -57,19 +57,25 @@ The adult who prepares the room, often alone and shortly before children arrive.
   sites without HTTPS covers public sites.
 - **Google changes the rules in 2027.** Android will ask that apps installed
   outside the Play Store come from a registered developer, in steps from
-  January 2027. A free account covers up to 50 devices. Installing with a cable
-  is not affected.
+  January 2027. Installing with a cable is not affected. Two accounts exist:
+  - The free one covers up to 50 devices. Each device must first be authorised
+    with a code or a link and a consent on the device. Google does not say
+    whether that step needs Internet. Plan for "once, before the event".
+  - The full one costs 25 US dollars and asks for proof of identity. It is made
+    for wide distribution.
 - Sources: [Google's timeline](https://developer.android.com/blog/posts/android-developer-verification-2027),
   [Google's questions and answers](https://developer.android.com/developer-verification/guides/faq),
+  [the free account](https://developer.android.com/developer-verification/guides/limited-distribution),
   [offline setup of managed tablets](https://developer.android.com/work/versions/android-13).
 - **Not checked yet:** a real tablet. How a tablet without Internet behaves
   after that change is not documented.
 
 ## Open questions for Léon
 
-1. **Google account.** The download link will need a registered developer
-   account in your name. Will you open the free one? Without it, the cable stays
-   the safe way.
+1. **Google account.** Once the rule reaches Canada, the download link needs a
+   registered developer account in your name. Proposed: test with the free one
+   in B1, and take the full one if authorising each tablet is a burden. Without
+   an account, the cable stays the safe way.
 2. **A tablet to test with.** The welcome-screen code needs a tablet that can be
    wiped. Which model and Android version do you have?
 3. **A plain link.** Someone already on the room's Wi-Fi who attacks it could
