@@ -112,6 +112,11 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
+- The projector no longer sees HTTP 500 when a planet image is removed
+  while the wall is still fetching it. A vanished upload now returns 404.
+- nginx 1.27.4 and later now pick up a rewritten cancel list on reload.
+  The combined CRL keeps the same inode for Docker bind mounts, and its
+  timestamp advances so a cached copy is not reused.
 - Long planet names with no spaces stay visible on the wall.
 - The French connection prompt is again « Ou entrer une adresse ».
 - Spiky-planet help text is present in English and French.
