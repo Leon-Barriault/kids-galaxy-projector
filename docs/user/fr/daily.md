@@ -198,6 +198,72 @@ Elle n’est pas verrouillée.
 > Utilisez la tablette de gestion.
 > Les deux tablettes doivent être sur `KidsGalaxy` avec le PC.
 
+<!-- section: manager-page -->
+
+## La page de gestion sur le PC
+
+Le PC de la galaxie a les mêmes outils dans une page.
+Vous n’avez pas besoin de la tablette de gestion pour cela.
+La page ne s’ouvre pas sur une tablette ni sur un téléphone.
+
+<!-- step: page-screens -->
+
+1. Vérifiez d’abord les deux écrans.
+   Maintenez la touche Windows et appuyez sur P.
+   Choisissez Étendre.
+
+   **Ce que vous devez voir.** Le ciel sur le mur, et le bureau sur votre propre écran.
+
+   **Sinon.** Avec Dupliquer, le mur montre tout ce que vous faites. La page se cache alors d’elle-même.
+
+<!-- step: page-open -->
+
+2. Double-cliquez sur Kids Galaxy manager sur le bureau.
+   Si l’icône n’y est pas, collez cette ligne dans Ubuntu.
+
+```bash
+bash scripts/open_manager.sh
+```
+
+   **Ce que vous devez voir.** Une page qui demande un NIP.
+
+   **Sinon.** Dans Windows, ouvrez `http://127.0.0.1:8000/manager`.
+
+<!-- step: page-pin -->
+
+3. La première fois, choisissez un NIP de 6 chiffres et tapez-le deux fois.
+   Ensuite, tapez votre NIP.
+   Ne le montrez pas aux enfants.
+
+   **Ce que vous devez voir.** Les planètes, et quatre onglets en haut.
+
+   **Sinon.** Après 5 NIP incorrects, attendez 5 minutes.
+
+<!-- step: page-use -->
+
+4. Cliquez sur une planète pour l’imprimer, l’enregistrer ou la supprimer.
+   Ciel, Santé et Tablettes font la même chose que sur la tablette.
+
+   **Ce que vous devez voir.** Le mur change tout de suite.
+
+   **Sinon.** Regardez en haut de la page. Elle dit si le mur est connecté.
+
+<!-- step: page-lock -->
+
+5. Cliquez sur Verrouiller avant de vous éloigner.
+   La page se verrouille aussi après 10 minutes sans utilisation.
+
+   **Ce que vous devez voir.** La page demande de nouveau le NIP.
+
+   **Sinon.** Fermez la fenêtre.
+
+<!-- fix: manager-page -->
+
+> **Si cela ne fonctionne pas**
+>
+> Ouvrez la page de dépannage.
+> Trouvez la partie sur la page de gestion.
+
 <!-- section: language -->
 
 ## Changer la langue

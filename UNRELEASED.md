@@ -62,13 +62,14 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
-- **The manager tools on the room computer.** Open
-  `http://127.0.0.1:8000/manager` on that computer and choose a PIN: see,
-  print, save for 3D printing and remove planets, erase the names, or clear the
-  wall. No app, cable or tablet is needed. The page exists only on that
-  computer, locks after 10 minutes without use, and stays hidden when the wall
-  would show the same picture. A forgotten PIN is reset with
-  `bash scripts/reset_manager_pin.sh`.
+- **The manager tools on the room computer.** Run `bash scripts/open_manager.sh`,
+  or use the shortcut "Kids Galaxy manager" on the Windows desktop, and choose a
+  PIN. The page does what the manager app does: print, save for 3D printing and
+  remove planets, erase the names, choose the sky, see the room health, and link
+  tablets with a QR code, the first one included. No app or cable is needed. The
+  page exists only on that computer, locks after 10 minutes without use, and
+  stays hidden when the wall would show the same picture. A forgotten PIN is
+  reset with `bash scripts/reset_manager_pin.sh`.
 - The kid and manager apps fit compact Android phones, with layout checks at
   360×640, 360×740, and 412×915. Device Owner kiosk mode stays for dedicated
   wiped tablets.
@@ -172,7 +173,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   `print_windows_commands.sh` once more to refresh the Windows task.
 - Holiday themes follow the calendar of the room and change at midnight without
   a reload. The wall asks the computer to keep the screen on.
-- The Health tab shows a launch that crashed on the server.
+- The Health tab shows a launch that crashed on the server. It no longer says
+  "The wall is connected" when no wall is open: it mistook Docker's own health
+  check for the wall.
 - The Linux hotspot script finds the Wi-Fi card, and keeps the old hotspot when
   there is none.
 - The projector no longer sees HTTP 500 when a planet image is removed

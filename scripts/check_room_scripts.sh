@@ -411,9 +411,39 @@ the_wall_opens_in_any_known_browser() {
   done
 }
 
+the_manager_page_opens_beside_the_wall() {
+  local shortcut
+  fresh_room
+  wall_with_browser chromium open_manager.sh >"$tmp/out"
+  grep -q -- "^browser .*--app=http://127.0.0.1:8000/manager" "$FAKE/calls"
+  grep -q -- '--window-position=0,0' "$FAKE/calls" || fail "The page can open over the wall."
+  grep -q -- '--user-data-dir=' "$FAKE/calls" || fail "The page shares a browser with the wall."
+  shortcut="$HOME/.local/share/applications/kids-galaxy-manager.desktop"
+  grep -q "$room/scripts/open_manager.sh" "$shortcut" || fail "There is no shortcut."
+}
+
+in_windows_the_scripts_open_windows() {
+  local pair
+  for pair in open_projector.sh:kids-galaxy-open-wall.ps1 \
+    open_manager.sh:kids-galaxy-open-manager.ps1; do
+    fresh_room
+    stand_in "$room/windows/powershell.exe" <<'EOF'
+#!/usr/bin/env bash
+printf 'powershell %s\n' "$*" >>"$FAKE/calls"
+exit 3
+EOF
+    local status=0
+    WSL_DISTRO_NAME=Ubuntu PATH="$room/windows:$PATH" \
+      bash "$room/scripts/${pair%%:*}" >"$tmp/out" 2>&1 || status=$?
+    grep -q "${pair##*:}" "$FAKE/calls" || fail "${pair%%:*} did not start ${pair##*:}."
+    [[ -f "$ROOT/scripts/windows/${pair##*:}" ]] || fail "${pair##*:} does not exist."
+    [[ "$status" -eq 3 ]] || fail "${pair%%:*} hides that Windows refused."
+  done
+}
+
 a_missing_browser_is_said_out_loud() {
   local script
-  for script in open_projector.sh start_kiosk.sh; do
+  for script in open_projector.sh start_kiosk.sh open_manager.sh; do
     fresh_room
     if wall_with_browser "" "$script" >"$tmp/out" 2>&1; then
       fail "$script hid that there is no browser."
@@ -545,6 +575,8 @@ scenario "the installer opens the firewall for an ordinary user" opens_the_firew
 scenario "a second install repairs a half-started room" second_install_repairs_a_half_started_room
 scenario "every preflight problem has a next step" every_missing_program_has_a_next_step
 scenario "the wall opens in any known browser" the_wall_opens_in_any_known_browser
+scenario "the manager page opens beside the wall" the_manager_page_opens_beside_the_wall
+scenario "inside Windows, the scripts open Windows" in_windows_the_scripts_open_windows
 scenario "a missing browser is said out loud" a_missing_browser_is_said_out_loud
 scenario "the hotspot finds the Wi-Fi card" hotspot_finds_the_wifi_card
 scenario "the hotspot keeps the old one without a card" hotspot_keeps_the_old_one_without_a_card

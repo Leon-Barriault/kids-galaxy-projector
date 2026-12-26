@@ -59,6 +59,36 @@ export class RoomServer {
     return this.#json('GET', '/api/admin/room-health');
   }
 
+  /** What the wall does now, and what was chosen for it. */
+  behavior() {
+    return this.#json('GET', '/api/behavior');
+  }
+
+  /** @param {any} settings all of them: the server replaces the whole set */
+  changeBehavior(settings) {
+    return this.#json('PUT', '/api/behavior', settings);
+  }
+
+  async tablets() {
+    return (await this.#json('GET', '/api/admin/tablets')).tablets;
+  }
+
+  linkCode(role) {
+    return this.#json('POST', '/api/admin/tablets/enroll-tokens', { role });
+  }
+
+  linkCodeAgain(tabletId) {
+    return this.#json('POST', `/api/admin/tablets/${encodeURIComponent(tabletId)}/relink`);
+  }
+
+  cancelLinkCodes(role) {
+    return this.#json('DELETE', `/api/admin/tablets/enroll-tokens?role=${encodeURIComponent(role)}`);
+  }
+
+  removeTablet(tabletId) {
+    return this.#json('POST', `/api/admin/tablets/${encodeURIComponent(tabletId)}/remove`);
+  }
+
   removePlanet(id) {
     return this.#json('DELETE', `/api/planets/${encodeURIComponent(id)}`);
   }

@@ -21,7 +21,7 @@
 [hidden] { display: none !important; }
 
 body { margin: 0; background: var(--night); color: var(--text); font: 500 1.0625rem/1.4 Nunito, 'Segoe UI', sans-serif; }
-h1, h2, .brand, .name, .pad button { font-family: 'Baloo 2', Nunito, sans-serif; }
+h1, h2, .brand, .name, .pad button, .badge { font-family: 'Baloo 2', Nunito, sans-serif; }
 h1, h2, p { margin: 0; }
 h1 { font-weight: 700; font-size: clamp(1.9rem, 3.4vw, 3rem); line-height: 1.05; letter-spacing: -.01em; text-wrap: balance; }
 h2 { font-weight: 700; font-size: 1.9rem; line-height: 1.1; overflow-wrap: anywhere; }
@@ -124,6 +124,68 @@ nav [aria-current] { background: var(--raised); color: #fff; }
 /* The drawing is a square sheet until the wall has sent the finished planet. */
 .planet img[src^='/uploads'] { width: 6rem; height: 6rem; margin-bottom: 1.5rem; border-radius: 50%; }
 .portrait img[src^='/uploads'] { width: 13rem; height: 13rem; border-radius: 50%; }
+
+/* --------------------------------------------- the sky, health, tablets */
+
+.hint { color: var(--soft); max-width: 44rem; }
+.hint:empty { display: none; }
+.good { color: #bff0d6; }
+.bad { color: #ffd9a0; }
+.words { min-width: 0; overflow-wrap: anywhere; }
+.words strong { display: block; font-weight: 700; font-size: 1.125rem; }
+.words span { color: var(--soft); font-weight: 500; }
+.words .good { color: #bff0d6; }
+.words .bad { color: #ffd9a0; }
+
+.choice { display: inline-flex; flex-wrap: wrap; gap: .25rem; padding: .3rem; border-radius: 2rem; background: #131b45; }
+.choice button { background: none; color: #d5e0ff; }
+.choice button[aria-pressed='true'] { background: var(--gold); color: #2a1700; }
+
+.sky .headline + div { margin-top: .75rem; display: grid; gap: .4rem; }
+.themes { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 1rem; }
+.theme { position: relative; min-height: 0; padding: 0; border-radius: 1.4rem; overflow: hidden; display: block; background: var(--card); }
+.theme img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.theme .name { position: absolute; inset: auto 0 0; padding: 2rem 1rem .75rem; text-align: left; font-weight: 600; font-size: 1.2rem; line-height: 1.1; background: linear-gradient(transparent, rgb(4 6 20 / .85)); }
+.theme.picked { box-shadow: 0 0 0 3px #ffc861; }
+.theme.skipped img { filter: grayscale(1) brightness(.45); }
+.theme.skipped .name { color: #c5d0ec; }
+.badge { position: absolute; top: .7rem; right: .7rem; z-index: 1; padding: .2rem .75rem; border-radius: 1rem; background: rgb(4 6 20 / .85); font-size: 1rem; }
+.badge:empty { display: none; }
+.picked .badge { background: var(--gold); color: #2a1700; }
+.region { margin-top: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+select { min-height: 3rem; padding: .4rem 2.4rem .4rem 1.1rem; border: 2px solid #3a4a94; border-radius: 1.5rem; background: #131b45; color: inherit; font: 700 1.0625rem Nunito, 'Segoe UI', sans-serif; }
+select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.side { flex: 1 1 21rem; padding: 1.75rem 2rem 2.5rem; background: var(--panel); display: flex; flex-direction: column; align-items: stretch; gap: .85rem; }
+.side h2 { font-size: 1.6rem; }
+.side h2:not(:first-child) { margin-top: 1rem; }
+.side .choice { align-self: flex-start; }
+.looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.look { flex-direction: column; padding: .9rem .5rem; border-radius: 1.6rem; background: var(--card); }
+.look img { width: 6.5rem; height: 6.5rem; object-fit: contain; }
+.look[aria-pressed='true'] { background: var(--raised); box-shadow: inset 0 0 0 3px #ffc861; }
+.switch-row { display: grid; gap: .6rem; }
+.switch { width: 100%; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-radius: .75rem; background: none; text-align: left; font-weight: 500; }
+.knob { flex: none; position: relative; width: 3.75rem; height: 2.125rem; border-radius: 1.1rem; background: #47548a; transition: background .15s; }
+.knob::after { content: ''; position: absolute; top: .25rem; left: .25rem; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-checked='true'] .knob { background: #2f8fff; }
+.switch[aria-checked='true'] .knob::after { transform: translateX(1.625rem); }
+
+.single { max-width: 62rem; padding: 1.75rem clamp(1.1rem, 3vw, 2.5rem) 3rem; display: grid; gap: 1.1rem; justify-items: start; }
+.single > .headline { width: 100%; }
+.single ul { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: .75rem; }
+.single li { padding: 1rem 1.25rem; border-radius: 1.4rem; background: var(--card); display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; overflow-wrap: anywhere; }
+.health li { font-weight: 700; font-size: 1.125rem; }
+.errors li { padding: .7rem 1.25rem; color: var(--soft); }
+.tablet-list .words { flex: 1 1 12rem; }
+.kinds { display: flex; flex-wrap: wrap; gap: 1rem; }
+.kind { flex: 1 1 18rem; justify-content: flex-start; gap: 1.1rem; padding: 1.4rem 1.6rem; border-radius: 1.75rem; text-align: left; }
+.kind .icon { width: 2.4rem; height: 2.4rem; }
+.code { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.5rem; }
+.code img { width: min(20rem, 100%); padding: 1.25rem; border-radius: 1.75rem; background: #fff; image-rendering: pixelated; }
+.code .answers { justify-content: flex-start; }
+.countdown { color: var(--gold); font: 700 1.5rem/1.2 'Baloo 2', Nunito, sans-serif; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .knob, .knob::after { transition: none; } }
 
 /* --------------------------------------------------------- the questions */
 

@@ -135,7 +135,7 @@ cd pi-server && ruff format --check . --config ruff.toml
 hadolint --config .hadolint.yaml pi-server/Dockerfile
 shellcheck -x scripts/setup_hotspot.sh scripts/start_kiosk.sh \
  scripts/dev-up.sh scripts/setup_room.sh scripts/stop_room.sh \
- scripts/open_projector.sh scripts/prepare_kid_tablet.sh \
+ scripts/open_projector.sh scripts/open_manager.sh scripts/prepare_kid_tablet.sh \
  scripts/prepare_manager_tablet.sh scripts/build_tablets.sh \
  scripts/setup_host.sh scripts/check_room.sh scripts/backup_room.sh \
  scripts/clear_planet_names.sh scripts/reset_manager_pin.sh \

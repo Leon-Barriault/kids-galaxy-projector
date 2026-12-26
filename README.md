@@ -55,6 +55,7 @@ You will then have the full project tree (`android/`, `pi-server/`, `docker-comp
 | Offline operation | Three.js is vendored locally — the projector needs no internet |
 | Live updates | Server-Sent Events push each planet instantly (polling fallback) |
 | Certificate authentication | Mutual TLS, wired on both server side **and** tablet |
+| Manager tools without a tablet | A page on the room computer, `http://127.0.0.1:8000/manager`, behind a PIN |
 | Android as the only tablet app | Lock Task Mode + Device Owner / COSU support |
 | Architecture | Clean architecture on both sides; boundaries enforced in CI |
 | Projector visual QA | Real Chromium/WebGL smoke tests exercise geometry, themes, SSE and scene behavior |
@@ -248,6 +249,8 @@ The app is designed to be the only foreground experience on the tablet (HOME cat
   signing keystore is missing
 - Request logging disabled in release builds
 - Local network only by design
+- The manager page answers only on the room computer. A PIN gives that page, and
+  no other, the manager role ([ADR 0006](docs/decisions/0006-manager-page.md))
 - Print and STL export routes require the manager role in secure deployments.
   App separation alone is not the boundary. Delete and clear-all stay protected
   by the manager role when authorization is on

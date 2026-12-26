@@ -385,6 +385,59 @@ NEW_CERTIFICATES=1 bash scripts/setup_room.sh
 > Restart the manager app.
 > If the wall page is also down, run `bash scripts/setup_room.sh` first.
 
+<!-- problem: manager-page -->
+
+## The manager page does not open
+
+**You see:** a PIN you do not know, a warning about the wall, or no page at all.
+
+<!-- step: page-forgot -->
+
+1. If you forgot the PIN, paste this line in Ubuntu.
+
+```bash
+bash scripts/reset_manager_pin.sh
+```
+
+   Then open the page and choose a new one.
+
+   **What you should see.** The page says Choose a PIN.
+
+   **If not.** Go to the project folder and paste the line again.
+
+<!-- step: page-extend -->
+
+2. If the page warns you about the wall, hold the Windows key and press P.
+   Choose Extend.
+   With no projector, click No projector is connected.
+
+   **What you should see.** The page asks for the PIN.
+
+   **If not.** Check the HDMI plug. Windows must find two screens.
+
+<!-- step: page-wrong-screen -->
+
+3. If the page opens on the wall, drag its window to your own screen.
+
+   **What you should see.** The sky on the wall again.
+
+   **If not.** In the Windows display settings, make your own screen the main one.
+
+<!-- step: page-missing -->
+
+4. If there is no page, open the wall page `http://127.0.0.1:8000/` on the PC.
+
+   **What you should see.** The sky. The manager page works on this PC too.
+
+   **If not.** The galaxy is not running. Paste `bash scripts/setup_room.sh`.
+
+<!-- fix: manager-page -->
+
+> **If this does not work**
+>
+> Use the manager tablet meanwhile.
+> It has the same tools.
+
 <!-- problem: slow -->
 
 ## A planet is slow to appear

@@ -385,6 +385,59 @@ NEW_CERTIFICATES=1 bash scripts/setup_room.sh
 > Redémarrez l’application de gestion.
 > Si la page du mur est aussi fermée, lancez d’abord `bash scripts/setup_room.sh`.
 
+<!-- problem: manager-page -->
+
+## La page de gestion ne s’ouvre pas
+
+**Vous voyez.** Un NIP que vous ne connaissez pas, un avertissement sur le mur, ou aucune page.
+
+<!-- step: page-forgot -->
+
+1. Si vous avez oublié le NIP, collez cette ligne dans Ubuntu.
+
+```bash
+bash scripts/reset_manager_pin.sh
+```
+
+   Puis ouvrez la page et choisissez-en un nouveau.
+
+   **Ce que vous devez voir.** La page dit Choisissez un NIP.
+
+   **Sinon.** Allez dans le dossier du projet et collez la ligne de nouveau.
+
+<!-- step: page-extend -->
+
+2. Si la page vous avertit au sujet du mur, maintenez la touche Windows et appuyez sur P.
+   Choisissez Étendre.
+   Sans projecteur, cliquez sur Aucun projecteur n’est branché.
+
+   **Ce que vous devez voir.** La page demande le NIP.
+
+   **Sinon.** Vérifiez la prise HDMI. Windows doit trouver deux écrans.
+
+<!-- step: page-wrong-screen -->
+
+3. Si la page s’ouvre sur le mur, glissez sa fenêtre vers votre propre écran.
+
+   **Ce que vous devez voir.** Le ciel de nouveau sur le mur.
+
+   **Sinon.** Dans les paramètres d’affichage de Windows, faites de votre écran l’écran principal.
+
+<!-- step: page-missing -->
+
+4. S’il n’y a aucune page, ouvrez la page du mur `http://127.0.0.1:8000/` sur le PC.
+
+   **Ce que vous devez voir.** Le ciel. La page de gestion fonctionne aussi sur ce PC.
+
+   **Sinon.** La galaxie n’est pas démarrée. Collez `bash scripts/setup_room.sh`.
+
+<!-- fix: manager-page -->
+
+> **Si cela ne fonctionne pas**
+>
+> Utilisez la tablette de gestion en attendant.
+> Elle a les mêmes outils.
+
 <!-- problem: slow -->
 
 ## Une planète est lente à apparaître

@@ -19,17 +19,16 @@ export class PlanetsTab {
    *   galaxy: () => string,
    *   tell: (sentence: string) => void,
    *   complain: (sentence: string) => void,
-   *   refresh: () => Promise<void>,
    * }} parts
    */
-  constructor({ words, server, pictures, galaxy, tell, complain, refresh }) {
+  constructor({ words, server, pictures, galaxy, tell, complain }) {
     this.words = words;
     this.server = server;
     this.pictures = pictures;
     this.galaxy = galaxy;
     this.tell = tell;
     this.complain = complain;
-    this.refresh = refresh;
+    this.open = true;
     /** @type {any[] | null} null until the first answer. */
     this.planets = null;
     /** @type {Set<string>} */
@@ -93,15 +92,22 @@ export class PlanetsTab {
     this.#draw();
   }
 
-  /**
-   * @param {any[]} planets newest first
-   * @param {any[]} planetsOnTheWall
-   */
-  update(planets, planetsOnTheWall) {
+  async refresh() {
+    const [planets, onTheWall] = await Promise.all([
+      this.server.planets(),
+      this.server.planetsOnTheWall(),
+    ]);
+    if (!this.open) return;
     this.planets = planets;
-    this.onWall = new Set(planetsOnTheWall.map((planet) => planet.id));
+    this.onWall = new Set(onTheWall.map((planet) => planet.id));
     this.pictures.want(planets);
     this.#draw();
+  }
+
+  /** An answer that is still on its way must not bring names back. */
+  close() {
+    this.open = false;
+    this.pictures.forget();
   }
 
   get #chosen() {
@@ -296,9 +302,9 @@ export class PlanetsTab {
   async #change(work) {
     try {
       this.tell(await work());
+      await this.refresh();
     } catch {
       this.complain(this.words.say('somethingWentWrong'));
     }
-    await this.refresh();
   }
 }

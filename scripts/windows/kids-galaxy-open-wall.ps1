@@ -1,24 +1,11 @@
 # Open the wall page in Chrome on Windows.
-# Safe to run again. It also leaves a kiosk shortcut on the desktop.
+# Safe to run again. It also leaves two shortcuts on the desktop: the wall and
+# the manager page.
 #Requires -Version 5.1
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'kids-galaxy-common.ps1')
 $Url = 'http://127.0.0.1:8000/'
-
-# Chrome installs for one person when that person is not an administrator, so
-# look there too. Edge is on every Windows PC and draws the same galaxy.
-function Get-KidsGalaxyBrowser {
-    $places = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) | Where-Object { $_ }
-    foreach ($program in @('Google\Chrome\Application\chrome.exe', 'Microsoft\Edge\Application\msedge.exe')) {
-        foreach ($place in $places) {
-            $candidate = Join-Path $place $program
-            if (Test-Path -LiteralPath $candidate) {
-                return $candidate
-            }
-        }
-    }
-    return $null
-}
 
 $browser = Get-KidsGalaxyBrowser
 if (-not $browser) {
@@ -47,16 +34,10 @@ $switches = @(
     $Url
 )
 
-$desktop = [Environment]::GetFolderPath('Desktop')
-$shortcutPath = Join-Path $desktop 'Kids Galaxy wall.lnk'
-$shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = $browser
-$shortcut.Arguments = ($kiosk + $switches) -join ' '
-$shortcut.WorkingDirectory = $env:USERPROFILE
-$shortcut.Description = 'Kids Galaxy wall'
-$shortcut.Save()
+Save-KidsGalaxyShortcut -Name 'Kids Galaxy wall' -Browser $browser -Argument ($kiosk + $switches)
+# Next to it, the page for the adult. It asks for a PIN.
+Save-KidsGalaxyShortcut -Name 'Kids Galaxy manager' -Browser $browser -Argument (Get-KidsGalaxyManagerArgument)
 
 Start-Process -FilePath $browser -ArgumentList (@('--new-window', '--start-fullscreen') + $switches)
 Write-Output "$name is opening the wall page."
-Write-Output 'A kiosk shortcut named Kids Galaxy wall is on the desktop.'
+Write-Output 'The desktop has two shortcuts: Kids Galaxy wall and Kids Galaxy manager.'

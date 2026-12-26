@@ -229,3 +229,4 @@ if [[ "$SIGNER_READY" -ne 1 ]]; then
   echo "A helper can read why in pi-server/state/enroll-signer.log"
 fi
 echo "Next, show the picture: bash scripts/open_projector.sh"
+echo "Manage the planets on this computer: bash scripts/open_manager.sh"

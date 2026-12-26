@@ -8,9 +8,12 @@ page's own code: only at what a person can see, press and save.
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 import sys
 import time
+from collections.abc import Callable
 
 from _projector_deps import require as _require_projector_dependencies
 
@@ -19,7 +22,7 @@ _require_projector_dependencies()
 import httpx
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
-from check_projector import FAILURES, Server, check, chromium_executable
+from check_projector import FAILURES, REPO_ROOT, Server, check, chromium_executable
 
 PIN = "204713"
 OTHER_PIN = "918273"
@@ -40,8 +43,70 @@ def through_the_gateway(role: str) -> dict[str, str]:
 class Room(Server):
     """The server as a room runs it. Uploads come from a kid tablet."""
 
-    environment = {"INSECURE_DEV": "0", "AUTHORIZATION_ENABLED": "1", "ENVIRONMENT": "production"}
     headers = through_the_gateway("kid")
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.certs = self.root / "certs"
+        self.state.mkdir(parents=True)
+        self.signer: subprocess.Popen | None = None
+        self.environment = {
+            "INSECURE_DEV": "0",
+            "AUTHORIZATION_ENABLED": "1",
+            "ENVIRONMENT": "production",
+            "CERT_DIR": str(self.certs),
+            "ENROLL_SIGNER_SOCKET": str(self.state / "s"),
+        }
+
+    def __enter__(self) -> "Room":
+        # The cards of a real room, and the program that signs them.
+        subprocess.run(
+            ["bash", str(REPO_ROOT / "scripts" / "production_certs.sh"), "init"],
+            env={**os.environ, "CERTS_DIR": str(self.certs), "SERVER_IP": "10.9.8.7"},
+            check=True,
+            capture_output=True,
+        )
+        self.signer = subprocess.Popen(
+            [
+                *(sys.executable, str(REPO_ROOT / "scripts" / "enroll_signer.py")),
+                *("--socket", str(self.state / "s"), "--cert-dir", str(self.certs)),
+                *("--state-dir", str(self.state)),
+            ]
+        )
+        return super().__enter__()
+
+    def __exit__(self, *problem: object) -> None:
+        if self.signer:
+            self.signer.kill()
+            self.signer.wait()
+        super().__exit__(*problem)
+
+    def link_a_tablet(self, token: str) -> None:
+        """What the app does after it has scanned the code."""
+        key = self.root / "tablet.key"
+        request = subprocess.run(
+            [
+                *("openssl", "req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"),
+                *("-nodes", "-keyout", str(key), "-subj", "/CN=tablet"),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        httpx.post(
+            f"{self.base}/api/enroll", json={"token": token, "csr": request.stdout}, timeout=20
+        ).raise_for_status()
+
+    def settings(self) -> dict:
+        return httpx.get(f"{self.base}/api/behavior", timeout=10).json()["settings"]
+
+    def change_from_the_tablet(self, **changes: object) -> None:
+        httpx.put(
+            f"{self.base}/api/behavior",
+            json={**self.settings(), **changes},
+            headers=through_the_gateway("manager"),
+            timeout=10,
+        ).raise_for_status()
 
     def remove_from_the_tablet(self, planet_id: str) -> None:
         httpx.delete(
@@ -240,6 +305,150 @@ def planets(browser: Browser, room: Room) -> None:
     desk.close("planets")
 
 
+def eventually(true: Callable[[], object], seconds: float = 5) -> bool:
+    deadline = time.monotonic() + seconds
+    while not true() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    return bool(true())
+
+
+def sky(browser: Browser, room: Room) -> None:
+    print("\nsky")
+    desk = Desk(browser, room)
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, PIN)
+    button(page, "Sky").click()
+    check(shows(page, "Theme"), "the sky tab opens")
+    broken = until(
+        page,
+        "[...document.querySelectorAll('.sky img')].every((image) => image.complete) && "
+        "[[...document.querySelectorAll('.sky img')].filter((image) => !image.naturalWidth).length]",
+        10,
+    )
+    check(broken == [0], f"every theme and look has its picture ({broken})")
+
+    button(page, "Halloween").click()
+    check(
+        eventually(lambda: "halloween" not in room.settings()["enabled_themes"]),
+        "in automatic mode, pressing a day skips it",
+    )
+    button(page, "Off Halloween").click()
+    check(
+        eventually(lambda: "halloween" in room.settings()["enabled_themes"]),
+        "pressing it again brings it back",
+    )
+    button(page, "Manual").click()
+    button(page, "Night sky").click()
+    check(
+        eventually(
+            lambda: (room.settings()["mode"], room.settings()["manual_theme"])
+            == ("manual", "night-sky")
+        ),
+        "in manual mode, pressing a sky chooses it",
+    )
+    button(page, "Like the drawing").click()
+    check(
+        eventually(lambda: room.settings()["planet_rendering"] == "front-view"),
+        "the look of the planets changes",
+    )
+    comets = page.get_by_role("switch", name=re.compile("^Comets"))
+    before = room.settings()["comets_enabled"]
+    comets.click()
+    check(
+        eventually(lambda: room.settings()["comets_enabled"] is not before),
+        "a switch changes one thing on the wall",
+    )
+    often = page.get_by_role("group", name="How often: Comets")
+    often.get_by_role("button", name="Rare", exact=True).click()
+    check(
+        eventually(lambda: room.settings()["comet_frequency"] == "rare"),
+        "how often comets come can be chosen",
+    )
+    kept = room.settings()
+    check(
+        (kept["manual_theme"], kept["planet_rendering"]) == ("night-sky", "front-view"),
+        "one change does not undo another",
+    )
+    for name in ("Calm sky", "Clean wall", "Asteroid belt", "Asteroid fly-bys"):
+        page.get_by_role("switch", name=re.compile(f"^{name}")).click()
+    after = {**kept, "calm_mode": False, "clean_wall": True}
+    after |= {"asteroid_belt_enabled": True, "flyby_asteroids_enabled": True}
+    check(eventually(lambda: room.settings() == after), "quick presses all arrive")
+
+    room.change_from_the_tablet(clean_wall=False)
+    switch = page.get_by_role("switch", name=re.compile("^Clean wall"))
+    check(
+        eventually(lambda: switch.get_attribute("aria-checked") == "false"),
+        "a change made on the tablet shows within five seconds",
+    )
+    room.change_from_the_tablet(
+        mode="auto", planet_rendering="classic", calm_mode=True, comets_enabled=False
+    )
+    page.get_by_label("Canadian region").select_option(label="Alberta")
+    check(eventually(lambda: room.settings()["region"] == "ca-ab"), "the region can be chosen")
+    desk.close("sky")
+
+
+def health(browser: Browser, room: Room) -> None:
+    print("\nhealth")
+    desk = Desk(browser, room)
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, PIN)
+    button(page, "Health").click()
+    check(shows(page, "Galaxy server is reachable"), "the health tab opens")
+    check(
+        page.get_by_role("listitem").filter(has_text="The wall is not connected").count() == 1,
+        "it says that no wall is connected",
+    )
+    check(shows(page, "Kid tablets seen recently: 1"), "it counts the tablets")
+    desk.close("health")
+
+
+def tablets(browser: Browser, room: Room) -> None:
+    print("\ntablets")
+    desk = Desk(browser, room)
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, PIN)
+    button(page, "Tablets").click()
+    # The certificate script makes one card of each kind for a new room.
+    check(shows(page, "Manager tablet 1"), "the tablets of the room are listed")
+    button(page, "Add a tablet").click()
+    with page.expect_response("**/enroll-tokens") as answer:
+        page.get_by_role("button", name="Kid tablet For children who draw planets.").click()
+    check(shows(page, "Add a kid tablet"), "a tablet can be added without a manager tablet")
+    code = page.get_by_alt_text("QR code that links one tablet")
+    check(code.evaluate("image => image.naturalWidth") > 100, "its QR code is shown")
+    check(
+        page.get_by_text(re.compile(r"This code expires in (5:00|4:5\d)")).count() == 1,
+        "the page counts down",
+    )
+    room.link_a_tablet(answer.value.json()["token"])
+    check(shows(page, "Kid tablet 2 is linked"), "the page notices the new tablet by itself")
+
+    row = page.get_by_role("listitem").filter(has_text="Kid tablet 2")
+    row.get_by_role("button", name="Remove", exact=True).click()
+    question = page.get_by_role("dialog")
+    check("Kid tablet 2 will no longer" in question.inner_text(), "removing a tablet asks first")
+    question.get_by_role("button", name="Remove", exact=True).click()
+    check(shows(page, "Removed"), "a tablet can be removed")
+    with page.expect_response("**/relink") as answer:
+        button(page, "Link again").click()
+    room.link_a_tablet(answer.value.json()["token"])
+    check(shows(page, "Kid tablet 2 is linked"), "and linked again")
+
+    button(page, "Add a tablet").click()
+    with page.expect_response("**/enroll-tokens"):
+        page.get_by_role("button", name="Manager tablet For the adult").click()
+    shows(page, "Add a manager tablet")
+    with page.expect_response("**/enroll-tokens?role=manager") as cancelled:
+        button(page, "Planets").click()
+    check(cancelled.value.json()["cancelled"] == 1, "leaving the code cancels it")
+    desk.close("tablets")
+
+
 def language(browser: Browser, room: Room) -> None:
     print("\nlanguage")
     desk = Desk(browser, room)
@@ -330,6 +539,11 @@ def zoomed(browser: Browser, room: Room) -> None:
             .map((item) => item.innerText || item.getAttribute('aria-label'))"""
     )
     check(not small, f"every button is at least 48 pixels high ({small})")
+    for tab, there in (("Sky", "Theme"), ("Health", "Room health"), ("Tablets", "Room tablets")):
+        button(page, tab).click()
+        shows(page, there)
+        page.wait_for_timeout(300)
+        fits(f"the {tab.lower()} tab")
     desk.close("zoom")
 
 
@@ -417,6 +631,9 @@ def main() -> int:
         for scenario in (
             first_use,
             planets,
+            sky,
+            health,
+            tablets,
             language,
             keyboard_only,
             zoomed,
