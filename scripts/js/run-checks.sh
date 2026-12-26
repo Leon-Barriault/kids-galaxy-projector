@@ -47,7 +47,7 @@ cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/ArrivalPresentation.js" "${projector}/ScreenWakeLock.js" \
    "${projector}/GalleryView.js" "${projector}/SaturnPlanetRings.js" \
    "${projector}/PaintedColour.js" "${projector}/PlanetBody.js" \
-   "${projector}/PictureRate.js" \
+   "${projector}/PictureRate.js" "${projector}/PlanetShadows.js" \
    "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"
 

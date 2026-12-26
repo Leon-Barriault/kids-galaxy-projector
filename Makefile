@@ -130,6 +130,7 @@ check-projector:
 	python3 scripts/check_projector_reconnect.py
 	python3 scripts/check_manager_page.py
 	python3 scripts/check_stroke_edges.py
+	python3 scripts/check_wall_memory.py
 
 check-render-math:
 	@command -v node >/dev/null || { echo "node required"; exit 1; }

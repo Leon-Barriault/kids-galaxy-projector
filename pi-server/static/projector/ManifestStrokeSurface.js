@@ -16,6 +16,7 @@ import {
 } from './BeveledPatchRelief.js';
 import { normalizePlanetRendering, PLANET_RENDERING_FRONT_VIEW } from './FrontViewProjection.js';
 import { createLightBody, pictureOfNormals } from './PlanetBody.js';
+import { castShadowWithoutPicture } from './PlanetShadows.js';
 import { prepareStrokeReveal } from './StrokeReplay.js';
 import { requestSurfaceMaps } from './ManifestMapsClient.js';
 import { attachAtmosphereRim } from './AtmosphereRim.js';
@@ -155,7 +156,8 @@ function applyManifestSurface(entity, built, rendering) {
   // A body casts shadows only where one can be seen: on its own ring. The sun
   // is a point light, so every caster is drawn six more times a frame into the
   // shadow cube; measured on an Iris Xe that halved the frame rate.
-  entity.mesh.castShadow = entity.style === 'ringed';
+  if (entity.style === 'ringed') castShadowWithoutPicture(entity.mesh);
+  else entity.mesh.castShadow = false;
   // And it takes only the shadows of what belongs to it, its ring and its
   // friends: a neighbour that passes by leaves the drawing alone.
   entity.mesh.receiveShadow = entity.style === 'ringed' || entity.companionTypes.length > 0;
