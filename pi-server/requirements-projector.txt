@@ -14,9 +14,9 @@
 # Note this is *not* the httpx2 in requirements-dev.txt, despite the names: that
 # one exists for Starlette's TestClient and imports as `httpx2`. Both are needed
 # and they do not collide, because they are different top-level modules.
-httpx==0.28.1
+httpx==0.29.0
 
 # The browser the checks drive. `python -m playwright install --with-deps
 # chromium` still has to be run afterwards to fetch the browser itself; the
 # Makefile target does both.
-playwright==1.54.0
+playwright==1.66.1
