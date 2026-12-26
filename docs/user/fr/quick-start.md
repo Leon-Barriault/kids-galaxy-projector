@@ -64,7 +64,7 @@ Gardez cette page à la garderie. Le guide de tous les jours a les étapes compl
 
 <!-- step: pack-names -->
 
-1. Sur la tablette de gestion, touchez Avant de partir. Vous devriez voir les noms des planètes effacés.
+1. Sur la tablette de gestion, touchez Effacer les noms et confirmez. Vous devriez voir les noms des planètes effacés.
 
 <!-- step: pack-pc -->
 

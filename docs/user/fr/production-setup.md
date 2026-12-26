@@ -508,13 +508,14 @@ bash scripts/production_certs.sh add-addresses --ip 192.168.0.52 --ip 192.168.13
 
 <!-- step: travel-names -->
 
-9. Sur la tablette de gestion, touchez Avant de partir.
-   Cela efface les noms des planètes.
-   Ces noms ne sont pas dans la copie de secours sur la clé USB.
+9. Sur la tablette de gestion, ouvrez l’onglet Planètes.
+   Sous Avant de partir, touchez Effacer les noms.
+   Confirmez la question.
+   Les noms ne sont pas dans la copie de secours sur la clé USB.
 
    **Ce que vous devez voir.** Les noms des planètes ont disparu.
 
-   **Sinon.** Restez sur la tablette de gestion et touchez Avant de partir de nouveau.
+   **Sinon.** Restez sur la tablette de gestion et touchez Effacer les noms de nouveau.
 
 <!-- step: travel-pack -->
 

@@ -332,6 +332,11 @@ These routes require the manager role in secure deployments, by owner decision.
   adding a palette colour.
 - Destructive manager actions require confirmation dialogs and clear action
   labeling.
+- The manager app and the manager page say the same words and show the same
+  pictures. Change both. `scripts/capture_manager_pictures.py` writes the pictures
+  for both, and `test_manager_pictures.py` holds that line.
+- After a change to a screen, look at it: every Android build of a pull request has
+  pages with a picture of each screen under **Artifacts** (`PictureBook`).
 - Debug and release transport policies differ intentionally. Do not move a
   blanket `usesCleartextTraffic=true` back into the manager manifest.
 
@@ -351,6 +356,8 @@ These routes require the manager role in secure deployments, by owner decision.
 - A graceful stop that leaves the SSE socket open looks healthy to the wall
   until the process is killed. The browser then stops asking. Close the stream
   from the app on SIGTERM, and time out a silent socket on the wall.
+- With AGP 9, Kotlin files outside `src/<set>/kotlin` need `kotlin.srcDirs`. The
+  compiler does not look into an extra folder of `java.srcDirs`.
 - `manifestPlaceholders` affect `AndroidManifest.xml`, not resource XML. Use
   source-set resource overrides for build-type-specific network policy.
 - Do not infer security state from old comments. Verify build config, mTLS
@@ -365,12 +372,10 @@ These routes require the manager role in secure deployments, by owner decision.
 Nothing here is required to keep the current feature set working, but these are
 useful next improvements:
 
-1. Add focused `ManagerViewModel` JVM tests; the manager has less behavioral
-   unit coverage than the kid app.
-2. Continue migrating legacy projector prototype-extension stages into explicit
+1. Continue migrating legacy projector prototype-extension stages into explicit
    stage collaborators as those modules are changed for real features.
-3. Keep accessibility semantics covered as new kid/manager controls are added.
-4. Add per-planet projector labels / richer arrival animation only after the
+2. Keep accessibility semantics covered as new kid/manager controls are added.
+3. Add per-planet projector labels / richer arrival animation only after the
    existing visual contracts stay green.
 
 Dependency versions stay pinned unless a deliberate upgrade is requested.

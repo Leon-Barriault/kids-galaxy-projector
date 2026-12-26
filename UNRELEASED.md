@@ -76,6 +76,17 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - On a tablet that lies on the table, the tools are beside the planet, within reach
   of a thumb. Every button is at least 48 dp, and a test holds that for phones and
   tablets of seven sizes in both languages.
+- **The manager tablet looks like the wall too.** It has the words and the pictures of
+  the manager page: the planets as the wall shows them, the themes as pictures of the
+  sky, and both ways a drawing can lie on a planet. Press a planet to print its card,
+  save it for 3D printing or remove it. **Before you leave** says what it does, then
+  asks. With the calendar, a press on a day skips it.
+- **The manager tablet looks at the room by itself**, every 4 seconds while it is on the
+  screen, so it has no Refresh button. A press shows at once. When the computer does not
+  answer, every tab says so until it does, and an orange dot on **Health** means that the
+  wall or the computer needs a look.
+- **A code closes by itself when its tablet is linked**, and the list names the tablet.
+  Linking has the look of the wall on both tablets, with a frame for the code.
 - **The wall stays smooth on a slower computer.** When too many pictures come
   late, it is drawn with a few pixels less, step by step, and the pixels come
   back when the computer has cooled down. The words stay sharp.
@@ -126,8 +137,6 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - Kid screens keep starlight text on the dark space backdrop, including when
   the device is in system light mode.
 - Calm sky starts on, so a new room wall already moves slowly.
-- The manager Galaxy tab is now System / Système. Room health uses a refresh
-  icon beside the title.
 - Tablets can join a room by scanning a one-time QR code. The standard kid and
   manager apps no longer need a cable for that pairing. Locked kiosk mode still
   needs a factory reset and USB.
@@ -138,8 +147,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - When a planet arrives, the child's own brush strokes paint themselves onto it
   over about three seconds. Planets restored from the gallery skip that painting.
 - The kid tablet screens sit on a still starfield with clearer step chips.
-- The manager System tab can slow the wall with **Calm sky**, hide wall names
-  and messages with **Clean wall**, and choose a **Night sky** theme. The wall
+- The Sky tab of the manager tablet can slow the wall with **Calm sky**, hide wall
+  names and messages with **Clean wall**, and choose a **Night sky** theme. The wall
   also slows down when the projector asks for reduced motion.
 - Kid planets keep their own places on the orbits, so they no longer overlap.
 - The kid tablet asks before Clear wipes a drawing, plays a short rocket launch
@@ -173,7 +182,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   to follow. The shuttle's nose is the pointer; it turns toward where it is
   heading, fires its engine while moving, and fades out a few seconds after the
   mouse rests or leaves the window. Touch input never shows it.
-- **Planet look** on the manager tablet's Galaxy tab. **Classic** keeps the
+- **Planet look** on the manager tablet's Sky tab. **Classic** keeps the
   current rendering: the canvas is read as a world map, wide marks wrap round
   the planet and the polar twist swirls it. **Like the drawing** reads the disc
   the child painted in as the face of the planet, so the drawing is what the
@@ -188,6 +197,11 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   the planet was small and in a corner of its picture. On a screen that Windows
   enlarges to 200 % only a corner of the planet was left. This was so on the printed
   card and in the manager tools. Old pictures are replaced when the wall page opens.
+- The Tablets tab closed the manager app when the computer did not answer.
+- **Tablets read the QR code more surely.** Some cameras put extra bytes at the end of
+  every line of a picture, and that tore the code. A tablet that has only a front camera
+  closed the app. The camera also stayed on after the code was read, and after allowing
+  it in the settings there was no way on.
 - **A room without internet starts again.** `setup_room.sh`, the line the guides
   use to repair a room, rebuilt the image every time, and that needs the
   internet. It now starts the program that is already there, and the Windows

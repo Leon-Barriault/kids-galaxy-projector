@@ -146,33 +146,37 @@ Elle n’est pas verrouillée.
 
 1. Ouvrez Gestionnaire Kids Galaxy.
 
-   **Ce que vous devez voir.** La liste des planètes.
-   Une liste vide veut dire qu’aucune planète n’a encore été lancée.
+   **Ce que vous devez voir.** Une image de chaque planète, et quatre onglets.
+   Aucune image veut dire qu’aucune planète n’a encore été lancée.
+   La tablette regarde la salle d’elle-même. Il n’y a rien à actualiser.
 
    **Sinon.** Réveillez la tablette et cherchez ce nom d’application.
 
 <!-- step: manager-delete -->
 
-2. Pour retirer une planète, touchez l’icône de suppression sur sa ligne.
+2. Pour retirer une planète, touchez son image.
+   Touchez Supprimer cette planète.
    Lisez la question.
    Puis confirmez.
 
    **Ce que vous devez voir.** La planète quitte le mur.
 
-   **Sinon.** Vous avez confirmé la question sur la tablette de gestion.
+   **Sinon.** Touchez de nouveau la planète et confirmez la question.
 
 <!-- step: manager-clear -->
 
 3. Pour retirer chaque planète, touchez Tout effacer.
    Confirmez seulement si vous le voulez vraiment.
 
-   **Ce que vous devez voir.** Une liste vide.
+   **Ce que vous devez voir.** Les mots Aucune planète pour le moment.
 
    **Sinon.** Restez sur la tablette de gestion. L’application enfant ne peut pas effacer des planètes.
 
 <!-- step: manager-calm -->
 
-4. Ouvrez l’onglet Système.
+4. Ouvrez l’onglet Ciel.
+   Avec Automatique, le ciel suit le calendrier. Touchez un jour pour le sauter.
+   Avec Manuel, touchez le ciel voulu. Ciel de nuit en est un.
    Ciel calme est déjà activé, donc le mur bouge déjà lentement.
    Désactivez Ciel calme si le mur doit bouger plus vite.
    Activez Mur dégagé pour cacher les noms et les messages.
@@ -180,16 +184,16 @@ Elle n’est pas verrouillée.
    Choisissez une autre durée sous Mur dégagé.
    Le mur visite aussi les planètes une à une.
    Désactivez Visiter chaque planète pour garder toute la galaxie sur le mur.
-   Ciel de nuit est un thème manuel dans cet onglet.
 
    **Ce que vous devez voir.** Le mur bouge plus lentement, ou les noms se cachent.
 
-   **Sinon.** Restez sur la tablette de gestion et touchez Actualiser.
+   **Sinon.** Regardez au bas de la tablette. Elle dit quand le PC ne répond pas.
 
 <!-- step: manager-health -->
 
 5. Ouvrez l’onglet Santé.
    Vérifiez que le serveur, le mur et les tablettes sont indiqués.
+   Un point orange sur cet onglet veut dire que le mur ou le PC est à vérifier.
 
    **Ce que vous devez voir.** Le serveur de la galaxie est accessible.
 
@@ -289,10 +293,9 @@ Ce sont des choix séparés.
 
 <!-- step: language-wall -->
 
-2. Ouvrez l’application de gestion.
+2. Ouvrez l’onglet Ciel de l’application de gestion.
    Trouvez Langue du projecteur.
    Touchez English ou Français.
-   Sur le PC, rechargez la page de la galaxie.
 
    **Ce que vous devez voir.** Les nouveaux mots sur le mur.
    Le mur suit le choix de la gestion.
@@ -351,12 +354,12 @@ La tablette enfant ne peut pas imprimer.
 <!-- step: print-open -->
 
 1. Ouvrez Gestionnaire Kids Galaxy.
-   Trouvez la planète voulue.
-   Touchez Imprimer.
+   Touchez l’image de la planète voulue.
+   Touchez Imprimer la carte.
 
    **Ce que vous devez voir.** La boîte d’impression d’Android.
 
-   **Sinon.** Restez sur la tablette de gestion et touchez Imprimer de nouveau.
+   **Sinon.** Restez sur la tablette de gestion et touchez Imprimer la carte de nouveau.
 
 <!-- step: print-send -->
 
@@ -374,7 +377,7 @@ La tablette enfant ne peut pas imprimer.
 > **Si cela ne fonctionne pas**
 >
 > Vérifiez que la tablette est sur `KidsGalaxy`.
-> Essayez Imprimer de nouveau.
+> Touchez Imprimer la carte de nouveau.
 
 <!-- section: stl -->
 
@@ -388,13 +391,13 @@ Les anneaux et les petits amis ne sont pas dans le fichier.
 
 <!-- step: stl-tap -->
 
-1. Sur la tablette de gestion, trouvez la planète.
-   Touchez STL.
+1. Sur la tablette de gestion, touchez l’image de la planète.
+   Touchez Enregistrer pour l’impression 3D.
 
    **Ce que vous devez voir.** Un message d’attente.
    Cela peut prendre un petit moment.
 
-   **Sinon.** Attendez une minute et touchez STL de nouveau.
+   **Sinon.** Attendez une minute et touchez Enregistrer pour l’impression 3D de nouveau.
 
 <!-- step: stl-save -->
 
@@ -411,7 +414,7 @@ Les anneaux et les petits amis ne sont pas dans le fichier.
 > **Si cela ne fonctionne pas**
 >
 > Restez sur `KidsGalaxy`.
-> Attendez une minute et touchez STL de nouveau.
+> Attendez une minute et touchez Enregistrer pour l’impression 3D de nouveau.
 
 <!-- section: off -->
 
@@ -423,13 +426,15 @@ Les noms ne partent pas avec vous.
 
 <!-- step: off-names -->
 
-1. Sur la tablette de gestion, touchez Avant de partir.
-   Cela efface les noms des planètes.
-   Ces noms ne sont pas dans la copie de secours sur la clé USB.
+1. Sur la tablette de gestion, ouvrez l’onglet Planètes.
+   Trouvez Avant de partir. C’est à droite, ou sous la dernière planète.
+   Touchez Effacer les noms, et confirmez la question.
+   Les planètes restent sur le mur.
+   Les noms ne sont pas dans la copie de secours sur la clé USB.
 
    **Ce que vous devez voir.** Les noms des planètes ont disparu.
 
-   **Sinon.** Restez sur la tablette de gestion et touchez Avant de partir de nouveau.
+   **Sinon.** Restez sur la tablette de gestion et touchez Effacer les noms de nouveau.
 
 <!-- step: off-screen -->
 
@@ -495,11 +500,12 @@ Les noms ne partent pas avec vous.
 
 <!-- step: shutdown-names -->
 
-1. Sur la tablette de gestion, touchez Avant de partir.
-   Cela efface les noms des planètes.
-   Ces noms ne sont pas dans la copie de secours sur la clé USB.
+1. Sur la tablette de gestion, ouvrez l’onglet Planètes.
+   Sous Avant de partir, touchez Effacer les noms.
+   Confirmez la question.
+   Les noms ne sont pas dans la copie de secours sur la clé USB.
    Vous devriez voir les noms des planètes disparus.
-   Sinon, restez sur la tablette de gestion et touchez Avant de partir de nouveau.
+   Sinon, restez sur la tablette de gestion et touchez Effacer les noms de nouveau.
 
 <!-- step: shutdown-stop -->
 

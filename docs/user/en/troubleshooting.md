@@ -278,10 +278,9 @@ adb shell am task lock stop
 
 <!-- step: wrong-language-wall -->
 
-2. If only the wall is wrong, open the manager app.
-   Tap Projector language.
-   Choose English or Français.
-   Reload the page on the PC.
+2. If only the wall is wrong, open the Sky tab of the manager app.
+   Find Projector language.
+   Tap English or Français.
 
    **What you should see.** The new words on the wall.
 
@@ -362,8 +361,8 @@ NEW_CERTIFICATES=1 bash scripts/setup_room.sh
 <!-- step: print-wifi -->
 
 1. Check that the manager tablet is on `KidsGalaxy`.
-   Tap Print or STL again.
-   Wait one minute for STL.
+   Tap Print the card or Save for 3D printing again.
+   Wait one minute for the 3D file.
 
    **What you should see.** The print box, or a file that ends in `.stl`.
 
