@@ -3,6 +3,13 @@ import * as THREE from 'three';
 const BELT_ROCK_COUNT = 260;
 const BELT_DUST_COUNT = 520;
 const COMET_TAIL_LENGTH = 4.2;
+/** The belt lies just outside the outer orbit. */
+export const BELT_SCALE = 0.27;
+/**
+ * Comets and passing rocks come from the edge of the wall and cross all of it.
+ * The longest path ends 29 units from the sun, short of the viewer at 34.
+ */
+export const PASSING_SCALE = 0.6;
 const FREQUENCY_SECONDS = {
   comet: {
     rare: [70, 110],
@@ -102,6 +109,7 @@ export class GalaxyEnvironment {
     group.userData.kidsGalaxyAsteroidBelt = true;
     group.rotation.x = 0.08;
     group.rotation.z = -0.04;
+    group.scale.setScalar(BELT_SCALE);
 
     const geometry = new THREE.DodecahedronGeometry(0.16, 0);
     const material = new THREE.MeshStandardMaterial({
@@ -179,6 +187,8 @@ export class GalaxyEnvironment {
 
     const group = new THREE.Group();
     group.userData.kidsGalaxyComet = true;
+    // The path is written inside the group, so this shrinks comet and path alike.
+    group.scale.setScalar(PASSING_SCALE);
     const head = new THREE.Mesh(
       new THREE.SphereGeometry(0.2, 16, 12),
       new THREE.MeshBasicMaterial({ color: 0xe8fbff }),
@@ -250,6 +260,7 @@ export class GalaxyEnvironment {
 
     const group = new THREE.Group();
     group.userData.kidsGalaxyAsteroidFlyby = true;
+    group.scale.setScalar(PASSING_SCALE);
     const count = 5 + Math.floor(Math.random() * 4);
     const geometry = new THREE.DodecahedronGeometry(0.28, 0);
     const material = new THREE.MeshStandardMaterial({
@@ -329,7 +340,9 @@ export class GalaxyEnvironment {
     }
     this.flybys = this.flybys.filter((flyby) => {
       const progress = THREE.MathUtils.clamp((t - flyby.bornAt) / flyby.lifetime, 0, 1);
-      flyby.group.position.lerpVectors(flyby.start, flyby.end, progress);
+      flyby.group.position
+        .lerpVectors(flyby.start, flyby.end, progress)
+        .multiplyScalar(PASSING_SCALE);
       flyby.group.rotation.x += flyby.spin;
       flyby.group.rotation.y += flyby.spin * 1.4;
       if (progress < 1) return true;

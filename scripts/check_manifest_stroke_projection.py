@@ -111,9 +111,10 @@ SURFACE_STATE = """
   // vertices. maxNormalTilt is the number that matters: a smooth sphere reads
   // zero, and so did the displacementMap this replaced, because three.js does
   // not recompute normals after displacing a vertex.
+  // The full body, for a close look. The wide view shows a light one.
   const relief = (() => {
-    const position = p.mesh.geometry.attributes.position;
-    const normal = p.mesh.geometry.attributes.normal;
+    const position = p.fullBody.attributes.position;
+    const normal = p.fullBody.attributes.normal;
     let minRadius = Infinity;
     let maxRadius = 0;
     let maxTilt = 0;
@@ -131,12 +132,15 @@ SURFACE_STATE = """
     }
     return { minRadius, maxRadius, maxNormalTiltDeg: (maxTilt * 180) / Math.PI };
   })();
+  // The colours are painted larger than the relief. Everything below is asked at
+  // the size of the relief map, where the gaps are counted too.
+  const [width, height] = [512, 256];
   const read = (source) => {
     const c = document.createElement('canvas');
-    c.width = source.width; c.height = source.height;
+    c.width = width; c.height = height;
     const ctx = c.getContext('2d', {alpha: false, willReadFrequently: true});
-    ctx.drawImage(source, 0, 0);
-    return Array.from(ctx.getImageData(0, 0, source.width, source.height).data);
+    ctx.drawImage(source, 0, 0, width, height);
+    return Array.from(ctx.getImageData(0, 0, width, height).data);
   };
   return {
     mode: m.userData.kidsGalaxyDesignProjectionMode,
@@ -148,10 +152,11 @@ SURFACE_STATE = """
     layerLevels: m.userData.kidsGalaxyEmbossLayerLevels,
     strokeProfiles: m.userData.kidsGalaxyEmbossStrokeProfiles,
     northPoleStroke: m.userData.kidsGalaxyNorthPoleStroke,
-    width: image.width,
-    height: image.height,
+    width,
+    height,
+    paintedLarger: image.width / width,
     colour: read(image),
-    beveledRelief: Boolean(p.mesh.geometry.userData?.kidsGalaxyBeveledRelief),
+    beveledRelief: Boolean(p.fullBody.userData?.kidsGalaxyBeveledRelief),
     reliefFraction: (relief.maxRadius - relief.minRadius) / relief.minRadius,
     maxNormalTiltDeg: relief.maxNormalTiltDeg,
     occlusionMap: Boolean(m.aoMap),
@@ -179,6 +184,8 @@ def main() -> int:
     FAILURES.clear()
     with Server() as server:
         planet_id = upload_manifest_planet(server)
+        # Ribbons, caps and gaps belong to the classic look, which rooms may keep.
+        server.update_behavior(planet_rendering="classic")
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(
                 executable_path=chromium_executable(),
@@ -211,6 +218,10 @@ def main() -> int:
         f"renderer keeps the stable manifest projection contract ({state['mode']})",
     )
     check(state["strokeCount"] == 5, f"all authored strokes survive ({state['strokeCount']})")
+    check(
+        state["paintedLarger"] == 4,
+        f"the colours are painted at four times the size of the relief ({state['paintedLarger']})",
+    )
     check(state["northPoleStroke"] == 0, "nearest broad top stroke owns the north pole")
     check(close(pixel(state, 2, 2), PURPLE), "purple top stroke closes the north cap")
 

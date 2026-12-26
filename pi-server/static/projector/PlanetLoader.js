@@ -221,9 +221,9 @@ export class PlanetLoader {
   }
 
   /**
-   * Keep every planet on its own lane. Server-assigned slots stay put so a
+   * Give every planet a place of its own. Server-assigned slots stay put so a
    * deletion or reload does not reshuffle the sky; missing slots are filled
-   * from the planet id without taking a lane another planet already holds.
+   * from the planet id without taking a place another planet already holds.
    */
   ensureOrbitSlots() {
     if (typeof this.animator?.assignSlot !== 'function') return;
@@ -235,7 +235,7 @@ export class PlanetLoader {
         continue;
       }
       const slot = this.animator.assignSlot(entity.id, occupied, this.gallerySize);
-      Object.assign(entity, this.animator.orbitParamsFor(entity.id, this.gallerySize, slot));
+      entity.takeOrbit(this.animator.orbitParamsFor(entity.id, this.gallerySize, slot));
       occupied.add(slot);
     }
   }

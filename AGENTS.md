@@ -250,7 +250,9 @@ These routes require the manager role in secure deployments, by owner decision.
   loading. Deferring insertion breaks dedupe, delete-while-loading, and eviction.
 - Eviction is by arrival order, not image decode completion.
 - Orbits are deterministic from planet id so reload/deletion does not reshuffle
-  the sky.
+  the sky. A slot is a place on one of three shared orbits. Change the orbits and
+  the view (`GalleryView.js`) together: `check_orbit_lanes.mjs` holds the promise
+  that nothing touches, nothing leaves the wall and nothing gets too small.
 - Keep the polling fallback alongside SSE; buffering proxies can otherwise leave
   a projector frozen. Polls must not pile up while the server is down, or they
   fill the browser's connection pool and the wall stops asking.
@@ -275,12 +277,19 @@ These routes require the manager role in secure deployments, by owner decision.
   quoted and absolute (`"/static/..."`) so the page rewrite can version them.
 - Planet surface maps are built in a module worker (`ManifestMapsWorker.js`).
   Module workers do not see the page's import map, so `ManifestMaps.js`,
-  `ReliefFields.js` and `FrontViewProjection.js` must never import `three`.
+  `PaintedColour.js`, `ReliefFields.js` and `FrontViewProjection.js` must never
+  import `three`.
   Anything that needs the finished surface (the polar twist, the print
   snapshot) waits on `entity.surfaceReady` or registers a surface-ready hook.
 - Shadows are a measured budget: the sun is a point light, so each caster is
   drawn six more times per frame. Planet bodies cast only when ringed; keep
   new casters small.
+- All twelve planets are on the wall at once. The mesh of a planet shows its
+  light body (`wideBody`); the full one (`fullBody`) is for a close look and for
+  the printed card. Ask `fullBody` about relief, and measure the wall on a real
+  graphics card before adding to it.
+- The printed card keeps the light, finish and ring of `CardLight.js`. Changing
+  the light on the wall must not change a card.
 - A planet owns every GPU resource built for it. Materials or geometry a stage
   replaces go to `retire()` and are freed in `PlanetEntity.dispose()`.
 - Behavior can arrive from an SSE frame and a REST refresh at the same time.

@@ -15,6 +15,8 @@ import {
   buildBeveledReliefGeometry,
 } from './BeveledPatchRelief.js';
 import { normalizePlanetRendering, PLANET_RENDERING_FRONT_VIEW } from './FrontViewProjection.js';
+import { createLightBody, pictureOfNormals } from './PlanetBody.js';
+import { prepareStrokeReveal } from './StrokeReplay.js';
 import { requestSurfaceMaps } from './ManifestMapsClient.js';
 import { attachAtmosphereRim } from './AtmosphereRim.js';
 import { prepareArrivalReveal } from './ArrivalPresentation.js';
@@ -28,6 +30,12 @@ import {
 
 // Re-exported for the rendering-maths checks, which import them from here.
 export { buildFrontViewMaps, fillInternalBandGaps, roundedRelief } from './ManifestMaps.js';
+
+/**
+ * How the paint takes the light on the wall. The printed card keeps a finish of
+ * its own, see CardLight.js.
+ */
+const WALL_FINISH = Object.freeze({ roughness: 0.5, clearcoat: 0.3, envMapIntensity: 0.42 });
 
 const surfaceReadyHooks = [];
 
@@ -62,20 +70,16 @@ function applyManifestSurface(entity, built, rendering) {
   const frontView = rendering === PLANET_RENDERING_FRONT_VIEW;
   const previous = entity.mesh.material;
   const material = new THREE.MeshPhysicalMaterial({
+    ...WALL_FINISH,
     map: canvasTexture(built.colour, { srgb: true }),
-    roughness: 0.42,
     metalness: 0,
-    clearcoat: 0.46,
     // Spread rather than sharpened. A tight clearcoat plus the sun's point light
     // put a blown specular flare on whichever rim faced it, which the reference
     // never has - its highlight is a broad soft shoulder. Widening the coat is
     // material-local, so it fixes the flare without re-lighting the gallery.
     clearcoatRoughness: 0.48,
-    // The studio environment used to arrive second-hand, copied off the soft-toy
-    // material this replaced. That stage is gone, so it is fetched directly -
-    // same shared texture, same 0.85 the soft-toy pass set.
+    // One studio texture, shared by every planet.
     envMap: studioEnvironment(entity.scene?.renderer || window.kidsGalaxy?.renderer) || null,
-    envMapIntensity: 0.85,
   });
   // Real beveled geometry rather than a displacementMap plus a bumpMap. three.js
   // does not recompute normals for a displacementMap - it moves the vertex and
@@ -152,13 +156,35 @@ function applyManifestSurface(entity, built, rendering) {
   // is a point light, so every caster is drawn six more times a frame into the
   // shadow cube; measured on an Iris Xe that halved the frame rate.
   entity.mesh.castShadow = entity.style === 'ringed';
-  entity.mesh.receiveShadow = true;
+  // And it takes only the shadows of what belongs to it, its ring and its
+  // friends: a neighbour that passes by leaves the drawing alone.
+  entity.mesh.receiveShadow = entity.style === 'ringed' || entity.companionTypes.length > 0;
+  // Craters and mountains are part of the body. Their own shadows are smaller
+  // than a pixel here, and each would be drawn six more times too.
+  entity.mesh.children.forEach((part) => part.traverse((piece) => { piece.castShadow = false; }));
   entity.mesh.userData.kidsGalaxyDrawingManifest = true;
   entity.mesh.userData.kidsGalaxyManifestBackground = entity.drawingManifest.background_color;
   entity.mesh.userData.kidsGalaxyManifestStrokeCount = built.strokeCount;
   if (built.reveal) material.userData.kidsGalaxyStrokeRevealMap = built.reveal;
+  prepareStrokeReveal(entity, material);
   attachAtmosphereRim(entity);
   return true;
+}
+
+/**
+ * Keep the full body for a close look and give the wide view a light one. Runs
+ * after the surface-ready hooks, because the polar twist still moves the points.
+ */
+function lightenForWideView(entity) {
+  const { mesh } = entity;
+  const normals = pictureOfNormals(mesh.geometry);
+  const light = normals && createLightBody(mesh.geometry);
+  if (!light) return;
+  mesh.material.normalMap = normals;
+  mesh.material.normalMapType = THREE.ObjectSpaceNormalMap;
+  entity.fullBody = mesh.geometry;
+  entity.wideBody = light;
+  mesh.geometry = light;
 }
 
 function reportFailure(entity, error) {
@@ -193,6 +219,7 @@ export function buildManifestSurface(entity) {
             reportFailure(entity, error);
           }
         });
+        lightenForWideView(entity);
       }
       return applied;
     })

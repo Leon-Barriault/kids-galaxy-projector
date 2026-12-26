@@ -118,12 +118,16 @@ by Projector CI.
 | `projector/PlanetRenderPipeline.js` | Validates and installs the named, ordered planet-render stages |
 | `projector/PlanetEntity.js` | Planet object/lifecycle surface extended by rendering stages |
 | `projector/GalaxyScene.js`, `GalaxyEnvironment.js` | Scene, lighting, background/environment composition |
-| `projector/CameraController.js` | Camera and OrbitControls behavior |
-| `projector/PlanetLoader.js`, `PlanetAnimator.js` | Planet loading, lifecycle and animation |
+| `projector/CameraController.js`, `GalleryView.js` | Camera and OrbitControls behavior, and where the wall looks from |
+| `projector/PlanetLoader.js`, `PlanetAnimator.js` | Planet loading, lifecycle and animation, and the three shared orbits |
+| `projector/OrbitLines.js` | One line per shared orbit, bright behind each planet on it |
 | `projector/ProjectorBehaviorController.js` | Runtime display/behavior policy |
 | `projector/ManifestStrokeSurface.js` | Every planet body: material, raised bevelled geometry, surface-ready hooks |
 | `projector/ManifestMaps.js`, `ManifestMapsWorker.js`, `ManifestMapsClient.js` | Surface maps built from the drawing manifest, off the main thread (three-free) |
+| `projector/PaintedColour.js` | The colours of a planet, painted at four times the size of its relief (three-free) |
 | `projector/ReliefFields.js`, `BeveledPatchRelief.js` | Bevel/distance/crease arithmetic (three-free) and relief geometry |
+| `projector/PlanetBody.js` | The light body of the wide view, made from the full one |
+| `projector/ProjectorSnapshotPublisher.js`, `CardLight.js` | The picture for the printed card, with a light and finish of its own |
 | `projector/FrontViewProjection.js` | Front-view ("Like the drawing") projection maths |
 | `*Rings*.js`, `HighFidelityPlanetFeatures.js`, `Reference*.js`, feature modules | Rings, craters, mountains, companions and theme stages |
 

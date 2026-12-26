@@ -37,6 +37,8 @@ def isolate_planet(page, planet_id: str, include_ring: bool) -> None:
           kg.renderer.toneMappingExposure = 1.22;
           g.stars.visible = false;
           g.companions.forEach((record) => { record.mesh.visible = false; });
+          g.orbitLines.lines.forEach((line) => { line.mesh.visible = false; });
+          g.viewerLight.visible = false;
           g.sunGroup.visible = true;
           g.sunGroup.children.forEach((child) => {
             if (child.isMesh) child.visible = false;
@@ -58,7 +60,6 @@ def isolate_planet(page, planet_id: str, include_ring: bool) -> None:
 
           kg.kidPlanets.forEach((entity) => {
             entity.mesh.visible = entity === p;
-            entity.ring.visible = false;
             entity.decorations.forEach((decoration) => {
               decoration.visible = entity === p && includeRing;
             });

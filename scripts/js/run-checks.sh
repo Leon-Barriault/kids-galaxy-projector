@@ -45,6 +45,8 @@ cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/StrokePaintTimeline.js" "${projector}/StrokeReplay.js" \
    "${projector}/ThemeRegistry.js" "${projector}/AtmosphereRim.js" \
    "${projector}/ArrivalPresentation.js" "${projector}/ScreenWakeLock.js" \
+   "${projector}/GalleryView.js" "${projector}/SaturnPlanetRings.js" \
+   "${projector}/PaintedColour.js" "${projector}/PlanetBody.js" \
    "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"
 
@@ -64,6 +66,10 @@ export class PlanetEntity {
 
   applyTexture() {}
 
+  takeOrbit(orbit) {
+    Object.assign(this, orbit);
+  }
+
   update() {}
 
   dispose() {
@@ -78,7 +84,8 @@ for check in check_relief_geometry.mjs check_studio_environment.mjs \
              check_planet_rendering_switch.mjs check_projector_build_watcher.mjs \
              check_shuttle_pointer.mjs check_christmas_visuals.mjs \
              check_orbit_lanes.mjs check_wall_presentation.mjs \
-             check_stroke_replay.mjs check_wall_stays_current.mjs \
+             check_stroke_replay.mjs check_painted_strokes.mjs \
+             check_wall_stays_current.mjs \
              derive_tone_exposure.mjs; do
   echo "=============================================================="
   echo "  ${check}"

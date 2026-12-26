@@ -133,11 +133,12 @@ STATE = """
   const p = window.kidsGalaxy.kidPlanets.get(id);
   if (!p?.mesh?.material?.userData?.kidsGalaxyManifestStrokeSurface) return null;
   const m = p.mesh.material;
-  const image = m.map.image;
+  // Read at the size of the relief map: the colours are painted four times larger.
+  const [width, height] = [512, 256];
   const c = document.createElement('canvas');
-  c.width = image.width; c.height = image.height;
+  c.width = width; c.height = height;
   const ctx = c.getContext('2d', { alpha: false, willReadFrequently: true });
-  ctx.drawImage(image, 0, 0);
+  ctx.drawImage(m.map.image, 0, 0, width, height);
   return {
     rendering: m.userData.kidsGalaxyPlanetRendering,
     mode: m.userData.kidsGalaxyDesignProjectionMode,
@@ -147,9 +148,9 @@ STATE = """
     scale: p.mesh.scale.x,
     orbit: [p.a, p.e, p.i, p.M0],
     loaderRendering: window.kidsGalaxy.engine.planetLoader.planetRendering,
-    width: image.width,
-    height: image.height,
-    colour: Array.from(ctx.getImageData(0, 0, image.width, image.height).data),
+    width,
+    height,
+    colour: Array.from(ctx.getImageData(0, 0, width, height).data),
   };
 }
 """
@@ -194,9 +195,18 @@ def main() -> int:
                 "?.mesh?.material?.userData?.kidsGalaxyManifestStrokeSurface)",
                 20_000,
             )
-            classic = page.evaluate(STATE, planet_id)
 
-            server.update_behavior(planet_rendering="front-view")
+            def switch_to(look: str) -> dict:
+                server.update_behavior(planet_rendering=look)
+                wait_for(
+                    page,
+                    f"window.kidsGalaxy.kidPlanets.get('{planet_id}')?.mesh?.material?.userData"
+                    f"?.kidsGalaxyPlanetRendering === '{look}'",
+                    20_000,
+                )
+                return page.evaluate(STATE, planet_id)
+
+            wait_for(page, "window.kidsGalaxy.engine.planetLoader.planetRendering === 'front-view'")
             wait_for(
                 page,
                 f"window.kidsGalaxy.kidPlanets.get('{planet_id}')?.mesh?.material?.userData"
@@ -205,33 +215,19 @@ def main() -> int:
             )
             front = page.evaluate(STATE, planet_id)
             page.screenshot(path="artifacts/front-view-planet.png")
-
-            server.update_behavior(planet_rendering="classic")
-            wait_for(
-                page,
-                f"window.kidsGalaxy.kidPlanets.get('{planet_id}')?.mesh?.material?.userData"
-                "?.kidsGalaxyPlanetRendering === 'classic'",
-                20_000,
-            )
-            back_to_classic = page.evaluate(STATE, planet_id)
+            classic = switch_to("classic")
+            front_again = switch_to("front-view")
             browser.close()
 
     check(classic is not None and front is not None, "both renderings produced inspectable maps")
     if classic is None or front is None:
         return 1
 
-    print("\nclassic stays the default")
+    print("\na new room shows planets like the drawing")
     check(
-        classic["rendering"] == "classic", f"a fresh wall renders classic ({classic['rendering']})"
+        front["rendering"] == "front-view",
+        f"nothing has to be chosen for it ({front['rendering']})",
     )
-    check(
-        classic["mode"] == "manifest-strokes-layered-on-body",
-        "classic keeps the stable manifest projection contract",
-    )
-    check(classic["twisted"], "classic still applies the polar twist")
-
-    print("\nfront-view")
-    check(front["loaderRendering"] == "front-view", "the switch reached the planet loader")
     check(
         front["mode"] == "manifest-front-view-mirrored",
         f"diagnostics name the projection ({front['mode']})",
@@ -262,11 +258,19 @@ def main() -> int:
         "a stripe drawn across the whole disc closes into a ring",
     )
 
+    print("\nclassic is one tap away")
+    check(classic["loaderRendering"] == "classic", "the switch reached the planet loader")
+    check(
+        classic["mode"] == "manifest-strokes-layered-on-body",
+        "classic keeps the stable manifest projection contract",
+    )
+    check(classic["twisted"], "classic still applies the polar twist")
+
     print("\nlive switch")
     check(front["orbit"] == classic["orbit"], "the rebuilt planet keeps its orbit")
-    check(front["scale"] == 1, "the rebuild does not replay the arrival scale-in")
-    check(back_to_classic["rendering"] == "classic", "switching back restores classic")
-    check(back_to_classic["twisted"], "and with it the polar twist")
+    check(classic["scale"] == 1, "the rebuild does not replay the arrival scale-in")
+    check(front_again["rendering"] == "front-view", "switching back brings the drawing back")
+    check(not front_again["twisted"], "without the polar twist")
     check(not errors, f"browser console remains clean ({errors})")
 
     if FAILURES:

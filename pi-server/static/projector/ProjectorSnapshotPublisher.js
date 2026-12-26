@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 
+import { createCardLights, createCardRim, wearCardFinish } from './CardLight.js';
+import { leanRingForCard } from './SaturnPlanetRings.js';
+
 const SNAPSHOT_SIZE = 700;
 const SNAPSHOT_FOV_DEGREES = 40;
 // Distance the key light is placed at for a hero frame, regardless of where the
-// planet actually is in its orbit. The sun is a point light with decay 2 and
-// intensity 92, so this fixes the key irradiance at about 1.4 - firm enough to
-// model the bevels, soft enough that the studio environment still carries the
-// wrap, which is the balance the reference look depends on. Distance rather than
-// intensity so that nothing about the cloned light's own configuration is
-// second-guessed here.
+// planet actually is in its orbit. With the light of the card (see CardLight.js)
+// this fixes the key irradiance at about 1.4 - firm enough to model the bevels,
+// soft enough that the studio environment still carries the wrap, which is the
+// balance the reference look depends on.
 const SNAPSHOT_KEY_DISTANCE = 8;
 const MIN_CAMERA_DISTANCE = 7.4;
 // Keep the established hero scale for the first fit. The final guard below
@@ -170,6 +171,7 @@ export class ProjectorSnapshotPublisher {
 
   capture(entity) {
     const exportScene = this.createExportScene(entity);
+    const wearWallFinish = wearCardFinish(entity.mesh.material);
     const target = new THREE.WebGLRenderTarget(SNAPSHOT_SIZE, SNAPSHOT_SIZE, {
       depthBuffer: true,
       stencilBuffer: false,
@@ -207,6 +209,7 @@ export class ProjectorSnapshotPublisher {
         if (!this.pixelsTouchSafeMargin(pixels)) break;
       }
     } finally {
+      wearWallFinish();
       // Restore the live framebuffer *before* any asynchronous PNG encoding.
       // canvas.toBlob() can take long enough for multiple animation frames on a
       // kiosk. Keeping the off-screen target bound until its callback completes
@@ -236,7 +239,7 @@ export class ProjectorSnapshotPublisher {
    *
    * Object3D.clone() shares geometry and material with the original, so those
    * must be left alone - disposing them here would strip the live planet the
-   * clone came from. A cloned light is different: Light.copy() gives it its own
+   * clone came from. Only what was made for the card alone is freed. A cloned light is different: Light.copy() gives it its own
    * LightShadow, and a shadow-casting point light allocates a six-face cube
    * shadow map. Nothing disposed that, so every published snapshot leaked one,
    * and a full gallery of twelve leaked twelve. Enough of them exhausts GPU
@@ -251,6 +254,10 @@ export class ProjectorSnapshotPublisher {
         object.shadow.map = null;
       }
       if (object.isLight) object.dispose?.();
+      if (object.userData.kidsGalaxyCardOnly) {
+        object.geometry.dispose();
+        object.material.dispose();
+      }
     });
     scene.clear();
   }
@@ -264,6 +271,10 @@ export class ProjectorSnapshotPublisher {
 
     const framingObjects = [];
     const planet = entity.mesh.clone(true);
+    // The wall shows a light body. A card is looked at from close by.
+    if (entity.fullBody) planet.geometry = entity.fullBody;
+    const air = planet.children.find((part) => part.userData.kidsGalaxyAtmosphereRim);
+    if (air) planet.remove(air).add(createCardRim(entity, this.galaxyScene.theme));
     planet.position.set(0, 0, 0);
     // A newly arrived planet may still be in its scale-in celebration. Export
     // the final production size, not the transient 1% arrival animation.
@@ -274,6 +285,7 @@ export class ProjectorSnapshotPublisher {
     for (const decoration of entity.decorations || []) {
       const clone = decoration.clone(true);
       clone.position.set(0, 0, 0);
+      if (clone.userData.kidsGalaxySaturnParticleRing) leanRingForCard(clone);
       scene.add(clone);
       framingObjects.push(clone);
     }
@@ -298,38 +310,14 @@ export class ProjectorSnapshotPublisher {
       scene.add(clone);
     }
 
-    const ambient = this.galaxyScene.ambientLight?.clone();
-    if (ambient) scene.add(ambient);
-    const fill = this.galaxyScene.fillLight?.clone();
-    if (fill) scene.add(fill);
-
-    const sun = this.galaxyScene.sunLight?.clone();
-    if (sun) {
-      // The hero frame is a single planet on a plain background with nothing to
-      // receive a shadow, so casting one buys nothing and costs a whole cube
-      // shadow map allocated on the spot. Off before the light is ever rendered
-      // is cheaper than disposing it afterwards.
-      sun.castShadow = false;
-      // Direction from the live sun, distance normalised.
-      //
-      // This used to preserve the true distance too, so that the hero image used
-      // "the same lighting model as the projector". The light decays with the
-      // square of that distance, and planets orbit between roughly 3 and 20
-      // units out, so the key varied about forty-five fold - irradiance 10.2 at
-      // the near end against 0.23 at the far end. A planet caught near the sun
-      // came back with a blown white flare along whichever rim faced it; one
-      // caught far out came back nearly unlit. Worse, it is not reproducible:
-      // the same drawing snapshotted twice, at two points in its orbit, yields
-      // two different pictures, and these frames are what gets printed.
-      //
-      // A hero frame is a product shot. Keeping the direction preserves the
-      // relationship with the projected scene; fixing the distance is what makes
-      // one planet comparable with the next.
-      sun.position.copy(this.galaxyScene.sunGroup.position).sub(entity.mesh.position);
-      if (sun.position.lengthSq() < 1) sun.position.set(-5, 5, 8);
-      sun.position.setLength(SNAPSHOT_KEY_DISTANCE);
-      scene.add(sun);
-    }
+    const { ambient, fill, key } = createCardLights(this.galaxyScene.theme);
+    // Direction from the live sun, distance fixed. With the true distance the same
+    // drawing came back burnt on one card and unlit on the next, depending on
+    // where its planet was, and these are the pictures that get printed.
+    key.position.copy(this.galaxyScene.sunGroup.position).sub(entity.mesh.position);
+    if (key.position.lengthSq() < 1) key.position.set(-5, 5, 8);
+    key.position.setLength(SNAPSHOT_KEY_DISTANCE);
+    scene.add(ambient, fill, key);
 
     return scene;
   }

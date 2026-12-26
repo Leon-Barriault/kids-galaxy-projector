@@ -135,3 +135,36 @@ export function paintTimeForStroke(strokeOrder, strokeCount, pathT) {
 export function createPaintTimeline(texelCount) {
   return new Float32Array(texelCount);
 }
+
+/**
+ * Let the time of a stroke reach a little past its edge.
+ *
+ * The map is read with blending, so a time that dropped to 0 right at the edge
+ * would show the outline of a stroke before the stroke itself. Bare planet with a
+ * time looks the same before and after, so nothing else changes.
+ *
+ * @param {Float32Array} times one per texel, `width` texels to a row
+ * @param {number} width longitude, which wraps
+ * @param {number} [reach] in texels
+ */
+export function spreadPaintTimes(times, width, reach = 2) {
+  const rows = times.length / width;
+  let from = times;
+  for (let step = 0; step < reach; step += 1) {
+    const to = from.slice();
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < width; column += 1) {
+        const texel = row * width + column;
+        if (from[texel] > 0) continue;
+        to[texel] = Math.max(
+          from[row * width + ((column + 1) % width)],
+          from[row * width + ((column + width - 1) % width)],
+          row > 0 ? from[texel - width] : 0,
+          row < rows - 1 ? from[texel + width] : 0,
+        );
+      }
+    }
+    from = to;
+  }
+  return from;
+}

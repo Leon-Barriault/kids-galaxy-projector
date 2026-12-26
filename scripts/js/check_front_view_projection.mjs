@@ -77,7 +77,6 @@ const size = 64;
 const disc = {
   size,
   owner: new Int32Array(size * size).fill(-1),
-  colour: new Uint8ClampedArray(size * size * 3),
   coverage: new Float32Array(size * size),
 };
 const paint = (px, py, owner) => {

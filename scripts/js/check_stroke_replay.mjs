@@ -6,8 +6,12 @@ import {
   createPathClock,
   paintTimeForStroke,
 } from './StrokePaintTimeline.js';
+import * as THREE from 'three';
+
 import {
-  paintReplayFrame,
+  armStrokeReplay,
+  playStrokeReplay,
+  prepareStrokeReveal,
   shouldReplayStrokes,
   skipStrokeReplay,
   STROKE_REPLAY_MS,
@@ -154,37 +158,62 @@ check(
   shouldReplayStrokes(ready, { theme: 'night-sky' }, false) === false,
 );
 
-console.log('\n2b. a replay frame hides strokes that have not been painted yet');
-if (typeof OffscreenCanvas !== 'undefined' || typeof document !== 'undefined') {
-  check('canvas replay helper is available in the browser', true);
-} else {
-  const colour = { data: new Uint8ClampedArray([10, 20, 30, 255, 200, 10, 10, 255]) };
-  const reveal = { data: new Uint8ClampedArray([0, 0, 0, 255, 180, 180, 180, 255]) };
-  const target = {
-    width: 2,
-    height: 1,
-    pixels: null,
-    getContext() {
-      return {
-        createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-        putImageData(image) {
-          target.pixels = image.data;
-        },
-      };
-    },
-  };
-  paintReplayFrame(target, colour, reveal, [1, 2, 3], 0);
-  check('unpainted body stays body-coloured at the start', target.pixels[0] === 10);
-  check('a later stroke is still hidden at progress 0', target.pixels[4] === 1);
-  paintReplayFrame(target, colour, reveal, [1, 2, 3], 1);
-  check('the finished stroke colour returns at progress 1', target.pixels[4] === 200);
+console.log('\n3. the graphics card hides the strokes that are still to come');
+function newPlanet() {
+  const material = new THREE.MeshPhysicalMaterial();
+  material.userData.kidsGalaxyStrokeRevealMap = { width: 2, height: 1 };
+  const entity = { bodyColor: '#ff0000', disposed: false, mesh: { material }, strokeReplayComplete: false };
+  prepareStrokeReveal(entity, material);
+  return entity;
 }
+const shown = (entity) => entity.strokeReveal.uPaintedUpTo.value;
 
-console.log('\n3. skipping marks the planet finished');
+const planet = newPlanet();
+const { vertexShader, fragmentShader } = THREE.ShaderLib.physical;
+const shader = { uniforms: {}, vertexShader, fragmentShader };
+planet.mesh.material.onBeforeCompile(shader);
+check('its three uniforms reach the shader', ['uPaintedAt', 'uPaintedUpTo', 'uBarePlanet'].every((name) => name in shader.uniforms));
+const [colour, normal, crease] = ['mix(diffuseColor.rgb, uBarePlanet, bare)', 'normalize(normalMatrix * vFromCentre), bare)', '* (1.0 - bare)'].map((code) => shader.fragmentShader.indexOf(code));
+check('a hidden stroke loses its colour, its edge and its crease', colour > 0 && normal > colour && crease > normal);
+let refused = false;
+try {
+  planet.mesh.material.onBeforeCompile({ uniforms: {}, vertexShader: 'void main() {}', fragmentShader });
+} catch (_error) {
+  refused = true;
+}
+check('a three.js that changed its shaders is refused, not painted wrong', refused);
+check('every planet uses the same shader', planet.mesh.material.customProgramCacheKey() === newPlanet().mesh.material.customProgramCacheKey());
+check('a planet that was here before shows all of its strokes', shown(planet) === 1);
+const bare = planet.strokeReveal.uBarePlanet.value;
+check('what is hidden looks like the planet the child chose', bare.getHexString() === 'ff0000');
+
+check('a new planet starts without its strokes', armStrokeReplay(planet) === true && shown(planet) === 0);
+let clock = 0;
+const seen = [];
+const waiting = [];
+const played = playStrokeReplay(planet, { now: () => clock, nextFrame: (step) => waiting.push(step) });
+while (waiting.length) {
+  clock += 500;
+  waiting.shift()();
+  seen.push(Number(shown(planet).toFixed(3)));
+}
+check('they come in evenly over three seconds', seen.join() === '0.167,0.333,0.5,0.667,0.833,1', seen.join());
+check('then the painting is done', (await played) === true && planet.strokeReplayComplete === true);
+check('and its times are given back', planet.strokeReveal.uPaintedAt.value === newPlanet().strokeReveal.uPaintedAt.value);
+
+const gone = newPlanet();
+const steps = [];
+const stopped = playStrokeReplay(gone, { now: () => 0, nextFrame: (step) => steps.push(step) });
+gone.disposed = true;
+steps.shift()();
+check('a planet removed halfway stops being painted', (await stopped) === false && steps.length === 0);
+
+console.log('\n4. skipping marks the planet finished');
 const skipped = { mesh: { material: { userData: {} } } };
 skipStrokeReplay(skipped);
 check('skipped replay is complete', skipped.strokeReplayComplete === true);
 check('skipped replay progress is finished', skipped.mesh.material.userData.kidsGalaxyStrokeReplayProgress === 1);
+check('a planet without a finished surface is never held back', (await playStrokeReplay({ mesh: { material: { userData: {} } } })) === false);
 
 if (failures) {
   console.log(`\n${failures} stroke replay check(s) failed`);

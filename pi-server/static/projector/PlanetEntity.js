@@ -19,12 +19,15 @@ import {
   composePlanetRing,
   composePlanetUpdate,
 } from './PlanetComposition.js';
+import { faceRingToViewer, RING_OUTER_RADIUS } from './SaturnPlanetRings.js';
+import { forgetStrokeReveal } from './StrokeReplay.js';
 
 const VALID_STYLES = new Set(['classic', 'ringed', 'cratered', 'spiky']);
 const VALID_COMPANIONS = new Set(['moon', 'stars', 'satellite', 'astronaut']);
 const DEFAULT_RING_COLOR = '#d8a6ff';
 const DEFAULT_CRATER_COLOR = '#858c98';
 const DEFAULT_MOUNTAIN_COLOR = '#8d6e63';
+const DEFAULT_LINE_COLOR = '#8fb8ff';
 
 const MOUNTAIN_RANGE_SPECS = [
   [0.8, 0.2, 0.55, 0.68, 0.34, 0.31],
@@ -86,13 +89,11 @@ export class PlanetEntity {
     this.celebrate = Boolean(celebrate);
     this.strokeReplayComplete = !celebrate;
     this.atmosphereRim = null;
-    this.strokeReplayColourMap = null;
-    this.strokeReplayWorkingCanvas = null;
-    this.strokeReplayColourImage = null;
-    this.strokeReplayRevealImage = null;
-    this.strokeReplayBody = null;
-    this.strokeReplayAoMap = null;
-    this.strokeReplayRoughnessMap = null;
+    this.strokeReveal = null;
+    /** The full shape, for a close look and for the printed card. */
+    this.fullBody = null;
+    /** A light shape for the wide view, where all twelve planets are drawn. */
+    this.wideBody = null;
     this.sculptedArtworkGroup = null;
     this._themeTerrainFeatures = [];
     this._themeHolidayDecorations = [];
@@ -100,6 +101,7 @@ export class PlanetEntity {
     this.a = 0;
     this.e = 0;
     this.i = 0;
+    this.n = 0;
     this.spin = 0;
     this.M0 = 0;
 
@@ -128,10 +130,27 @@ export class PlanetEntity {
     if (this.style === 'spiky') this.addMountainRanges();
     this.addSelectedCompanions();
 
-    this.ring = scene.createOrbitRing(this.a, this.e, this.i);
-    scene.add(this.ring);
+    this.lineColor = this.normalizeFeatureColor(payload.body_color, DEFAULT_LINE_COLOR);
+    this.orbitLine = null;
+    this.joinOrbitLine();
     // Scale-in waits until the manifest surface is on screen, so a celebrating
     // planet does not finish growing while it is still hidden.
+  }
+
+  /** Move to another orbit, for a planet that has to make room for one that was there first. */
+  takeOrbit(orbit) {
+    Object.assign(this, orbit);
+    this.joinOrbitLine();
+  }
+
+  joinOrbitLine() {
+    const { orbitLines } = this.scene;
+    orbitLines.leave(this.orbitLine);
+    this.orbitLine = orbitLines.join(this, {
+      colour: this.lineColor,
+      position: this.mesh.position,
+      clear: this.style === 'ringed' ? RING_OUTER_RADIUS : undefined,
+    });
   }
 
   normalizeFeatureColor(value, fallback) {
@@ -378,10 +397,11 @@ export class PlanetEntity {
     const animatedTime = t * speed;
     this.mesh.position.copy(this.animator.positionOnOrbit(this, animatedTime));
     this.mesh.rotation.y += this.spin * 0.01 * speed;
+    this.orbitLine.angle = this.M0 + this.n * animatedTime;
 
-    this.decorations.forEach((decoration, index) => {
-      decoration.position.copy(this.mesh.position);
-      decoration.rotation.z += 0.0015 * (index + 1) * speed;
+    this.decorations.forEach((ring) => {
+      ring.position.copy(this.mesh.position);
+      if (this.scene.viewer) faceRingToViewer(ring, this.scene.viewer);
     });
     this.updateCompanions(animatedTime);
 
@@ -476,19 +496,16 @@ export class PlanetEntity {
     });
     this.retiredResources = [];
     this.atmosphereRim = null;
-    this.strokeReplayColourMap = null;
-    this.strokeReplayWorkingCanvas = null;
-    this.strokeReplayColourImage = null;
-    this.strokeReplayRevealImage = null;
-    this.strokeReplayBody = null;
-    this.strokeReplayAoMap = null;
-    this.strokeReplayRoughnessMap = null;
+    forgetStrokeReveal(this);
+    // The mesh frees the one it shows; the other is freed here.
+    this.fullBody?.dispose();
+    this.wideBody?.dispose();
+    this.fullBody = null;
+    this.wideBody = null;
     this.reliefMap = null;
     this.accentMask = null;
     this.decorations.forEach((object) => this.disposeObject(object));
     this.companions.forEach(({ object }) => this.disposeObject(object));
-    this.scene.remove(this.ring);
-    this.ring.geometry.dispose();
-    this.ring.material.dispose();
+    this.scene.orbitLines.leave(this.orbitLine);
   }
 }

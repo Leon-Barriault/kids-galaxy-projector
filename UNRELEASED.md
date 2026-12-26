@@ -32,6 +32,15 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Changed
 
+- **Every planet is large and always on the wall.** Twelve planets share three
+  orbits instead of having one each. At 1080p a planet is never smaller than
+  75 pixels (most were 24 to 43), none leaves the wall during its turn, on
+  projectors of any shape, and the sun lights all of them. Two planets still
+  never touch, rings included, and a planet keeps its place when others leave.
+- **Brush strokes are clean from close by.** The colours of a drawing are painted
+  at four times the size, and the raised paint follows the line the child drew.
+  The printed card keeps its framing, light and colours; its brush edges are
+  smoother too.
 - Local Docker / `INSECURE_DEV` starts now mint a self-signed CA and server
   certificate when none exist or the local cards are expired, so Manager QR
   enrollment works on a laptop bench. Secure rooms still refuse missing or
@@ -93,7 +102,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - The manager System tab can slow the wall with **Calm sky**, hide wall names
   and messages with **Clean wall**, and choose a **Night sky** theme. The wall
   also slows down when the projector asks for reduced motion.
-- Kid planets keep their own orbit lanes, so they no longer overlap on the wall.
+- Kid planets keep their own places on the orbits, so they no longer overlap.
 - The kid tablet asks before Clear wipes a drawing, plays a short rocket launch
   with a haptic tap, and returns to the first step after a successful launch.
 - The manager Health tab shows whether the server, the wall, and the tablets
@@ -132,8 +141,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   room sees from the front and its mirror image covers the back; a stripe across
   the disc still closes into a ring. Switching rebuilds the planets already on
   the wall without celebrating them again. Stored as `planet_rendering`
-  (`classic` | `front-view`) in the galaxy behavior; it defaults to classic, and
-  older manager builds that do not send it keep working.
+  (`classic` | `front-view`) in the galaxy behavior.
 
 ### Fixed
 

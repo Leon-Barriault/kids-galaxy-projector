@@ -1,9 +1,30 @@
 import * as THREE from 'three';
 
-const DEFAULT_MU = 40;
-export const INNER_ORBIT = 8.0;
-export const LANE_SPACING = 4.6;
-export const RING_CLEARANCE = 4.5;
+const DEFAULT_MU = 14;
+const TURN = Math.PI * 2;
+
+/**
+ * Three shared orbits. A planet keeps the place its slot gives it, and planets on
+ * one orbit turn together, so they keep their distance for as long as they stay.
+ *
+ * With one orbit per planet the outer ones were off the wall for half of each
+ * turn, and every planet was tiny. check_orbit_lanes.mjs holds the promises:
+ * nothing touches, nothing leaves the wall, nothing gets too small.
+ */
+export const ORBITS = Object.freeze([
+  Object.freeze({ radius: 4.9, places: 3, inclination: 0.1, turn: 0.55 }),
+  Object.freeze({ radius: 9.4, places: 4, inclination: -0.07, turn: 1.25 }),
+  Object.freeze({ radius: 13.9, places: 5, inclination: 0.05, turn: 0.2 }),
+]);
+
+/** Every slot of the gallery, one after the other: which orbit, and where on it. */
+const PLACES = Object.freeze(
+  ORBITS.flatMap((orbit) =>
+    Array.from({ length: orbit.places }, (_, place) =>
+      Object.freeze({ orbit, angle: orbit.turn + (place / orbit.places) * TURN }),
+    ),
+  ),
+);
 
 /** Orbit math and entry animation, independent from loading and scene ownership. */
 export class PlanetAnimator {
@@ -53,8 +74,8 @@ export class PlanetAnimator {
   }
 
   /**
-   * Pick a free lane for a planet. Prefer the hashed slot so a reload of the
-   * same gallery keeps the same sky; probe forward only when that lane is taken.
+   * Pick a free place for a planet. Prefer the hashed slot so a reload of the
+   * same gallery keeps the same sky; probe forward only when it is taken.
    */
   assignSlot(id, occupiedSlots, gallerySize) {
     let slot = this.preferredSlot(id, gallerySize);
@@ -65,19 +86,18 @@ export class PlanetAnimator {
     return this.preferredSlot(id, gallerySize);
   }
 
-  /** Derive an orbit from a stable lane, never from arrival order. */
+  /** Derive an orbit from a stable slot, never from arrival order. */
   orbitParamsFor(id, gallerySize, orbitSlot = null) {
     const h = this.hashId(id);
     const slot = Number.isInteger(orbitSlot) ? orbitSlot : h % gallerySize;
-    const a = INNER_ORBIT + slot * LANE_SPACING;
-    const i = (((h >>> 8) % 5) - 2) * 0.08;
+    const { orbit, angle } = PLACES[slot % PLACES.length];
     return {
-      a,
+      a: orbit.radius,
       e: 0,
-      i,
+      i: orbit.inclination,
       slot,
-      n: this.meanMotion(a),
-      M0: ((h >>> 12) % 628) / 100,
+      n: this.meanMotion(orbit.radius),
+      M0: angle,
       spin: 0.4 + ((h >>> 20) % 30) / 100,
     };
   }

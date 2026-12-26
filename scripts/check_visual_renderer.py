@@ -171,6 +171,8 @@ def isolate_planet(page, planet_id: str, include_ring: bool) -> None:
           kg.scene.fog = null;
           g.stars.visible = false;
           g.companions.forEach((record) => { record.mesh.visible = false; });
+          g.orbitLines.lines.forEach((line) => { line.mesh.visible = false; });
+          g.viewerLight.visible = false;
           g.sunGroup.visible = true;
           g.sunGroup.children.forEach((child) => {
             if (child.isMesh) child.visible = false;
@@ -186,7 +188,6 @@ def isolate_planet(page, planet_id: str, include_ring: bool) -> None:
 
           kg.kidPlanets.forEach((entity) => {
             entity.mesh.visible = entity === p;
-            entity.ring.visible = false;
             entity.decorations.forEach((decoration) => {
               decoration.visible = entity === p && includeRing;
             });
@@ -249,8 +250,8 @@ KID_DESIGN_STATE = """
   // Relief, measured off the vertices - the paint is geometry now, so "is the
   // artwork actually raised" is a question about positions and normals rather
   // than about whether a second accent mesh is visible.
-  const position = p.mesh.geometry.attributes.position;
-  const normal = p.mesh.geometry.attributes.normal;
+  const position = p.fullBody.attributes.position;
+  const normal = p.fullBody.attributes.normal;
   let minRadius = Infinity;
   let maxRadius = 0;
   let maxTilt = 0;
@@ -273,7 +274,7 @@ KID_DESIGN_STATE = """
     distinctColours: counts.size,
     dominant: swatch(ranked[0]),
     palette: ranked.slice(0, 6).map(swatch),
-    beveledRelief: Boolean(p.mesh.geometry.userData?.kidsGalaxyBeveledRelief),
+    beveledRelief: Boolean(p.fullBody.userData?.kidsGalaxyBeveledRelief),
     reliefFraction: (maxRadius - minRadius) / minRadius,
     maxNormalTiltDeg: (maxTilt * 180) / Math.PI,
     occlusionMap: Boolean(m.aoMap),

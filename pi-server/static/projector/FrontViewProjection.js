@@ -84,18 +84,15 @@ export function strokeWidthInDiscRadii(widthNormalized) {
 }
 
 /**
- * Reverse-map disc-space ownership, colour and coverage onto the sphere layout.
+ * Reverse-map disc-space ownership and coverage onto the sphere layout.
  *
- * Every output texel takes all three from the same source texel, nearest
- * neighbour. That is deliberate: the relief is computed from ownership, and an
- * albedo interpolated across an ownership edge would put the colour edge a
- * fraction of a texel off the bevel wall - the mismatch ManifestStrokeSurface
- * already goes out of its way to avoid.
+ * Every output texel takes both from the same source texel, nearest neighbour:
+ * ownership has no in-between, and the relief is computed from it. The colours
+ * are wrapped separately, at full size, by PaintedColour.
  */
 export function sampleDiscOntoSphere(disc, { width, height, rimEase = FRONT_VIEW_RIM_EASE }) {
   const { size } = disc;
   const owner = new Int32Array(width * height);
-  const colour = new Uint8ClampedArray(width * height * 3);
   const coverage = new Float32Array(width * height);
   const paintAt = disc.paintAt ? new Float32Array(width * height) : null;
   const toTexel = (value) =>
@@ -106,12 +103,9 @@ export function sampleDiscOntoSphere(disc, { width, height, rimEase = FRONT_VIEW
       const source = toTexel(dy) * size + toTexel(dx);
       const target = v * width + u;
       owner[target] = disc.owner[source];
-      colour[target * 3] = disc.colour[source * 3];
-      colour[target * 3 + 1] = disc.colour[source * 3 + 1];
-      colour[target * 3 + 2] = disc.colour[source * 3 + 2];
       coverage[target] = disc.coverage[source];
       if (paintAt) paintAt[target] = disc.paintAt[source];
     }
   }
-  return paintAt ? { owner, colour, coverage, paintAt } : { owner, colour, coverage };
+  return paintAt ? { owner, coverage, paintAt } : { owner, coverage };
 }

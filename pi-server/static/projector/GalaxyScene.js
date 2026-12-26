@@ -1,8 +1,14 @@
 import * as THREE from 'three';
 
+import { OrbitLines } from './OrbitLines.js';
 import { applyPiRenderBudget } from './ProjectorQuality.js';
 import { SkyBackdrop } from './SkyBackdrop.js';
 import { normalizeTheme, themeDefinition } from './ThemeRegistry.js';
+
+/** Where the soft light on the viewer's side stands, seen from the camera. */
+const VIEWER_LIGHT_FROM = Object.freeze([-22, 30, 40]);
+/** Holiday particles fill the space around the orbits and stay off the viewer. */
+const PARTICLE_SPACE = 0.35;
 
 /** Owns Three.js scene construction, ambient bodies, lights, and rendering. */
 export class GalaxyScene {
@@ -17,6 +23,7 @@ export class GalaxyScene {
     this.seasonalParticles = null;
     this.starRotationSpeed = 0.0002;
     this.sky = null;
+    this.theme = 'default';
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -58,16 +65,17 @@ export class GalaxyScene {
     this.scene.add(this.sunGroup);
     this.sun = this.createSun();
 
+    this.orbitLines = new OrbitLines(this.scene);
     this.companions = [];
-    this.addCompanion(0.35, 0x88aaff, 5.0, 0.05, 0.1, 1.0);
-    this.addCompanion(0.5, 0xffaa77, 9.0, 0.08, -0.15, 0.7);
-    this.addCompanion(0.4, 0xaaffcc, 13.0, 0.04, 0.2, 0.5);
+    // One small rock between the sun and the first orbit gives scale.
+    this.addCompanion(0.13, 0xb9a08c, 2.45, 0, 0.16, 1.0);
+    /** Where the camera looks from; the rings lean towards it. */
+    this.viewer = null;
   }
 
   addLights() {
-    // These lights only keep the projector's night side readable. They carry
-    // no directional cue: the actual sun at the galaxy origin is the dominant
-    // key light for planet highlights, crater rims, and mountain relief.
+    // These lights only keep the night side readable. The sun at the centre of
+    // the galaxy is the key light for highlights, crater rims and relief.
     const defaultTheme = themeDefinition('default');
     this.ambientLight = new THREE.AmbientLight(
       defaultTheme.ambient,
@@ -80,6 +88,10 @@ export class GalaxyScene {
       defaultTheme.fillIntensity,
     );
     this.scene.add(this.fillLight);
+    // A photographer's reflector on the viewer's side, so a drawing stays
+    // readable when its planet passes in front of the sun.
+    this.viewerLight = new THREE.DirectionalLight(0xdce6ff, 1.05);
+    this.scene.add(this.viewerLight, this.viewerLight.target);
   }
 
   createStarField(count = 3200) {
@@ -154,46 +166,12 @@ export class GalaxyScene {
       );
     });
 
-    // The gallery compresses astronomical distances into 6.5-14.75 scene
-    // units. A high intensity with inverse-square falloff keeps the actual sun
-    // visually dominant even for the outermost kid planet, while tone mapping
-    // keeps the inner planets from clipping.
-    this.sunLight = new THREE.PointLight(0xfff1cf, 92, 130, 2);
+    // Light that fades with the square of the distance left the outer planets
+    // nearly dark. This one fades gently: every orbit is lit by the sun, none is
+    // burnt out and none is lost.
+    this.sunLight = new THREE.PointLight(0xfff0d6, 7.4, 130, 0.42);
     this.sunGroup.add(this.sunLight);
     return sun;
-  }
-
-  createOrbitRing(a, _e, inclination, color = 0x4fc3f7, opacity = 0.3) {
-    const segments = 160;
-    const points = [];
-    for (let k = 0; k < segments; k += 1) {
-      const angle = (k / segments) * Math.PI * 2;
-      const xOrb = a * Math.cos(angle);
-      const yOrb = a * Math.sin(angle);
-      points.push(
-        new THREE.Vector3(
-          xOrb,
-          yOrb * Math.sin(inclination),
-          yOrb * Math.cos(inclination),
-        ),
-      );
-    }
-
-    // These are deliberately perfect circular guide lines. Organic edge
-    // movement belongs only to the physical ring attached to a ringed planet.
-    const geometry = new THREE.BufferGeometry().setFromPoints(points);
-    geometry.userData.kidsGalaxyOrbitGuide = true;
-    geometry.userData.kidsGalaxyRingWobble = false;
-    geometry.userData.kidsGalaxyCircularGuide = true;
-    geometry.userData.radius = a;
-    return new THREE.LineLoop(
-      geometry,
-      new THREE.LineBasicMaterial({
-        color,
-        transparent: true,
-        opacity: Math.min(0.55, opacity + 0.12),
-      }),
-    );
   }
 
   addCompanion(radius, color, a, _e, inclination, periodScale) {
@@ -206,9 +184,13 @@ export class GalaxyScene {
       }),
     );
     this.scene.add(mesh);
-    this.scene.add(this.createOrbitRing(a, 0, inclination, color, 0.18));
+    const line = this.orbitLines.join(
+      { a, i: inclination },
+      { colour: color, position: mesh.position, clear: radius * 1.3 },
+    );
     this.companions.push({
       mesh,
+      line,
       a,
       e: 0,
       i: inclination,
@@ -220,6 +202,7 @@ export class GalaxyScene {
   applyBehavior(behavior) {
     const theme = normalizeTheme(behavior?.theme);
     const selected = themeDefinition(theme);
+    this.theme = theme;
     this.scene.background.setHex(selected.background);
     this.scene.fog.color.setHex(selected.background);
     this.ambientLight.color.setHex(selected.ambient);
@@ -243,7 +226,7 @@ export class GalaxyScene {
       selected.particles,
       selected.particleCount,
     );
-    this.seasonalParticles.material.size = selected.particleSize;
+    this.seasonalParticles.material.size = selected.particleSize * PARTICLE_SPACE;
     this.seasonalParticles.material.opacity = selected.particleOpacity;
     this.seasonalParticles.userData.kidsGalaxySeasonalTheme = theme;
     this.seasonalParticles.userData.kidsGalaxyThemeRegistry = true;
@@ -257,9 +240,9 @@ export class GalaxyScene {
     const color = new THREE.Color();
 
     for (let i = 0; i < count; i += 1) {
-      const r = 18 + Math.random() * 45;
+      const r = (18 + Math.random() * 45) * PARTICLE_SPACE;
       const theta = Math.random() * Math.PI * 2;
-      const y = (Math.random() - 0.5) * 30;
+      const y = (Math.random() - 0.5) * 30 * PARTICLE_SPACE;
       positions[i * 3] = Math.cos(theta) * r;
       positions[i * 3 + 1] = y;
       positions[i * 3 + 2] = Math.sin(theta) * r;
@@ -308,6 +291,7 @@ export class GalaxyScene {
     for (const companion of this.companions) {
       companion.mesh.position.copy(this.animator.positionOnOrbit(companion, t));
       companion.mesh.rotation.y += 0.01;
+      companion.line.angle = companion.M0 + companion.n * t;
     }
 
     this.sky?.update(t);
@@ -318,6 +302,11 @@ export class GalaxyScene {
   }
 
   render(camera) {
+    this.orbitLines.update();
+    this.viewer = camera.position;
+    this.viewerLight.position
+      .set(...VIEWER_LIGHT_FROM)
+      .applyQuaternion(camera.quaternion);
     this.renderer.render(this.scene, camera);
   }
 }
