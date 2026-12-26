@@ -1,5 +1,6 @@
 """Composition root for the Kids Galaxy service."""
 
+import asyncio
 import contextlib
 import logging
 import time
@@ -53,6 +54,7 @@ from app.infrastructure.room_health import InMemoryRoomHealth
 from app.infrastructure.service_advertiser import (
     NullServiceAdvertiser,
     ZeroconfServiceAdvertiser,
+    keep_advertised,
 )
 from app.infrastructure.webgl_planet_export_renderer import WebglPlanetExportRenderer
 from app.ports import CertificateSigner
@@ -166,7 +168,8 @@ def create_app(
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
-        advertiser.start()
+        # In the background: finding the network must not delay the first planet.
+        discovery = asyncio.create_task(keep_advertised(advertiser))
         restore_signals = install_graceful_stream_shutdown(publisher)
         try:
             yield
@@ -176,7 +179,8 @@ def create_app(
             # unblocks a graceful stop; this covers other shutdown paths.
             publisher.request_disconnect()
             restore_signals()
-            advertiser.stop()
+            discovery.cancel()
+            await asyncio.to_thread(advertiser.stop)
 
     app = FastAPI(
         lifespan=lifespan,

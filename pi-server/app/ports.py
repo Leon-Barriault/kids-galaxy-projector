@@ -226,11 +226,15 @@ class ServiceAdvertiser(ABC):
 
     @abstractmethod
     def start(self) -> None:
-        """Publish this galaxy on the local network."""
+        """Publish this galaxy on the local network. May block."""
+
+    def refresh(self) -> None:
+        """Publish again if the computer's address changed. The default does nothing."""
+        return
 
     @abstractmethod
     def stop(self) -> None:
-        """Withdraw the local-network advertisement."""
+        """Withdraw the local-network advertisement. May block."""
 
 
 class ImageProcessor(ABC):

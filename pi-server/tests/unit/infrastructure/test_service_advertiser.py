@@ -6,28 +6,50 @@ depend on the network, so the zeroconf library is faked. What is worth pinning
 is the contract that keeps a Pi serving planets when discovery goes wrong.
 """
 
+import asyncio
+import logging
+import socket
 import sys
 import types
 
 import pytest
+from fastapi.testclient import TestClient
 
+from app.config import Settings
 from app.domain.galaxy import GALAXY_SERVICE_TYPE, Galaxy
+from app.factory import create_app
 from app.infrastructure.service_advertiser import (
     NullServiceAdvertiser,
     ZeroconfServiceAdvertiser,
+    keep_advertised,
 )
+
+
+class EventLoopBlocked(Exception):
+    """What the real library raises, after about ten seconds and with no text."""
+
+
+def refuse_inside_an_event_loop():
+    """zeroconf's blocking calls time out when their thread already runs a loop."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    raise EventLoopBlocked
 
 
 class FakeZeroconf:
     instances: list["FakeZeroconf"] = []
 
     def __init__(self):
+        refuse_inside_an_event_loop()
         self.registered = []
         self.unregistered = []
         self.closed = False
         FakeZeroconf.instances.append(self)
 
     def register_service(self, info):
+        refuse_inside_an_event_loop()
         self.registered.append(info)
 
     def unregister_service(self, info):
@@ -128,8 +150,6 @@ class TestAdvertising:
         assert properties["scheme"] == "http"
 
     def test_uses_the_address_it_was_given(self, fake_zeroconf):
-        import socket
-
         ZeroconfServiceAdvertiser(Galaxy(), 8000, "192.168.1.40").start()
         addresses = FakeZeroconf.instances[0].registered[0].addresses
         assert addresses == [socket.inet_aton("192.168.1.40")]
@@ -141,6 +161,172 @@ class TestAdvertising:
 
         instance = FakeZeroconf.instances[0]
         assert instance.unregistered and instance.closed
+
+
+def advertised_addresses():
+    """The address of each announcement still standing, oldest first."""
+    return [
+        socket.inet_ntoa(info.addresses[0])
+        for instance in FakeZeroconf.instances
+        if not instance.closed
+        for info in instance.registered
+    ]
+
+
+class TestInsideTheRunningServer:
+    """
+    The announcement used to run on the server's event loop. zeroconf cannot
+    work there: it froze the start for ten seconds, failed, and logged a warning
+    with no reason. Every unit test passed, because none of them had a loop.
+    """
+
+    def test_a_running_server_really_advertises(self, fake_zeroconf, tmp_path, monkeypatch):
+        monkeypatch.setattr(
+            ZeroconfServiceAdvertiser, "_local_ip", staticmethod(lambda: "10.0.0.5")
+        )
+        settings = Settings(
+            upload_dir=tmp_path / "uploads",
+            state_dir=tmp_path / "state",
+            static_dir=tmp_path / "static",
+            authorization_enabled=False,
+            advertise=True,
+            advertise_scheme="https",
+            port=8443,
+        )
+        with TestClient(create_app(settings)) as client:
+            assert client.get("/health").status_code == 200
+            deadline = 200
+            while not advertised_addresses() and deadline:
+                client.get("/health")
+                deadline -= 1
+            assert advertised_addresses() == ["10.0.0.5"]
+        assert FakeZeroconf.instances[0].closed
+
+    async def test_keeps_following_the_address(self, fake_zeroconf, monkeypatch):
+        address = ["192.168.0.52"]
+        monkeypatch.setattr(
+            ZeroconfServiceAdvertiser, "_local_ip", staticmethod(lambda: address[0])
+        )
+        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443, scheme="https")
+        task = asyncio.create_task(keep_advertised(advertiser, interval_seconds=0.01))
+        try:
+            for wanted in ("192.168.0.52", "192.168.0.77"):
+                address[0] = wanted
+                async with asyncio.timeout(5):
+                    while advertised_addresses() != [wanted]:
+                        await asyncio.sleep(0.01)
+        finally:
+            task.cancel()
+
+
+class TestFollowingTheNetwork:
+    @pytest.fixture
+    def address(self, monkeypatch):
+        current = ["192.168.0.52"]
+        monkeypatch.setattr(
+            ZeroconfServiceAdvertiser, "_local_ip", staticmethod(lambda: current[0])
+        )
+        return current
+
+    def test_a_new_router_address_is_announced(self, fake_zeroconf, address):
+        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        advertiser.start()
+        address[0] = "192.168.0.77"
+        advertiser.refresh()
+
+        assert advertised_addresses() == ["192.168.0.77"]
+        assert FakeZeroconf.instances[0].unregistered, "the old address was not withdrawn"
+
+    def test_an_unchanged_address_is_left_alone(self, fake_zeroconf, address):
+        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        advertiser.start()
+        advertiser.refresh()
+        assert len(FakeZeroconf.instances) == 1
+
+    def test_nothing_is_announced_until_the_network_is_up(self, fake_zeroconf, address):
+        """Docker restarts the room before Wi-Fi joins. 127.0.0.1 is the tablet itself."""
+        address[0] = None
+        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        advertiser.start()
+        assert advertised_addresses() == []
+        address[0] = "192.168.0.52"
+        advertiser.refresh()
+        assert advertised_addresses() == ["192.168.0.52"]
+
+    def test_a_failed_announcement_is_tried_again_without_flooding_the_log(
+        self, fake_zeroconf, address, caplog
+    ):
+        working = fake_zeroconf.Zeroconf
+
+        def blocked():
+            raise OSError("multicast blocked")
+
+        fake_zeroconf.Zeroconf = blocked
+        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        with caplog.at_level(logging.WARNING):
+            advertiser.start()
+            advertiser.refresh()
+            advertiser.refresh()
+        assert len(caplog.records) == 1
+        assert "OSError: multicast blocked" in caplog.text
+        fake_zeroconf.Zeroconf = working
+        advertiser.refresh()
+        assert advertised_addresses() == ["192.168.0.52"]
+
+    def test_a_late_refresh_does_not_undo_a_stop(self, fake_zeroconf, address):
+        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        advertiser.start()
+        advertiser.stop()
+        advertiser.refresh()
+        assert advertised_addresses() == []
+
+
+class TestFindingTheLanAddress:
+    """A room hotspot has no default route, so the usual probe finds nothing."""
+
+    @staticmethod
+    def adapters(*pairs):
+        return [
+            types.SimpleNamespace(
+                name=name,
+                nice_name=name,
+                ips=[types.SimpleNamespace(ip=ip, is_IPv4=isinstance(ip, str))],
+            )
+            for name, ip in pairs
+        ]
+
+    @pytest.fixture
+    def no_default_route(self, monkeypatch):
+        class Unreachable:
+            def __init__(self, *_args):
+                pass
+
+            def connect(self, _address):
+                raise OSError("Network is unreachable")
+
+            def close(self):
+                pass
+
+        monkeypatch.setattr("app.infrastructure.service_advertiser.socket.socket", Unreachable)
+
+    @pytest.mark.parametrize(
+        ("found", "expected"),
+        [
+            ([("lo", "127.0.0.1"), ("wlp2s0", "10.42.0.1")], "10.42.0.1"),
+            (
+                [("docker0", "172.17.0.1"), ("br-1a2b", "172.18.0.1"), ("eth0", "10.0.0.9")],
+                "10.0.0.9",
+            ),
+            ([("usb0", "192.168.42.10"), ("wlan0", "10.42.0.1")], "10.42.0.1"),
+            ([("wlan0", "169.254.7.7"), ("lo", "127.0.0.1")], None),
+            ([("eth0", ("fe80::1", 0, 2))], None),
+            ([], None),
+        ],
+    )
+    def test_picks_a_real_network_card(self, no_default_route, monkeypatch, found, expected):
+        fake = types.SimpleNamespace(get_adapters=lambda: self.adapters(*found))
+        monkeypatch.setitem(sys.modules, "ifaddr", fake)
+        assert ZeroconfServiceAdvertiser._local_ip() == expected
 
 
 class TestFailureIsNotFatal:
