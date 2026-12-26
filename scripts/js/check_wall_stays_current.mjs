@@ -24,10 +24,15 @@ const planet = (id, name, file = name, timestamp = (clock += 1)) => ({
 });
 let sky = [planet('a', 'Léo'), planet('b', 'Zoé')].reverse();
 let galleryRequests = 0;
+/** Set to a list to hold every answer back until the check lets it go. */
+let answersOnTheirWay = null;
 globalThis.fetch = (url) => {
   if (!String(url).startsWith('/api/planets')) return new Promise(() => {});
   galleryRequests += 1;
-  return Promise.resolve({ ok: true, headers: { get: () => null }, json: async () => ({ planets: sky }) });
+  const planets = sky;
+  const answer = { ok: true, headers: { get: () => null }, json: async () => ({ planets }) };
+  if (!answersOnTheirWay) return Promise.resolve(answer);
+  return new Promise((resolve) => answersOnTheirWay.push(() => resolve(answer)));
 };
 
 const intervals = new Map();
@@ -57,6 +62,7 @@ const loader = new PlanetLoader({
   celebration: {
     displayName: (payload) => payload.name || 'New planet',
     setPlanetName: (name) => shown.push(name),
+    resetWaiting: () => shown.push('waiting'),
     show: () => (celebrations += 1),
   },
   gallerySize: 12,
@@ -100,11 +106,48 @@ await settled();
 check('an older planet takes the place of a removed one', loader.kidPlanets.has('old'));
 check('but it is not announced as new', celebrations === 1, `${celebrations}`);
 
-console.log('\n3. without a stream it goes back to asking all the time');
+console.log('\n3. a planet takes its name with it');
+sky = [planet('e', 'Vega'), planet('d', 'Nova'), sky[1]].sort((left, right) => right.timestamp - left.timestamp);
+intervals.values().next().value.callback();
+await settled();
+stream.planet({ data: JSON.stringify({ has_planet: false, id: sky[1].id, removed: true }) });
+check('the newest planet keeps its name when another one leaves', loader.kidPlanets.has(sky[0].id));
+const [left, newest] = [shown.length, sky[0]];
+stream.planet({ data: JSON.stringify({ has_planet: false, id: newest.id, removed: true }) });
+check(
+  'when the newest one leaves, the wall names the next',
+  shown.length > left && shown.at(-1) === 'New planet',
+  shown.at(-1),
+);
+Array.from(loader.kidPlanets.keys()).forEach((id) =>
+  stream.planet({ data: JSON.stringify({ has_planet: false, id, removed: true }) }),
+);
+check('without planets it waits for one', shown.at(-1) === 'waiting', shown.at(-1));
+
+console.log('\n4. an old answer does not undo what just happened');
+sky = [planet('g', 'Mia'), planet('h', 'Tom')].reverse();
+intervals.values().next().value.callback();
+await settled();
+answersOnTheirWay = [];
+intervals.values().next().value.callback();
+const launched = planet('i', 'Lou');
+sky = [launched, sky[1]];
+stream.planet({ data: JSON.stringify({ ...launched, has_planet: true }) });
+stream.planet({ data: JSON.stringify({ has_planet: false, id: 'h', removed: true }) });
+while (answersOnTheirWay.length) {
+  answersOnTheirWay.shift()();
+  await settled();
+}
+answersOnTheirWay = null;
+check('a planet launched while the wall was asking stays', loader.kidPlanets.has('i'));
+check('a planet removed while the wall was asking stays away', !loader.kidPlanets.has('h'));
+check('the wall names the planet that was just launched', loader.kidPlanets.has('g') && shown.at(-1) === 'Lou', shown.at(-1));
+
+console.log('\n5. without a stream it goes back to asking all the time');
 stream.error();
 check('only the quick question is left', running().length === 1 && running()[0] < 10000, running().join());
 
-console.log('\n4. the screen stays on');
+console.log('\n6. the screen stays on');
 {
   const page = new EventTarget();
   page.visibilityState = 'visible';
