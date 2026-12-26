@@ -36,7 +36,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   certificate when none exist or the local cards are expired, so Manager QR
   enrollment works on a laptop bench. Secure rooms still refuse missing or
   expired certificates with a structured error, and the Manager QR screen
-  shows a localized retry message.
+  shows a localized retry message. Relink retry keeps the same tablet id,
+  and local bootstrap refuses to overwrite a real room CA.
 - Kid launch copy now says system / système. The app name Kids Galaxy and the
   Wi-Fi name KidsGalaxy stay the same.
 - Release Android builds fail if the server host, client-certificate password,

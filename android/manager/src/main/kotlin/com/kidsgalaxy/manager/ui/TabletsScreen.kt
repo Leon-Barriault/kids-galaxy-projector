@@ -5,6 +5,7 @@ import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,15 +40,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kidsgalaxy.connection.keepScreenSecure
 import com.kidsgalaxy.manager.QrMintError
 import com.kidsgalaxy.manager.R
 import com.kidsgalaxy.manager.TabletsViewModel
 import com.kidsgalaxy.manager.data.ApiFactory
+import com.kidsgalaxy.manager.data.MintedTokenDto
 import com.kidsgalaxy.manager.data.TabletDto
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -64,7 +68,11 @@ private val Muted = Color(0xFFB0BEC5)
 fun TabletsScreen(baseUrl: String) {
     val context = LocalContext.current
     val api = remember(baseUrl) { ApiFactory.create(context, baseUrl) }
-    val tabletsViewModel = remember(baseUrl) { TabletsViewModel(api) }
+    val tabletsViewModel: TabletsViewModel =
+        viewModel(
+            key = "tablets:$baseUrl",
+            factory = TabletsViewModel.factory(api),
+        )
     val tabletsState by tabletsViewModel.uiState.collectAsState()
     val minted = tabletsState.minted
     val scope = rememberCoroutineScope()
@@ -100,248 +108,307 @@ fun TabletsScreen(baseUrl: String) {
         }
     }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-    ) {
-        Column(Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.tablets_title),
-                color = Color.White,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = { choosing = true },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
-            ) {
-                Text(stringResource(R.string.tablets_add))
+    TabletsScreenBody(
+        tablets = tablets,
+        minted = minted,
+        mintError = tabletsState.mintError,
+        minting = tabletsState.minting,
+        remainingSeconds = remaining,
+        choosing = choosing,
+        pendingRemove = pendingRemove,
+        onAdd = { if (!tabletsState.minting) choosing = true },
+        onChooseKid = {
+            choosing = false
+            tabletsViewModel.mint("kid")
+        },
+        onChooseManager = {
+            choosing = false
+            tabletsViewModel.mint("manager")
+        },
+        onDismissChoose = { choosing = false },
+        onRemove = { pendingRemove = it },
+        onConfirmRemove = { tablet ->
+            scope.launch {
+                api.removeTablet(tablet.tabletId)
+                pendingRemove = null
+                refresh()
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        if (tablets.isEmpty()) {
-            Text(stringResource(R.string.tablets_empty), color = Muted)
-        }
-        tablets.forEach { tablet ->
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp)
-                        .background(Card, RoundedCornerShape(16.dp))
-                        .padding(16.dp),
-            ) {
-                Text(tablet.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    if (tablet.status == "linked") {
-                        stringResource(R.string.tablet_status_linked)
-                    } else {
-                        stringResource(R.string.tablet_status_removed)
-                    },
-                    color = if (tablet.status == "linked") Linked else Removed,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (tablet.status == "linked") {
-                        OutlinedButton(
-                            onClick = { pendingRemove = tablet },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.tablet_remove), color = Removed)
-                        }
-                    } else {
-                        Button(
-                            onClick = {
-                                tabletsViewModel.relink(tablet.tabletId, tablet.role)
-                            },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
-                        ) {
-                            Text(stringResource(R.string.tablet_relink))
-                        }
-                    }
-                }
+        },
+        onDismissRemove = { pendingRemove = null },
+        onRelink = { tabletId, role -> tabletsViewModel.relink(tabletId, role) },
+        onRetry = { tabletsViewModel.retry() },
+        onDismissError = { tabletsViewModel.clearError() },
+        onNewCode = { role -> tabletsViewModel.mint(role) },
+        onCancelQr = { role ->
+            scope.launch {
+                api.cancelEnrollTokens(role)
+                tabletsViewModel.clearMinted()
+                (context as? androidx.activity.ComponentActivity)?.keepScreenSecure(false)
+                refresh()
             }
-        }
-    }
+        },
+    )
+}
 
-    if (choosing) {
-        AlertDialog(
-            onDismissRequest = { choosing = false },
-            title = { Text(stringResource(R.string.add_tablet_choose_title)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.add_tablet_kid_hint), color = Muted)
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.add_tablet_manager_hint), color = Muted)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    choosing = false
-                    tabletsViewModel.mint("kid")
-                }) { Text(stringResource(R.string.tablet_role_kid)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    choosing = false
-                    tabletsViewModel.mint("manager")
-                }) { Text(stringResource(R.string.tablet_role_manager)) }
-            },
-        )
-    }
-
-    pendingRemove?.let { tablet ->
-        AlertDialog(
-            onDismissRequest = { pendingRemove = null },
-            title = { Text(stringResource(R.string.tablet_remove_title)) },
-            text = { Text(stringResource(R.string.tablet_remove_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch {
-                        api.removeTablet(tablet.tabletId)
-                        pendingRemove = null
-                        refresh()
-                    }
-                }) { Text(stringResource(R.string.tablet_remove_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRemove = null }) {
-                    Text(stringResource(R.string.tablet_remove_keep))
-                }
-            },
-        )
-    }
-
-    tabletsState.mintError?.let { error ->
+@Composable
+internal fun TabletsScreenBody(
+    tablets: List<TabletDto>,
+    minted: MintedTokenDto?,
+    mintError: QrMintError?,
+    minting: Boolean,
+    remainingSeconds: Int,
+    choosing: Boolean,
+    pendingRemove: TabletDto?,
+    onAdd: () -> Unit,
+    onChooseKid: () -> Unit,
+    onChooseManager: () -> Unit,
+    onDismissChoose: () -> Unit,
+    onRemove: (TabletDto) -> Unit,
+    onConfirmRemove: (TabletDto) -> Unit,
+    onDismissRemove: () -> Unit,
+    onRelink: (String, String) -> Unit,
+    onRetry: () -> Unit,
+    onDismissError: () -> Unit,
+    onNewCode: (String) -> Unit,
+    onCancelQr: (String) -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF0A0E2A))
-                    .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
         ) {
-            Text(
-                stringResource(qrMintErrorMessage(error)),
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = { tabletsViewModel.retry() },
-                modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
-            ) {
-                Text(stringResource(R.string.qr_mint_retry))
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = { tabletsViewModel.clearError() },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.cancel), color = Color.White)
-            }
-        }
-    }
-
-    minted?.let { token ->
-        val expired = remaining <= 0
-        BoxWithConstraints(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF0A0E2A)),
-        ) {
-            val qrSize = minOf(280.dp, maxWidth - 64.dp)
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Column(Modifier.fillMaxWidth()) {
                 Text(
-                    if (token.role == "kid") {
-                        stringResource(R.string.qr_title_kid)
-                    } else {
-                        stringResource(R.string.qr_title_manager)
-                    },
+                    stringResource(R.string.tablets_title),
                     color = Color.White,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
-                Spacer(Modifier.height(16.dp))
-                if (expired) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .size(qrSize)
-                                .background(Card, RoundedCornerShape(24.dp)),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text("🕒", fontSize = 48.sp)
-                        Text(stringResource(R.string.qr_expired_short), color = Color.White, fontSize = 22.sp)
-                        Text(stringResource(R.string.qr_expired_body), color = Muted)
-                    }
-                } else {
-                    val bytes = Base64.decode(token.qrPngBase64, Base64.DEFAULT)
-                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    if (bitmap != null) {
-                        Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = stringResource(R.string.qr_single_use),
-                            modifier =
-                                Modifier
-                                    .background(Color.White, RoundedCornerShape(24.dp))
-                                    .size(qrSize)
-                                    .padding(16.dp),
-                        )
-                    } else {
-                        Text(stringResource(R.string.qr_expired_body), color = Muted)
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = onAdd,
+                    enabled = !minting,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
+                ) {
+                    Text(stringResource(R.string.tablets_add))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            if (minting) {
+                Text(stringResource(R.string.qr_minting), color = Muted)
+                Spacer(Modifier.height(8.dp))
+            }
+            if (tablets.isEmpty()) {
+                Text(stringResource(R.string.tablets_empty), color = Muted)
+            }
+            tablets.forEach { tablet ->
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                            .background(Card, RoundedCornerShape(16.dp))
+                            .padding(16.dp),
+                ) {
+                    Text(tablet.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (tablet.status == "linked") {
+                            stringResource(R.string.tablet_status_linked)
+                        } else {
+                            stringResource(R.string.tablet_status_removed)
+                        },
+                        color = if (tablet.status == "linked") Linked else Removed,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (tablet.status == "linked") {
+                            OutlinedButton(
+                                onClick = { onRemove(tablet) },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(R.string.tablet_remove), color = Removed)
+                            }
+                        } else {
+                            Button(
+                                onClick = { onRelink(tablet.tabletId, tablet.role) },
+                                enabled = !minting,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
+                            ) {
+                                Text(stringResource(R.string.tablet_relink))
+                            }
+                        }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                val minutes = remaining / 60
-                val seconds = (remaining % 60).toString().padStart(2, '0')
+            }
+        }
+
+        if (choosing) {
+            AlertDialog(
+                onDismissRequest = onDismissChoose,
+                title = { Text(stringResource(R.string.add_tablet_choose_title)) },
+                text = {
+                    Column {
+                        Text(stringResource(R.string.add_tablet_kid_hint), color = Muted)
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.add_tablet_manager_hint), color = Muted)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = onChooseKid, enabled = !minting) {
+                        Text(stringResource(R.string.tablet_role_kid))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onChooseManager, enabled = !minting) {
+                        Text(stringResource(R.string.tablet_role_manager))
+                    }
+                },
+            )
+        }
+
+        pendingRemove?.let { tablet ->
+            AlertDialog(
+                onDismissRequest = onDismissRemove,
+                title = { Text(stringResource(R.string.tablet_remove_title)) },
+                text = { Text(stringResource(R.string.tablet_remove_body)) },
+                confirmButton = {
+                    TextButton(onClick = { onConfirmRemove(tablet) }) {
+                        Text(stringResource(R.string.tablet_remove_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismissRemove) {
+                        Text(stringResource(R.string.tablet_remove_keep))
+                    }
+                },
+            )
+        }
+
+        mintError?.let { error ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF0A0E2A))
+                        .padding(24.dp)
+                        .testTag("qr-error-panel"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Text(
-                    stringResource(R.string.qr_expires_in, "$minutes:$seconds"),
-                    color = if (remaining <= 60) Warn else Color(0xFFFFD54F),
+                    stringResource(qrMintErrorMessage(error)),
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
                 )
-                Text(stringResource(R.string.qr_single_use), color = Muted)
                 Spacer(Modifier.height(16.dp))
                 Button(
-                    onClick = {
-                        tabletsViewModel.mint(token.role)
-                    },
+                    onClick = onRetry,
+                    enabled = !minting,
                     modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
                 ) {
-                    Text(stringResource(R.string.qr_new_code))
+                    Text(stringResource(R.string.qr_mint_retry))
                 }
+                Spacer(Modifier.height(8.dp))
                 OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            api.cancelEnrollTokens(token.role)
-                            tabletsViewModel.clearMinted()
-                            (context as? androidx.activity.ComponentActivity)?.keepScreenSecure(false)
-                            refresh()
-                        }
-                    },
+                    onClick = onDismissError,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.cancel), color = Color.White)
+                }
+            }
+        }
+
+        minted?.let { token ->
+            val expired = remainingSeconds <= 0
+            BoxWithConstraints(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF0A0E2A))
+                        .testTag("qr-overlay"),
+            ) {
+                val qrSize = minOf(280.dp, maxWidth - 64.dp)
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        if (token.role == "kid") {
+                            stringResource(R.string.qr_title_kid)
+                        } else {
+                            stringResource(R.string.qr_title_manager)
+                        },
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    if (expired) {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .size(qrSize)
+                                    .background(Card, RoundedCornerShape(24.dp)),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text("🕒", fontSize = 48.sp)
+                            Text(stringResource(R.string.qr_expired_short), color = Color.White, fontSize = 22.sp)
+                            Text(stringResource(R.string.qr_expired_body), color = Muted)
+                        }
+                    } else {
+                        val bytes = Base64.decode(token.qrPngBase64, Base64.DEFAULT)
+                        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                        if (bitmap != null) {
+                            Image(
+                                bitmap = bitmap.asImageBitmap(),
+                                contentDescription = stringResource(R.string.qr_single_use),
+                                modifier =
+                                    Modifier
+                                        .background(Color.White, RoundedCornerShape(24.dp))
+                                        .size(qrSize)
+                                        .padding(16.dp),
+                            )
+                        } else {
+                            Text(stringResource(R.string.qr_expired_body), color = Muted)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    val minutes = remainingSeconds / 60
+                    val seconds = (remainingSeconds % 60).toString().padStart(2, '0')
+                    Text(
+                        stringResource(R.string.qr_expires_in, "$minutes:$seconds"),
+                        color = if (remainingSeconds <= 60) Warn else Color(0xFFFFD54F),
+                    )
+                    Text(stringResource(R.string.qr_single_use), color = Muted)
+                    Spacer(Modifier.height(16.dp))
+                    Button(
+                        onClick = { onNewCode(token.role) },
+                        enabled = !minting,
+                        modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
+                    ) {
+                        Text(stringResource(R.string.qr_new_code))
+                    }
+                    OutlinedButton(
+                        onClick = { onCancelQr(token.role) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.cancel), color = Color.White)
+                    }
                 }
             }
         }

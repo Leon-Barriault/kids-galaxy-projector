@@ -151,8 +151,9 @@
     <string name="qr_expired_body">Créez-en un nouveau pour continuer.</string>
     <string name="qr_new_code">Nouveau code QR</string>
     <string name="qr_waiting">En attente de la nouvelle tablette…</string>
-    <string name="qr_mint_failed">Le code QR n’a pas pu être créé. Vérifiez l’ordinateur de la galaxie, puis réessayez.</string>
+    <string name="qr_mint_failed">Le code QR n’a pas pu être créé. Vérifiez le serveur de la galaxie, puis réessayez.</string>
     <string name="qr_mint_retry">Réessayer</string>
-    <string name="qr_certs_unavailable">L’ordinateur de la galaxie n’a pas les certificats nécessaires pour créer un code QR.</string>
-    <string name="qr_room_certificate_expired">Le certificat de la salle a expiré. Demandez à un aidant de le renouveler, puis réessayez.</string>
+    <string name="qr_minting">Création du code QR…</string>
+    <string name="qr_certs_unavailable">Le serveur de la galaxie n’a pas les certificats nécessaires pour créer un code QR.</string>
+    <string name="qr_room_certificate_expired">Le certificat de la salle a expiré. Demandez à un adulte de le renouveler, puis réessayez.</string>
 </resources>

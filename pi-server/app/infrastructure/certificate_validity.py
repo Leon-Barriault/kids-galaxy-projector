@@ -45,8 +45,9 @@ def inspect_certificate_validity(
             check=False,
             capture_output=True,
             text=True,
+            timeout=30,
         )
-    except OSError:
+    except (OSError, subprocess.TimeoutExpired):
         return CertificateValidityReport(CertificateValidity.INVALID)
     if printed.returncode != 0:
         return CertificateValidityReport(CertificateValidity.INVALID)
@@ -67,16 +68,40 @@ def inspect_room_certificates(
     *,
     now: datetime | None = None,
 ) -> CertificateValidityReport:
-    """CA is required. Enrollment CA and server certs are checked when present."""
+    """CA and enrollment CA are required. The server card is checked when present."""
     root = Path(cert_dir)
-    reports = [inspect_certificate_validity(root / "ca.crt", now=now)]
-    for name in ("enrollment-ca.crt", "server.crt"):
-        path = root / name
-        if path.is_file():
-            reports.append(inspect_certificate_validity(path, now=now))
+    reports = [
+        inspect_certificate_validity(root / "ca.crt", now=now),
+        inspect_certificate_validity(root / "enrollment-ca.crt", now=now),
+    ]
+    server = root / "server.crt"
+    if server.is_file():
+        reports.append(inspect_certificate_validity(server, now=now))
     status = worst_status([item.status for item in reports])
+    if status is CertificateValidity.VALID and not _enrollment_ca_chains_to_room_ca(root):
+        return CertificateValidityReport(CertificateValidity.INVALID)
     chosen = next(item for item in reports if item.status is status)
     return chosen
+
+
+def _enrollment_ca_chains_to_room_ca(cert_dir: Path) -> bool:
+    try:
+        verified = subprocess.run(
+            [
+                "openssl",
+                "verify",
+                "-CAfile",
+                str(cert_dir / "ca.crt"),
+                str(cert_dir / "enrollment-ca.crt"),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return verified.returncode == 0
 
 
 def _parse_openssl_dates(output: str) -> tuple[datetime, datetime] | None:

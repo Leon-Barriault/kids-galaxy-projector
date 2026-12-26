@@ -115,6 +115,7 @@ def test_insecure_dev_regenerates_expired_local_certs_at_startup(tmp_path):
         cert_dir,
         startdate="200101000000Z",
         enddate="200102000000Z",
+        ca_cn="KidsGalaxy-Local-CA",
     )
     expired_fingerprint = (cert_dir / "ca.crt").read_text(encoding="utf-8")
     client = TestClient(create_app(settings), raise_server_exceptions=False)
@@ -137,6 +138,7 @@ def test_secure_mode_missing_certs_returns_structured_error_without_inventing_ce
     payload = minted.json()
     assert payload["code"] == "enrollment_certs_unavailable"
     assert payload["detail"]
+    assert minted.headers["cache-control"] == "no-store"
     assert "Internal Server Error" not in minted.text
     assert not (cert_dir / "ca.crt").exists()
     assert not (cert_dir / "server.crt").exists()
@@ -164,6 +166,7 @@ def test_secure_mode_expired_certs_are_rejected_without_regeneration(tmp_path):
     payload = minted.json()
     assert payload["code"] == "room_certificate_expired"
     assert payload["detail"]
+    assert minted.headers["cache-control"] == "no-store"
     french = client.post(
         "/api/admin/tablets/enroll-tokens",
         json={"role": "manager"},
@@ -219,3 +222,60 @@ def test_secure_mode_does_not_disable_mtls_or_mint_without_manager_role(tmp_path
     again = create_app(settings)
     assert (cert_dir / "ca.crt").read_text(encoding="utf-8") == original
     assert getattr(again.state.settings, "insecure_dev", False) is False
+
+
+def test_insecure_dev_with_authorization_does_not_mint_a_local_ca(tmp_path):
+    dirs = _isolated_dirs(tmp_path)
+    settings = Settings.from_env(
+        {
+            "INSECURE_DEV": "1",
+            "AUTHORIZATION_ENABLED": "true",
+            "ENVIRONMENT": "development",
+            "TRUSTED_ROLE_PROXY_HOSTS": "testclient",
+            "ADVERTISE": "false",
+            "CERT_DIR": str(dirs["cert_dir"]),
+            "STATE_DIR": str(dirs["state_dir"]),
+            "UPLOAD_DIR": str(dirs["upload_dir"]),
+            "STATIC_DIR": str(dirs["static_dir"]),
+            "RATE_LIMIT_SECONDS": "0",
+        }
+    )
+    client = TestClient(create_app(settings), raise_server_exceptions=False)
+    minted = client.post(
+        "/api/admin/tablets/enroll-tokens",
+        json={"role": "kid"},
+        headers=_manager_headers(),
+    )
+    assert minted.status_code == 503, minted.text
+    assert minted.json()["code"] == "enrollment_certs_unavailable"
+    assert not (dirs["cert_dir"] / "ca.crt").exists()
+    assert settings.authorization_enabled is True
+    assert settings.insecure_dev is True
+
+
+def test_insecure_dev_does_not_overwrite_a_real_room_ca(tmp_path):
+    settings, cert_dir = _dev_settings(tmp_path)
+    write_enrollment_pki(cert_dir)
+    before = (cert_dir / "ca.crt").read_text(encoding="utf-8")
+    create_app(settings)
+    assert (cert_dir / "ca.crt").read_text(encoding="utf-8") == before
+
+
+def test_secure_mode_missing_enrollment_ca_returns_structured_error(tmp_path):
+    settings, cert_dir = _secure_settings(tmp_path, write_certs=True)
+    (cert_dir / "enrollment-ca.crt").unlink()
+    client = TestClient(
+        create_app(
+            settings,
+            certificate_signer=LocalEnrollmentSigner(settings.cert_dir, settings.state_dir),
+        ),
+        raise_server_exceptions=False,
+    )
+    minted = client.post(
+        "/api/admin/tablets/enroll-tokens",
+        json={"role": "kid"},
+        headers=_manager_headers(),
+    )
+    assert minted.status_code == 503, minted.text
+    assert minted.json()["code"] == "enrollment_certs_unavailable"
+    assert minted.headers["cache-control"] == "no-store"

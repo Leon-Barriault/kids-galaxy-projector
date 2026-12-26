@@ -7,7 +7,9 @@ a QR code without a pre-provisioned room PKI.
 
 from __future__ import annotations
 
+import fcntl
 import logging
+import os
 import subprocess
 from pathlib import Path
 
@@ -18,11 +20,28 @@ from app.infrastructure.certificate_validity import inspect_room_certificates
 logger = logging.getLogger("kids-galaxy")
 
 _LOCAL_DAYS = "825"
+_LOCAL_CA_CN = "KidsGalaxy-Local-CA"
+_OPENSSL_TIMEOUT = 30
+_LOCK_NAME = ".local-dev-certs.lock"
 
 
 def ensure_local_dev_certificates(cert_dir: Path) -> None:
     cert_dir = Path(cert_dir)
     cert_dir.mkdir(parents=True, exist_ok=True)
+    lock_path = cert_dir / _LOCK_NAME
+    with open(lock_path, "a+", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            _ensure_locked(cert_dir)
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
+def _ensure_locked(cert_dir: Path) -> None:
+    ca_crt = cert_dir / "ca.crt"
+    if ca_crt.is_file() and not _is_local_dev_ca(ca_crt):
+        logger.warning("Refusing to overwrite a non-local room CA in %s", cert_dir)
+        return
     status = inspect_room_certificates(cert_dir).status
     needed = (
         "ca.crt",
@@ -36,20 +55,61 @@ def ensure_local_dev_certificates(cert_dir: Path) -> None:
     if status is CertificateValidity.VALID and not missing:
         return
     logger.warning("Generating local development certificates in %s", cert_dir)
-    _write_local_pki(cert_dir)
+    previous = os.umask(0o077)
+    try:
+        _write_local_pki(cert_dir)
+    finally:
+        os.umask(previous)
+
+
+def _is_local_dev_ca(ca_crt: Path) -> bool:
+    try:
+        subject = subprocess.run(
+            ["openssl", "x509", "-in", str(ca_crt), "-noout", "-subject"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=_OPENSSL_TIMEOUT,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if subject.returncode != 0:
+        return False
+    compact = subject.stdout.replace(" ", "")
+    return f"CN={_LOCAL_CA_CN}" in compact
 
 
 def _openssl(args: list[str]) -> None:
-    result = subprocess.run(args, check=False, capture_output=True, text=True)
+    result = subprocess.run(
+        args,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=_OPENSSL_TIMEOUT,
+    )
     if result.returncode != 0:
         raise RuntimeError(result.stderr or result.stdout or "openssl failed")
+
+
+def _atomic_openssl(args: list[str], destination: Path) -> None:
+    tmp = destination.with_name(destination.name + ".tmp")
+    rewritten = list(args)
+    if "-out" in rewritten:
+        rewritten[rewritten.index("-out") + 1] = str(tmp)
+    else:
+        rewritten.extend(["-out", str(tmp)])
+    try:
+        _openssl(rewritten)
+        tmp.replace(destination)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def _write_local_pki(cert_dir: Path) -> None:
     ca_key = cert_dir / "ca.key"
     ca_crt = cert_dir / "ca.crt"
-    _openssl(["openssl", "genrsa", "-out", str(ca_key), "2048"])
-    _openssl(
+    _atomic_openssl(["openssl", "genrsa", "-out", str(ca_key), "2048"], ca_key)
+    _atomic_openssl(
         [
             "openssl",
             "req",
@@ -64,19 +124,20 @@ def _write_local_pki(cert_dir: Path) -> None:
             "-out",
             str(ca_crt),
             "-subj",
-            "/CN=KidsGalaxy-Local-CA",
+            f"/CN={_LOCAL_CA_CN}",
             "-addext",
             "basicConstraints=critical,CA:TRUE",
             "-addext",
             "keyUsage=critical,keyCertSign,cRLSign",
-        ]
+        ],
+        ca_crt,
     )
     enroll_key = cert_dir / "enrollment-ca.key"
     enroll_csr = cert_dir / "enrollment-ca.csr"
     enroll_crt = cert_dir / "enrollment-ca.crt"
     enroll_ext = cert_dir / "enrollment.ext"
-    _openssl(["openssl", "genrsa", "-out", str(enroll_key), "2048"])
-    _openssl(
+    _atomic_openssl(["openssl", "genrsa", "-out", str(enroll_key), "2048"], enroll_key)
+    _atomic_openssl(
         [
             "openssl",
             "req",
@@ -87,7 +148,8 @@ def _write_local_pki(cert_dir: Path) -> None:
             str(enroll_csr),
             "-subj",
             "/CN=KidsGalaxy-Local-Enrollment-CA",
-        ]
+        ],
+        enroll_csr,
     )
     enroll_ext.write_text(
         "basicConstraints=critical,CA:TRUE,pathlen:0\n"
@@ -95,7 +157,7 @@ def _write_local_pki(cert_dir: Path) -> None:
         "extendedKeyUsage=clientAuth\n",
         encoding="utf-8",
     )
-    _openssl(
+    _atomic_openssl(
         [
             "openssl",
             "x509",
@@ -114,14 +176,15 @@ def _write_local_pki(cert_dir: Path) -> None:
             "-sha256",
             "-extfile",
             str(enroll_ext),
-        ]
+        ],
+        enroll_crt,
     )
     server_key = cert_dir / "server.key"
     server_csr = cert_dir / "server.csr"
     server_crt = cert_dir / "server.crt"
     server_ext = cert_dir / "server.ext"
-    _openssl(["openssl", "genrsa", "-out", str(server_key), "2048"])
-    _openssl(
+    _atomic_openssl(["openssl", "genrsa", "-out", str(server_key), "2048"], server_key)
+    _atomic_openssl(
         [
             "openssl",
             "req",
@@ -132,7 +195,8 @@ def _write_local_pki(cert_dir: Path) -> None:
             str(server_csr),
             "-subj",
             "/CN=kids-galaxy.local",
-        ]
+        ],
+        server_csr,
     )
     server_ext.write_text(
         "basicConstraints=critical,CA:FALSE\n"
@@ -141,7 +205,7 @@ def _write_local_pki(cert_dir: Path) -> None:
         "subjectAltName=DNS:kids-galaxy.local,DNS:localhost,IP:127.0.0.1\n",
         encoding="utf-8",
     )
-    _openssl(
+    _atomic_openssl(
         [
             "openssl",
             "x509",
@@ -160,7 +224,8 @@ def _write_local_pki(cert_dir: Path) -> None:
             "-sha256",
             "-extfile",
             str(server_ext),
-        ]
+        ],
+        server_crt,
     )
     ensure_enrollment_db(enroll_crt, enroll_key)
     for leftover in (enroll_csr, enroll_ext, server_csr, server_ext, cert_dir / "ca.srl"):

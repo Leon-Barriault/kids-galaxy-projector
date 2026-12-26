@@ -153,6 +153,7 @@
     <string name="qr_waiting">Waiting for the new tablet…</string>
     <string name="qr_mint_failed">The QR code could not be created. Check the galaxy computer, then try again.</string>
     <string name="qr_mint_retry">Try again</string>
+    <string name="qr_minting">Creating a QR code…</string>
     <string name="qr_certs_unavailable">The galaxy computer is missing the certificates needed to create a QR code.</string>
     <string name="qr_room_certificate_expired">The room certificate has expired. Ask a helper to renew it, then try again.</string>
 </resources>

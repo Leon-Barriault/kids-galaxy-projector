@@ -223,6 +223,7 @@ def write_dated_room_pki(
     *,
     startdate: str,
     enddate: str,
+    ca_cn: str = "KidsGalaxy-CA",
 ) -> None:
     """Write CA, enrollment CA, and server certs with an explicit validity window.
 
@@ -300,7 +301,7 @@ def write_dated_room_pki(
 
     _issue(
         "ca",
-        "/CN=KidsGalaxy-CA",
+        f"/CN={ca_cn}",
         "basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n",
     )
     _issue(

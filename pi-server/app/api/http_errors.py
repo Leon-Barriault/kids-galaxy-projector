@@ -59,9 +59,13 @@ async def domain_error_handler(request: Request, error: Exception) -> JSONRespon
     payload = {"detail": detail_for(request, error)}
     if error.error_code:
         payload["code"] = error.error_code
+    headers = {}
+    if status_for(error) == 503:
+        headers["Cache-Control"] = "no-store"
     return JSONResponse(
         status_code=status_for(error),
         content=payload,
+        headers=headers,
     )
 
 

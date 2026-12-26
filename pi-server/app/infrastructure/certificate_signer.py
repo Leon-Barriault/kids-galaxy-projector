@@ -340,6 +340,7 @@ def _sign_csr(
         ],
         capture_output=True,
         check=False,
+        timeout=30,
     )
     if result.returncode != 0:
         fallback = subprocess.run(
@@ -368,6 +369,7 @@ def _sign_csr(
             check=False,
             capture_output=True,
             text=True,
+            timeout=30,
         )
         if fallback.returncode != 0:
             raise RuntimeError(fallback.stderr or result.stderr or "enrollment sign failed")
@@ -387,6 +389,7 @@ def _record_index_entry(
             check=True,
             capture_output=True,
             text=True,
+            timeout=30,
         )
         .stdout.strip()
         .split("=", 1)[-1]
@@ -426,6 +429,7 @@ def _revoke_with_ca(
         check=False,
         capture_output=True,
         text=True,
+        timeout=30,
     )
     if revoked.returncode != 0 and "already revoked" not in (revoked.stderr or "").lower():
         raise RuntimeError(revoked.stderr or "enrollment revoke failed")
@@ -434,6 +438,7 @@ def _revoke_with_ca(
         check=False,
         capture_output=True,
         text=True,
+        timeout=30,
     )
     if generated.returncode != 0:
         raise RuntimeError(generated.stderr or "enrollment CRL failed")

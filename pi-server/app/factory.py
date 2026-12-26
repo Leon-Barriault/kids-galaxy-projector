@@ -82,7 +82,12 @@ def create_app(
     # are republished when the projector page reloads and rebuilds its gallery.
     export_renderer = WebglPlanetExportRenderer(settings.state_dir / "projector-snapshots-v2")
     enrollment_store = JsonEnrollmentStore(settings.state_dir)
-    if settings.insecure_dev and not settings.enroll_signer_socket:
+    allow_local_dev_pki = (
+        settings.insecure_dev
+        and not settings.authorization_enabled
+        and not settings.enroll_signer_socket
+    )
+    if allow_local_dev_pki:
         try:
             ensure_local_dev_certificates(settings.cert_dir)
         except (OSError, RuntimeError):
@@ -93,7 +98,7 @@ def create_app(
                 settings.enroll_signer_socket,
                 settings.cert_dir,
             )
-        elif settings.insecure_dev and (settings.cert_dir / "enrollment-ca.key").is_file():
+        elif allow_local_dev_pki and (settings.cert_dir / "enrollment-ca.key").is_file():
             certificate_signer = LocalEnrollmentSigner(settings.cert_dir, settings.state_dir)
         else:
             certificate_signer = UnavailableSigner()
@@ -293,6 +298,7 @@ def _import_legacy_tablets(state_dir, cert_dir, enrollment: EnrollmentUseCases) 
                     check=True,
                     capture_output=True,
                     text=True,
+                    timeout=30,
                 )
                 .stdout.strip()
                 .split("=", 1)[-1]

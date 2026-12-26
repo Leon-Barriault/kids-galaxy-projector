@@ -110,6 +110,36 @@ class TabletsViewModelTest {
             advanceUntilIdle()
             assertNotNull(viewModel.uiState.value.minted)
         }
+
+    @Test
+    fun `relink failure retry replays prepare_relink with the same tablet id and role`() =
+        runTest(dispatcher) {
+            api.relinkRole = "manager"
+            api.mintFailure =
+                MintFailure.Http(
+                    503,
+                    """{"detail":"Enrollment certificates are not available.","code":"enrollment_certs_unavailable"}""",
+                )
+            viewModel.relink("tablet-42", "manager")
+            advanceUntilIdle()
+            assertEquals(QrMintError.CertificatesUnavailable, viewModel.uiState.value.mintError)
+            assertEquals("tablet-42", api.lastRelinkId)
+            assertEquals(1, api.relinkCalls)
+            assertEquals(0, api.mintCalls)
+
+            api.mintFailure = null
+            viewModel.retry()
+            advanceUntilIdle()
+            assertEquals("tablet-42", api.lastRelinkId)
+            assertEquals(2, api.relinkCalls)
+            assertEquals(0, api.mintCalls)
+            assertEquals(
+                "manager",
+                viewModel.uiState.value.minted
+                    ?.role,
+            )
+            assertNull(viewModel.uiState.value.mintError)
+        }
 }
 
 class ManagerQrErrorStringsTest {

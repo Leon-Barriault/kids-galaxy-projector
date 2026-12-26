@@ -37,6 +37,11 @@ class FakeManagerApi : ManagerApi {
     var lastStlId: String? = null
     var mintFailure: MintFailure? = null
     var lastMintRole: String? = null
+    var lastRelinkId: String? = null
+    var mintCalls: Int = 0
+    var relinkCalls: Int = 0
+    var relinkRole: String = "kid"
+    var throwOnMint: Exception? = null
     var roomHealthCode: Int = 200
     var roomHealth: RoomHealthDto =
         RoomHealthDto(
@@ -110,7 +115,22 @@ class FakeManagerApi : ManagerApi {
         Response.success("{}".toResponseBody(JSON))
 
     override suspend fun mintEnrollToken(body: MintTokenDto): Response<MintedTokenDto> {
+        mintCalls += 1
         lastMintRole = body.role
+        return mintedResponse(body.role)
+    }
+
+    override suspend fun removeTablet(id: String): Response<TabletStatusDto> =
+        Response.success(TabletStatusDto(id, "removed"))
+
+    override suspend fun relinkTablet(id: String): Response<MintedTokenDto> {
+        relinkCalls += 1
+        lastRelinkId = id
+        return mintedResponse(relinkRole)
+    }
+
+    private fun mintedResponse(role: String): Response<MintedTokenDto> {
+        throwOnMint?.let { throw it }
         return when (val failure = mintFailure) {
             is MintFailure.Http -> mintFailureResponse(failure)
             MintFailure.Network -> throw IOException("network down")
@@ -118,19 +138,14 @@ class FakeManagerApi : ManagerApi {
                 Response.success(
                     MintedTokenDto(
                         token = "token",
-                        role = body.role,
+                        role = role,
                         ttlSeconds = 300,
-                        qrPngBase64 = "ZmFrZQ==",
+                        qrPngBase64 = TINY_PNG,
                         qrPayload = "KG1",
                     ),
                 )
         }
     }
-
-    override suspend fun removeTablet(id: String): Response<TabletStatusDto> =
-        Response.success(TabletStatusDto(id, "removed"))
-
-    override suspend fun relinkTablet(id: String): Response<MintedTokenDto> = mintEnrollToken(MintTokenDto("kid"))
 
     override suspend fun roomHealth(): Response<RoomHealthDto> =
         if (roomHealthCode in 200..299) {
@@ -151,6 +166,9 @@ class FakeManagerApi : ManagerApi {
         val JSON = "application/json".toMediaType()
         val PDF = "application/pdf".toMediaType()
         val STL = "model/stl".toMediaType()
+
+        const val TINY_PNG =
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 
         fun pdfBytes(): ByteArray = "%PDF-1.4 fake-print".encodeToByteArray()
 
