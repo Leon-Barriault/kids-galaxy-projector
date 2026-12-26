@@ -5,6 +5,7 @@ import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -103,16 +104,20 @@ fun TabletsScreen(baseUrl: String) {
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.fillMaxWidth()) {
             Text(
                 stringResource(R.string.tablets_title),
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
             )
+            Spacer(Modifier.height(8.dp))
             Button(
                 onClick = { choosing = true },
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
             ) {
                 Text(stringResource(R.string.tablets_add))
@@ -225,88 +230,96 @@ fun TabletsScreen(baseUrl: String) {
 
     minted?.let { token ->
         val expired = remaining <= 0
-        Column(
+        BoxWithConstraints(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF0A0E2A))
-                    .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                    .background(Color(0xFF0A0E2A)),
         ) {
-            Text(
-                if (token.role == "kid") {
-                    stringResource(R.string.qr_title_kid)
-                } else {
-                    stringResource(R.string.qr_title_manager)
-                },
-                color = Color.White,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(16.dp))
-            if (expired) {
-                Column(
-                    modifier =
-                        Modifier
-                            .size(280.dp)
-                            .background(Card, RoundedCornerShape(24.dp)),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("🕒", fontSize = 48.sp)
-                    Text(stringResource(R.string.qr_expired_short), color = Color.White, fontSize = 22.sp)
-                    Text(stringResource(R.string.qr_expired_body), color = Muted)
-                }
-            } else {
-                val bytes = Base64.decode(token.qrPngBase64, Base64.DEFAULT)
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = stringResource(R.string.qr_single_use),
+            val qrSize = minOf(280.dp, maxWidth - 64.dp)
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    if (token.role == "kid") {
+                        stringResource(R.string.qr_title_kid)
+                    } else {
+                        stringResource(R.string.qr_title_manager)
+                    },
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(16.dp))
+                if (expired) {
+                    Column(
                         modifier =
                             Modifier
-                                .background(Color.White, RoundedCornerShape(24.dp))
-                                .padding(24.dp)
-                                .size(280.dp),
-                    )
+                                .size(qrSize)
+                                .background(Card, RoundedCornerShape(24.dp)),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text("🕒", fontSize = 48.sp)
+                        Text(stringResource(R.string.qr_expired_short), color = Color.White, fontSize = 22.sp)
+                        Text(stringResource(R.string.qr_expired_body), color = Muted)
+                    }
                 } else {
-                    Text(stringResource(R.string.qr_expired_body), color = Muted)
+                    val bytes = Base64.decode(token.qrPngBase64, Base64.DEFAULT)
+                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = stringResource(R.string.qr_single_use),
+                            modifier =
+                                Modifier
+                                    .background(Color.White, RoundedCornerShape(24.dp))
+                                    .size(qrSize)
+                                    .padding(16.dp),
+                        )
+                    } else {
+                        Text(stringResource(R.string.qr_expired_body), color = Muted)
+                    }
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            val minutes = remaining / 60
-            val seconds = (remaining % 60).toString().padStart(2, '0')
-            Text(
-                stringResource(R.string.qr_expires_in, "$minutes:$seconds"),
-                color = if (remaining <= 60) Warn else Color(0xFFFFD54F),
-            )
-            Text(stringResource(R.string.qr_single_use), color = Muted)
-            Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = {
-                    scope.launch {
-                        val response = api.mintEnrollToken(MintTokenDto(token.role))
-                        if (response.isSuccessful) minted = response.body()
-                    }
-                },
-                modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
-            ) {
-                Text(stringResource(R.string.qr_new_code))
-            }
-            OutlinedButton(
-                onClick = {
-                    scope.launch {
-                        api.cancelEnrollTokens(token.role)
-                        minted = null
-                        (context as? androidx.activity.ComponentActivity)?.keepScreenSecure(false)
-                        refresh()
-                    }
-                },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.cancel), color = Color.White)
+                Spacer(Modifier.height(12.dp))
+                val minutes = remaining / 60
+                val seconds = (remaining % 60).toString().padStart(2, '0')
+                Text(
+                    stringResource(R.string.qr_expires_in, "$minutes:$seconds"),
+                    color = if (remaining <= 60) Warn else Color(0xFFFFD54F),
+                )
+                Text(stringResource(R.string.qr_single_use), color = Muted)
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val response = api.mintEnrollToken(MintTokenDto(token.role))
+                            if (response.isSuccessful) minted = response.body()
+                        }
+                    },
+                    modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 200.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Cta, contentColor = OnCta),
+                ) {
+                    Text(stringResource(R.string.qr_new_code))
+                }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            api.cancelEnrollTokens(token.role)
+                            minted = null
+                            (context as? androidx.activity.ComponentActivity)?.keepScreenSecure(false)
+                            refresh()
+                        }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.cancel), color = Color.White)
+                }
             }
         }
     }

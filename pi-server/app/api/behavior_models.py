@@ -28,7 +28,7 @@ class BehaviorUpdateRequest(BaseModel):
     flyby_frequency: EventFrequency = EventFrequency.NORMAL
     # Optional on the wire so manager builds that predate it keep working.
     planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
-    calm_mode: bool = False
+    calm_mode: bool = True
     clean_wall: bool = False
     enabled_themes: list[GalaxyTheme] = Field(default_factory=lambda: list(DEFAULT_ENABLED_THEMES))
 

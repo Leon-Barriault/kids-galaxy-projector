@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.kidsgalaxy.ui.theme.KidsGalaxyColors
 import kotlin.random.Random
 
 private data class BackdropStar(
@@ -38,9 +39,9 @@ fun SpaceBackdrop(modifier: Modifier = Modifier) {
                 Brush.verticalGradient(
                     colors =
                         listOf(
-                            Color(0xFF070B22),
-                            Color(0xFF10183A),
-                            Color(0xFF0A0E2A),
+                            KidsGalaxyColors.spaceBackground,
+                            KidsGalaxyColors.spaceMid,
+                            KidsGalaxyColors.spaceDeep,
                         ),
                 ),
         )

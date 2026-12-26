@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -32,12 +34,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -53,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -74,8 +79,8 @@ import com.kidsgalaxy.presentation.DrawingUiState
 import com.kidsgalaxy.presentation.DrawingViewModel
 import com.kidsgalaxy.presentation.SendFailure
 
-private val SIDE_PANEL_WIDTH = 340.dp
-private val MIN_CANVAS_HEIGHT = 220.dp
+private val SIDE_PANEL_WIDTH = TABLET_SIDE_PANEL_WIDTH
+private val MIN_CANVAS_HEIGHT = TABLET_MIN_CANVAS_HEIGHT
 
 private enum class CreationStep {
     STYLE,
@@ -116,87 +121,63 @@ fun PlanetDrawerScreen(
         adultGate = AdultGateState.started(AdultSum.random())
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        SpaceBackdrop()
-        Scaffold(
-            containerColor = Color.Transparent,
-            topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.screen_title)) },
-                    actions = {
-                        AdultHoldTarget(
-                            holdLabel = languageHold,
-                            onGranted = openAdultGate,
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (language == UiLanguage.ENGLISH) {
-                                        R.string.language_toggle_english_selected
-                                    } else {
-                                        R.string.language_toggle_french_selected
-                                    },
-                                ),
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 12.dp),
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val compact = maxWidth < COMPACT_WIDTH
+        CompositionLocalProvider(LocalCompactWidth provides compact) {
+            SpaceBackdrop()
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                topBar = {
+                    KidTopBar(
+                        compact = compact,
+                        language = language,
+                        galaxyName = galaxy.name,
+                        languageHold = languageHold,
+                        galaxyHold = galaxyHold,
+                        onAdultGate = openAdultGate,
+                    )
+                },
+            ) { padding ->
+                Column(
+                    modifier =
+                        Modifier
+                            .padding(padding)
+                            .fillMaxSize()
+                            .imePadding(),
+                ) {
+                    StepHeader(step)
+                    when (step) {
+                        CreationStep.STYLE ->
+                            StyleStep(
+                                selected = state.planetStyle,
+                                onSelect = viewModel::choosePlanetStyle,
+                                onNext = { step = CreationStep.DRAW },
                             )
-                        }
-                        AdultHoldTarget(
-                            holdLabel = galaxyHold,
-                            onGranted = openAdultGate,
-                            modifier = Modifier.widthIn(max = 240.dp),
-                        ) {
-                            Text(
-                                text = "🌌 ${galaxy.name}",
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 12.dp),
+
+                        CreationStep.DRAW ->
+                            DrawingStep(
+                                state = state,
+                                planetName = planetName,
+                                onNameChange = { planetName = it },
+                                viewModel = viewModel,
+                                onBack = { step = CreationStep.STYLE },
+                                onNext = { step = CreationStep.FRIENDS },
+                                confirmClear = confirmClear,
+                                onConfirmClearChange = { confirmClear = it },
                             )
-                        }
-                    },
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color(0xCC12183A),
-                        ),
-                )
-            },
-        ) { padding ->
-            Column(
-                modifier =
-                    Modifier
-                        .padding(padding)
-                        .fillMaxSize(),
-            ) {
-                StepHeader(step)
-                when (step) {
-                    CreationStep.STYLE ->
-                        StyleStep(
-                            selected = state.planetStyle,
-                            onSelect = viewModel::choosePlanetStyle,
-                            onNext = { step = CreationStep.DRAW },
-                        )
 
-                    CreationStep.DRAW ->
-                        DrawingStep(
-                            state = state,
-                            planetName = planetName,
-                            onNameChange = { planetName = it },
-                            viewModel = viewModel,
-                            onBack = { step = CreationStep.STYLE },
-                            onNext = { step = CreationStep.FRIENDS },
-                            confirmClear = confirmClear,
-                            onConfirmClearChange = { confirmClear = it },
-                        )
-
-                    CreationStep.FRIENDS ->
-                        FriendsStep(
-                            state = state,
-                            onToggle = viewModel::toggleCompanion,
-                            onBack = { step = CreationStep.DRAW },
-                            onLaunch = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.sendPlanet(planetName.ifBlank { defaultName })
-                            },
-                        )
+                        CreationStep.FRIENDS ->
+                            FriendsStep(
+                                state = state,
+                                onToggle = viewModel::toggleCompanion,
+                                onBack = { step = CreationStep.DRAW },
+                                onLaunch = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.sendPlanet(planetName.ifBlank { defaultName })
+                                },
+                            )
+                    }
                 }
             }
         }
@@ -251,6 +232,126 @@ fun PlanetDrawerScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun KidTopBar(
+    compact: Boolean,
+    language: UiLanguage,
+    galaxyName: String,
+    languageHold: String,
+    galaxyHold: String,
+    onAdultGate: () -> Unit,
+) {
+    val languageLabel =
+        stringResource(
+            if (language == UiLanguage.ENGLISH) {
+                R.string.language_toggle_english_selected
+            } else {
+                R.string.language_toggle_french_selected
+            },
+        )
+    val holdPadding = if (compact) 6.dp else 12.dp
+    if (compact) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xCC12183A))
+                    .statusBarsPadding()
+                    .height(56.dp)
+                    .padding(horizontal = 8.dp)
+                    .testTag(KidTestTags.TOP_BAR),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.screen_title),
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            AdultHoldTarget(
+                holdLabel = languageHold,
+                onGranted = onAdultGate,
+                modifier = Modifier.testTag(KidTestTags.LANGUAGE_HOLD),
+            ) {
+                Text(
+                    languageLabel,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = holdPadding),
+                )
+            }
+            AdultHoldTarget(
+                holdLabel = galaxyHold,
+                onGranted = onAdultGate,
+                modifier =
+                    Modifier
+                        .widthIn(max = 96.dp)
+                        .testTag(KidTestTags.GALAXY_HOLD),
+            ) {
+                Text(
+                    text = "🌌 $galaxyName",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = holdPadding),
+                )
+            }
+        }
+    } else {
+        TopAppBar(
+            title = {
+                Text(
+                    stringResource(R.string.screen_title),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            },
+            actions = {
+                AdultHoldTarget(
+                    holdLabel = languageHold,
+                    onGranted = onAdultGate,
+                    modifier = Modifier.testTag(KidTestTags.LANGUAGE_HOLD),
+                ) {
+                    Text(
+                        languageLabel,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(horizontal = holdPadding),
+                    )
+                }
+                AdultHoldTarget(
+                    holdLabel = galaxyHold,
+                    onGranted = onAdultGate,
+                    modifier =
+                        Modifier
+                            .widthIn(max = 240.dp)
+                            .testTag(KidTestTags.GALAXY_HOLD),
+                ) {
+                    Text(
+                        text = "🌌 $galaxyName",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(horizontal = holdPadding),
+                    )
+                }
+            },
+            colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xCC12183A),
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onBackground,
+                ),
+        )
+    }
+}
+
 @Composable
 private fun sendFailureText(failure: SendFailure): String =
     when (failure) {
@@ -264,6 +365,7 @@ private fun sendFailureText(failure: SendFailure): String =
 
 @Composable
 private fun StepHeader(step: CreationStep) {
+    val compact = LocalCompactWidth.current
     val labels =
         listOf(
             stringResource(R.string.step_style),
@@ -274,8 +376,9 @@ private fun StepHeader(step: CreationStep) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = if (compact) 8.dp else 16.dp, vertical = 8.dp)
+                .testTag(KidTestTags.STEP_HEADER),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
     ) {
         labels.forEachIndexed { index, label ->
             val active = index == step.ordinal
@@ -291,7 +394,7 @@ private fun StepHeader(step: CreationStep) {
                             } else {
                                 Color(0x2212183A)
                             },
-                        ).padding(vertical = 10.dp),
+                        ).padding(vertical = if (compact) 8.dp else 10.dp, horizontal = 4.dp),
                 color =
                     if (active) {
                         MaterialTheme.colorScheme.primary
@@ -299,6 +402,9 @@ private fun StepHeader(step: CreationStep) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                fontSize = if (compact) 12.sp else 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
         }
@@ -311,23 +417,33 @@ private fun StyleStep(
     onSelect: (PlanetStyle) -> Unit,
     onNext: () -> Unit,
 ) {
+    val compact = LocalCompactWidth.current
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(if (compact) 12.dp else 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 18.dp),
     ) {
         Text(
             stringResource(R.string.style_intro_title),
-            style = MaterialTheme.typography.headlineMedium,
+            style =
+                if (compact) {
+                    MaterialTheme.typography.headlineSmall
+                } else {
+                    MaterialTheme.typography.headlineMedium
+                },
             fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
             stringResource(R.string.style_intro_body),
             style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         StyleRow(
             first = PlanetStyle.CLASSIC,
@@ -355,6 +471,7 @@ private fun StyleStep(
                 spikyHelp,
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Button(
@@ -362,9 +479,14 @@ private fun StyleStep(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(64.dp),
+                    .heightIn(min = 64.dp)
+                    .testTag(KidTestTags.STYLE_NEXT),
         ) {
-            Text(stringResource(R.string.next_paint), fontSize = 20.sp)
+            Text(
+                stringResource(R.string.next_paint),
+                fontSize = if (compact) 18.sp else 20.sp,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -380,9 +502,10 @@ private fun StyleRow(
     selected: PlanetStyle,
     onSelect: (PlanetStyle) -> Unit,
 ) {
+    val compact = LocalCompactWidth.current
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp),
     ) {
         StyleButton(
             style = first,
@@ -412,36 +535,42 @@ private fun StyleButton(
     onSelect: (PlanetStyle) -> Unit,
     modifier: Modifier,
 ) {
+    val compact = LocalCompactWidth.current
     val content: @Composable () -> Unit = {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
         ) {
-            Text(emoji, fontSize = 44.sp)
+            Text(emoji, fontSize = if (compact) 32.sp else 44.sp)
             Text(
                 label,
-                fontSize = 19.sp,
+                fontSize = if (compact) 15.sp else 19.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 stringResource(
                     if (selected) R.string.picked else R.string.tap_to_pick,
                 ),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
             )
         }
     }
+    val buttonModifier = modifier.heightIn(min = if (compact) 120.dp else 132.dp)
     if (selected) {
         Button(
             onClick = { onSelect(style) },
-            modifier = modifier.height(132.dp),
+            modifier = buttonModifier,
         ) {
             content()
         }
     } else {
         OutlinedButton(
             onClick = { onSelect(style) },
-            modifier = modifier.height(132.dp),
+            modifier = buttonModifier,
         ) {
             content()
         }
@@ -459,20 +588,27 @@ private fun DrawingStep(
     confirmClear: Boolean,
     onConfirmClearChange: (Boolean) -> Unit,
 ) {
+    val compact = LocalCompactWidth.current
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            stringResource(
-                R.string.paint_your_planet,
-                stringResource(styleLabelResource(state.planetStyle)),
-            ),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
+        if (!compact) {
+            Text(
+                stringResource(
+                    R.string.paint_your_planet,
+                    stringResource(styleLabelResource(state.planetStyle)),
+                ),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .testTag(KidTestTags.DRAW_TITLE),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
         when (state.planetStyle) {
             PlanetStyle.RINGED ->
                 FeatureColorPicker(
@@ -510,6 +646,7 @@ private fun DrawingStep(
                     .fillMaxWidth(),
         ) {
             val sideBySide = maxWidth > maxHeight && maxWidth >= 600.dp
+            val compactDraw = compact || maxWidth < COMPACT_WIDTH
             val nameField: @Composable (Modifier) -> Unit = { fieldModifier ->
                 OutlinedTextField(
                     value = planetName,
@@ -517,7 +654,22 @@ private fun DrawingStep(
                     label = { Text(stringResource(R.string.name_your_planet)) },
                     placeholder = { Text(stringResource(R.string.name_placeholder)) },
                     singleLine = true,
-                    modifier = fieldModifier,
+                    colors =
+                        OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+                            focusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            cursorColor = MaterialTheme.colorScheme.primary,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        ),
+                    modifier =
+                        fieldModifier
+                            .heightIn(min = 48.dp)
+                            .testTag(KidTestTags.NAME_FIELD),
                 )
             }
             val canvasDescription = stringResource(R.string.drawing_canvas_description)
@@ -535,9 +687,11 @@ private fun DrawingStep(
                     craterColorArgb = state.craterColorArgb,
                     mountainColorArgb = state.mountainColorArgb,
                     modifier =
-                        canvasModifier.semantics {
-                            contentDescription = canvasDescription
-                        },
+                        canvasModifier
+                            .testTag(KidTestTags.DRAWING_CANVAS)
+                            .semantics {
+                                contentDescription = canvasDescription
+                            },
                 )
             }
             val controls: @Composable (Modifier) -> Unit = { controlsModifier ->
@@ -552,22 +706,29 @@ private fun DrawingStep(
                     onUndo = viewModel::undo,
                     onClear = { onConfirmClearChange(true) },
                     onLaunch = onNext,
+                    compact = compactDraw,
                     modifier = controlsModifier,
                 )
             }
 
             if (sideBySide) {
+                val panelWidth =
+                    if (maxHeight < 500.dp) {
+                        COMPACT_SIDE_PANEL_WIDTH
+                    } else {
+                        SIDE_PANEL_WIDTH
+                    }
                 Row(modifier = Modifier.fillMaxSize()) {
                     canvas(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .padding(16.dp),
+                            .padding(if (compactDraw) 8.dp else 16.dp),
                     )
                     Column(
                         modifier =
                             Modifier
-                                .width(SIDE_PANEL_WIDTH)
+                                .width(panelWidth)
                                 .fillMaxHeight()
                                 .verticalScroll(rememberScrollState()),
                     ) {
@@ -584,16 +745,37 @@ private fun DrawingStep(
                     nameField(
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(
+                                horizontal = if (compactDraw) 12.dp else 16.dp,
+                                vertical = if (compactDraw) 4.dp else 8.dp,
+                            ),
                     )
                     canvas(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .heightIn(min = MIN_CANVAS_HEIGHT)
-                            .padding(horizontal = 16.dp),
+                            .heightIn(
+                                min =
+                                    if (compactDraw) {
+                                        COMPACT_MIN_CANVAS_HEIGHT
+                                    } else {
+                                        MIN_CANVAS_HEIGHT
+                                    },
+                            ).padding(horizontal = if (compactDraw) 12.dp else 16.dp),
                     )
-                    controls(Modifier)
+                    if (compactDraw) {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = COMPACT_CONTROLS_MAX_HEIGHT)
+                                    .verticalScroll(rememberScrollState()),
+                        ) {
+                            controls(Modifier)
+                        }
+                    } else {
+                        controls(Modifier)
+                    }
                 }
             }
         }
@@ -601,21 +783,37 @@ private fun DrawingStep(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(if (compact) 8.dp else 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
         ) {
             OutlinedButton(
                 onClick = onBack,
-                modifier = Modifier.weight(1f),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag(KidTestTags.DRAW_BACK),
             ) {
-                Text(stringResource(R.string.back_style))
+                Text(
+                    stringResource(R.string.back_style),
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
+                )
             }
             Button(
                 onClick = onNext,
                 enabled = state.canLaunch,
-                modifier = Modifier.weight(2f),
+                modifier =
+                    Modifier
+                        .weight(2f)
+                        .heightIn(min = 48.dp)
+                        .testTag(KidTestTags.DRAW_NEXT),
             ) {
-                Text(stringResource(R.string.next_friends))
+                Text(
+                    stringResource(R.string.next_friends),
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -651,23 +849,33 @@ private fun FriendsStep(
     onBack: () -> Unit,
     onLaunch: () -> Unit,
 ) {
+    val compact = LocalCompactWidth.current
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(if (compact) 12.dp else 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 18.dp),
     ) {
         Text(
             stringResource(R.string.friends_title),
-            style = MaterialTheme.typography.headlineMedium,
+            style =
+                if (compact) {
+                    MaterialTheme.typography.headlineSmall
+                } else {
+                    MaterialTheme.typography.headlineMedium
+                },
             fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
             stringResource(R.string.friends_body),
             style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         CompanionRow(
             first = PlanetCompanion.MOON,
@@ -688,14 +896,21 @@ private fun FriendsStep(
         Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
         ) {
             OutlinedButton(
                 onClick = onBack,
                 enabled = !state.isSending,
-                modifier = Modifier.weight(1f),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
             ) {
-                Text(stringResource(R.string.back_paint))
+                Text(
+                    stringResource(R.string.back_paint),
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
+                )
             }
             Button(
                 onClick = onLaunch,
@@ -703,14 +918,16 @@ private fun FriendsStep(
                 modifier =
                     Modifier
                         .weight(2f)
-                        .height(64.dp),
+                        .heightIn(min = 64.dp),
             ) {
                 Text(
                     stringResource(
                         if (state.isSending) R.string.launching else R.string.launch,
                     ),
-                    fontSize = 20.sp,
+                    fontSize = if (compact) 18.sp else 20.sp,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -726,9 +943,10 @@ private fun CompanionRow(
     selected: Set<PlanetCompanion>,
     onToggle: (PlanetCompanion) -> Unit,
 ) {
+    val compact = LocalCompactWidth.current
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp),
     ) {
         CompanionButton(
             companion = first,
@@ -755,31 +973,41 @@ private fun CompanionButton(
     onToggle: (PlanetCompanion) -> Unit,
     modifier: Modifier,
 ) {
+    val compact = LocalCompactWidth.current
     val content: @Composable () -> Unit = {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
         ) {
             CompanionVisual(companion)
-            Text(label, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(
+                label,
+                fontSize = if (compact) 15.sp else 19.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
             Text(
                 stringResource(
                     if (selected) R.string.added else R.string.tap_to_add,
                 ),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
             )
         }
     }
+    val buttonModifier = modifier.heightIn(min = if (compact) 124.dp else 138.dp)
     if (selected) {
         Button(
             onClick = { onToggle(companion) },
-            modifier = modifier.height(138.dp),
+            modifier = buttonModifier,
         ) {
             content()
         }
     } else {
         OutlinedButton(
             onClick = { onToggle(companion) },
-            modifier = modifier.height(138.dp),
+            modifier = buttonModifier,
         ) {
             content()
         }

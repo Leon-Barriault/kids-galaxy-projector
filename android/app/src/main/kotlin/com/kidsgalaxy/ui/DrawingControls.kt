@@ -71,20 +71,28 @@ fun DrawingControls(
     onLaunch: () -> Unit,
     modifier: Modifier = Modifier,
     showLaunchAction: Boolean = false,
+    compact: Boolean = false,
 ) {
+    val gap = if (compact) 8.dp else 12.dp
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(if (compact) 8.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-        Text(stringResource(R.string.pick_a_color), style = MaterialTheme.typography.titleMedium)
+        if (!compact) {
+            Text(
+                stringResource(R.string.pick_a_color),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
 
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier.fillMaxWidth(),
         ) {
             kidColorsArgb.forEach { colorArgb ->
@@ -127,15 +135,23 @@ fun DrawingControls(
         ) {
             Text(stringResource(R.string.fill_background))
         }
-        Text(
-            stringResource(R.string.fill_background_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (!compact) {
+            Text(
+                stringResource(R.string.fill_background_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
-        Text(stringResource(R.string.brush_size), style = MaterialTheme.typography.titleMedium)
+        if (!compact) {
+            Text(
+                stringResource(R.string.brush_size),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier.fillMaxWidth(),
         ) {
             brushSizes.forEach { width ->
@@ -163,7 +179,7 @@ fun DrawingControls(
         }
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier.fillMaxWidth(),
         ) {
             OutlinedButton(
@@ -180,7 +196,7 @@ fun DrawingControls(
                     contentDescription = null,
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.undo))
+                Text(stringResource(R.string.undo), maxLines = 1)
             }
 
             OutlinedButton(
@@ -198,7 +214,7 @@ fun DrawingControls(
             ) {
                 Icon(Icons.Default.Clear, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.clear))
+                Text(stringResource(R.string.clear), maxLines = 1)
             }
         }
 

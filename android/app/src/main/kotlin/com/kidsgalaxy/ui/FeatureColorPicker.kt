@@ -5,7 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kidsgalaxy.domain.model.DEFAULT_CRATER_COLOR_ARGB
 import com.kidsgalaxy.domain.model.DEFAULT_MOUNTAIN_COLOR_ARGB
@@ -56,6 +58,7 @@ internal val MOUNTAIN_FEATURE_COLORS =
         0xFFFFFFFF.toInt(),
     )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FeatureColorPicker(
     title: String,
@@ -64,32 +67,50 @@ internal fun FeatureColorPicker(
     selectedColorArgb: Int,
     onColorChange: (Int) -> Unit,
 ) {
+    val compact = LocalCompactWidth.current
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 6.dp),
+                .padding(
+                    horizontal = if (compact) 12.dp else 20.dp,
+                    vertical = if (compact) 4.dp else 6.dp,
+                ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
     ) {
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onBackground,
         )
-        Text(
-            hint,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!compact) {
+            Text(
+                hint,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
+        }
+        FlowRow(
+            horizontalArrangement =
+                Arrangement.spacedBy(
+                    if (compact) 8.dp else 12.dp,
+                    Alignment.CenterHorizontally,
+                ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             colors.forEach { colorArgb ->
                 val selected = colorArgb == selectedColorArgb
                 val colorDescription = colorContentDescription(colorArgb)
                 Box(
                     modifier =
                         Modifier
-                            .size(if (selected) 52.dp else 46.dp)
+                            .size(if (selected) 52.dp else 48.dp)
                             .background(Color(colorArgb), CircleShape)
                             .border(
                                 width = if (selected) 4.dp else 2.dp,

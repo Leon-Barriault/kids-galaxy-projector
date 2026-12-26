@@ -137,7 +137,7 @@ fun GalaxyPickerDialog(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 460.dp)
+                        .heightIn(max = 420.dp)
                         .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -160,7 +160,10 @@ fun GalaxyPickerDialog(
                             enabled = selectingUrl == null && health != GalaxyHealth.CHECKING,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("${target.name}  •  $healthText\n${target.baseUrl}")
+                            Text(
+                                "${target.name}  •  $healthText\n${target.baseUrl}",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                     discoveryError?.let { Text(it) }

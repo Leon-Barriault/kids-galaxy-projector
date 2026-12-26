@@ -52,6 +52,7 @@ def test_legacy_state_defaults_new_environment_settings_safely(tmp_path):
     assert loaded.flyby_asteroids_enabled is False
     assert loaded.flyby_frequency == EventFrequency.NORMAL
     assert loaded.planet_rendering == PlanetRendering.CLASSIC
+    assert loaded.calm_mode is True
     assert set(loaded.enabled_themes) == set(GalaxyTheme)
 
 

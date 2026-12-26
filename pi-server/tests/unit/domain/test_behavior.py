@@ -85,6 +85,7 @@ def test_manual_mode_overrides_the_calendar(resolver):
         manual_theme=GalaxyTheme.HALLOWEEN,
         planet_speed=1.4,
         ambient_effects=False,
+        calm_mode=False,
     )
 
     behavior = resolver.effective(settings, date(2026, 12, 25))
@@ -149,6 +150,7 @@ def test_auto_mode_keeps_operator_motion_language_region_and_environment_setting
     settings = GalaxyBehaviorSettings(
         region=CanadianRegion.ONTARIO,
         planet_speed=0.75,
+        calm_mode=False,
         ambient_effects=False,
         projector_language=ProjectorLanguage.FRENCH,
         asteroid_belt_enabled=True,
@@ -180,6 +182,10 @@ def test_planet_speed_outside_safe_range_is_rejected(speed):
 
 def test_planet_rendering_defaults_to_classic_so_existing_walls_look_unchanged():
     assert GalaxyBehaviorSettings().planet_rendering == PlanetRendering.CLASSIC
+
+
+def test_calm_sky_defaults_to_on():
+    assert GalaxyBehaviorSettings().calm_mode is True
 
 
 def test_planet_rendering_choice_reaches_the_effective_behavior(resolver):

@@ -172,8 +172,9 @@ It is not locked.
 
 <!-- step: manager-calm -->
 
-4. Open the Galaxy tab.
-   Turn on Calm sky to slow the wall.
+4. Open the System tab.
+   Calm sky starts on, so the wall already moves slowly.
+   Turn Calm sky off if the wall should move faster.
    Turn on Clean wall to hide names and messages.
    Night sky is a manual theme on that tab.
 

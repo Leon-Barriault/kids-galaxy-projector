@@ -53,6 +53,14 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- The kid and manager apps fit compact Android phones, with layout checks at
+  360×640, 360×740, and 412×915. Device Owner kiosk mode stays for dedicated
+  wiped tablets.
+- Kid screens keep starlight text on the dark space backdrop, including when
+  the device is in system light mode.
+- Calm sky starts on, so a new room wall already moves slowly.
+- The manager Galaxy tab is now System / Système. Room health uses a refresh
+  icon beside the title.
 - Tablets can join a room by scanning a one-time QR code. The standard kid and
   manager apps no longer need a cable for that pairing. Locked kiosk mode still
   needs a factory reset and USB.
@@ -65,7 +73,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   the spinning planet over about three seconds, then settle into the exact
   finished surface. Planets restored from the gallery skip that painting.
 - The kid tablet screens sit on a still starfield with clearer step chips.
-- The manager Galaxy tab can slow the wall with **Calm sky**, hide wall names
+- The manager System tab can slow the wall with **Calm sky**, hide wall names
   and messages with **Clean wall**, and choose a **Night sky** theme. The wall
   also slows down when the projector asks for reduced motion.
 - Kid planets keep their own orbit lanes, so they no longer overlap on the wall.

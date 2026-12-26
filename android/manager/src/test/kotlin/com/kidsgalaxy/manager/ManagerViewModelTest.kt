@@ -55,6 +55,7 @@ class ManagerViewModelTest {
             assertEquals(false, state.isLoading)
             assertEquals(ManagerStatus.Stored(1), state.status)
             assertEquals(false, state.isBehaviorLoading)
+            assertEquals(true, state.behaviorSettings.calmMode)
         }
 
     @Test

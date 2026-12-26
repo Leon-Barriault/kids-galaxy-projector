@@ -11,7 +11,8 @@ export function prefersReducedMotion(media = globalThis.matchMedia) {
 }
 
 export function wallPrefersCalmMotion(behavior, reducedMotion = prefersReducedMotion()) {
-  return Boolean(behavior?.calm_mode) || reducedMotion;
+  // Missing calm_mode means the room default: calm sky is on.
+  return behavior?.calm_mode !== false || reducedMotion;
 }
 
 export function effectivePlanetSpeed(behavior, reducedMotion = prefersReducedMotion()) {

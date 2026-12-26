@@ -55,6 +55,9 @@ These facts come from the app build.
    Upright and sideways both work.
    A 10 inch screen is easier for small hands.
    An 8 inch screen can work.
+   An Android phone with Android 8 or newer can also run the app.
+   A phone works as a normal app.
+   Lock mode stays for a wiped tablet that stays in the room.
 
    **What you should see.** The child can reach the drawing with one hand on the case.
 
