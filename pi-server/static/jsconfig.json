@@ -12,6 +12,6 @@
     "skipLibCheck": true,
     "maxNodeModuleJsDepth": 0
   },
-  "include": ["galaxy.js", "projector/**/*.js", "three.d.ts", "projector-globals.d.ts"],
+  "include": ["galaxy.js", "projector/**/*.js", "manager/**/*.js", "three.d.ts", "projector-globals.d.ts"],
   "exclude": ["vendor/**"]
 }

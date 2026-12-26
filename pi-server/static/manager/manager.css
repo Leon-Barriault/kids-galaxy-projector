@@ -1,0 +1,144 @@
+/* The manager page of the room computer. Sizes are in rem, so the browser's own
+   text size and zoom work everywhere. */
+
+@font-face { font-family: 'Baloo 2'; src: url('../fonts/baloo-2.woff2') format('woff2'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: Nunito; src: url('../fonts/nunito.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --night: #070b22;
+  --panel: #0b1130;
+  --card: #0e1538;
+  --raised: #1f2b66;
+  --text: #f4f7ff;
+  --soft: #b9c7ea;
+  --gold: #ffc247;
+  --rose: #ffa4a4;
+  --focus: #7cc8ff;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body { margin: 0; background: var(--night); color: var(--text); font: 500 1.0625rem/1.4 Nunito, 'Segoe UI', sans-serif; }
+h1, h2, .brand, .name, .pad button { font-family: 'Baloo 2', Nunito, sans-serif; }
+h1, h2, p { margin: 0; }
+h1 { font-weight: 700; font-size: clamp(1.9rem, 3.4vw, 3rem); line-height: 1.05; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-weight: 700; font-size: 1.9rem; line-height: 1.1; overflow-wrap: anywhere; }
+
+button {
+  min-height: 3rem;
+  padding: .5rem 1.25rem;
+  border: 0;
+  border-radius: 1.75rem;
+  background: var(--raised);
+  color: inherit;
+  font: 700 1.0625rem/1.25 Nunito, 'Segoe UI', sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  cursor: pointer;
+}
+button:hover:not([disabled]) { filter: brightness(1.15); }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+button[disabled] { opacity: .45; cursor: default; }
+button.quiet { background: #131b45; }
+button.danger { background: none; color: var(--rose); box-shadow: inset 0 0 0 1.5px rgb(255 140 140 / .5); }
+button.main { background: var(--gold); color: #2a1700; font-size: 1.2rem; font-weight: 800; min-height: 3.75rem; }
+
+.icon { width: 1.4em; height: 1.4em; flex: none; fill: none; stroke: currentcolor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-planet { width: 2.4rem; height: 2.4rem; }
+
+.offline { padding: .7rem 1.25rem; background: #5b2430; text-align: center; font-weight: 700; }
+.offline:empty { display: none; }
+
+/* ------------------------------------------------ the PIN, and the notice */
+
+.pin-screen {
+  min-height: 100vh;
+  padding: 2.5rem clamp(1.25rem, 6vw, 6rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem 3rem;
+  position: relative;
+  background: linear-gradient(90deg, rgb(7 11 34 / .15), rgb(7 11 34 / .75)), url('sky.webp') center / cover var(--night);
+}
+.pin-corner { position: absolute; top: 1.25rem; right: 1.25rem; }
+.pin-words { flex: 1 1 22rem; max-width: 38rem; padding-top: 2.5rem; display: grid; gap: 1.1rem; justify-items: start; font-size: 1.2rem; }
+.pin-words h1 { font-size: clamp(2.4rem, 5.6vw, 5rem); line-height: 1; letter-spacing: -.02em; }
+.pin-words .why { max-width: 32rem; color: #d5e0ff; }
+.complaint { color: #ffc9c9; font-weight: 700; }
+.complaint:empty { display: none; }
+.forgot { color: var(--soft); font-size: 1rem; }
+.forgot code { display: block; margin-top: .3rem; color: var(--text); font: 600 1rem/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.pin-card { flex: 0 1 25rem; min-width: min(18rem, 100%); padding: 2rem; border-radius: 2.5rem; background: rgb(15 23 64 / .94); }
+.dots { display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.6rem; }
+.dots span { width: 1.6rem; height: 1.6rem; border: 2.5px solid #8fa3d8; border-radius: 50%; }
+.dots .on { border-color: var(--gold); background: var(--gold); }
+.pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.pad button { min-height: 4.4rem; padding: 0; border-radius: 1.6rem; font-size: 2rem; font-weight: 600; }
+.pad .clear { background: none; color: #c5d4f0; font: 700 1.15rem Nunito, sans-serif; }
+.pad .open { background: var(--gold); color: #2a1700; font-size: 1.5rem; }
+.pad .open[disabled] { visibility: hidden; }
+
+/* ------------------------------------------------------------- the tools */
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; padding: 1rem clamp(1.1rem, 3vw, 2.5rem); background: var(--panel); }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 600; font-size: 1.4rem; }
+nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+nav button { background: none; color: #d5e0ff; font-size: 1.125rem; }
+nav [aria-current] { background: var(--raised); color: #fff; }
+.corner { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; font-weight: 700; }
+.wall { display: flex; align-items: center; gap: .5rem; }
+.wall.on { color: #bff0d6; }
+.wall.off { color: #ffd9a0; }
+
+.messages { padding: 0 clamp(1.1rem, 3vw, 2.5rem); }
+.message { padding-top: 1.1rem; font-weight: 700; color: #bff0d6; overflow-wrap: anywhere; }
+.message:empty { display: none; }
+.message.complaint { color: #ffc9c9; }
+
+.planets { display: flex; flex-wrap: wrap; align-items: stretch; }
+.gallery { flex: 999 1 34rem; min-width: 0; padding: 1.75rem clamp(1.1rem, 3vw, 2.5rem) 2.5rem; }
+.headline { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .9rem; }
+.headline-tools { display: flex; flex-wrap: wrap; gap: .6rem; }
+.grid { margin-top: 1.5rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: 1rem; }
+.planet { min-height: 13rem; padding: .75rem .6rem 1rem; border-radius: 1.75rem; background: var(--card); flex-direction: column; justify-content: flex-end; gap: 0; text-align: center; }
+.planet[aria-pressed='true'] { background: var(--raised); box-shadow: inset 0 0 0 3px #ffc861; }
+/* The wall leaves room around a planet for its ring and friends. Use some of it. */
+.planet img { width: 100%; height: 8.25rem; margin-bottom: .4rem; object-fit: cover; }
+.planet .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 1.3rem; line-height: 1.2; }
+.planet .shape { font-weight: 500; font-size: 1rem; color: var(--soft); }
+.older { margin-top: 2.5rem; }
+.older p { margin-top: .3rem; color: var(--soft); }
+
+.chosen { flex: 1 1 21rem; padding: 1.75rem 2rem 2.5rem; background: var(--panel); display: flex; flex-direction: column; gap: .85rem; }
+.portrait { overflow: hidden; height: 20rem; border-radius: 2.1rem; background: radial-gradient(circle at 50% 48%, #24347c, #0f1740 70%); display: grid; place-items: center; }
+.portrait img { width: 25rem; height: 25rem; object-fit: contain; }
+.chosen p { color: var(--soft); margin-bottom: .3rem; }
+.chosen p:empty { display: none; }
+.chosen button { width: 100%; }
+/* The drawing is a square sheet until the wall has sent the finished planet. */
+.planet img[src^='/uploads'] { width: 6rem; height: 6rem; margin-bottom: 1.5rem; border-radius: 50%; }
+.portrait img[src^='/uploads'] { width: 13rem; height: 13rem; border-radius: 50%; }
+
+/* --------------------------------------------------------- the questions */
+
+.question { width: min(32rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 2rem; border: 0; border-radius: 2rem; background: #141d4c; color: var(--text); box-shadow: 0 2rem 5rem rgb(0 0 0 / .6); }
+.question::backdrop { background: rgb(4 6 20 / .75); }
+.question p { margin-top: .75rem; font-size: 1.125rem; color: #d5e0ff; overflow-wrap: anywhere; }
+.answers { margin-top: 1.6rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
+
+/* ------------------------------------------------------------- the card */
+
+.card-to-print { display: none; }
+@page { size: letter landscape; margin: 0; }
+@media print {
+  body { background: #fff; }
+  body > :not(.card-to-print) { display: none !important; }
+  .card-to-print { display: grid; place-items: center; width: 100vw; height: 100vh; }
+  .card-to-print img { max-width: 100%; max-height: 100%; }
+}

@@ -1,0 +1,439 @@
+#!/usr/bin/env python3
+"""The manager page of the room computer, used the way the adult uses it.
+
+A server that checks every role, and a real browser on the same computer. The
+tablets are played through the gateway's headers. Nothing here looks inside the
+page's own code: only at what a person can see, press and save.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+import time
+
+from _projector_deps import require as _require_projector_dependencies
+
+_require_projector_dependencies()
+
+import httpx
+from playwright.sync_api import Browser, Page, expect, sync_playwright
+
+from check_projector import FAILURES, Server, check, chromium_executable
+
+PIN = "204713"
+OTHER_PIN = "918273"
+#: The plan promises that a change made elsewhere shows within five seconds.
+SOON_MS = 5_000
+#: A child can type this. It must stay a name.
+TRICKY_NAME = "<img src=x onerror=alert(1)>"
+
+
+def through_the_gateway(role: str) -> dict[str, str]:
+    return {
+        "X-Kids-Galaxy-Proxy": "mtls-gateway",
+        "X-Kids-Galaxy-Client-Verified": "SUCCESS",
+        "X-Kids-Galaxy-Role": role,
+    }
+
+
+class Room(Server):
+    """The server as a room runs it. Uploads come from a kid tablet."""
+
+    environment = {"INSECURE_DEV": "0", "AUTHORIZATION_ENABLED": "1", "ENVIRONMENT": "production"}
+    headers = through_the_gateway("kid")
+
+    def remove_from_the_tablet(self, planet_id: str) -> None:
+        httpx.delete(
+            f"{self.base}/api/planets/{planet_id}",
+            headers=through_the_gateway("manager"),
+            timeout=10,
+        ).raise_for_status()
+
+    def names(self) -> list[str]:
+        planets = httpx.get(f"{self.base}/api/planets", timeout=10).json()["planets"]
+        return [planet["name"] for planet in planets]
+
+
+class Desk:
+    """One browser window on the room computer."""
+
+    def __init__(self, browser: Browser, room: Room, *, two_screens: bool = True, **options):
+        self.context = browser.new_context(
+            viewport={"width": 1280, "height": 800}, locale="en-CA", accept_downloads=True, **options
+        )
+        # Headless Chromium has one screen. The room has the wall as a second one.
+        self.context.add_init_script(
+            f"""
+            window.kgTwoScreens = {str(two_screens).lower()};
+            Object.defineProperty(Object.getPrototypeOf(window.screen), 'isExtended', {{
+              configurable: true, get: () => window.kgTwoScreens }});
+            window.print = () => {{
+              const card = document.querySelector('.card-to-print img');
+              window.kgPrinted = {{ width: card?.naturalWidth ?? 0, title: document.title }};
+              window.dispatchEvent(new Event('afterprint'));
+            }};
+            """
+        )
+        self.page: Page = self.context.new_page()
+        self.problems: list[str] = []
+        self.page.on("pageerror", lambda error: self.problems.append(f"error: {error}"))
+        self.page.on("console", self._note_console)
+        self.page.on("request", lambda request: self._note_request(request.url, room.base))
+        self.url = f"{room.base}/manager"
+
+    def _note_console(self, message) -> None:
+        # The browser reports refused PINs by itself. Everything else is ours.
+        if message.type == "error" and "status of 4" not in message.text:
+            self.problems.append(f"console: {message.text}")
+
+    def _note_request(self, url: str, base: str) -> None:
+        if not url.startswith((base, "data:", "blob:")):
+            self.problems.append(f"left the room: {url}")
+
+    def open(self) -> Page:
+        self.page.goto(self.url)
+        return self.page
+
+    def close(self, name: str) -> None:
+        check(not self.problems, f"{name}: nothing went wrong in the browser ({self.problems[:3]})")
+        self.context.close()
+
+
+def button(page: Page, name: str):
+    return page.get_by_role("button", name=name, exact=True)
+
+
+def type_pin(page: Page, pin: str) -> None:
+    page.keyboard.type(pin)
+    page.keyboard.press("Enter")
+
+
+def shows(page: Page, text: str, timeout: int = SOON_MS) -> bool:
+    try:
+        expect(page.get_by_text(text, exact=True).first).to_be_visible(timeout=timeout)
+    except AssertionError:
+        return False
+    return True
+
+
+def until(page: Page, expression: str, seconds: float) -> object:
+    """Ask again until it is true. The page forbids the way Playwright waits."""
+    deadline = time.monotonic() + seconds
+    while not (value := page.evaluate(expression)) and time.monotonic() < deadline:
+        page.wait_for_timeout(50)
+    return value
+
+
+def private_things(page: Page, names: list[str]) -> list[str]:
+    """What a stranger could read: names anywhere in the page, and planet pictures."""
+    html = page.content()
+    found = [name for name in names if name in html]
+    pictures = page.locator("img[src^='blob:'], img[src*='uploads']").count()
+    return found + [f"{pictures} pictures"] * bool(pictures)
+
+
+def first_use(browser: Browser, room: Room) -> None:
+    print("\nfirst use")
+    desk = Desk(browser, room)
+    page = desk.open()
+    check(shows(page, "Choose a PIN"), "a new computer asks for a PIN")
+
+    type_pin(page, "123456")
+    check(shows(page, "Type it again"), "the PIN is asked twice")
+    type_pin(page, "123456")
+    check(
+        shows(page, "This PIN is too easy to guess. Choose another one."),
+        "an easy PIN is refused with a reason",
+    )
+    type_pin(page, PIN)
+    type_pin(page, OTHER_PIN)
+    check(shows(page, "The two PINs are different. Start again."), "a slip is noticed")
+
+    for digit in PIN:
+        button(page, digit).click()
+    button(page, "Open").click()
+    type_pin(page, PIN)
+    check(
+        shows(page, "No planets yet — kids can start drawing!"),
+        "the right PIN opens the page, by mouse and by keyboard",
+    )
+    desk.close("first use")
+
+
+def planets(browser: Browser, room: Room) -> None:
+    print("\nplanets")
+    desk = Desk(browser, room)
+    page = desk.open()
+    check(shows(page, "Type your PIN"), "a new window asks for the PIN")
+    type_pin(page, PIN)
+    expect(page.get_by_role("heading", name="No planets yet")).to_be_visible()
+
+    oceana = room.upload("Océana", colour=(30, 111, 217))
+    check(shows(page, "Océana"), "a planet from a tablet appears within five seconds")
+    lava = room.upload("Lave", colour=(62, 39, 35), style="cratered")
+    room.upload(TRICKY_NAME, colour=(255, 214, 0))
+    check(shows(page, TRICKY_NAME), "a name made of code is shown as a name")
+    check(shows(page, "3 planets on the wall"), "the planets are counted")
+
+    page.get_by_role("button", name="Océana Classic").click()
+    check(
+        page.get_by_role("heading", name="Océana").is_visible(), "the picked planet is shown large"
+    )
+    finished = "document.querySelector('.chosen img[src^=\"blob:\"]')?.naturalWidth > 0"
+    check(bool(until(page, finished, 15)), "its picture is there")
+
+    button(page, "Print the card").click()
+    printed = until(page, "window.kgPrinted", 20) or {}
+    check(printed.get("width") == 1600, f"printing opens with the finished card ({printed})")
+    check("Océana" in printed.get("title", ""), "the print job has the planet's name")
+    check(page.locator(".card-to-print img").count() == 0, "the card is gone after printing")
+
+    with page.expect_download(timeout=60_000) as saved:
+        button(page, "Save for 3D printing").click()
+    download = saved.value
+    size = download.path().stat().st_size
+    check(size > 100_000, f"the 3D file is complete ({size // 1024} KB)")
+    check(
+        download.suggested_filename == f"Oc_ana_{oceana}.stl"
+        or re.fullmatch(rf"Oc.ana_{oceana}\.stl", download.suggested_filename) is not None,
+        f"the 3D file is named after the planet ({download.suggested_filename})",
+    )
+
+    button(page, "Remove this planet").click()
+    question = page.get_by_role("dialog")
+    check(
+        "“Océana” will leave" in question.inner_text(), "removing a planet asks first, with its name"
+    )
+    page.keyboard.press("Escape")
+    check("Océana" in room.names(), "Escape keeps the planet")
+    button(page, "Remove this planet").click()
+    question.get_by_role("button", name="Remove", exact=True).click()
+    check(shows(page, "Removed “Océana”"), "removing says what was removed")
+    check("Océana" not in room.names(), "the planet left the room")
+
+    room.remove_from_the_tablet(lava)
+    try:
+        expect(page.get_by_role("button", name="Lave")).to_have_count(0, timeout=SOON_MS)
+        gone = True
+    except AssertionError:
+        gone = False
+    check(gone, "a planet removed on the tablet disappears within five seconds")
+
+    room.upload("Jungle", colour=(0, 105, 92))
+    shows(page, "Jungle")
+    button(page, "Erase the names").click()
+    question.get_by_role("button", name="Erase the names", exact=True).click()
+    check(shows(page, "Planet names cleared"), "erasing the names is confirmed")
+    check(room.names() == ["", ""], f"the planets stay without a name ({room.names()})")
+    check("Jungle" not in page.content(), "no name is left on the page")
+
+    button(page, "Clear all").click()
+    check(
+        "This deletes all 2 planet(s)" in question.inner_text(), "clearing the wall asks first"
+    )
+    button(page, "Keep them").click()
+    check(len(room.names()) == 2, "“Keep them” keeps them")
+    button(page, "Clear all").click()
+    question.get_by_role("button", name="Clear all", exact=True).click()
+    check(shows(page, "No planets yet — kids can start drawing!"), "the wall can be emptied")
+    desk.close("planets")
+
+
+def language(browser: Browser, room: Room) -> None:
+    print("\nlanguage")
+    desk = Desk(browser, room)
+    page = desk.open()
+    button(page, "Switch between English and French").click()
+    check(shows(page, "Tapez votre NIP"), "the PIN screen speaks French")
+    type_pin(page, PIN)
+    check(
+        shows(page, "Aucune planète pour le moment — les enfants peuvent commencer à dessiner\u00a0!"),
+        "the page speaks French",
+    )
+    check(page.locator("html").get_attribute("lang") == "fr", "the browser knows the language")
+    page.reload()
+    check(shows(page, "Planètes"), "the choice is remembered")
+    desk.close("language")
+
+
+def keyboard_only(browser: Browser, room: Room) -> None:
+    print("\nkeyboard only")
+    room.upload("Tourbillon", colour=(26, 35, 126))
+    room.upload("Pois-Pois", colour=(250, 250, 250))
+    desk = Desk(browser, room)
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, PIN)
+    shows(page, "Tourbillon")
+
+    def reach(name: str, limit: int = 40) -> bool:
+        for _ in range(limit):
+            page.keyboard.press("Tab")
+            focused = page.evaluate(
+                "document.activeElement?.getAttribute('aria-label') || document.activeElement?.innerText || ''"
+            )
+            if focused.strip().split("\n")[0] == name:
+                return True
+        return False
+
+    check(reach("Tourbillon"), "Tab reaches a planet")
+    outline = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
+    check(outline not in ("none", ""), "the focus is visible")
+    page.keyboard.press("Enter")
+    check(reach("Remove this planet", limit=4), "picking a planet leads straight to its tools")
+    page.keyboard.press("Enter")
+    first = page.evaluate("document.activeElement?.innerText")
+    check(first == "Cancel", f"the question starts on the safe answer ({first})")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    check(shows(page, "Removed “Tourbillon”"), "a planet can be removed without a mouse")
+    desk.close("keyboard")
+
+
+def zoomed(browser: Browser, room: Room) -> None:
+    print("\n200 % zoom")
+    desk = Desk(browser, room)
+    # A browser at 200 % on a 1280 x 800 screen lays the page out in half of it.
+    desk.page.set_viewport_size({"width": 640, "height": 400})
+    page = desk.open()
+
+    def fits(where: str) -> None:
+        wide = page.evaluate(
+            """() => [...document.querySelectorAll('button, h1, h2, p, img')]
+                .filter((item) => item.checkVisibility())
+                .filter((item) => { const box = item.getBoundingClientRect();
+                  return box.left < -1 || box.right > innerWidth + 1; })
+                .map((item) => item.innerText || item.alt || item.className)"""
+        )
+        sideways = page.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
+        check(not wide and not sideways, f"{where}: nothing is cut off sideways ({wide[:3]})")
+
+    shows(page, "Type your PIN")
+    fits("the PIN screen")
+    type_pin(page, PIN)
+    shows(page, "Pois-Pois")
+    fits("the planets")
+    page.get_by_role("button", name="Pois-Pois").click()
+    check(
+        page.get_by_role("heading", name="Pois-Pois").is_visible()
+        and page.evaluate("document.querySelector('.chosen').getBoundingClientRect().top < 40"),
+        "picking a planet brings its tools into view",
+    )
+    button(page, "Remove this planet").click()
+    fits("the question")
+    page.keyboard.press("Escape")
+    small = page.evaluate(
+        """() => [...document.querySelectorAll('button')]
+            .filter((item) => item.checkVisibility())
+            .filter((item) => item.getBoundingClientRect().height < 47.5)
+            .map((item) => item.innerText || item.getAttribute('aria-label'))"""
+    )
+    check(not small, f"every button is at least 48 pixels high ({small})")
+    desk.close("zoom")
+
+
+def one_picture_on_both_screens(browser: Browser, room: Room) -> None:
+    print("\nthe wall shows this screen too")
+    desk = Desk(browser, room, two_screens=False)
+    page = desk.open()
+    warning = "The wall may be showing this screen too"
+    check(shows(page, warning), "one picture for both screens is noticed")
+    check(not private_things(page, ["Pois-Pois"]), "nothing private is shown meanwhile")
+
+    page.evaluate("window.kgTwoScreens = true")
+    check(shows(page, "Type your PIN"), "the page goes on once the screens are extended")
+    type_pin(page, PIN)
+    shows(page, "Pois-Pois")
+    page.evaluate("window.kgTwoScreens = false")
+    check(shows(page, warning), "going back to one picture is noticed on an open page")
+    check(not private_things(page, ["Pois-Pois"]), "the names and pictures are gone at once")
+
+    button(page, "No projector is connected").click()
+    check(shows(page, "Pois-Pois"), "without a projector the page can be used on one screen")
+    desk.close("one picture")
+
+
+def locking(browser: Browser, room: Room) -> None:
+    print("\nlock")
+    desk = Desk(browser, room)
+    desk.page.clock.install()
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, PIN)
+    shows(page, "Pois-Pois")
+
+    button(page, "Lock").click()
+    check(shows(page, "Type your PIN"), "the lock button locks")
+    check(not private_things(page, ["Pois-Pois"]), "a locked page holds no name and no picture")
+    page.reload()
+    check(shows(page, "Type your PIN"), "a reload does not open it")
+
+    type_pin(page, PIN)
+    shows(page, "Pois-Pois")
+    page.clock.run_for(9 * 60 * 1000)
+    check(page.get_by_text("Pois-Pois").first.is_visible(), "after nine minutes it is still open")
+    # The clock below jumps, so the server's answer has to come first.
+    with page.expect_response("**/api/manager-page/activity"):
+        page.mouse.click(600, 20)
+    page.wait_for_timeout(200)
+    page.clock.run_for(9 * 60 * 1000)
+    check(page.get_by_text("Pois-Pois").first.is_visible(), "using it starts the ten minutes again")
+    page.clock.run_for(61 * 1000)
+    check(shows(page, "Type your PIN"), "after ten minutes without use it locks by itself")
+    check(not private_things(page, ["Pois-Pois"]), "and shows no name and no picture")
+    refused = page.evaluate("fetch('/api/admin/room-health').then((answer) => answer.status)")
+    check(refused == 403, f"the server locked it too ({refused})")
+    desk.close("lock")
+
+
+def wrong_pins(browser: Browser, room: Room) -> None:
+    print("\nwrong PINs")
+    desk = Desk(browser, room)
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, OTHER_PIN)
+    check(shows(page, "This is not the right PIN. Tries left: 4."), "a wrong PIN says what is left")
+    for left in (3, 2, 1):
+        type_pin(page, OTHER_PIN)
+        shows(page, f"This is not the right PIN. Tries left: {left}.")
+    type_pin(page, OTHER_PIN)
+    check(shows(page, "Wait a little"), "the fifth wrong PIN makes the page wait")
+    left = page.get_by_text(re.compile(r"Try again in \d:\d\d")).first
+    check(left.is_visible(), "the page says how long")
+    page.reload()
+    check(shows(page, "Wait a little"), "a reload does not end the wait")
+    check(button(page, "1").count() == 0, "nobody can type meanwhile")
+    check(
+        page.get_by_text("scripts/reset_manager_pin.sh").is_visible(),
+        "the page says what to do about a forgotten PIN",
+    )
+    desk.close("wrong PINs")
+
+
+def main() -> int:
+    with Room() as room, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=chromium_executable())
+        for scenario in (
+            first_use,
+            planets,
+            language,
+            keyboard_only,
+            zoomed,
+            one_picture_on_both_screens,
+            locking,
+            wrong_pins,
+        ):
+            scenario(browser, room)
+        browser.close()
+    if FAILURES:
+        print(f"\n{len(FAILURES)} check(s) failed:")
+        for failure in FAILURES:
+            print(f"  - {failure}")
+        return 1
+    print("\nThe manager page works.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

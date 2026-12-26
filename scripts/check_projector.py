@@ -130,6 +130,10 @@ def drawing_manifest_bytes(background: str) -> bytes:
 class Server:
     """Disposable local FastAPI server used by projector browser contracts."""
 
+    #: A check can run the server another way, and send as another client.
+    environment: dict[str, str] = {}
+    headers: dict[str, str] = {}
+
     def __init__(self) -> None:
         self.port = free_port()
         self.root = Path(tempfile.mkdtemp(prefix="kg-projector-"))
@@ -150,6 +154,7 @@ class Server:
             "ENVIRONMENT": "development",
             "ADVERTISE": "false",
             "INSECURE_DEV": "1",
+            **self.environment,
         }
         self._log = tempfile.NamedTemporaryFile(  # noqa: SIM115 - closed in __exit__
             mode="w+", suffix=".log", prefix="kg-server-", delete=False
@@ -223,6 +228,7 @@ class Server:
                 ),
             },
             data={"name": name, **design},
+            headers=self.headers,
             timeout=10,
         )
         response.raise_for_status()

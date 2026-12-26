@@ -222,6 +222,18 @@ refuses_sudo() {
   grep -q 'without sudo' "$tmp/out" || fail "The reason was not said."
 }
 
+forgets_the_manager_pin() {
+  fresh_room
+  local state="$room/pi-server/state"
+  echo '{"pin_hash": "x"}' >"$state/manager-page.json"
+  echo '{}' >"$state/galaxy_behavior.json"
+  bash "$room/scripts/reset_manager_pin.sh" >"$tmp/out" 2>&1
+  [[ ! -e "$state/manager-page.json" && -e "$state/galaxy_behavior.json" ]]
+  grep -q "choose a new one" "$tmp/out"
+  bash "$room/scripts/reset_manager_pin.sh" >"$tmp/out" 2>&1
+  grep -q "has no PIN yet" "$tmp/out"
+}
+
 explains_files_of_another_account() {
   fresh_room
   touch "$FAKE/internet"
@@ -521,6 +533,7 @@ scenario "the program runs as the owner of the room files" runs_as_the_owner_of_
 scenario "setup refuses sudo" refuses_sudo
 scenario "setup explains files of another account" explains_files_of_another_account
 scenario "setup never stops another program" leaves_other_programs_alone
+scenario "a forgotten manager PIN can be chosen again" forgets_the_manager_pin
 scenario "setup restarts the signer" restarts_the_signer
 scenario "setup restarts the signer under systemd" restarts_the_signer systemd
 scenario "setup says when tablets cannot be linked" says_when_tablets_cannot_be_linked

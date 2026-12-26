@@ -53,7 +53,7 @@ lint-shell:
 		scripts/prepare_kid_tablet.sh scripts/prepare_manager_tablet.sh \
 		scripts/build_tablets.sh scripts/setup_host.sh scripts/check_room.sh \
 		scripts/backup_room.sh scripts/restore_room.sh scripts/update_room.sh \
-		scripts/clear_planet_names.sh \
+		scripts/clear_planet_names.sh scripts/reset_manager_pin.sh \
 		scripts/rollback_room.sh scripts/production_certs.sh \
 		scripts/check_production_certs.sh scripts/enroll_tablet.sh \
 		scripts/create_tablet_keystore.sh \
@@ -91,6 +91,8 @@ arch:
 		pi-server/static/index.html \
 		pi-server/static/galaxy.js \
 		pi-server/static/projector/ \
+		pi-server/static/manager/index.html \
+		pi-server/static/manager/manager.css \
 		|| { echo "FAIL: static assets reference remote resources"; exit 1; }
 	@echo "All architecture boundaries hold."
 
@@ -126,6 +128,7 @@ check-projector:
 	python3 scripts/check_projector.py
 	python3 scripts/check_seasonal_themes.py
 	python3 scripts/check_projector_reconnect.py
+	python3 scripts/check_manager_page.py
 
 check-render-math:
 	@command -v node >/dev/null || { echo "node required"; exit 1; }

@@ -62,6 +62,13 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- **The manager tools on the room computer.** Open
+  `http://127.0.0.1:8000/manager` on that computer and choose a PIN: see,
+  print, save for 3D printing and remove planets, erase the names, or clear the
+  wall. No app, cable or tablet is needed. The page exists only on that
+  computer, locks after 10 minutes without use, and stays hidden when the wall
+  would show the same picture. A forgotten PIN is reset with
+  `bash scripts/reset_manager_pin.sh`.
 - The kid and manager apps fit compact Android phones, with layout checks at
   360×640, 360×740, and 412×915. Device Owner kiosk mode stays for dedicated
   wiped tablets.
