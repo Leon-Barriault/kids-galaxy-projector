@@ -62,6 +62,16 @@ class TabletRecord:
     removed_at: datetime | None = None
     public_key_sha256: str | None = None
 
+    @property
+    def is_in_use(self) -> bool:
+        """Whether some tablet holds this card.
+
+        The room's setup makes the first cards ahead, for tablets that are prepared
+        with a cable. Until such a tablet has called, nobody has its card.
+        """
+        made_ahead = self.legacy and self.last_seen_at is None
+        return self.status is TabletStatus.LINKED and not made_ahead
+
 
 def new_enrollment_token() -> str:
     """Return a URL-safe token with at least 256 bits of entropy."""

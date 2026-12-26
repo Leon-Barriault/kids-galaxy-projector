@@ -860,9 +860,13 @@ Un code QR associe une tablette à la salle. Aucun câble USB n’est nécessair
 Le mode verrouillé de la tablette enfant est différent. `provision_kid_tablet.sh` demande encore un effacement d’usine et un câble USB.
 
 1. Sur l’ordinateur de la galaxie, lancez `bash scripts/enroll_tablet.sh --role manager`.
+   La ligne affiche un code de préparation.
 2. Ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur.
+   Tapez le code de préparation et choisissez Tablette de gestion.
 3. Sur la nouvelle tablette de gestion, installez l’app Gestionnaire standard et scannez le code.
-4. Les tablettes suivantes s’ajoutent depuis l’onglet Tablettes de la tablette de gestion.
+   La page dit quand la tablette est associée.
+4. Ajoutez les tablettes suivantes depuis l’onglet Tablettes de la tablette de gestion.
+   La page de gestion sur l’ordinateur a le même onglet.
 
 Le code QR n’apparaît jamais sur le mur du projecteur.
 

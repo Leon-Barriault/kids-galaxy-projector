@@ -84,6 +84,16 @@ button.main { background: var(--gold); color: #2a1700; font-size: 1.2rem; font-w
 .pad .open { background: var(--gold); color: #2a1700; font-size: 1.5rem; }
 .pad .open[disabled] { visibility: hidden; }
 
+/* -------------------------------------------------------- the setup page */
+
+.setup-card { flex: 0 1 34rem; min-width: min(18rem, 100%); padding: 2rem; border-radius: 2.5rem; background: rgb(15 23 64 / .94); display: grid; gap: 1.1rem; font-size: 1.125rem; }
+.setup-card code { padding: .9rem 1.1rem; border-radius: 1rem; background: #0a1030; font: 600 1rem/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
+.setup-card a { min-height: 3.75rem; padding: .5rem 1.25rem; border-radius: 1.9rem; background: var(--gold); color: #2a1700; font-weight: 800; font-size: 1.2rem; text-decoration: none; display: grid; place-items: center; text-align: center; }
+.setup-card a:focus-visible, .setup-card input:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.setup-card input { width: 100%; min-height: 3.75rem; padding: 0 1.25rem; border: 2px solid #3a4a94; border-radius: 1.4rem; background: #131b45; color: inherit; font: 700 1.6rem/1 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+.setup-card .kind { flex-basis: 12rem; }
+.setup-code { width: 100%; padding: 2rem; border-radius: 2.5rem; background: rgb(15 23 64 / .94); display: grid; gap: 1.1rem; justify-items: start; }
+
 /* ------------------------------------------------------------- the tools */
 
 header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; padding: 1rem clamp(1.1rem, 3vw, 2.5rem); background: var(--panel); }

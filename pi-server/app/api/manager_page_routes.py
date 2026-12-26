@@ -15,6 +15,7 @@ from app.api.container import ApiContainer
 from app.api.http_errors import localized
 from app.api.local_page import (
     MANAGER_PAGE_COOKIE,
+    PAGE_POLICY,
     has_own_address,
     require_this_computer,
     sent_by_own_page,
@@ -22,20 +23,6 @@ from app.api.local_page import (
 from app.api.projector_assets import render_projector_page
 
 NO_STORE = {"Cache-Control": "no-store"}
-# Children type the planet names, so this page runs its own scripts and no others.
-PAGE_POLICY = "; ".join(
-    [
-        "default-src 'none'",
-        "script-src 'self'",
-        "style-src 'self'",
-        "img-src 'self' blob: data:",
-        "font-src 'self'",
-        "connect-src 'self'",
-        "base-uri 'none'",
-        "form-action 'none'",
-        "frame-ancestors 'none'",
-    ]
-)
 
 
 class PinRequest(BaseModel):

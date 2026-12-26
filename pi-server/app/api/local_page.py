@@ -15,6 +15,20 @@ from app.config import Settings
 OWN_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
 OWN_PEERS = frozenset({"127.0.0.1", "::1"})
 MANAGER_PAGE_COOKIE = "kids_galaxy_manager"
+# Children type the planet names, so these pages run their own scripts and no others.
+PAGE_POLICY = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self' blob: data:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ]
+)
 
 
 def on_this_computer(request: Request, settings: Settings) -> bool:

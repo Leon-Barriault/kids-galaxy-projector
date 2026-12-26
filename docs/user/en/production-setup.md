@@ -861,9 +861,13 @@ The locked kid-tablet mode is different. `provision_kid_tablet.sh` still needs
 a factory reset and a USB cable.
 
 1. On the galaxy computer, run `bash scripts/enroll_tablet.sh --role manager`.
+   It shows a setup code.
 2. Open `http://127.0.0.1:8000/setup` on that same computer.
+   Type the setup code and choose Manager tablet.
 3. On the new manager tablet, install the standard Manager app and scan the code.
-4. Later tablets can be added from the manager Tablets tab.
+   The page says when the tablet is linked.
+4. Add later tablets from the Tablets tab of the manager tablet.
+   The manager page on the computer has the same tab.
 
 The QR code never appears on the projector wall.
 
