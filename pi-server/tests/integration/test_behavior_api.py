@@ -54,6 +54,7 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
         "planet_rendering": "front-view",
         "calm_mode": True,
         "clean_wall": False,
+        "planet_visits": True,
         "enabled_themes": [
             "default",
             "halloween",
@@ -77,6 +78,7 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
     assert body["effective"]["comets_enabled"] is False
     assert body["effective"]["flyby_asteroids_enabled"] is False
     assert body["effective"]["planet_rendering"] == "front-view"
+    assert body["effective"]["planet_visits"] is True
 
 
 def test_manager_can_configure_theme_region_motion_language_and_space_activity(tmp_path):
@@ -98,6 +100,7 @@ def test_manager_can_configure_theme_region_motion_language_and_space_activity(t
             "flyby_asteroids_enabled": True,
             "flyby_frequency": "rare",
             "planet_rendering": "front-view",
+            "planet_visits": False,
             "enabled_themes": ["default", "halloween", "easter"],
         },
     )
@@ -120,6 +123,7 @@ def test_manager_can_configure_theme_region_motion_language_and_space_activity(t
         "planet_rendering": "front-view",
         "calm_mode": False,
         "clean_wall": False,
+        "planet_visits": False,
     }
 
 
@@ -272,6 +276,17 @@ def test_older_manager_builds_that_omit_planet_rendering_leave_it_alone(tmp_path
 
     assert body["settings"]["planet_rendering"] == chosen
     assert body["effective"]["planet_rendering"] == chosen
+
+
+@pytest.mark.parametrize("chosen", [True, False])
+def test_older_manager_builds_that_omit_planet_visits_leave_them_alone(tmp_path, chosen):
+    client = TestClient(create_app(app_settings(tmp_path)))
+    client.put("/api/behavior", json={"planet_visits": chosen})
+
+    body = client.put("/api/behavior", json={"mode": "auto"}).json()
+
+    assert body["settings"]["planet_visits"] is chosen
+    assert body["effective"]["planet_visits"] is chosen
 
 
 def test_manager_can_enable_calm_mode_and_clean_wall(tmp_path):

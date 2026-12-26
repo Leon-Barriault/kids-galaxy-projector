@@ -124,6 +124,8 @@ class GalaxyBehaviorSettings:
     planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
     calm_mode: bool = True
     clean_wall: bool = False
+    # The camera welcomes a new planet, then visits every planet in turn.
+    planet_visits: bool = True
     enabled_themes: tuple[GalaxyTheme, ...] = DEFAULT_ENABLED_THEMES
 
     @classmethod
@@ -168,6 +170,7 @@ class GalaxyBehavior:
     planet_rendering: PlanetRendering = PlanetRendering.CLASSIC
     calm_mode: bool = True
     clean_wall: bool = False
+    planet_visits: bool = True
 
 
 class SeasonalThemeResolver:
@@ -277,4 +280,5 @@ class SeasonalThemeResolver:
             planet_rendering=settings.planet_rendering,
             calm_mode=settings.calm_mode,
             clean_wall=settings.clean_wall,
+            planet_visits=settings.planet_visits,
         )

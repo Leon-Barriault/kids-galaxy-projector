@@ -119,6 +119,7 @@ def test_behavior_changed_has_its_own_typed_sse_channel():
             "planet_rendering": "front-view",
             "calm_mode": True,
             "clean_wall": False,
+            "planet_visits": True,
         },
     )
 
