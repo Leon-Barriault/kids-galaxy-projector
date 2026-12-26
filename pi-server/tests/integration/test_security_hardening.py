@@ -141,7 +141,7 @@ def test_oversized_content_length_is_rejected_before_the_handler(tmp_path):
     client = _client(tmp_path, authorization_enabled=False, max_file_size=1024)
     response = client.post(
         "/api/upload",
-        content=b"x" * (2 * 1024 * 1024),
+        content=b"x" * (client.app.state.settings.max_request_bytes + 1),
         headers={"Content-Type": "application/octet-stream"},
     )
     assert response.status_code == 413

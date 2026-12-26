@@ -9,10 +9,16 @@ import re
 from app.domain.errors import ValidationError
 
 DRAWING_MANIFEST_VERSION = 1
-MAX_MANIFEST_BYTES = 1024 * 1024
-MAX_STROKES = 512
-MAX_POINTS_PER_STROKE = 8192
+# What a tablet may send. A quarter of an hour without lifting the finger fits,
+# on a tablet that notes it 120 times a second.
+MAX_MANIFEST_BYTES = 3 * 1024 * 1024
+MAX_STROKES = 2048
+MAX_POINTS_RECEIVED = 120_000
+# What the wall and the printer build from. A longer drawing is thinned to fit.
 MAX_TOTAL_POINTS = 32768
+# Half a pixel on a tablet, as a share of the canvas.
+FINEST_DETAIL = 0.0005
+POINTS_PER_RUN = 64
 MAX_CANVAS_DIMENSION = 8192.0
 RGB_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 STROKE_ID = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
@@ -39,6 +45,52 @@ def _stroke_id(value, *, index: int) -> str:
     if not isinstance(value, str) or not STROKE_ID.fullmatch(value.strip()):
         raise ValidationError(message_key="invalid_manifest_stroke_id")
     return value.strip()
+
+
+def _thin(strokes: list[dict]) -> None:
+    """
+    Drop points until the drawing can be built, the least useful ones first.
+
+    A tablet writes down the finger 60 to 120 times a second, and most of those
+    points lie on the line between their neighbours. Refusing the drawing would
+    lose it, and a child cannot know why.
+    """
+    tolerance = FINEST_DETAIL
+    while sum(len(stroke["points"]) for stroke in strokes) > MAX_TOTAL_POINTS:
+        for stroke in strokes:
+            stroke["points"] = _without_extra_points(stroke["points"], tolerance)
+        tolerance *= 3
+
+
+def _without_extra_points(points: list[list[float]], tolerance: float) -> list[list[float]]:
+    """
+    Douglas-Peucker: keep the points a line within ``tolerance`` cannot do without.
+
+    It works on short runs, so a drawing made to be slow cannot hold up the room.
+    """
+    last_point = len(points) - 1
+    keep = {0, last_point}
+    pending = [
+        (start, min(start + POINTS_PER_RUN, last_point))
+        for start in range(0, last_point, POINTS_PER_RUN)
+    ]
+    keep.update(start for start, _ in pending)
+    while pending:
+        first, last = pending.pop()
+        x0, y0 = points[first]
+        dx, dy = points[last][0] - x0, points[last][1] - y0
+        square = dx * dx + dy * dy
+        furthest, where = tolerance * tolerance, None
+        for index in range(first + 1, last):
+            x, y = points[index][0] - x0, points[index][1] - y0
+            part = min(1.0, max(0.0, (x * dx + y * dy) / square)) if square else 0.0
+            away = (x - part * dx) ** 2 + (y - part * dy) ** 2
+            if away > furthest:
+                furthest, where = away, index
+        if where is not None:
+            keep.add(where)
+            pending += [(first, where), (where, last)]
+    return [points[index] for index in sorted(keep)]
 
 
 def normalize_drawing_manifest(raw: bytes | None) -> dict | None:
@@ -105,10 +157,10 @@ def normalize_drawing_manifest(raw: bytes | None) -> dict | None:
             maximum=1.0,
         )
         points = stroke.get("points")
-        if not isinstance(points, list) or not 2 <= len(points) <= MAX_POINTS_PER_STROKE:
+        if not isinstance(points, list) or len(points) < 2:
             raise ValidationError(message_key="invalid_manifest_points")
         total_points += len(points)
-        if total_points > MAX_TOTAL_POINTS:
+        if total_points > MAX_POINTS_RECEIVED:
             raise ValidationError(message_key="too_many_points")
 
         normalized_points: list[list[float]] = []
@@ -129,6 +181,9 @@ def normalize_drawing_manifest(raw: bytes | None) -> dict | None:
                 "points": normalized_points,
             }
         )
+
+    if total_points > MAX_TOTAL_POINTS:
+        _thin(normalized_strokes)
 
     return {
         "version": DRAWING_MANIFEST_VERSION,
