@@ -598,6 +598,19 @@ def locking(browser: Browser, room: Room) -> None:
     check(not private_things(page, ["Pois-Pois"]), "and shows no name and no picture")
     refused = page.evaluate("fetch('/api/admin/room-health').then((answer) => answer.status)")
     check(refused == 403, f"the server locked it too ({refused})")
+
+    type_pin(page, PIN)
+    shows(page, "Pois-Pois")
+    page.goto(f"{room.base}/static/favicon.svg")
+    page.go_back(wait_until="commit")
+    first_look = page.evaluate("document.body?.innerText ?? ''")
+    check("Pois-Pois" not in first_look, "the Back button does not bring the names back by itself")
+
+    # A computer that slept: the time of day moved on, the page's timers did not.
+    shows(page, "Pois-Pois")
+    page.evaluate("Date.now = ((now) => () => now + 11 * 60 * 1000)(Date.now())")
+    page.clock.run_for(5_000)
+    check(shows(page, "Type your PIN"), "a computer that slept too long wakes up locked")
     desk.close("lock")
 
 

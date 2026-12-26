@@ -17,6 +17,7 @@ export class Presence {
     this.onIdle = onIdle;
     this.open = false;
     this.told = 0;
+    this.lockTime = 0;
     const used = () => this.#used();
     for (const sign of ['pointerdown', 'keydown', 'wheel']) {
       document.addEventListener(sign, used, { passive: true, capture: true });
@@ -35,11 +36,15 @@ export class Presence {
     clearTimeout(this.timer);
   }
 
+  /** A timer stops while the computer sleeps. The time of day does not. */
+  lockIfLate() {
+    if (this.open && Date.now() >= this.lockTime) this.onIdle();
+  }
+
   #lockAt(moment) {
+    this.lockTime = moment;
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      if (this.open) this.onIdle();
-    }, moment - Date.now());
+    this.timer = setTimeout(() => this.lockIfLate(), moment - Date.now());
   }
 
   async #used() {

@@ -22,5 +22,5 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | | | | | |
-| B2 | | | | | |
+| B1 | `feat/manager-page` | 2026-12-26 | | | Waiting for Léon |
+| B2 | `feat/manager-page` | 2026-12-26 | | | On the same branch as B1, so there is one thing to merge |

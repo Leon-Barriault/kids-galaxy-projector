@@ -103,6 +103,7 @@ function lock() {
 
 /** Ask the server what is new. Asking does not count as using the page. */
 async function look() {
+  presence.lockIfLate();
   if (looking) return;
   looking = true;
   const started = turn;
@@ -138,4 +139,12 @@ setInterval(() => {
 }, LOOK_EVERY_MS);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) void look();
+});
+// The Back button can bring back a page as it was left, names and all.
+window.addEventListener('pagehide', () => {
+  screen?.close();
+  page.replaceChildren();
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) window.location.reload();
 });
