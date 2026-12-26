@@ -171,13 +171,13 @@ class Server:
             if self._process.poll() is not None:
                 break
             try:
-                if httpx.get(f"{self.base}/health", timeout=1).status_code == 200:
-                    # The camera stays in the wide view, where these checks look.
-                    # check_planet_visits.py lets it travel.
-                    self.update_behavior(planet_visits=False)
-                    return self
+                answers = httpx.get(f"{self.base}/health", timeout=1).status_code == 200
             except httpx.HTTPError:
-                time.sleep(0.2)
+                answers = False
+            if answers:
+                self.prepare()
+                return self
+            time.sleep(0.2)
 
         self._log.flush()
         detail = Path(self._log.name).read_text(encoding="utf-8", errors="replace").strip()
@@ -185,6 +185,13 @@ class Server:
             "server did not start"
             + (f"; last output:\n{detail[-2000:]}" if detail else " and logged nothing")
         )
+
+    def prepare(self) -> None:
+        """Keep the camera in the wide view, where these checks look.
+
+        check_planet_visits.py lets it travel.
+        """
+        self.update_behavior(planet_visits=False)
 
     def __exit__(self, *_exc: object) -> None:
         if self._process:

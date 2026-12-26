@@ -81,6 +81,9 @@ class Room(Server):
             self.signer.wait()
         super().__exit__(*problem)
 
+    def prepare(self) -> None:
+        """Nobody has to look at a wall here, so nothing is changed beforehand."""
+
     def link_a_tablet(self, token: str) -> None:
         """What the app does after it has scanned the code."""
         key = self.root / "tablet.key"
@@ -370,9 +373,9 @@ def sky(browser: Browser, room: Room) -> None:
         (kept["manual_theme"], kept["planet_rendering"]) == ("night-sky", "front-view"),
         "one change does not undo another",
     )
-    for name in ("Calm sky", "Clean wall", "Asteroid belt", "Asteroid fly-bys"):
+    for name in ("Calm sky", "Clean wall", "Visit each planet", "Asteroid belt", "Asteroid fly-bys"):
         page.get_by_role("switch", name=re.compile(f"^{name}")).click()
-    after = {**kept, "calm_mode": False, "clean_wall": True}
+    after = {**kept, "calm_mode": False, "clean_wall": True, "planet_visits": False}
     after |= {"asteroid_belt_enabled": True, "flyby_asteroids_enabled": True}
     check(eventually(lambda: room.settings() == after), "quick presses all arrive")
 
