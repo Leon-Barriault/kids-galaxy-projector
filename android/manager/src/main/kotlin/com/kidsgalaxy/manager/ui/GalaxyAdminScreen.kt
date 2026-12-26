@@ -86,6 +86,7 @@ fun GalaxyAdminScreen(
     onPlanetRenderingChange: (String) -> Unit,
     onCalmModeChange: (Boolean) -> Unit,
     onCleanWallChange: (Boolean) -> Unit,
+    onPlanetVisitsChange: (Boolean) -> Unit,
 ) {
     val settings = state.behaviorSettings
     LazyColumn(
@@ -119,6 +120,7 @@ fun GalaxyAdminScreen(
                 enabled = !state.isBehaviorLoading && !state.isUpdatingBehavior,
                 onCalmModeChange = onCalmModeChange,
                 onCleanWallChange = onCleanWallChange,
+                onPlanetVisitsChange = onPlanetVisitsChange,
             )
         }
         item {
@@ -222,6 +224,7 @@ private fun WallMotionCard(
     enabled: Boolean,
     onCalmModeChange: (Boolean) -> Unit,
     onCleanWallChange: (Boolean) -> Unit,
+    onPlanetVisitsChange: (Boolean) -> Unit,
 ) {
     SettingsCard(
         title = stringResource(R.string.calm_sky),
@@ -240,6 +243,13 @@ private fun WallMotionCard(
             checked = settings.cleanWall,
             enabled = enabled,
             onCheckedChange = onCleanWallChange,
+        )
+        ToggleSetting(
+            title = stringResource(R.string.planet_visits),
+            subtitle = stringResource(R.string.planet_visits_hint),
+            checked = settings.planetVisits,
+            enabled = enabled,
+            onCheckedChange = onPlanetVisitsChange,
         )
     }
 }

@@ -158,6 +158,7 @@ class MainActivity : ComponentActivity() {
                             onPlanetRenderingChange = managerViewModel::setPlanetRendering,
                             onCalmModeChange = managerViewModel::setCalmMode,
                             onCleanWallChange = managerViewModel::setCleanWall,
+                            onPlanetVisitsChange = managerViewModel::setPlanetVisits,
                             onRefreshRoomHealth = managerViewModel::refreshRoomHealth,
                         )
                     }

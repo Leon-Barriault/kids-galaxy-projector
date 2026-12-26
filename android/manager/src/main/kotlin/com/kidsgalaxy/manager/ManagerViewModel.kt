@@ -317,6 +317,10 @@ class ManagerViewModel(
         updateBehavior { it.copy(cleanWall = enabled) }
     }
 
+    fun setPlanetVisits(enabled: Boolean) {
+        updateBehavior { it.copy(planetVisits = enabled) }
+    }
+
     fun refreshRoomHealth() {
         viewModelScope.launch {
             _uiState.update { it.copy(isRoomHealthLoading = true) }

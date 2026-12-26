@@ -109,6 +109,7 @@ class CompactManagerLayoutTest {
                         onPlanetRenderingChange = {},
                         onCalmModeChange = {},
                         onCleanWallChange = {},
+                        onPlanetVisitsChange = {},
                         onRefreshRoomHealth = {},
                     )
                 }

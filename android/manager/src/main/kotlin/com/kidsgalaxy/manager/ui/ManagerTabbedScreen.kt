@@ -54,6 +54,7 @@ fun ManagerTabbedScreen(
     onPlanetRenderingChange: (String) -> Unit,
     onCalmModeChange: (Boolean) -> Unit,
     onCleanWallChange: (Boolean) -> Unit,
+    onPlanetVisitsChange: (Boolean) -> Unit,
     onRefreshRoomHealth: () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -142,6 +143,7 @@ fun ManagerTabbedScreen(
                     onPlanetRenderingChange = onPlanetRenderingChange,
                     onCalmModeChange = onCalmModeChange,
                     onCleanWallChange = onCleanWallChange,
+                    onPlanetVisitsChange = onPlanetVisitsChange,
                 )
             } else if (selectedTab == 2) {
                 RoomHealthScreen(
