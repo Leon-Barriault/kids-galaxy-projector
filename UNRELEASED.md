@@ -25,9 +25,10 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   checksums, and assemble signed release APKs on every pull request.
 - CI audits pinned Python dependencies with pip-audit. Dependabot watches
   GitHub Actions, pip, Gradle, and Docker.
-- Projector WebGL acceptance runs as three parallel shards behind the existing
-  `Manifest-driven WebGL acceptance` check. CI test, Docker, certificate, and
-  Android jobs start without waiting for lint, and stale pull-request runs
+- A pull request takes one quick look at the wall and at the setup and manager
+  pages. The long checks of the wall play at night, before a release, and with a
+  button. When a night is red, GitHub opens an issue. CI test, Docker, certificate,
+  and Android jobs start without waiting for lint, and stale pull-request runs
   cancel automatically.
 
 ### Changed

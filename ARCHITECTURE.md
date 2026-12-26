@@ -157,8 +157,9 @@ Rules for future work:
 5. Keep every projector runtime asset self-hosted. `make arch`, main CI and
    Projector CI scan `index.html`, `galaxy.js`, and `static/projector/` for
    public-network references.
-6. Run the browser/WebGL contracts for visual changes. The core
-   `check_projector.py` smoke contract is a required Projector CI step.
+6. Run the browser/WebGL contracts for visual changes with
+   `make check-projector`. A pull request only runs the core `check_projector.py`
+   smoke contract.
 
 This gives the projector an enforceable boundary while allowing the remaining
 runtime-extension debt to be reduced safely, stage by stage.
@@ -178,8 +179,9 @@ runtime-extension debt to be reduced safely, stage by stage.
 | Projector browser/WebGL | `scripts/check_projector.py` and focused renderer checks | slower | Real scene boot, kid geometry, coverage, ring/body fidelity |
 
 Run the normal application gates with `make verify`. Run the projector contract
-locally with `make check-projector`; Projector CI runs the browser contracts on
-every push and pull request to `main`.
+locally with `make check-projector`. Projector CI runs the quick ones on every
+push and pull request to `main`. The long ones play at night and before a release
+([ADR 0007](docs/decisions/0007-long-wall-checks-at-night.md)).
 
 The path from a short-lived branch to a tagged release is defined in
 [BRANCHING.md](BRANCHING.md) and [AI-DLC.md](AI-DLC.md): work opens a pull

@@ -63,10 +63,12 @@ back-merge.
 When Léon decides a version is ready:
 
 1. Confirm the physical checklist in [docs/release-readiness.md](docs/release-readiness.md).
-2. Tag the chosen `main` commit as `vX.Y.Z`.
-3. Move the matching notes from [UNRELEASED.md](UNRELEASED.md) into
+2. In GitHub Actions, open *Long wall checks* and press **Run workflow** for `main`.
+   Wait until it is green.
+3. Tag the chosen `main` commit as `vX.Y.Z`.
+4. Move the matching notes from [UNRELEASED.md](UNRELEASED.md) into
    [CHANGELOG.md](CHANGELOG.md).
-4. Let `publish-image.yml` publish the GHCR image for that tag and for
+5. Let `publish-image.yml` publish the GHCR image for that tag and for
    `latest` on `main`.
 
 There is no `release/x.y.z` branch.
@@ -117,7 +119,8 @@ At minimum:
 - lint and architecture checks must pass;
 - server-side unit and integration tests must pass;
 - Android builds and JVM tests must pass;
-- projector/WebGL checks must pass when projector behavior changes;
+- projector/WebGL checks must pass when projector behavior changes, the long ones
+  on your computer before the pull request (`make check-projector`);
 - certificate/security checks must pass when transport or deployment changes;
 - English and French catalogs and user guides must stay in parity;
 - a room update to a tag still needs the physical-device and deployment

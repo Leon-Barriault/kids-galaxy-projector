@@ -1,0 +1,111 @@
+# The long checks play every shape, theme, visit and picture of the wall, and a busy
+# day, in a real browser. GitHub's computer has no graphics card and needs about ten
+# minutes for that. So they play at night, and no pull request waits for them.
+#
+# "Run workflow" plays them now, for any branch. They must be green on main before a
+# version is tagged. See docs/decisions/0007-long-wall-checks-at-night.md.
+
+name: Long wall checks
+
+on:
+  schedule:
+    - cron: "23 7 * * *" # 02:23 in Montreal, 03:23 in summer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  news:
+    name: Did the wall change?
+    runs-on: ubuntu-latest
+    outputs:
+      play: ${{ steps.look.outputs.play }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 100
+      - name: Look at the last day
+        id: look
+        env:
+          ASKED_BY: ${{ github.event_name }}
+        run: |
+          new="$(git log --first-parent --since='25 hours ago' --format=%h -- pi-server scripts)"
+          play=false
+          if [ "$ASKED_BY" = workflow_dispatch ] || [ -n "$new" ]; then play=true; fi
+          echo "play=$play" >> "$GITHUB_OUTPUT"
+          echo "New since last night: ${new:-nothing}. Play the long checks: $play."
+
+  wall:
+    name: Wall (${{ matrix.part }})
+    needs: news
+    if: needs.news.outputs.play == 'true'
+    # See projector-ci.yml for why this is not ubuntu-latest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: pictures and a busy day
+            commands: |
+              python scripts/check_webgl_export_snapshot.py
+              python scripts/check_ring_color_fidelity.py
+              python scripts/check_wall_memory.py
+          - part: painting and visits
+            commands: |
+              python scripts/check_projector_live_after_snapshot.py
+              python scripts/check_manifest_stroke_projection.py
+              python scripts/check_graphics_recovery.py
+              python scripts/check_planet_visits.py
+          - part: themes and light
+            commands: |
+              python scripts/check_seasonal_themes.py
+              python scripts/check_spherical_projection_and_astronauts.py
+              python scripts/check_projector_snapshot_framing.py
+              python scripts/check_front_view_rendering.py
+              python scripts/check_stroke_edges.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up the browser
+        uses: ./.github/actions/browser
+      - name: Play the checks
+        run: |
+          set -euo pipefail
+          ${{ matrix.commands }}
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wall ${{ matrix.part }}
+          path: artifacts/*.png
+          if-no-files-found: ignore
+
+  tell:
+    name: Say that the night was red
+    needs: wall
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue, or add to the one that is open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: The long wall checks are red
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "in:title \"$TITLE\"" --json url --jq '.[0].url // empty')"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Red again last night: $RUN"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "Last night: $RUN
+
+          Something that was merged yesterday may have broken the wall. Repair it before
+          the next version is tagged, and close this issue when the checks are green."
+          fi
