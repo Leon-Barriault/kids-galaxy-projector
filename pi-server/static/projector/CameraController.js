@@ -39,6 +39,12 @@ export class CameraController {
     this.controls.update();
   }
 
+  /** Draw a share of the full width and height; the picture still fills the wall. */
+  setSharpness(sharpness) {
+    this.renderer.userData.kidsGalaxySharpness = sharpness;
+    this.onResize();
+  }
+
   onResize() {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.fov = galleryFov(this.camera.aspect);

@@ -121,6 +121,7 @@ by Projector CI.
 | `projector/CameraController.js`, `GalleryView.js` | Camera and OrbitControls behavior, and where the wall looks from |
 | `projector/PlanetLoader.js`, `PlanetAnimator.js` | Planet loading, lifecycle and animation, and the three shared orbits |
 | `projector/OrbitLines.js` | One line per shared orbit, bright behind each planet on it |
+| `projector/PictureRate.js` | Lowers the sharpness of the wall on a computer that cannot keep up (three-free) |
 | `projector/ProjectorBehaviorController.js` | Runtime display/behavior policy |
 | `projector/ManifestStrokeSurface.js` | Every planet body: material, raised bevelled geometry, surface-ready hooks |
 | `projector/ManifestMaps.js`, `ManifestMapsWorker.js`, `ManifestMapsClient.js` | Surface maps built from the drawing manifest, off the main thread (three-free) |

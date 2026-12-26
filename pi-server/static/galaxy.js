@@ -14,6 +14,7 @@ import { CelebrationEffect } from './projector/CelebrationEffect.js';
 import { applyDesktopVisualUpgrade } from './projector/DesktopVisualUpgrade.js';
 import { GalaxyEnvironment } from './projector/GalaxyEnvironment.js';
 import { GalaxyScene } from './projector/GalaxyScene.js';
+import { PictureRate } from './projector/PictureRate.js';
 import { PlanetAnimator } from './projector/PlanetAnimator.js';
 import { PlanetLoader } from './projector/PlanetLoader.js';
 import { installPlanetRenderPipeline } from './projector/PlanetRenderPipeline.js';
@@ -120,8 +121,13 @@ behaviorController.onPlanetRenderingChange((rendering) =>
 );
 
 const timer = new THREE.Timer();
+// A computer that cannot keep up gets a slightly softer wall, never a jerky one.
+const pictureRate = new PictureRate({
+  setSharpness: (sharpness) => cameraController.setSharpness(sharpness),
+});
 
-function animate() {
+function animate(timestamp) {
+  pictureRate.tick(timestamp);
   const t = timer.getElapsed();
   galaxyScene.update(t);
   environment.update(t);
@@ -160,6 +166,7 @@ window.kidsGalaxy = {
     buildWatcher,
     shuttlePointer,
     lifecycle,
+    pictureRate,
   },
 };
 

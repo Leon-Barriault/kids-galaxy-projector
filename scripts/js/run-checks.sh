@@ -47,6 +47,7 @@ cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/ArrivalPresentation.js" "${projector}/ScreenWakeLock.js" \
    "${projector}/GalleryView.js" "${projector}/SaturnPlanetRings.js" \
    "${projector}/PaintedColour.js" "${projector}/PlanetBody.js" \
+   "${projector}/PictureRate.js" \
    "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"
 
@@ -85,6 +86,7 @@ for check in check_relief_geometry.mjs check_studio_environment.mjs \
              check_shuttle_pointer.mjs check_christmas_visuals.mjs \
              check_orbit_lanes.mjs check_wall_presentation.mjs \
              check_stroke_replay.mjs check_painted_strokes.mjs \
+             check_picture_rate.mjs \
              check_wall_stays_current.mjs \
              derive_tone_exposure.mjs; do
   echo "=============================================================="

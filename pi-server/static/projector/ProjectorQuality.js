@@ -33,11 +33,13 @@ export function applyDesktopRenderBudget(
   height,
   devicePixelRatio = 1,
 ) {
-  const pixelRatio = renderPixelRatioForViewport(width, height, devicePixelRatio);
+  renderer.userData ??= {};
+  // PictureRate.js lowers this on a computer that cannot keep up.
+  const sharpness = renderer.userData.kidsGalaxySharpness ?? 1;
+  const pixelRatio = renderPixelRatioForViewport(width, height, devicePixelRatio) * sharpness;
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(width, height);
 
-  renderer.userData ??= {};
   renderer.userData.kidsGalaxyQualityProfile = 'laptop-high';
   renderer.userData.kidsGalaxyRenderScale = pixelRatio;
   renderer.userData.kidsGalaxyInternalWidth = Math.round(width * pixelRatio);

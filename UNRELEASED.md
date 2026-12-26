@@ -44,6 +44,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - **A new room shows planets "Like the drawing".** A room that saved its settings
   keeps its look, and an older manager tablet that does not know the setting now
   leaves it alone instead of switching to Classic.
+- **The wall stays smooth on a slower computer.** When too many pictures come
+  late, it is drawn with a few pixels less, step by step, and the pixels come
+  back when the computer has cooled down. The words stay sharp.
 - Local Docker / `INSECURE_DEV` starts now mint a self-signed CA and server
   certificate when none exist or the local cards are expired, so Manager QR
   enrollment works on a laptop bench. Secure rooms still refuse missing or
