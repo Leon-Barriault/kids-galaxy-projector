@@ -21,5 +21,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "KidsGalaxy"
 include(":connection")
+include(":look")
 include(":app")
 include(":manager")
