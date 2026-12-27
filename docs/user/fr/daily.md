@@ -195,7 +195,7 @@ Elle n’est pas verrouillée.
    Vérifiez que le serveur, le mur et les tablettes sont indiqués.
    Un point orange sur cet onglet veut dire que le mur ou le PC est à vérifier.
 
-   **Ce que vous devez voir.** Le serveur de la galaxie est accessible.
+   **Ce que vous devez voir.** Le serveur du système est accessible.
 
    **Sinon.** Vérifiez le PC, le Wi-Fi et la page du mur.
 

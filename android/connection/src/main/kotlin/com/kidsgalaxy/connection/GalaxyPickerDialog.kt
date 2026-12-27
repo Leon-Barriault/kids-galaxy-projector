@@ -105,7 +105,7 @@ fun GalaxyPickerDialog(
             if (result.reachable) {
                 onSelect(target)
             } else {
-                discoveryError = resources.probeMessage(result)
+                discoveryError = resources.probeMessage(result, target.baseUrl)
             }
         }
     }
@@ -204,7 +204,7 @@ fun GalaxyPickerDialog(
                             if (result.reachable) {
                                 onSelect(target)
                             } else {
-                                manualError = resources.probeMessage(result)
+                                manualError = resources.probeMessage(result, target.baseUrl)
                             }
                         }
                     },
@@ -227,13 +227,17 @@ fun GalaxyPickerDialog(
     )
 }
 
-private fun Resources.probeMessage(result: GalaxyVerification): String =
+private fun Resources.probeMessage(
+    result: GalaxyVerification,
+    baseUrl: String,
+): String =
     when (result.problem) {
         ProbeProblem.HTTP_STATUS ->
             getString(R.string.galaxy_answered_http, result.statusCode ?: 0)
         ProbeProblem.NOT_A_GALAXY -> getString(R.string.galaxy_not_projector)
         ProbeProblem.INVALID_ADDRESS -> getString(R.string.invalid_galaxy_address)
-        ProbeProblem.UNREACHABLE, null -> getString(R.string.galaxy_could_not_be_reached)
+        ProbeProblem.UNREACHABLE, null ->
+            getString(unreachableMessage(baseUrl))
     }
 
 private fun Resources.discoveryMessage(failure: DiscoveryFailure): String =

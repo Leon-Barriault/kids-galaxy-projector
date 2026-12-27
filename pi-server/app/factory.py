@@ -99,6 +99,12 @@ def create_app(
             ensure_local_dev_certificates(settings.cert_dir)
         except (OSError, RuntimeError):
             logger.exception("Local development certificates could not be prepared")
+        logger.warning(
+            "INSECURE_DEV is on. Local Compose publishes port 8000 on "
+            "PI_SERVER_BIND (default 127.0.0.1). The emulator uses 10.0.2.2. "
+            "Set PI_SERVER_BIND=0.0.0.0 for a real tablet on Wi-Fi. "
+            "A field room uses docker-compose.secure.yml and keeps FastAPI on loopback."
+        )
     if certificate_signer is None:
         if settings.enroll_signer_socket:
             certificate_signer = UnixSocketCertificateSigner(

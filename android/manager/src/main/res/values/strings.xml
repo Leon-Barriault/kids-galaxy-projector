@@ -3,8 +3,8 @@
     <string name="app_name">Kids Galaxy Manager</string>
     <string name="manager_brand">Manager</string>
     <string name="default_galaxy_name">Default system</string>
-    <string name="choose_managed_galaxy">Choose managed galaxy</string>
-    <string name="galaxy_button">Galaxy: %1$s. Choose another one.</string>
+    <string name="choose_managed_galaxy">Choose managed system</string>
+    <string name="galaxy_button">System: %1$s. Choose another one.</string>
     <string name="manage_this_address">Manage this address</string>
     <string name="language_toggle_description">Switch between English and French</string>
     <string name="ok">OK</string>
@@ -20,9 +20,9 @@
 
     <!-- What went wrong, and what has just been done -->
     <string name="something_went_wrong">Something went wrong</string>
-    <string name="no_answer">The galaxy server does not answer. This tablet keeps trying.</string>
-    <string name="refused">The galaxy server refused this tablet’s question (%1$d). This tablet keeps trying.</string>
-    <string name="error_network">The galaxy server does not answer. Nothing was changed.</string>
+    <string name="no_answer">The system server does not answer. This tablet keeps trying.</string>
+    <string name="refused">The system server refused this tablet’s question (%1$d). This tablet keeps trying.</string>
+    <string name="error_network">The system server does not answer. Nothing was changed.</string>
     <string name="error_delete_failed">The planet could not be removed (%1$d)</string>
     <string name="error_clear_failed">The planets could not be removed (%1$d)</string>
     <string name="error_names_clear_failed">The names could not be erased (%1$d)</string>
@@ -130,9 +130,9 @@
 
     <!-- Health -->
     <string name="room_health_title">Room health</string>
-    <string name="room_health_subtitle">See whether this galaxy, the wall, and the tablets are talking.</string>
-    <string name="room_health_server_ok">Galaxy server is reachable</string>
-    <string name="room_health_server_down">Galaxy server is not reachable</string>
+    <string name="room_health_subtitle">See whether this system, the wall, and the tablets are talking.</string>
+    <string name="room_health_server_ok">System server is reachable</string>
+    <string name="room_health_server_down">System server is not reachable</string>
     <string name="room_health_wall_ok">The wall is connected</string>
     <string name="room_health_wall_down">The wall is not connected</string>
     <string name="room_health_kid_tablets">Kid tablets seen recently: %1$d</string>
@@ -173,8 +173,8 @@
     <string name="qr_new_code">New QR code</string>
     <string name="qr_waiting">Waiting for the new tablet…</string>
     <string name="qr_minting">Creating a QR code…</string>
-    <string name="qr_mint_failed">The QR code could not be created. Check the galaxy computer, then try again.</string>
+    <string name="qr_mint_failed">The QR code could not be created. Check the system computer, then try again.</string>
     <string name="qr_mint_retry">Try again</string>
-    <string name="qr_certs_unavailable">The galaxy computer is missing the certificates needed to create a QR code.</string>
+    <string name="qr_certs_unavailable">The system computer is missing the certificates needed to create a QR code.</string>
     <string name="qr_room_certificate_expired">The room certificate has expired. Ask a helper to renew it, then try again.</string>
 </resources>

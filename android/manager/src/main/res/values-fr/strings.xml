@@ -3,8 +3,8 @@
     <string name="app_name">Gestionnaire Kids Galaxy</string>
     <string name="manager_brand">Gestionnaire</string>
     <string name="default_galaxy_name">Système par défaut</string>
-    <string name="choose_managed_galaxy">Choisir la galaxie à gérer</string>
-    <string name="galaxy_button">Galaxie\u00A0: %1$s. En choisir une autre.</string>
+    <string name="choose_managed_galaxy">Choisir le système à gérer</string>
+    <string name="galaxy_button">Système\u00A0: %1$s. En choisir un autre.</string>
     <string name="manage_this_address">Gérer cette adresse</string>
     <string name="language_toggle_description">Basculer entre l’anglais et le français</string>
     <string name="ok">OK</string>
@@ -20,9 +20,9 @@
 
     <!-- What went wrong, and what has just been done -->
     <string name="something_went_wrong">Un problème est survenu</string>
-    <string name="no_answer">Le serveur de la galaxie ne répond pas. Cette tablette continue d’essayer.</string>
-    <string name="refused">Le serveur de la galaxie a refusé la question de cette tablette (%1$d). Cette tablette continue d’essayer.</string>
-    <string name="error_network">Le serveur de la galaxie ne répond pas. Rien n’a été modifié.</string>
+    <string name="no_answer">Le serveur du système ne répond pas. Cette tablette continue d’essayer.</string>
+    <string name="refused">Le serveur du système a refusé la question de cette tablette (%1$d). Cette tablette continue d’essayer.</string>
+    <string name="error_network">Le serveur du système ne répond pas. Rien n’a été modifié.</string>
     <string name="error_delete_failed">La planète n’a pas pu être supprimée (%1$d)</string>
     <string name="error_clear_failed">Les planètes n’ont pas pu être supprimées (%1$d)</string>
     <string name="error_names_clear_failed">Les noms n’ont pas pu être effacés (%1$d)</string>
@@ -130,9 +130,9 @@
 
     <!-- Health -->
     <string name="room_health_title">Santé de la salle</string>
-    <string name="room_health_subtitle">Vérifiez si cette galaxie, le mur et les tablettes se parlent.</string>
-    <string name="room_health_server_ok">Le serveur de la galaxie est accessible</string>
-    <string name="room_health_server_down">Le serveur de la galaxie n’est pas accessible</string>
+    <string name="room_health_subtitle">Vérifiez si ce système, le mur et les tablettes se parlent.</string>
+    <string name="room_health_server_ok">Le serveur du système est accessible</string>
+    <string name="room_health_server_down">Le serveur du système n’est pas accessible</string>
     <string name="room_health_wall_ok">Le mur est connecté</string>
     <string name="room_health_wall_down">Le mur n’est pas connecté</string>
     <string name="room_health_kid_tablets">Tablettes enfants vues récemment\u00A0: %1$d</string>
@@ -173,8 +173,8 @@
     <string name="qr_new_code">Nouveau code QR</string>
     <string name="qr_waiting">En attente de la nouvelle tablette…</string>
     <string name="qr_minting">Création du code QR…</string>
-    <string name="qr_mint_failed">Le code QR n’a pas pu être créé. Vérifiez le serveur de la galaxie, puis réessayez.</string>
+    <string name="qr_mint_failed">Le code QR n’a pas pu être créé. Vérifiez le serveur du système, puis réessayez.</string>
     <string name="qr_mint_retry">Réessayer</string>
-    <string name="qr_certs_unavailable">Le serveur de la galaxie n’a pas les certificats nécessaires pour créer un code QR.</string>
+    <string name="qr_certs_unavailable">Le serveur du système n’a pas les certificats nécessaires pour créer un code QR.</string>
     <string name="qr_room_certificate_expired">Le certificat de la salle a expiré. Demandez à un adulte de le renouveler, puis réessayez.</string>
 </resources>
