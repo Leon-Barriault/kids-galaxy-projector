@@ -122,6 +122,35 @@ docker compose up --build
 # → http://localhost:8000
 ```
 
+The bench stack publishes port 8000 on this computer only
+(`127.0.0.1:8000`). The Android emulator reaches that loopback at
+`10.0.2.2:8000`.
+
+If the emulator cannot reach the server (`ERR_ADDRESS_UNREACHABLE`, or the
+manager says the system could not be reached):
+
+1. Point the debug app at `10.0.2.2:8000`.
+2. Cold boot the emulator (Device Manager → Cold Boot Now).
+3. Or run `adb reverse tcp:8000 tcp:8000` and use `127.0.0.1:8000`.
+
+A real tablet on Wi-Fi cannot use loopback. Publish the bench on the LAN:
+
+```bash
+# Linux, macOS, or Git Bash
+PI_SERVER_BIND=0.0.0.0 docker compose up --build
+```
+
+```powershell
+# Windows PowerShell
+$env:PI_SERVER_BIND="0.0.0.0"
+docker compose up --build
+```
+
+Then `docker compose ps` should show `0.0.0.0:8000->8000/tcp`. Allow Docker
+through the firewall on the private network, and enter this PC’s LAN address
+on the tablet, for example `192.168.0.18:8000`. A field room still uses the
+secure gateway on port `8443`.
+
 A field computer can pull the published image instead of building:
 
 ```bash

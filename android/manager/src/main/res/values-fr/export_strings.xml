@@ -2,9 +2,9 @@
 <resources>
     <string name="stl_preparing">Préparation du modèle 3D… Cela peut prendre un certain temps sur le serveur.</string>
     <string name="export_failed_diagnostic">Impossible de préparer cette exportation (%1$s).</string>
-    <string name="export_network_failed">Impossible de joindre le serveur de la galaxie pendant la préparation de l’exportation.</string>
-    <string name="export_server_failed">Le serveur de la galaxie n’a pas pu préparer cette exportation (HTTP %1$d).</string>
-    <string name="export_payload_invalid">Le serveur de la galaxie a retourné une exportation %1$s invalide.</string>
+    <string name="export_network_failed">Impossible de joindre le serveur du système pendant la préparation de l’exportation.</string>
+    <string name="export_server_failed">Le serveur du système n’a pas pu préparer cette exportation (HTTP %1$d).</string>
+    <string name="export_payload_invalid">Le serveur du système a retourné une exportation %1$s invalide.</string>
     <string name="print_unavailable">L’impression Android n’est pas disponible sur cette tablette. Activez ou installez un service d’impression et réessayez.</string>
     <string name="print_start_failed">Android n’a pas pu ouvrir la boîte de dialogue d’impression\u00A0: %1$s</string>
     <string name="print_start_failed_saving">Android n’a pas pu ouvrir la boîte de dialogue d’impression (%1$s). Une boîte d’enregistrement du PDF du serveur va s’ouvrir à la place.</string>

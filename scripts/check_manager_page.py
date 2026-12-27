@@ -407,7 +407,7 @@ def health(browser: Browser, room: Room) -> None:
     shows(page, "Type your PIN")
     type_pin(page, PIN)
     button(page, "Health").click()
-    check(shows(page, "Galaxy server is reachable"), "the health tab opens")
+    check(shows(page, "System server is reachable"), "the health tab opens")
     check(
         page.get_by_role("listitem").filter(has_text="The wall is not connected").count() == 1,
         "it says that no wall is connected",

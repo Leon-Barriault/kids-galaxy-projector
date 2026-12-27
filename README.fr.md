@@ -133,6 +133,36 @@ docker compose up --build
 # → http://localhost:8000
 ```
 
+La pile d’essai publie le port 8000 seulement sur cet ordinateur
+(`127.0.0.1:8000`). L’émulateur Android joint cette adresse locale par
+`10.0.2.2:8000`.
+
+Si l’émulateur ne joint pas le serveur (`ERR_ADDRESS_UNREACHABLE`, ou le
+gestionnaire dit qu’il est impossible de joindre le système) :
+
+1. Pointez l’app de debug vers `10.0.2.2:8000`.
+2. Redémarrez l’émulateur à froid (Device Manager → Cold Boot Now).
+3. Ou lancez `adb reverse tcp:8000 tcp:8000` et utilisez `127.0.0.1:8000`.
+
+Une vraie tablette sur le Wi-Fi ne peut pas utiliser l’adresse locale.
+Publiez la pile d’essai sur le réseau :
+
+```bash
+# Linux, macOS ou Git Bash
+PI_SERVER_BIND=0.0.0.0 docker compose up --build
+```
+
+```powershell
+# Windows PowerShell
+$env:PI_SERVER_BIND="0.0.0.0"
+docker compose up --build
+```
+
+Ensuite, `docker compose ps` doit afficher `0.0.0.0:8000->8000/tcp`. Autorisez
+Docker dans le pare-feu sur le réseau privé, puis entrez l’adresse de ce PC
+sur la tablette, par exemple `192.168.0.18:8000`. Une salle en production
+utilise encore la passerelle sécurisée sur le port `8443`.
+
 Un ordinateur de salle peut télécharger l’image publiée au lieu de la construire :
 
 ```bash

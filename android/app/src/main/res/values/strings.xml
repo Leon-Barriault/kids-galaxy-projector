@@ -67,7 +67,7 @@
     <string name="color_custom">Custom color</string>
 
     <!-- Galaxy picker -->
-    <string name="choose_galaxy">Choose a galaxy</string>
+    <string name="choose_galaxy">Choose a system</string>
     <string name="use_this_address">Use this address</string>
     <string name="cancel">Cancel</string>
 

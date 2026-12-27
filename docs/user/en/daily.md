@@ -195,7 +195,7 @@ It is not locked.
    Check that the server, the wall, and the tablets are listed.
    An orange dot on this tab means the wall or the PC needs a look.
 
-   **What you should see.** The galaxy server is reachable.
+   **What you should see.** The system server is reachable.
 
    **If not.** Check the PC, the Wi-Fi, and the wall page.
 

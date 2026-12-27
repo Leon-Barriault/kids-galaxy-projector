@@ -193,6 +193,11 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
+- The local Docker bench stays on loopback by default. Set
+  `PI_SERVER_BIND=0.0.0.0` to publish port 8000 for a real tablet on Wi-Fi.
+  The emulator still uses `10.0.2.2:8000`. Field rooms keep FastAPI on
+  loopback behind the mTLS gateway.
+- Manager picker and health copy now say system / système.
 - **The picture of a planet is whole and in the middle again.** On a slow computer
   the planet was small and in a corner of its picture. On a screen that Windows
   enlarges to 200 % only a corner of the planet was left. This was so on the printed

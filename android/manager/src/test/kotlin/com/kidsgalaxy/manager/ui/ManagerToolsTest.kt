@@ -173,7 +173,7 @@ class ManagerToolsTest {
 
     @Test
     fun `a silent room is said until it answers again`() {
-        val notice = "The galaxy server does not answer. This tablet keeps trying."
+        val notice = "The system server does not answer. This tablet keeps trying."
         room.throwOnList = true
         tablet.look()
         composeRule.onNodeWithText(notice).assertIsDisplayed()
