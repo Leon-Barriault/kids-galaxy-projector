@@ -41,11 +41,13 @@ class GalaxyLookTest {
 
     @Test
     fun `words can be read on every surface and button`() {
-        listOf(GalaxyColors.night, GalaxyColors.panel, GalaxyColors.card, GalaxyColors.raised).forEach {
+        with(GalaxyColors) { listOf(night, side, panel, card, raised) }.forEach {
             assertReadable(GalaxyColors.text, it, enough = 7f)
             assertReadable(GalaxyColors.softText, it)
             assertReadable(GalaxyColors.gold, it)
             assertReadable(GalaxyColors.rose, it)
+            assertReadable(GalaxyColors.good, it)
+            assertReadable(GalaxyColors.warning, it)
         }
         listOf(GalaxyColors.lightGold, GalaxyColors.gold, GalaxyColors.deepGold).forEach {
             assertReadable(GalaxyColors.onGold, it, enough = 7f)

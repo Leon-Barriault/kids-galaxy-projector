@@ -97,6 +97,12 @@ and certificate plumbing that is shared where appropriate. `android/look` holds
 the colours, letters, sky and buttons of the wall. It knows nothing about planets
 or the network.
 
+The manager app shows the words and the pictures of the manager page on the room
+computer. It has no Refresh button: while someone can see it, `MainActivity` looks at
+the room every few seconds, and both view models leave out an answer that is older than
+a press on the tablet. `PlanetPictures` loads the wall's photo of every planet once. As
+long as the server answers with a stand-in, it asks again, less and less often.
+
 Transport policy is build-type specific:
 
 - **Debug manager builds** may use cleartext HTTP for bench development.

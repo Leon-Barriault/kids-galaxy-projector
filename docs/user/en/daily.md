@@ -146,33 +146,37 @@ It is not locked.
 
 1. Open Kids Galaxy Manager.
 
-   **What you should see.** The list of planets.
-   An empty list means no planet has been launched yet.
+   **What you should see.** A picture of each planet, and four tabs.
+   No picture means no planet has been launched yet.
+   The tablet looks at the room by itself. There is nothing to refresh.
 
    **If not.** Wake the tablet and look for that app name.
 
 <!-- step: manager-delete -->
 
-2. To remove one planet, tap the delete icon on its row.
+2. To remove one planet, tap its picture.
+   Tap Remove this planet.
    Read the question.
    Then confirm.
 
    **What you should see.** The planet leaves the wall.
 
-   **If not.** You confirmed the question on the manager tablet.
+   **If not.** Tap the planet again and confirm the question.
 
 <!-- step: manager-clear -->
 
 3. To remove every planet, tap Clear all.
    Confirm only if you mean it.
 
-   **What you should see.** An empty list.
+   **What you should see.** The words No planets yet.
 
    **If not.** Stay on the manager tablet. The kid app cannot delete planets.
 
 <!-- step: manager-calm -->
 
-4. Open the System tab.
+4. Open the Sky tab.
+   With Automatic, the sky follows the calendar. Tap a day to skip it.
+   With Manual, tap the sky you want. Night sky is one of them.
    Calm sky starts on, so the wall already moves slowly.
    Turn Calm sky off if the wall should move faster.
    Turn on Clean wall to hide names and messages.
@@ -180,16 +184,16 @@ It is not locked.
    Choose another time under Clean wall.
    The wall also visits the planets one by one.
    Turn off Visit each planet to keep the whole galaxy on the wall.
-   Night sky is a manual theme on that tab.
 
    **What you should see.** The wall moves more slowly, or the names hide.
 
-   **If not.** Stay on the manager tablet and tap Refresh.
+   **If not.** Look at the bottom of the tablet. It says when the PC does not answer.
 
 <!-- step: manager-health -->
 
 5. Open the Health tab.
    Check that the server, the wall, and the tablets are listed.
+   An orange dot on this tab means the wall or the PC needs a look.
 
    **What you should see.** The galaxy server is reachable.
 
@@ -289,10 +293,9 @@ They are separate choices.
 
 <!-- step: language-wall -->
 
-2. Open the manager app.
+2. Open the Sky tab of the manager app.
    Find Projector language.
    Tap English or Français.
-   On the PC, reload the galaxy page.
 
    **What you should see.** The new words on the wall.
    The wall follows the manager choice.
@@ -351,12 +354,12 @@ The kid tablet cannot print.
 <!-- step: print-open -->
 
 1. Open Kids Galaxy Manager.
-   Find the planet you want.
-   Tap Print.
+   Tap the picture of the planet you want.
+   Tap Print the card.
 
    **What you should see.** The Android print box.
 
-   **If not.** Stay on the manager tablet and tap Print again.
+   **If not.** Stay on the manager tablet and tap Print the card again.
 
 <!-- step: print-send -->
 
@@ -374,7 +377,7 @@ The kid tablet cannot print.
 > **If this does not work**
 >
 > Check that the tablet is on `KidsGalaxy`.
-> Try Print again.
+> Tap Print the card again.
 
 <!-- section: stl -->
 
@@ -388,13 +391,13 @@ Rings and little friends are not in the file.
 
 <!-- step: stl-tap -->
 
-1. On the manager tablet, find the planet.
-   Tap STL.
+1. On the manager tablet, tap the picture of the planet.
+   Tap Save for 3D printing.
 
    **What you should see.** A wait message.
    This can take a little while.
 
-   **If not.** Wait one minute and tap STL again.
+   **If not.** Wait one minute and tap Save for 3D printing again.
 
 <!-- step: stl-save -->
 
@@ -411,7 +414,7 @@ Rings and little friends are not in the file.
 > **If this does not work**
 >
 > Stay on `KidsGalaxy`.
-> Wait one minute and tap STL again.
+> Wait one minute and tap Save for 3D printing again.
 
 <!-- section: off -->
 
@@ -423,13 +426,15 @@ Names do not stay with you.
 
 <!-- step: off-names -->
 
-1. On the manager tablet, tap Before you leave.
-   This clears the planet names.
-   Those names are left out of the USB safety copy.
+1. On the manager tablet, open the Planets tab.
+   Find Before you leave. It is on the right, or under the last planet.
+   Tap Erase the names, and confirm the question.
+   The planets stay on the wall.
+   The names are left out of the USB safety copy.
 
    **What you should see.** The planet names are gone.
 
-   **If not.** Stay on the manager tablet and tap Before you leave again.
+   **If not.** Stay on the manager tablet and tap Erase the names again.
 
 <!-- step: off-screen -->
 
@@ -495,11 +500,12 @@ Names do not stay with you.
 
 <!-- step: shutdown-names -->
 
-1. On the manager tablet, tap Before you leave.
-   This clears the planet names.
-   Those names are left out of the USB safety copy.
+1. On the manager tablet, open the Planets tab.
+   Under Before you leave, tap Erase the names.
+   Confirm the question.
+   The names are left out of the USB safety copy.
    You should see the planet names gone.
-   If not, stay on the manager tablet and tap Before you leave again.
+   If not, stay on the manager tablet and tap Erase the names again.
 
 <!-- step: shutdown-stop -->
 

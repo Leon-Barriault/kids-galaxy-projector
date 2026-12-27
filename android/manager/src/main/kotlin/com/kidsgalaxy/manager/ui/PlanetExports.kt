@@ -15,30 +15,17 @@ import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.kidsgalaxy.manager.ExportError
 import com.kidsgalaxy.manager.ExportNotice
 import com.kidsgalaxy.manager.ManagerUiState
 import com.kidsgalaxy.manager.ManagerViewModel
 import com.kidsgalaxy.manager.R
 import com.kidsgalaxy.manager.data.ExportDocumentWriter
-import com.kidsgalaxy.manager.data.PlanetDto
 import kotlinx.coroutines.launch
 import java.io.FileOutputStream
 import java.io.IOException
@@ -102,45 +89,6 @@ private class ServerPdfPrintAdapter(
         } catch (error: IOException) {
             Log.e(EXPORT_LOG_TAG, "Could not stream server PDF to Android printing", error)
             callback.onWriteFailed(error.message ?: writeFailedMessage)
-        }
-    }
-}
-
-@Composable
-fun PlanetExportActions(
-    planet: PlanetDto,
-    isStlPreparing: Boolean,
-    stlEnabled: Boolean,
-    onPrint: () -> Unit,
-    onDownloadStl: () -> Unit,
-) {
-    val stlPreparingDescription = stringResource(R.string.stl_preparing_accessibility)
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onPrint) {
-            Icon(
-                painter = painterResource(R.drawable.ic_print),
-                contentDescription = stringResource(R.string.print_planet),
-            )
-        }
-        IconButton(
-            enabled = stlEnabled,
-            onClick = onDownloadStl,
-        ) {
-            if (isStlPreparing) {
-                CircularProgressIndicator(
-                    modifier =
-                        Modifier
-                            .size(24.dp)
-                            .semantics { contentDescription = stlPreparingDescription },
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                Icon(
-                    painter = painterResource(R.drawable.ic_download),
-                    contentDescription = stringResource(R.string.download_stl),
-                )
-            }
         }
     }
 }

@@ -64,7 +64,7 @@ Keep this page at the daycare. The daily guide has the full steps.
 
 <!-- step: pack-names -->
 
-1. On the manager tablet, tap Before you leave. You should see the planet names cleared.
+1. On the manager tablet, tap Erase the names and confirm. You should see the planet names cleared.
 
 <!-- step: pack-pc -->
 

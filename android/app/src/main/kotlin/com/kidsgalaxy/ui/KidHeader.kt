@@ -27,19 +27,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kidsgalaxy.R
 import com.kidsgalaxy.connection.UiLanguage
+import com.kidsgalaxy.connection.languageLetters
 import com.kidsgalaxy.look.GalaxyColors
 import com.kidsgalaxy.look.TOUCH_TARGET
+import com.kidsgalaxy.look.R as LookR
 
 internal enum class CreationStep(
     val label: Int,
@@ -96,7 +95,7 @@ private fun GalaxyName(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_planet),
+                painter = painterResource(LookR.drawable.look_planet),
                 contentDescription = null,
                 modifier = Modifier.size(if (layout.isRoomy) 40.dp else 32.dp),
             )
@@ -121,15 +120,6 @@ private fun Languages(
     language: UiLanguage,
     onAdultGate: () -> Unit,
 ) {
-    val words =
-        buildAnnotatedString {
-            UiLanguage.entries.forEachIndexed { index, one ->
-                if (index > 0) append(" / ")
-                val color = if (one == language) GalaxyColors.text else GalaxyColors.softText.copy(alpha = 0.75f)
-                val weight = if (one == language) FontWeight.ExtraBold else FontWeight.SemiBold
-                withStyle(SpanStyle(color = color, fontWeight = weight)) { append(one.tag.uppercase()) }
-            }
-        }
     AdultHoldTarget(
         holdLabel = stringResource(R.string.adult_hold_language),
         onGranted = onAdultGate,
@@ -140,7 +130,7 @@ private fun Languages(
                 .testTag(KidTestTags.LANGUAGE_HOLD),
     ) {
         Text(
-            text = words,
+            text = languageLetters(spoken = language),
             style = MaterialTheme.typography.labelLarge,
             fontSize = if (layout.isRoomy) 18.sp else 15.sp,
             modifier = Modifier.padding(horizontal = if (layout.isRoomy) 20.dp else 14.dp),

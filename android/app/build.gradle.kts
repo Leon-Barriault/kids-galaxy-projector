@@ -233,7 +233,11 @@ android {
     // Sources live under src/{main,test}/kotlin rather than .../java.
     sourceSets {
         getByName("main") { java.srcDirs("src/main/kotlin") }
-        getByName("test") { java.srcDirs("src/test/kotlin") }
+        getByName("test") {
+            java.srcDirs("src/test/kotlin")
+            // Every module puts the pictures of its screens on a page in the same way.
+            kotlin.srcDirs("../look/src/pictures/kotlin")
+        }
     }
 
     testOptions {

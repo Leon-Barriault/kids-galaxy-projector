@@ -508,13 +508,14 @@ bash scripts/production_certs.sh add-addresses --ip 192.168.0.52 --ip 192.168.13
 
 <!-- step: travel-names -->
 
-9. On the manager tablet, tap Before you leave.
-   This clears the planet names.
-   Those names are left out of the USB safety copy.
+9. On the manager tablet, open the Planets tab.
+   Under Before you leave, tap Erase the names.
+   Confirm the question.
+   The names are left out of the USB safety copy.
 
    **What you should see.** The planet names are gone.
 
-   **If not.** Stay on the manager tablet and tap Before you leave again.
+   **If not.** Stay on the manager tablet and tap Erase the names again.
 
 <!-- step: travel-pack -->
 

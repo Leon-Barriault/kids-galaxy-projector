@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.KidsGalaxyManager" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#0A0E2A</item>
-        <item name="android:navigationBarColor">#0A0E2A</item>
-        <item name="android:windowBackground">#0A0E2A</item>
+    <!-- Dark from the first moment, so the app does not start with a white flash. -->
+    <style name="Theme.KidsGalaxyManager" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/look_night</item>
+        <item name="android:colorBackground">@color/look_night</item>
+        <item name="android:statusBarColor">@color/look_night</item>
+        <item name="android:navigationBarColor">@color/look_night</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

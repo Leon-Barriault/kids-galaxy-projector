@@ -2,16 +2,20 @@ package com.kidsgalaxy.manager
 
 import com.kidsgalaxy.manager.data.PlanetDto
 import com.kidsgalaxy.manager.data.PlanetExportHttpException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -25,19 +29,17 @@ class ManagerViewModelTest {
     private lateinit var exports: FakePlanetExports
     private lateinit var viewModel: ManagerViewModel
 
-    private val planet =
-        PlanetDto(
-            id = "p1",
-            name = "Nova",
-            url = "/uploads/p1.png",
-        )
+    private val planet = PlanetDto(id = "p1", name = "Nova", url = "/uploads/p1.png")
+    private val olderPlanet = PlanetDto(id = "p0", name = "Lava", url = "/uploads/p0.png")
+
+    private val state: ManagerUiState get() = viewModel.uiState.value
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         api = FakeManagerApi().apply { planets = listOf(planet) }
         exports = FakePlanetExports()
-        viewModel = ManagerViewModel(api, exports)
+        viewModel = ManagerViewModel(api, exports, decodePhoto = { null }, now = { 0 })
     }
 
     @After
@@ -46,188 +48,251 @@ class ManagerViewModelTest {
     }
 
     @Test
-    fun `loads planets and behavior on start`() =
+    fun `nothing is shown as known before the first answer`() =
         runTest(dispatcher) {
             advanceUntilIdle()
 
-            val state = viewModel.uiState.value
-            assertEquals(listOf(planet), state.planets)
-            assertEquals(false, state.isLoading)
-            assertEquals(ManagerStatus.Stored(1), state.status)
-            assertEquals(false, state.isBehaviorLoading)
-            assertEquals(true, state.behaviorSettings.calmMode)
+            assertFalse(state.hasLooked)
+            viewModel.setCleanWall(true)
+            advanceUntilIdle()
+            assertTrue(api.sentBehaviors.isEmpty())
         }
 
     @Test
-    fun `refresh reports HTTP and network failures`() =
+    fun `a look brings the planets, the wall, the sky and the health of the room`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
-            api.listCode = 503
-            viewModel.refresh()
-            advanceUntilIdle()
-            assertEquals(ManagerError.LoadFailed(503), viewModel.uiState.value.error)
+            api.placesOnWall = 1
+            api.planets = listOf(planet, olderPlanet)
+            viewModel.look()
 
-            viewModel.clearError()
+            assertTrue(state.hasLooked)
+            assertEquals(listOf(planet), state.planetsOnWall)
+            assertEquals(listOf(olderPlanet), state.olderPlanets)
+            assertEquals("christmas", state.themeToday)
+            assertEquals(true, state.behaviorSettings.calmMode)
+            assertEquals(true, state.roomHealth?.wallConnected)
+            assertEquals(1, state.roomHealth?.kidTablets)
+            assertNull(state.lookError)
+        }
+
+    @Test
+    fun `a room that does not answer is said without a question and what is known stays`() =
+        runTest(dispatcher) {
+            viewModel.look()
+
             api.throwOnList = true
-            viewModel.refresh()
-            advanceUntilIdle()
-            assertEquals(ManagerError.Network, viewModel.uiState.value.error)
+            viewModel.look()
+            assertEquals(ManagerError.Network, state.lookError)
+            assertNull(state.error)
+            assertEquals(listOf(planet), state.planets)
+
+            api.throwOnList = false
+            api.listCode = 503
+            viewModel.look()
+            assertEquals(ManagerError.LoadFailed(503), state.lookError)
+
+            api.listCode = 200
+            viewModel.look()
+            assertNull(state.lookError)
+        }
+
+    @Test
+    fun `an answer from before a removal does not bring the planet back`() =
+        runTest(dispatcher) {
+            viewModel.look()
+            val answer = CompletableDeferred<Unit>()
+            api.beforeListAnswer = { answer.await() }
+            val look = launch { viewModel.look() }
+            runCurrent()
+
+            viewModel.deletePlanet("p1")
+            runCurrent()
+            answer.complete(Unit)
+            look.join()
+
+            assertTrue(state.planets.isEmpty())
         }
 
     @Test
     fun `delete removes the planet on success and keeps it on failure`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
+            viewModel.look()
             viewModel.deletePlanet("p1")
             advanceUntilIdle()
-            assertTrue(
-                viewModel.uiState.value.planets
-                    .isEmpty(),
-            )
-            assertEquals(ManagerStatus.Removed("Nova"), viewModel.uiState.value.status)
+            assertTrue(state.planets.isEmpty())
+            assertEquals(ManagerStatus.Removed("Nova"), state.status)
 
             api.planets = listOf(planet)
             api.deleteCode = 409
-            viewModel.refresh()
-            advanceUntilIdle()
+            viewModel.look()
             viewModel.deletePlanet("p1")
             advanceUntilIdle()
-            assertEquals(listOf(planet), viewModel.uiState.value.planets)
-            assertEquals(ManagerError.DeleteFailed(409), viewModel.uiState.value.error)
+            assertEquals(listOf(planet), state.planets)
+            assertEquals(ManagerError.DeleteFailed(409), state.error)
         }
 
     @Test
-    fun `clear all and clear names update gallery state`() =
+    fun `clear all and clear names update the gallery`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
+            viewModel.look()
             viewModel.clearAll()
             advanceUntilIdle()
-            assertTrue(
-                viewModel.uiState.value.planets
-                    .isEmpty(),
-            )
-            assertEquals(ManagerStatus.Cleared(1), viewModel.uiState.value.status)
+            assertTrue(state.planets.isEmpty())
+            assertEquals(ManagerStatus.Cleared(1), state.status)
 
             api.planets = listOf(planet)
-            viewModel.refresh()
-            advanceUntilIdle()
+            viewModel.look()
             viewModel.clearPlanetNames()
             advanceUntilIdle()
-            assertEquals(
-                "",
-                viewModel.uiState.value.planets
-                    .single()
-                    .name,
-            )
-            assertEquals(ManagerStatus.NamesCleared, viewModel.uiState.value.status)
+            assertEquals("", state.planets.single().name)
+            assertEquals(ManagerStatus.NamesCleared, state.status)
+
+            viewModel.clearStatus()
+            assertNull(state.status)
         }
 
     @Test
-    fun `projector language updates through the behavior API`() =
+    fun `every setting of the wall reaches the room`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
+            viewModel.look()
             viewModel.setProjectorLanguage("fr")
+            viewModel.setCalmMode(false)
+            viewModel.setCleanWall(true)
+            viewModel.setPlanetVisits(false)
+            viewModel.setNewestNameSeconds(0)
+            viewModel.setPlanetRendering("front-view")
+            viewModel.setCometsEnabled(true)
+            viewModel.setCometFrequency("rare")
             advanceUntilIdle()
-            assertEquals("fr", viewModel.uiState.value.projectorLanguage)
-            assertEquals(
-                ManagerStatus.ProjectorLanguageChanged("fr"),
-                viewModel.uiState.value.status,
-            )
+
+            val sent = api.behavior
+            assertEquals("fr", sent.projectorLanguage)
+            assertFalse(sent.calmMode)
+            assertTrue(sent.cleanWall)
+            assertFalse(sent.planetVisits)
+            assertEquals(0, sent.newestNameSeconds)
+            assertEquals("front-view", sent.planetRendering)
+            assertTrue(sent.cometsEnabled)
+            assertEquals("rare", sent.cometFrequency)
+            assertEquals(sent, state.behaviorSettings)
         }
 
     @Test
-    fun `calm mode and clean wall update through the behavior API`() =
+    fun `a press shows at once and presses during a request go out together`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
-            viewModel.setCalmMode(true)
-            advanceUntilIdle()
-            assertEquals(true, viewModel.uiState.value.behaviorSettings.calmMode)
+            viewModel.look()
+            val answer = CompletableDeferred<Unit>()
+            api.beforeBehaviorAnswer = { answer.await() }
 
             viewModel.setCleanWall(true)
+            runCurrent()
+            viewModel.setCalmMode(false)
+            viewModel.setCometsEnabled(true)
+            runCurrent()
+            assertTrue(state.behaviorSettings.cleanWall)
+            assertTrue(state.behaviorSettings.cometsEnabled)
+            assertEquals(1, api.sentBehaviors.size)
+
+            answer.complete(Unit)
             advanceUntilIdle()
-            assertEquals(true, viewModel.uiState.value.behaviorSettings.cleanWall)
+            assertEquals(2, api.sentBehaviors.size)
+            assertEquals(api.behavior, state.behaviorSettings)
+            assertFalse(api.behavior.calmMode)
         }
 
     @Test
-    fun `planet visits start on and can be turned off`() =
+    fun `a look during a press does not turn the press back`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
-            assertEquals(true, viewModel.uiState.value.behaviorSettings.planetVisits)
+            viewModel.look()
+            val answer = CompletableDeferred<Unit>()
+            api.beforeBehaviorAnswer = { answer.await() }
 
-            viewModel.setPlanetVisits(false)
+            viewModel.setCleanWall(true)
+            runCurrent()
+            viewModel.look()
+            assertTrue(state.behaviorSettings.cleanWall)
+
+            answer.complete(Unit)
             advanceUntilIdle()
-            assertEquals(false, viewModel.uiState.value.behaviorSettings.planetVisits)
+            assertTrue(state.behaviorSettings.cleanWall)
         }
 
     @Test
-    fun `the newest planet is named for half a minute unless the manager chooses`() =
+    fun `a press the room refuses goes back`() =
         runTest(dispatcher) {
+            viewModel.look()
+            api.updateBehaviorCode = 500
+            viewModel.setCleanWall(true)
             advanceUntilIdle()
-            assertEquals(30, viewModel.uiState.value.behaviorSettings.newestNameSeconds)
 
-            viewModel.setNewestNameSeconds(0)
-            advanceUntilIdle()
-            assertEquals(0, viewModel.uiState.value.behaviorSettings.newestNameSeconds)
+            assertFalse(state.behaviorSettings.cleanWall)
+            assertEquals(ManagerError.BehaviorUpdateFailed(500), state.error)
         }
 
     @Test
-    fun `room health loads the latest snapshot`() =
+    fun `a day of the year can be skipped and comes back in its place`() =
         runTest(dispatcher) {
+            viewModel.look()
+            val everyDay = state.behaviorSettings.enabledThemes
+
+            viewModel.setThemeEnabled("easter", false)
             advanceUntilIdle()
-            assertEquals(true, viewModel.uiState.value.roomHealthReachable)
-            assertEquals(
-                true,
-                viewModel.uiState.value.roomHealth
-                    ?.wallConnected,
-            )
-            assertEquals(
-                1,
-                viewModel.uiState.value.roomHealth
-                    ?.kidTablets,
-            )
+            assertEquals(everyDay - "easter", api.behavior.enabledThemes)
+
+            viewModel.setThemeEnabled("easter", true)
+            advanceUntilIdle()
+            assertEquals(everyDay, api.behavior.enabledThemes)
+        }
+
+    @Test
+    fun `the sky of today follows a theme that is chosen by hand`() =
+        runTest(dispatcher) {
+            viewModel.look()
+            viewModel.setBehaviorMode("manual")
+            viewModel.setManualTheme("halloween")
+            advanceUntilIdle()
+
+            assertEquals("halloween", state.themeToday)
         }
 
     @Test
     fun `print keeps PDF bytes in the ViewModel until the job is consumed`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
             viewModel.requestPrint(planet)
             advanceUntilIdle()
 
             assertEquals("p1", exports.lastPrintId)
-            assertEquals(PrintJob("p1", "Nova"), viewModel.uiState.value.printJob)
+            assertEquals(PrintJob("p1", "Nova"), state.printJob)
             assertArrayEquals(FakeManagerApi.pdfBytes(), viewModel.pendingPrintPdf())
 
             viewModel.markPrintLaunched()
-            assertNull(viewModel.uiState.value.printJob)
+            assertNull(state.printJob)
             assertNull(viewModel.pendingPrintPdf())
         }
 
     @Test
     fun `print HTTP failure becomes an export error`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
             exports.printError = PlanetExportHttpException(401, "Print")
             viewModel.requestPrint(planet)
             advanceUntilIdle()
 
-            assertEquals(ExportError.Server(401), viewModel.uiState.value.exportError)
+            assertEquals(ExportError.Server(401), state.exportError)
             assertNull(viewModel.pendingPrintPdf())
         }
 
     @Test
     fun `STL keeps bytes across a pending save request`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
             viewModel.requestStl(planet)
             advanceUntilIdle()
 
             assertEquals("p1", exports.lastStlId)
-            assertEquals(StlSaveRequest("p1", "Nova"), viewModel.uiState.value.stlSave)
+            assertEquals(StlSaveRequest("p1", "Nova"), state.stlSave)
             assertArrayEquals(FakeManagerApi.stlBytes(), viewModel.pendingStl())
 
             viewModel.acknowledgeStlSaveLaunch()
-            assertNull(viewModel.uiState.value.stlSave)
+            assertNull(state.stlSave)
             assertArrayEquals(FakeManagerApi.stlBytes(), viewModel.pendingStl())
 
             viewModel.finishStlSave()
@@ -237,16 +302,12 @@ class ManagerViewModelTest {
     @Test
     fun `STL network failure is reported without leaving bytes behind`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
             exports.stlError = IOException("offline")
             viewModel.requestStl(planet)
             advanceUntilIdle()
 
-            assertEquals(ExportError.Network, viewModel.uiState.value.exportError)
+            assertEquals(ExportError.Network, state.exportError)
             assertNull(viewModel.pendingStl())
-            assertTrue(
-                viewModel.uiState.value.preparingStlIds
-                    .isEmpty(),
-            )
+            assertTrue(state.preparingStlIds.isEmpty())
         }
 }

@@ -1,0 +1,231 @@
+package com.kidsgalaxy.manager.ui
+
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.kidsgalaxy.manager.MintFailure
+import com.kidsgalaxy.manager.data.TabletDto
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** What an adult presses on the tablet reaches the room, and nothing leaves without a question. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "en-rUS-w1280dp-h800dp-land-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ManagerToolsTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private lateinit var tablet: ManagerTablet
+    private val room get() = tablet.room
+
+    @Before
+    fun showTheTablet() {
+        tablet = ManagerTablet(composeRule)
+        tablet.show()
+    }
+
+    private fun press(words: String) {
+        tablet.reach(words).performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun answer(words: String) {
+        composeRule.onNode(hasText(words) and hasAnyAncestor(isDialog())).performClick()
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun `a planet leaves only after a question that names it`() {
+        press("Lave")
+        press("Remove this planet")
+        composeRule
+            .onNodeWithText("“Lave” will leave Kids Galaxy and be deleted from the server. This cannot be undone.")
+            .assertIsDisplayed()
+        answer("Cancel")
+        assertNull(room.lastDeletedId)
+
+        press("Remove this planet")
+        answer("Remove")
+        assertEquals("lave", room.lastDeletedId)
+        composeRule.onNodeWithText("Removed “Lave”").assertIsDisplayed()
+        composeRule.onNodeWithText("10 planets on the wall").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the names are erased only after a question and the planets stay`() {
+        press("Erase the names")
+        answer("Cancel")
+        assertEquals("Océana", room.planets.first().name)
+
+        press("Erase the names")
+        answer("Erase the names")
+        assertTrue(room.planets.all { it.name.isEmpty() })
+        composeRule.onNodeWithText("11 planets on the wall").assertIsDisplayed()
+    }
+
+    @Test
+    fun `clear all empties the wall after a question`() {
+        press("Clear all")
+        answer("Keep them")
+        assertEquals(11, room.planets.size)
+
+        press("Clear all")
+        answer("Clear all")
+        assertTrue(room.planets.isEmpty())
+        composeRule.onNodeWithText("No planets yet — kids can start drawing!").assertIsDisplayed()
+    }
+
+    @Test
+    fun `planets the wall no longer shows have their own place`() {
+        room.placesOnWall = 9
+        tablet.look()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("9 planets on the wall").assertIsDisplayed()
+        tablet.reach("The wall shows the 9 newest planets. The computer keeps these ones too.").assertIsDisplayed()
+        tablet.reach("Jungle").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the card and the 3D file are asked for the chosen planet`() {
+        press("Dino Land")
+        press("Print the card")
+        assertEquals("dino-land", tablet.exports.lastPrintId)
+        press("Save for 3D printing")
+        assertEquals("dino-land", tablet.exports.lastStlId)
+    }
+
+    @Test
+    fun `with the calendar a day can be skipped and used again`() {
+        tablet.open(ManagerTab.SKY)
+        composeRule
+            .onNodeWithText("The sky follows the calendar. Now: Christmas. Turn off the days you do not want.")
+            .assertIsDisplayed()
+
+        press("Halloween")
+        assertFalse("halloween" in room.behavior.enabledThemes)
+        tablet.reach("Halloween").assertIsOff()
+
+        press("Halloween")
+        assertTrue("halloween" in room.behavior.enabledThemes)
+        tablet.reach("Halloween").assertIsOn()
+    }
+
+    @Test
+    fun `by hand the sky is the one that is pressed`() {
+        tablet.open(ManagerTab.SKY)
+        press("Manual")
+        press("Night sky")
+
+        assertEquals("manual", room.behavior.mode)
+        assertEquals("night-sky", room.behavior.manualTheme)
+    }
+
+    @Test
+    fun `the region is chosen from a list`() {
+        tablet.open(ManagerTab.SKY)
+        press("Québec")
+        composeRule.onNodeWithText("Ontario").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals("ca-on", room.behavior.region)
+    }
+
+    @Test
+    fun `the manager chooses how long the newest planet is named`() {
+        tablet.open(ManagerTab.SKY)
+        press("1 min")
+        assertEquals(60, room.behavior.newestNameSeconds)
+        press("Always")
+        assertEquals(0, room.behavior.newestNameSeconds)
+    }
+
+    @Test
+    fun `a wall that is off is seen from every tab`() {
+        room.roomHealth = room.roomHealth.copy(wallConnected = false)
+        tablet.look()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Health").assert(hasStateDescription("Needs a look"))
+        tablet.open(ManagerTab.HEALTH)
+        composeRule.onNodeWithText("The wall is not connected").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a silent room is said until it answers again`() {
+        val notice = "The galaxy server does not answer. This tablet keeps trying."
+        room.throwOnList = true
+        tablet.look()
+        composeRule.onNodeWithText(notice).assertIsDisplayed()
+        composeRule.onNodeWithText("11 planets on the wall").assertIsDisplayed()
+
+        room.throwOnList = false
+        tablet.look()
+        composeRule.onNodeWithText(notice).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a new tablet scans the code and the list names it`() {
+        tablet.open(ManagerTab.TABLETS)
+        press("Add a tablet")
+        press("Kid tablet")
+        assertEquals("kid", room.lastMintRole)
+        composeRule.onNodeWithContentDescription("QR code that links one tablet").assertIsDisplayed()
+        composeRule.onNodeWithText("This code expires in 5:00").assertIsDisplayed()
+
+        room.tablets += TabletDto("t4", role = "kid", name = "Kid tablet 3", status = "linked", serial = "04")
+        tablet.look()
+        composeRule.onNodeWithText("Kid tablet 3 is linked").assertIsDisplayed()
+        composeRule.onNodeWithText("Room tablets").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a code that cannot be made is asked for again`() {
+        tablet.open(ManagerTab.TABLETS)
+        room.mintFailure = MintFailure.Network
+        press("Add a tablet")
+        press("Manager tablet")
+        composeRule.onNodeWithTag(ManagerTestTags.QR_ERROR).assertIsDisplayed()
+
+        room.mintFailure = null
+        press("Try again")
+        assertEquals("manager", room.lastMintRole)
+        composeRule.onNodeWithTag(ManagerTestTags.QR_CODE).assertIsDisplayed()
+
+        press("Cancel")
+        assertEquals(listOf<String?>("manager"), room.cancelledRoles)
+        composeRule.onNodeWithText("Room tablets").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a tablet is removed after a question and can be linked again`() {
+        tablet.open(ManagerTab.TABLETS)
+        composeRule.onNodeWithContentDescription("Remove Kid tablet 1").performClick()
+        answer("Remove")
+        assertEquals("removed", room.tablets.first().status)
+
+        composeRule.onNodeWithContentDescription("Link Kid tablet 1 again").performClick()
+        composeRule.waitForIdle()
+        assertEquals("t1", room.lastRelinkId)
+    }
+}

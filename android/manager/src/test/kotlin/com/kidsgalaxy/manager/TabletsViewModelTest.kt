@@ -1,6 +1,7 @@
 package com.kidsgalaxy.manager
 
 import com.kidsgalaxy.manager.data.MintedTokenDto
+import com.kidsgalaxy.manager.data.TabletDto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,12 +26,16 @@ class TabletsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var api: FakeManagerApi
     private lateinit var viewModel: TabletsViewModel
+    private var now = 1_000L
+
+    private val kid = TabletDto(tabletId = "t1", role = "kid", name = "Kid tablet 1", status = "linked", serial = "01")
+    private val newKid = kid.copy(tabletId = "t2", name = "Kid tablet 2", serial = "02")
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         api = FakeManagerApi()
-        viewModel = TabletsViewModel(api)
+        viewModel = TabletsViewModel(api, now = { now })
     }
 
     @After
@@ -46,6 +51,103 @@ class TabletsViewModelTest {
             val state = viewModel.uiState.value
             assertEquals("kid", state.minted?.role)
             assertNull(state.mintError)
+        }
+
+    @Test
+    fun `the list stays while the room does not answer`() =
+        runTest(dispatcher) {
+            assertNull(viewModel.uiState.value.tablets)
+            api.tablets = listOf(kid)
+            viewModel.look()
+            assertEquals(listOf(kid), viewModel.uiState.value.tablets)
+
+            api.throwOnTablets = true
+            viewModel.look()
+            assertEquals(listOf(kid), viewModel.uiState.value.tablets)
+        }
+
+    @Test
+    fun `a new tablet closes its code and is named`() =
+        runTest(dispatcher) {
+            api.tablets = listOf(kid)
+            viewModel.look()
+            viewModel.mint("kid")
+            advanceUntilIdle()
+            viewModel.look()
+            assertNotNull(viewModel.uiState.value.minted)
+
+            api.tablets = listOf(kid, newKid)
+            viewModel.look()
+            assertNull(viewModel.uiState.value.minted)
+            assertEquals(TabletNews.Linked("Kid tablet 2"), viewModel.uiState.value.news)
+
+            viewModel.clearNews()
+            assertNull(viewModel.uiState.value.news)
+        }
+
+    @Test
+    fun `the time runs out when the code stops working`() =
+        runTest(dispatcher) {
+            viewModel.mint("kid")
+            advanceUntilIdle()
+
+            now += 40
+            assertEquals(300, viewModel.secondsLeft())
+            now += 299_900
+            assertEquals(1, viewModel.secondsLeft())
+            now += 60
+            assertEquals(0, viewModel.secondsLeft())
+        }
+
+    @Test
+    fun `a tablet that is linked again waits for itself and not for another one`() =
+        runTest(dispatcher) {
+            val removed = kid.copy(status = "removed")
+            api.tablets = listOf(removed)
+            viewModel.look()
+            viewModel.relink("t1", "kid")
+            advanceUntilIdle()
+
+            api.tablets = listOf(removed, newKid)
+            viewModel.look()
+            assertNotNull(viewModel.uiState.value.minted)
+
+            api.tablets = listOf(kid.copy(serial = "03"), newKid)
+            viewModel.look()
+            assertNull(viewModel.uiState.value.minted)
+            assertEquals(TabletNews.Linked("Kid tablet 1"), viewModel.uiState.value.news)
+        }
+
+    @Test
+    fun `a code nobody looks at any more is cancelled in the room`() =
+        runTest(dispatcher) {
+            viewModel.mint("kid")
+            advanceUntilIdle()
+
+            viewModel.cancelCode()
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.minted)
+            assertEquals(listOf<String?>("kid"), api.cancelledRoles)
+        }
+
+    @Test
+    fun `a tablet that could not be removed is said and stays`() =
+        runTest(dispatcher) {
+            api.tablets = listOf(kid)
+            viewModel.look()
+            api.removeTabletCode = 500
+            viewModel.remove(kid)
+            advanceUntilIdle()
+            assertEquals(TabletNews.RemoveFailed, viewModel.uiState.value.news)
+            assertEquals(listOf(kid), viewModel.uiState.value.tablets)
+
+            viewModel.clearNews()
+            api.removeTabletCode = 200
+            viewModel.remove(kid)
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.news)
+            assertEquals(listOf(kid.copy(status = "removed")), viewModel.uiState.value.tablets)
         }
 
     @Test

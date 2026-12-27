@@ -212,7 +212,7 @@ export const MANAGER_MESSAGES = {
     shapeSpiky: 'Pics montagneux',
     printCard: 'Imprimer la carte',
     printPreparing: 'Préparation de la carte…',
-    saveModel: 'Enregistrer pour l’impression 3D',
+    saveModel: 'Enregistrer pour l’impression\u00a03D',
     modelPreparing: 'Préparation du modèle 3D… Cela peut prendre un certain temps.',
     removePlanet: 'Supprimer cette planète',
     removeTitle: 'Supprimer la planète\u00a0?',

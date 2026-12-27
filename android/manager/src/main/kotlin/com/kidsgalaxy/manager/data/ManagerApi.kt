@@ -90,8 +90,14 @@ data class RoomHealthDto(
     @SerializedName("recent_errors") val recentErrors: List<RoomHealthErrorDto> = emptyList(),
 )
 
+/** What the wall does now. With the calendar, the sky is not the one of the settings. */
+data class EffectiveBehaviorDto(
+    @SerializedName("theme") val theme: String = "default",
+)
+
 data class BehaviorStateDto(
     @SerializedName("settings") val settings: BehaviorSettingsDto,
+    @SerializedName("effective") val effective: EffectiveBehaviorDto? = null,
 )
 
 interface ManagerApi {
@@ -99,6 +105,16 @@ interface ManagerApi {
     suspend fun listPlanets(
         @Query("limit") limit: Int = 30,
     ): Response<PlanetListResponse>
+
+    /** The planets the wall shows now: the newest ones. */
+    @GET("api/scene")
+    suspend fun scene(): Response<PlanetListResponse>
+
+    /** The planet as the wall shows it. The server draws a stand-in until the wall has sent its own. */
+    @GET("api/admin/planets/{id}/preview.png")
+    suspend fun planetPicture(
+        @Path("id") id: String,
+    ): Response<ResponseBody>
 
     @GET("api/admin/planets/{id}/print.pdf")
     suspend fun printPdf(

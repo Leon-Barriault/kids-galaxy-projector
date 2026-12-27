@@ -278,10 +278,9 @@ adb shell am task lock stop
 
 <!-- step: wrong-language-wall -->
 
-2. Si seul le mur est mauvais, ouvrez l’application de gestion.
-   Touchez Langue du projecteur.
-   Choisissez English ou Français.
-   Rechargez la page sur le PC.
+2. Si seul le mur est mauvais, ouvrez l’onglet Ciel de l’application de gestion.
+   Trouvez Langue du projecteur.
+   Touchez English ou Français.
 
    **Ce que vous devez voir.** Les nouveaux mots sur le mur.
 
@@ -362,8 +361,8 @@ NEW_CERTIFICATES=1 bash scripts/setup_room.sh
 <!-- step: print-wifi -->
 
 1. Vérifiez que la tablette de gestion est sur `KidsGalaxy`.
-   Touchez Imprimer ou STL de nouveau.
-   Attendez une minute pour le STL.
+   Touchez de nouveau Imprimer la carte ou Enregistrer pour l’impression 3D.
+   Attendez une minute pour le fichier 3D.
 
    **Ce que vous devez voir.** La boîte d’impression, ou un fichier qui finit par `.stl`.
 
