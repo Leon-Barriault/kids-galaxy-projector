@@ -7,6 +7,8 @@ import subprocess
 import tarfile
 from pathlib import Path
 
+import pytest
+
 from app.domain.naming import build_stored_filename
 
 REPO = Path(__file__).resolve().parents[3]
@@ -14,6 +16,10 @@ CHILD_NAME = "ZebulonQuill"
 ARTWORK = b"\x89PNG\r\nPNGARTWORKMARKER"
 BASH = shutil.which("bash") or "/bin/bash"
 GPG = shutil.which("gpg") or "/usr/bin/gpg"
+pytestmark = pytest.mark.skipif(
+    os.name == "nt",
+    reason="Room backup and name-clear commands are Linux shell scripts.",
+)
 
 
 def _write_planet(directory: Path) -> None:
