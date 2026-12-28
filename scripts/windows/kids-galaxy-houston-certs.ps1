@@ -35,14 +35,24 @@ function Get-KidsGalaxyOpenSsl {
     throw 'OpenSSL was not found. The native installer bundles it under the Houston program folder.'
 }
 
+function Write-KidsGalaxyOpenSslText {
+    param(
+        [string]$Path,
+        [string]$Text
+    )
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($Path, $Text, $utf8)
+}
+
 function Invoke-KidsGalaxyOpenSsl {
     param(
         [string]$OpenSslPath,
         [string[]]$Argument
     )
-    & $OpenSslPath @Argument
+    $output = & $OpenSslPath @Argument 2>&1
     if ($LASTEXITCODE -ne 0) {
-        throw "OpenSSL failed: $($Argument -join ' ')"
+        $detail = ($output | Out-String).Trim()
+        throw "OpenSSL failed: $($Argument -join ' ') $detail"
     }
 }
 
@@ -87,11 +97,11 @@ Invoke-KidsGalaxyOpenSsl -OpenSslPath $openssl -Argument @('genrsa', '-out', $en
 Invoke-KidsGalaxyOpenSsl -OpenSslPath $openssl -Argument @(
     'req', '-new', '-key', $enrollKey, '-out', $enrollCsr, '-subj', '/CN=KidsGalaxy-Enrollment-CA'
 )
-@(
-    'basicConstraints=critical,CA:TRUE,pathlen:0'
-    'keyUsage=critical,keyCertSign,cRLSign'
-    'extendedKeyUsage=clientAuth'
-) | Set-Content -LiteralPath $enrollExt -Encoding ascii
+Write-KidsGalaxyOpenSslText -Path $enrollExt -Text @"
+basicConstraints=critical,CA:TRUE,pathlen:0
+keyUsage=critical,keyCertSign,cRLSign
+extendedKeyUsage=clientAuth
+"@
 Invoke-KidsGalaxyOpenSsl -OpenSslPath $openssl -Argument @(
     'x509', '-req', '-in', $enrollCsr, '-CA', $caCert, '-CAkey', $caKey, '-CAcreateserial',
     '-out', $enrollCrt, '-days', '825', '-sha256', '-extfile', $enrollExt
@@ -101,12 +111,12 @@ Invoke-KidsGalaxyOpenSsl -OpenSslPath $openssl -Argument @('genrsa', '-out', $se
 Invoke-KidsGalaxyOpenSsl -OpenSslPath $openssl -Argument @(
     'req', '-new', '-key', $serverKey, '-out', $serverCsr, '-subj', '/CN=kids-galaxy.local'
 )
-@(
-    'basicConstraints=critical,CA:FALSE'
-    'keyUsage=critical,digitalSignature,keyEncipherment'
-    'extendedKeyUsage=serverAuth'
-    "subjectAltName=IP:$ServerIp,DNS:kids-galaxy.local,DNS:galaxy.local,DNS:localhost,IP:127.0.0.1"
-) | Set-Content -LiteralPath $serverExt -Encoding ascii
+Write-KidsGalaxyOpenSslText -Path $serverExt -Text @"
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=IP:$ServerIp,DNS:kids-galaxy.local,DNS:galaxy.local,DNS:localhost,IP:127.0.0.1
+"@
 Invoke-KidsGalaxyOpenSsl -OpenSslPath $openssl -Argument @(
     'x509', '-req', '-in', $serverCsr, '-CA', $caCert, '-CAkey', $caKey, '-CAcreateserial',
     '-out', $serverCrt, '-days', '825', '-sha256', '-extfile', $serverExt
@@ -125,15 +135,17 @@ function New-KidsGalaxyEmptyCrl {
     )
     $db = Join-Path $CertDir $Name
     New-Item -ItemType Directory -Force -Path $db | Out-Null
-    Set-Content -LiteralPath (Join-Path $db 'index.txt') -Value '' -Encoding ascii
-    Set-Content -LiteralPath (Join-Path $db 'index.txt.attr') -Value 'unique_subject = no' -Encoding ascii
-    Set-Content -LiteralPath (Join-Path $db 'serial') -Value '1000' -Encoding ascii
-    Set-Content -LiteralPath (Join-Path $db 'crlnumber') -Value '1000' -Encoding ascii
+    # OpenSSL on Windows rejects a UTF-16 or CRLF-only index. Keep these files
+    # empty or LF-terminated, matching the Linux room scripts.
+    Write-KidsGalaxyOpenSslText -Path (Join-Path $db 'index.txt') -Text ''
+    Write-KidsGalaxyOpenSslText -Path (Join-Path $db 'index.txt.attr') -Text "unique_subject = no`n"
+    Write-KidsGalaxyOpenSslText -Path (Join-Path $db 'serial') -Text "1000`n"
+    Write-KidsGalaxyOpenSslText -Path (Join-Path $db 'crlnumber') -Text "1000`n"
     $cnf = Join-Path $db 'openssl.cnf'
     $posix = ($db -replace '\\', '/')
     $certPosix = ($Certificate -replace '\\', '/')
     $keyPosix = ($Key -replace '\\', '/')
-    @(
+    $cnfText = @(
         '[ ca ]'
         'default_ca = room_ca'
         '[ room_ca ]'
@@ -149,7 +161,8 @@ function New-KidsGalaxyEmptyCrl {
         'policy = room_policy'
         '[ room_policy ]'
         'commonName = supplied'
-    ) | Set-Content -LiteralPath $cnf -Encoding ascii
+    ) -join "`n"
+    Write-KidsGalaxyOpenSslText -Path $cnf -Text ($cnfText + "`n")
     Invoke-KidsGalaxyOpenSsl -OpenSslPath $openssl -Argument @(
         'ca', '-batch', '-config', $cnf, '-gencrl', '-out', $OutFile
     )
