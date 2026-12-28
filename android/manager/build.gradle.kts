@@ -122,7 +122,11 @@ gradle.taskGraph.whenReady {
 
 android {
     namespace = "com.kidsgalaxy.manager"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.kidsgalaxy.manager"

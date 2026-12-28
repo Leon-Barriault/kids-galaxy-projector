@@ -159,9 +159,15 @@ android {
     namespace = "com.kidsgalaxy"
 
     // androidx.lifecycle 2.11 requires compiling against API 37 or later.
+    // Compose 1.13 (BOM 2026.12.00) requires compileSdk 37.1; compileSdk = 37
+    // is treated as 37.0 and fails AAR metadata.
     // compileSdk only controls which APIs are available at compile time; the
     // runtime behaviour opt-in is targetSdk, kept at 36 deliberately.
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.kidsgalaxy"

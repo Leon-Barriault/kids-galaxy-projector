@@ -150,7 +150,7 @@ if ($attached) {
 
 # Studio Run is waiting for the AVD picked in the toolbar. Booting the first
 # image on disk instead selects a different device, often one whose system
-# image is not installed. compileSdk 37 does not require an API 37 image.
+# image is not installed. compileSdk 37.1 does not require an API 37 image.
 if (-not $Avd) {
     Write-Note 'Not starting an emulator. Android Studio launches the selected AVD.'
     Write-Note 'Start it from Device Manager. If the screen stays black, choose Cold Boot Now.'
