@@ -1,5 +1,6 @@
 """Where the PIN of the manager page is kept."""
 
+import os
 import stat
 
 import pytest
@@ -23,7 +24,8 @@ def test_only_the_owner_can_read_the_file(tmp_path):
     JsonPinStore(tmp_path).save(RECORD)
     files = list(tmp_path.iterdir())
     assert [path.name for path in files] == ["manager-page.json"]
-    assert stat.S_IMODE(files[0].stat().st_mode) == 0o600
+    if os.name != "nt":
+        assert stat.S_IMODE(files[0].stat().st_mode) == 0o600
 
 
 @pytest.mark.parametrize("content", ["", "{", "null", "[]", '{"pin_hash": 5}', '{"failures": "x"}'])

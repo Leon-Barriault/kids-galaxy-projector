@@ -19,13 +19,16 @@ def test_local_dev_private_keys_are_owner_only(tmp_path):
     previous = os.umask(0o022)
     try:
         ensure_local_dev_certificates(tmp_path)
+        if os.name != "nt":
+            for name in ("ca.key", "enrollment-ca.key", "server.key"):
+                mode = stat.S_IMODE((tmp_path / name).stat().st_mode)
+                assert mode == 0o600, f"{name} mode {oct(mode)}"
+            assert os.umask(0o022) == 0o022
+        else:
+            for name in ("ca.key", "enrollment-ca.key", "server.key"):
+                assert (tmp_path / name).is_file()
     finally:
         os.umask(previous)
-    for name in ("ca.key", "enrollment-ca.key", "server.key"):
-        mode = stat.S_IMODE((tmp_path / name).stat().st_mode)
-        assert mode == 0o600, f"{name} mode {oct(mode)}"
-    assert os.umask(0o022) == 0o022
-    os.umask(previous)
 
 
 def test_concurrent_local_dev_bootstrap_writes_one_valid_chain(tmp_path):

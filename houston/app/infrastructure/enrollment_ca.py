@@ -11,6 +11,11 @@ import subprocess
 from pathlib import Path
 
 from app.domain.tablet_identity import CERTIFICATE_DAYS
+from app.infrastructure.os_compat import (
+    openssl_config_path,
+    openssl_index_stamp,
+    restrict_world_readable,
+)
 
 
 def _openssl_date(value: str) -> str:
@@ -43,11 +48,11 @@ def ensure_enrollment_db(ca_cert: Path, ca_key: Path) -> Path:
                 "[ ca ]",
                 "default_ca = enrollment_ca",
                 "[ enrollment_ca ]",
-                f"dir = {db_dir}",
+                f"dir = {openssl_config_path(db_dir)}",
                 "database = $dir/index.txt",
                 "new_certs_dir = $dir",
-                f"certificate = {ca_cert}",
-                f"private_key = {ca_key}",
+                f"certificate = {openssl_config_path(ca_cert)}",
+                f"private_key = {openssl_config_path(ca_key)}",
                 "serial = $dir/serial",
                 "crlnumber = $dir/crlnumber",
                 "default_crl_days = 800",
@@ -164,15 +169,7 @@ def _record_index_entry(
         .split("=", 1)[-1]
     )
     # OpenSSL index dates are YYMMDDHHMMSSZ.
-    parsed = subprocess.run(
-        ["date", "-u", "-d", expiry, "+%y%m%d%H%M%SZ"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    stamp = parsed.stdout.strip()
-    if not stamp:
-        raise RuntimeError("could not format certificate expiry")
+    stamp = openssl_index_stamp(expiry)
     line = (
         f"V\t{stamp}\t\t{serial_hex.upper()}\tunknown\t/O=Kids Galaxy/OU={role}/CN={common_name}\n"
     )
@@ -217,7 +214,7 @@ def write_nginx_crl(cert_dir: Path) -> None:
     current = cert_dir / "ca.crl"
     if not root.is_file() and current.is_file():
         root.write_text(current.read_text(encoding="utf-8"), encoding="utf-8")
-        root.chmod(0o644)
+        restrict_world_readable(root)
     texts = []
     if root.is_file():
         texts.append(root.read_text(encoding="utf-8"))
@@ -240,7 +237,7 @@ def write_nginx_crl(cert_dir: Path) -> None:
             os.fsync(handle.fileno())
     else:
         current.write_text(payload, encoding="utf-8")
-    current.chmod(0o644)
+    restrict_world_readable(current)
     _mark_crl_updated(current, previous_mtime)
 
 
