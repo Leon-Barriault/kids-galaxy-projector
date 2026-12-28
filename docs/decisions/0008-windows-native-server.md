@@ -33,7 +33,8 @@ itself. The wizard can grow from `/setup` without opening a new public door.
    `_kidsgalaxy._tcp` names the Linux room already advertises.
 6. First-run configuration is a guided bilingual wizard (English and Québec
    French) on the existing loopback page `http://127.0.0.1:8000/setup`.
-   A later phase may host that page in WebView2. The page stays loopback-only.
+   An optional WebView2 window hosts that same page. If WebView2 is missing,
+   the shortcut opens a browser. The page stays loopback-only.
 7. The wizard steps are:
    1. Language and system basics (EN/FR, system name, timezone, Calm sky).
    2. Network and security check (LAN IPv4, Private firewall, mDNS, Home
@@ -51,7 +52,8 @@ itself. The wizard can grow from `/setup` without opening a new public door.
      Program Files / ProgramData layout.
    - Phase 3: the five-step `/setup` wizard, English and French.
    - Phase 4: tray / Start Menu controls, optional WebView2 host, field
-     checklist on a real Windows room PC.
+     checklist on a real Windows room PC. An upgrade keeps ProgramData.
+     A tagged release publishes the setup file and its SHA-256 checksum.
 
 ## Security posture
 
@@ -59,7 +61,8 @@ itself. The wizard can grow from `/setup` without opening a new public door.
 - `%ProgramData%\KidsGalaxy\` is writable by the service account. Secrets
   (CA keys, PKCS#12 passwords, manager PIN, setup secret) stay owner-only.
   POSIX keeps `umask(0o077)`, `flock`, and atomic replace. Windows uses a
-  matching exclusive lock and later ACL work in the installer phase.
+  matching exclusive lock. The installer keeps `certs`, `state`, and `config`
+  readable by SYSTEM and Administrators only.
 - Certificate bootstrap still calls OpenSSL. Paths written into OpenSSL
   config files use forward slashes so Windows backslashes are not eaten as
   escapes.
@@ -90,3 +93,8 @@ itself. The wizard can grow from `/setup` without opening a new public door.
   `houston/` source folder.
 - English and Québec French stay in step for every user-facing string the
   wizard will add.
+- The Windows setup file is unsigned until a room holds a code-signing
+  certificate. Volunteers compare the SHA-256 checksum. SmartScreen may
+  warn on an unsigned file.
+- Léon still walks the field checklist on a real Windows room PC before a
+  room tag. CI cannot prove HDMI, tablet join, or SmartScreen on that PC.

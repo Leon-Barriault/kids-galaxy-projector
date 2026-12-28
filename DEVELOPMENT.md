@@ -80,6 +80,12 @@ enough), and run the same pytest command. CI also runs the unit suite on
 `C:\Program Files\Kids Galaxy\Houston\`. Room data stays in
 `%ProgramData%\KidsGalaxy\`. The bilingual `/setup` wizard is the first-run
 page of that path. Open `http://127.0.0.1:8000/setup` on the same computer.
+Start Menu shortcuts and the tray open the wizard, the wall, and the manager
+page, and they start or stop Houston. An upgrade keeps room data and the
+mTLS cards. A tagged release publishes the setup file and
+`KidsGalaxyServer-Setup.exe.sha256`. Sign the file only when
+`KIDS_GALAXY_SIGN_PFX` is set. The field checklist is in
+[docs/windows-native-field-checklist.md](docs/windows-native-field-checklist.md).
 The stories live in
 [docs/aidlc/intents/261228-windows-server-installer/](docs/aidlc/intents/261228-windows-server-installer/stories.md).
 The server folder is `houston/`. The former path was `pi-server/`.

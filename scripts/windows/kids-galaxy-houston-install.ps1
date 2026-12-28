@@ -129,11 +129,17 @@ foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $logDir, $conf
 $installLog = Join-Path $logDir 'install.log'
 Start-Transcript -LiteralPath $installLog -Force | Out-Null
 try {
+    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyGateway'
+    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyHouston'
+
     $certs = Join-Path $PSScriptRoot 'kids-galaxy-houston-certs.ps1'
     & $certs -CertDir $certDir -OpenSsl $opensslExe
     if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
         throw 'Room certificates were not created.'
     }
+
+    $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
+    & $acl -DataRoot $DataRoot
 
     Write-KidsGalaxyNginxConf
 
@@ -144,9 +150,6 @@ try {
 
     $houstonSvc = Join-Path $serviceDir 'KidsGalaxyHouston.exe'
     $gatewaySvc = Join-Path $serviceDir 'KidsGalaxyGateway.exe'
-
-    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyGateway'
-    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyHouston'
 
     Push-Location -LiteralPath $serviceDir
     try {
@@ -159,16 +162,43 @@ try {
 
         Invoke-KidsGalaxyWinSw -ServiceExe $houstonSvc -Action 'install'
         Invoke-KidsGalaxyWinSw -ServiceExe $gatewaySvc -Action 'install'
+        Stop-KidsGalaxyProgramProcesses -ProgramRoot $ProgramRoot
     }
     finally {
         Pop-Location
     }
 
     Start-Service -Name 'KidsGalaxyHouston'
-    Start-Service -Name 'KidsGalaxyGateway'
+    if (-not (Wait-KidsGalaxyHealth)) {
+        throw 'Houston did not become healthy on this computer.'
+    }
+
+    $gatewayStarted = $false
+    foreach ($attempt in 1..3) {
+        try {
+            Start-Service -Name 'KidsGalaxyGateway'
+            $gatewayStarted = $true
+            break
+        }
+        catch {
+            Write-Output "The tablet door did not start on attempt $attempt."
+            Start-Sleep -Seconds 2
+        }
+    }
+    if (-not $gatewayStarted) {
+        $nginxError = Join-Path $logDir 'nginx-error.log'
+        if (Test-Path -LiteralPath $nginxError) {
+            Get-Content -LiteralPath $nginxError -Tail 40 | ForEach-Object { Write-Output $_ }
+        }
+        throw 'The tablet door did not start.'
+    }
 
     $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
     & $firewall
+
+    foreach ($name in @('KidsGalaxyHouston', 'KidsGalaxyGateway')) {
+        & sc.exe failure $name reset= 3600 actions= restart/5000/restart/5000/restart/5000 | Out-Null
+    }
 
     Write-Output 'Kids Galaxy Houston is installed.'
     Write-Output 'Open http://127.0.0.1:8000/setup on this computer to finish the room.'

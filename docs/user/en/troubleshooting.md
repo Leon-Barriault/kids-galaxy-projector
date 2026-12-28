@@ -672,3 +672,35 @@ cd /home/omega/kids-galaxy-projector
 >
 > The name on the Ubuntu line must be `omega`.
 > Close a window that says `root` and open Ubuntu again.
+
+<!-- problem: native-houston -->
+
+## Houston is stopped on a native Windows PC
+
+**You see:** the wall does not open, and this PC has no Ubuntu app.
+
+<!-- step: native-houston-start -->
+
+1. Open the Start Menu.
+   Choose Kids Galaxy.
+   Choose Start Houston.
+
+   **What you should see.** The tray says Houston is ready, or the wall opens.
+
+   **If not.** Choose Service status and logs.
+   Ask a helper if Houston is not installed.
+
+<!-- step: native-houston-wall -->
+
+2. Choose Open the projector wall.
+
+   **What you should see.** The dark sky.
+
+   **If not.** Open `http://127.0.0.1:8000/` on this PC.
+
+<!-- fix: native-houston -->
+
+> **If this does not work**
+>
+> Restart the PC.
+> Houston should start by itself.

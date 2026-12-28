@@ -1,0 +1,48 @@
+# Native Windows field checklist
+
+Léon walks this list on a real Windows room PC before a room tag.
+CI builds the installer and runs a silent smoke test. It cannot see the
+projector, the tablets, or SmartScreen on that PC.
+
+Record the date, the PC name, and the setup checksum.
+
+## Before the visit
+
+- [ ] `KidsGalaxyServer-Setup.exe` comes from the tagged release, or from a
+      known CI artifact.
+- [ ] The SHA-256 matches `KidsGalaxyServer-Setup.exe.sha256`.
+- [ ] If SmartScreen warns, the checksum still matches before anyone runs
+      the file.
+
+## Install
+
+- [ ] The installer runs as administrator.
+- [ ] Program files are in `C:\Program Files\Kids Galaxy\Houston\`.
+- [ ] Room data is in `%ProgramData%\KidsGalaxy\`.
+- [ ] `http://127.0.0.1:8000/health` answers on that PC.
+- [ ] `http://127.0.0.1:8000/setup` opens on that PC.
+- [ ] A tablet cannot open `/setup` or `/manager`.
+- [ ] The firewall rules are Private only. Public stays closed.
+
+## Wizard and daily controls
+
+- [ ] The five wizard steps work in English and in Québec French.
+- [ ] Start Menu shortcuts open the wizard, the wall, and the manager page.
+- [ ] The tray opens those pages and can start and stop Houston.
+- [ ] Stopping Houston lets the wall reconnect after the next start.
+- [ ] After a reboot, Houston starts and the wall can open.
+
+## Tablets and upgrade
+
+- [ ] A kid tablet joins on the mTLS door at port 8443.
+- [ ] A manager tablet can open the manager tools.
+- [ ] A second install keeps the planets and the room cards.
+- [ ] Uninstall removes the services and the Private firewall rules.
+- [ ] Uninstall leaves `%ProgramData%\KidsGalaxy\` in place.
+
+## Sign-off
+
+- Date:
+- PC:
+- Setup SHA-256:
+- Result:

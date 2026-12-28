@@ -4,6 +4,7 @@ Cette page est pour l’adulte qui ouvre la salle.
 Les enfants peuvent faire les étapes de dessin.
 Les étapes d’installation restent dans le guide d’installation.
 Ouvrez Ubuntu, puis allez dans le dossier du projet, avant de coller une commande.
+Une salle Windows native utilise le menu Démarrer et la barre à la place.
 
 <!-- section: on -->
 

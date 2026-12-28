@@ -55,3 +55,107 @@ function Get-KidsGalaxyBrowser {
     }
     return $null
 }
+
+function Test-KidsGalaxyFrenchUi {
+    $culture = [System.Globalization.CultureInfo]::CurrentUICulture
+    return $culture.Name -like 'fr*'
+}
+
+function Request-KidsGalaxyAdministrator {
+    param([string]$ScriptPath)
+    if (Test-KidsGalaxyAdministrator) {
+        return $true
+    }
+    $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`""
+    Start-Process -FilePath $powershell -Verb RunAs -ArgumentList $arguments | Out-Null
+    return $false
+}
+
+function Test-KidsGalaxyWebView2 {
+    $ids = @(
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+        'HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+        'HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+    )
+    foreach ($id in $ids) {
+        if (Test-Path -LiteralPath $id) {
+            return $true
+        }
+    }
+    $hostExe = Join-Path (Get-KidsGalaxyProgramRoot) 'host\KidsGalaxySetupHost.exe'
+    return (Test-Path -LiteralPath $hostExe)
+}
+
+function Wait-KidsGalaxyHealth {
+    param([int]$Seconds = 40)
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        try {
+            $answer = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 3
+            if ($answer.Content -match '"status"\s*:\s*"ok"') {
+                return $true
+            }
+        }
+        catch {
+            Start-Sleep -Seconds 2
+        }
+    }
+    return $false
+}
+
+function Wait-KidsGalaxyStopped {
+    param([int]$Seconds = 20)
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        try {
+            Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 2 | Out-Null
+            Start-Sleep -Seconds 1
+        }
+        catch {
+            return $true
+        }
+    }
+    return $false
+}
+
+function Wait-KidsGalaxyProgramIdle {
+    param(
+        [string]$ProgramRoot = '',
+        [int]$Seconds = 20
+    )
+    if (-not $ProgramRoot) {
+        $ProgramRoot = Get-KidsGalaxyProgramRoot
+    }
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        $busy = $false
+        foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+            $service = Get-Service -Name $name -ErrorAction SilentlyContinue
+            if ($service -and $service.Status -ne 'Stopped') {
+                $busy = $true
+            }
+        }
+        $holders = @(Get-Process -Name @('python', 'nginx', 'KidsGalaxyHouston', 'KidsGalaxyGateway') -ErrorAction SilentlyContinue | Where-Object {
+                $_.Path -and $_.Path.StartsWith($ProgramRoot, [System.StringComparison]::OrdinalIgnoreCase)
+            })
+        if ($holders.Count -gt 0) {
+            $busy = $true
+        }
+        if (-not $busy) {
+            return $true
+        }
+        Start-Sleep -Seconds 1
+    }
+    return $false
+}
+
+function Stop-KidsGalaxyProgramProcesses {
+    param([string]$ProgramRoot = '')
+    if (-not $ProgramRoot) {
+        $ProgramRoot = Get-KidsGalaxyProgramRoot
+    }
+    Get-Process -Name @('python', 'nginx', 'KidsGalaxyHouston', 'KidsGalaxyGateway') -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and $_.Path.StartsWith($ProgramRoot, [System.StringComparison]::OrdinalIgnoreCase) } |
+        ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+}

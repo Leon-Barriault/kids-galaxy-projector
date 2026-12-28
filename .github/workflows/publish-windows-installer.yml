@@ -1,0 +1,63 @@
+# Build KidsGalaxyServer-Setup.exe for a tagged release and attach it, with
+# its SHA-256 checksum, to the GitHub Release. Pull requests never publish.
+
+name: Publish Windows installer
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish KidsGalaxyServer-Setup.exe
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Check the installer contract
+        shell: pwsh
+        run: python scripts/check_windows_installer.py
+
+      - name: Build the installer
+        shell: pwsh
+        timeout-minutes: 35
+        env:
+          KIDS_GALAXY_SIGN_PFX: ${{ secrets.KIDS_GALAXY_SIGN_PFX }}
+          KIDS_GALAXY_SIGN_PASSWORD: ${{ secrets.KIDS_GALAXY_SIGN_PASSWORD }}
+        run: |
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
+          $setup = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe'
+          $checksum = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe.sha256'
+          if (-not (Test-Path -LiteralPath $setup)) {
+            throw "KidsGalaxyServer-Setup.exe was not produced"
+          }
+          if (-not (Test-Path -LiteralPath $checksum)) {
+            throw "KidsGalaxyServer-Setup.exe.sha256 was not produced"
+          }
+
+      - name: Attach the installer to the GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $setup = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe'
+          $checksum = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe.sha256'
+          $tag = $env:GITHUB_REF_NAME
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title $tag --notes "Kids Galaxy Houston $tag"
+          }
+          gh release upload $tag $setup $checksum --clobber

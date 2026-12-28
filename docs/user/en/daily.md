@@ -4,6 +4,7 @@ This page is for the grown-up who opens the room.
 Children can do the drawing steps.
 Setup steps stay in the install guide.
 Open Ubuntu, then go to the project folder, before you paste a command.
+A native Windows room uses the Start Menu and the tray instead.
 
 <!-- section: on -->
 

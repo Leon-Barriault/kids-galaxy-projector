@@ -3,7 +3,7 @@
 ; Room data: %ProgramData%\KidsGalaxy\
 
 #define MyAppName "Kids Galaxy Houston"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "Kids Galaxy"
 #define MyAppExeName "KidsGalaxyServer-Setup.exe"
 
@@ -39,6 +39,12 @@ english.OpenSetup=Open the setup wizard
 french.OpenSetup=Ouvrir l'assistant d'installation
 english.OpenWall=Open the projector wall
 french.OpenWall=Ouvrir le mur du projecteur
+english.OpenManager=Open the manager page
+french.OpenManager=Ouvrir la page de gestion
+english.StartHouston=Start Houston
+french.StartHouston=Démarrer Houston
+english.StopHouston=Stop Houston
+french.StopHouston=Arrêter Houston
 english.ServiceStatus=Service status and logs
 french.ServiceStatus=État du service et journaux
 english.LaunchSetup=Open the setup wizard now
@@ -52,15 +58,38 @@ Source: "stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createa
 [Icons]
 Name: "{group}\{cm:OpenSetup}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; WorkingDir: "{app}"
 Name: "{group}\{cm:OpenWall}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-wall.ps1"""; WorkingDir: "{app}"
+Name: "{group}\{cm:OpenManager}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-manager.ps1"""; WorkingDir: "{app}"
+Name: "{group}\{cm:StartHouston}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-start.ps1"""; WorkingDir: "{app}"
+Name: "{group}\{cm:StopHouston}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-stop.ps1"""; WorkingDir: "{app}"
 Name: "{group}\{cm:ServiceStatus}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-status.ps1"""; WorkingDir: "{app}"
+Name: "{commonstartup}\Kids Galaxy Houston"; Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; WorkingDir: "{app}"
 
 [Run]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; Description: "{cm:LaunchSetup}"; Flags: postinstall nowait skipifsilent
+Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-uninstall.ps1"" -ProgramRoot ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveHoustonServices"
 
 [Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+  StopScript: String;
+begin
+  Result := '';
+  StopScript := ExpandConstant('{autopf}\Kids Galaxy\Houston\scripts\kids-galaxy-houston-stop.ps1');
+  if FileExists(StopScript) then
+  begin
+    Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end
+  else
+  begin
+    Exec('sc.exe', 'stop KidsGalaxyGateway', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('sc.exe', 'stop KidsGalaxyHouston', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
