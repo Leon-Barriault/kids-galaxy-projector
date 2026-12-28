@@ -75,10 +75,19 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Fil
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
+  StopScript: String;
 begin
   Result := '';
-  Exec('sc.exe', 'stop KidsGalaxyGateway', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec('sc.exe', 'stop KidsGalaxyHouston', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  StopScript := ExpandConstant('{autopf}\Kids Galaxy\Houston\scripts\kids-galaxy-houston-stop.ps1');
+  if FileExists(StopScript) then
+  begin
+    Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end
+  else
+  begin
+    Exec('sc.exe', 'stop KidsGalaxyGateway', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('sc.exe', 'stop KidsGalaxyHouston', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

@@ -75,6 +75,7 @@ def main() -> None:
         "kids-galaxy-houston-stop.ps1",
         "kids-galaxy-houston-tray.ps1",
         "PrepareToInstall",
+        "kids-galaxy-houston-stop.ps1",
         "CurStepChanged",
         "http://127.0.0.1:8000/setup",
         'Name: "english"',
@@ -149,6 +150,8 @@ def main() -> None:
     stop = read(STOP)
     if "KidsGalaxyGateway" not in stop or "KidsGalaxyHouston" not in stop:
         fail("stop must close the tablet door and Houston")
+    if "Wait-KidsGalaxyProgramIdle" not in stop:
+        fail("stop must wait until Houston program files are free")
     start = read(START)
     if "Wait-KidsGalaxyHealth" not in start:
         fail("start must wait for loopback health")

@@ -118,3 +118,44 @@ function Wait-KidsGalaxyStopped {
     }
     return $false
 }
+
+function Wait-KidsGalaxyProgramIdle {
+    param(
+        [string]$ProgramRoot = '',
+        [int]$Seconds = 20
+    )
+    if (-not $ProgramRoot) {
+        $ProgramRoot = Get-KidsGalaxyProgramRoot
+    }
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        $busy = $false
+        foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+            $service = Get-Service -Name $name -ErrorAction SilentlyContinue
+            if ($service -and $service.Status -ne 'Stopped') {
+                $busy = $true
+            }
+        }
+        $holders = @(Get-Process -Name @('python', 'nginx', 'KidsGalaxyHouston', 'KidsGalaxyGateway') -ErrorAction SilentlyContinue | Where-Object {
+                $_.Path -and $_.Path.StartsWith($ProgramRoot, [System.StringComparison]::OrdinalIgnoreCase)
+            })
+        if ($holders.Count -gt 0) {
+            $busy = $true
+        }
+        if (-not $busy) {
+            return $true
+        }
+        Start-Sleep -Seconds 1
+    }
+    return $false
+}
+
+function Stop-KidsGalaxyProgramProcesses {
+    param([string]$ProgramRoot = '')
+    if (-not $ProgramRoot) {
+        $ProgramRoot = Get-KidsGalaxyProgramRoot
+    }
+    Get-Process -Name @('python', 'nginx', 'KidsGalaxyHouston', 'KidsGalaxyGateway') -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and $_.Path.StartsWith($ProgramRoot, [System.StringComparison]::OrdinalIgnoreCase) } |
+        ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+}
