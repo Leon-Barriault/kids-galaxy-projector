@@ -30,7 +30,7 @@ so that native support does not rot between installer phases.
 
 ## Story 2: install Houston without Docker
 
-Priority: Phase 2.
+Priority: Phase 2. Status: in construction on `cursor/windows-native-installer-4702`.
 
 As the adult at a Windows room PC
 I can run `KidsGalaxyServer-Setup.exe`
@@ -51,7 +51,7 @@ so that I do not install Docker Desktop or WSL2.
 
 ## Story 3: first-run wizard
 
-Priority: Phase 3. Status: in construction on `cursor/setup-wizard-phase2-c78e`.
+Priority: Phase 3. Status: merged in pull request 115.
 
 As the adult at the Windows PC
 I can finish a five-step wizard on `http://127.0.0.1:8000/setup`

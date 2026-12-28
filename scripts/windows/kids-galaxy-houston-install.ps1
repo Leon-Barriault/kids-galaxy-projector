@@ -1,0 +1,182 @@
+# Finish a native Houston install: data folders, certificates, services, firewall.
+# Upgrade keeps %ProgramData%\KidsGalaxy. Uninstall is a separate script.
+#Requires -Version 5.1
+
+[CmdletBinding(SupportsShouldProcess = $true)]
+param(
+    [string]$ProgramRoot = '',
+    [string]$DataRoot = ''
+)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'kids-galaxy-houston-common.ps1')
+
+if (-not $ProgramRoot) {
+    $ProgramRoot = Get-KidsGalaxyProgramRoot
+}
+if (-not $DataRoot) {
+    $DataRoot = Get-KidsGalaxyDataRoot
+}
+
+$uploadDir = Join-Path $DataRoot 'uploads'
+$stateDir = Join-Path $DataRoot 'state'
+$certDir = Join-Path $DataRoot 'certs'
+$logDir = Join-Path $DataRoot 'logs'
+$configDir = Join-Path $DataRoot 'config'
+$pythonDir = Join-Path $ProgramRoot 'python'
+$houstonDir = Join-Path $ProgramRoot 'houston'
+$nginxPrefix = Join-Path $ProgramRoot 'nginx'
+$opensslDir = Join-Path $ProgramRoot 'openssl'
+$serviceDir = Join-Path $ProgramRoot 'service'
+$pythonExe = Join-Path $pythonDir 'python.exe'
+$nginxExe = Join-Path $nginxPrefix 'nginx.exe'
+$opensslExe = Join-Path $opensslDir 'openssl.exe'
+
+function ConvertTo-KidsGalaxyXmlPath {
+    param([string]$Path)
+    return ($Path -replace '\\', '/')
+}
+
+function Write-KidsGalaxyServiceXml {
+    param(
+        [string]$Template,
+        [string]$Destination
+    )
+    $text = Get-Content -LiteralPath $Template -Raw
+    $replacements = @{
+        '@@PYTHON@@'         = $pythonExe
+        '@@PYTHON_DIR@@'     = $pythonDir
+        '@@HOUSTON_DIR@@'    = $houstonDir
+        '@@UPLOAD_DIR@@'     = $uploadDir
+        '@@STATE_DIR@@'      = $stateDir
+        '@@STATIC_DIR@@'     = (Join-Path $houstonDir 'static')
+        '@@CERT_DIR@@'       = $certDir
+        '@@LOG_DIR@@'        = $logDir
+        '@@OPENSSL_DIR@@'    = $opensslDir
+        '@@NGINX_EXE@@'      = $nginxExe
+        '@@NGINX_PREFIX@@'   = $nginxPrefix
+    }
+    foreach ($key in $replacements.Keys) {
+        $text = $text.Replace($key, $replacements[$key])
+    }
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($Destination, $text, $utf8)
+}
+
+function Invoke-KidsGalaxyWinSw {
+    param(
+        [string]$ServiceExe,
+        [string]$Action
+    )
+    if (-not (Test-Path -LiteralPath $ServiceExe)) {
+        throw "WinSW was not found at $ServiceExe"
+    }
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = & $ServiceExe $Action 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
+    if ($output) {
+        Write-Output ($output | Out-String)
+    }
+    if ($code -ne 0) {
+        throw "WinSW $Action failed for $ServiceExe with exit code $code"
+    }
+}
+
+function Write-KidsGalaxyNginxConf {
+    $template = Join-Path $ProgramRoot 'nginx-kids-galaxy.conf'
+    if (-not (Test-Path -LiteralPath $template)) {
+        $template = Join-Path $PSScriptRoot '..\..\packaging\windows\nginx-kids-galaxy.conf'
+    }
+    $confDir = Join-Path $nginxPrefix 'conf'
+    New-Item -ItemType Directory -Force -Path $confDir | Out-Null
+    $text = Get-Content -LiteralPath $template -Raw
+    $text = $text.Replace('@@CERT_DIR@@', (ConvertTo-KidsGalaxyXmlPath $certDir))
+    $text = $text.Replace('@@LOG_DIR@@', (ConvertTo-KidsGalaxyXmlPath $logDir))
+    Set-Content -LiteralPath (Join-Path $confDir 'kids-galaxy.conf') -Value $text -Encoding ascii
+}
+
+function Stop-KidsGalaxyServiceIfPresent {
+    param([string]$Name)
+    $service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+    if ($service -and $service.Status -ne 'Stopped') {
+        Stop-Service -Name $Name -Force -ErrorAction SilentlyContinue
+    }
+}
+
+if ($WhatIfPreference) {
+    Write-Output "Would keep room data in $DataRoot."
+    Write-Output "Would install services from $ProgramRoot."
+    Write-Output 'Would add Private firewall rules for ports 8443 and 5353.'
+    exit 0
+}
+
+if (-not (Test-KidsGalaxyAdministrator)) {
+    throw 'The native Houston installer needs an administrator window.'
+}
+
+foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $logDir, $configDir)) {
+    if ($PSCmdlet.ShouldProcess($folder, 'Create data folder')) {
+        New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    }
+}
+
+$installLog = Join-Path $logDir 'install.log'
+Start-Transcript -LiteralPath $installLog -Force | Out-Null
+try {
+    $certs = Join-Path $PSScriptRoot 'kids-galaxy-houston-certs.ps1'
+    & $certs -CertDir $certDir -OpenSsl $opensslExe
+    if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
+        throw 'Room certificates were not created.'
+    }
+
+    Write-KidsGalaxyNginxConf
+
+    $houstonXml = Join-Path $serviceDir 'KidsGalaxyHouston.xml'
+    $gatewayXml = Join-Path $serviceDir 'KidsGalaxyGateway.xml'
+    Write-KidsGalaxyServiceXml -Template (Join-Path $ProgramRoot 'KidsGalaxyHouston.xml') -Destination $houstonXml
+    Write-KidsGalaxyServiceXml -Template (Join-Path $ProgramRoot 'KidsGalaxyGateway.xml') -Destination $gatewayXml
+
+    $houstonSvc = Join-Path $serviceDir 'KidsGalaxyHouston.exe'
+    $gatewaySvc = Join-Path $serviceDir 'KidsGalaxyGateway.exe'
+
+    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyGateway'
+    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyHouston'
+
+    Push-Location -LiteralPath $serviceDir
+    try {
+        if (Get-Service -Name 'KidsGalaxyHouston' -ErrorAction SilentlyContinue) {
+            Invoke-KidsGalaxyWinSw -ServiceExe $houstonSvc -Action 'uninstall'
+        }
+        if (Get-Service -Name 'KidsGalaxyGateway' -ErrorAction SilentlyContinue) {
+            Invoke-KidsGalaxyWinSw -ServiceExe $gatewaySvc -Action 'uninstall'
+        }
+
+        Invoke-KidsGalaxyWinSw -ServiceExe $houstonSvc -Action 'install'
+        Invoke-KidsGalaxyWinSw -ServiceExe $gatewaySvc -Action 'install'
+    }
+    finally {
+        Pop-Location
+    }
+
+    Start-Service -Name 'KidsGalaxyHouston'
+    Start-Service -Name 'KidsGalaxyGateway'
+
+    $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
+    & $firewall
+
+    Write-Output 'Kids Galaxy Houston is installed.'
+    Write-Output 'Open http://127.0.0.1:8000/setup on this computer to finish the room.'
+}
+catch {
+    Write-Output $_.Exception.Message
+    throw
+}
+finally {
+    Stop-Transcript | Out-Null
+}

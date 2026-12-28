@@ -112,6 +112,9 @@ jobs:
       - name: Check English and French message catalogs
         run: python3 scripts/check_i18n_parity.py
 
+      - name: Check the native Windows installer contract
+        run: python3 scripts/check_windows_installer.py
+
   architecture:
     name: Architecture boundaries
     runs-on: ubuntu-latest

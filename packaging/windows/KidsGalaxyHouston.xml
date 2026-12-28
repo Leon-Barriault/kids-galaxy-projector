@@ -1,0 +1,31 @@
+<service>
+  <id>KidsGalaxyHouston</id>
+  <name>Kids Galaxy Houston</name>
+  <description>Kids Galaxy room server. FastAPI stays on loopback.</description>
+  <executable>@@PYTHON@@</executable>
+  <arguments>-m uvicorn main:app --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 3</arguments>
+  <workingdirectory>@@HOUSTON_DIR@@</workingdirectory>
+  <logpath>@@LOG_DIR@@</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+  <onfailure action="restart" delay="5 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>15 sec</stoptimeout>
+  <env name="PYTHONPATH" value="@@HOUSTON_DIR@@"/>
+  <env name="UPLOAD_DIR" value="@@UPLOAD_DIR@@"/>
+  <env name="STATE_DIR" value="@@STATE_DIR@@"/>
+  <env name="STATIC_DIR" value="@@STATIC_DIR@@"/>
+  <env name="CERT_DIR" value="@@CERT_DIR@@"/>
+  <env name="PORT" value="8443"/>
+  <env name="ADVERTISE" value="true"/>
+  <env name="ADVERTISE_SCHEME" value="https"/>
+  <env name="ADVERTISE_HOST" value="kids-galaxy.local"/>
+  <env name="AUTHORIZATION_ENABLED" value="true"/>
+  <env name="TRUSTED_ROLE_PROXY_HOSTS" value="127.0.0.1,::1"/>
+  <env name="ENVIRONMENT" value="production"/>
+  <env name="KIDS_GALAXY_NGINX" value="@@NGINX_EXE@@"/>
+  <env name="KIDS_GALAXY_NGINX_PREFIX" value="@@NGINX_PREFIX@@"/>
+  <env name="PATH" value="@@OPENSSL_DIR@@;@@PYTHON_DIR@@;%PATH%"/>
+</service>

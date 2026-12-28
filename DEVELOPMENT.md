@@ -73,10 +73,14 @@ pytest tests/ -v --cov=app --cov=main --cov-report=term-missing
 On Windows, activate the virtual environment with
 `.\venv\Scripts\Activate.ps1`, put OpenSSL on `PATH` (Git for Windows is
 enough), and run the same pytest command. CI also runs the unit suite on
-`windows-latest`. Native Windows support is Phase 1 of
-[ADR 0008](docs/decisions/0008-windows-native-server.md). The bilingual
-`/setup` wizard is the first-run page of that path. Open
-`http://127.0.0.1:8000/setup` on the same computer. The stories live in
+`windows-latest`. Native Windows support is recorded in
+[ADR 0008](docs/decisions/0008-windows-native-server.md). Phase 2 builds
+`KidsGalaxyServer-Setup.exe` with
+`scripts/windows/kids-galaxy-houston-package.ps1`. Program files go to
+`C:\Program Files\Kids Galaxy\Houston\`. Room data stays in
+`%ProgramData%\KidsGalaxy\`. The bilingual `/setup` wizard is the first-run
+page of that path. Open `http://127.0.0.1:8000/setup` on the same computer.
+The stories live in
 [docs/aidlc/intents/261228-windows-server-installer/](docs/aidlc/intents/261228-windows-server-installer/stories.md).
 The server folder is `houston/`. The former path was `pi-server/`.
 

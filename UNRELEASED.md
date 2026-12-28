@@ -126,6 +126,13 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- **Native Windows installer for Houston (Phase 2).** `KidsGalaxyServer-Setup.exe`
+  installs embedded Python, Houston, nginx, and WinSW without Docker Desktop.
+  Program files live in `C:\Program Files\Kids Galaxy\Houston\`. Room data stays
+  in `%ProgramData%\KidsGalaxy\`. The Windows services keep FastAPI on loopback
+  and tablets on the mTLS door. The firewall rule is Private only. Start Menu
+  shortcuts open the setup wizard, the projector wall, and the service logs.
+  CI builds the installer on `windows-latest` and keeps the `.exe` as an artifact.
 - **Native Windows compatibility for the server (Phase 1).** Houston now locks
   files, writes OpenSSL config paths, and formats certificate index dates
   without POSIX-only calls. Linux still uses `flock`, `umask(0o077)`, and

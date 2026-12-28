@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import logging
+import os
 import time
 from pathlib import Path
 
@@ -115,6 +116,10 @@ def create_app(
                 settings.cert_dir,
             )
         elif allow_local_dev_pki and (settings.cert_dir / "enrollment-ca.key").is_file():
+            certificate_signer = LocalEnrollmentSigner(settings.cert_dir, settings.state_dir)
+        elif _native_windows_can_sign(settings.cert_dir):
+            # Native Windows has no Unix-socket sidecar. The service account
+            # reads the enrollment intermediate; the root key stays unused.
             certificate_signer = LocalEnrollmentSigner(settings.cert_dir, settings.state_dir)
         else:
             certificate_signer = UnavailableSigner()
@@ -307,6 +312,10 @@ def create_app(
     app.state.enrollment = enrollment
     app.state.enrollment_store = enrollment_store
     return app
+
+
+def _native_windows_can_sign(cert_dir: Path) -> bool:
+    return os.name == "nt" and (Path(cert_dir) / "enrollment-ca.key").is_file()
 
 
 def _import_legacy_tablets(state_dir, cert_dir, enrollment: EnrollmentUseCases) -> None:

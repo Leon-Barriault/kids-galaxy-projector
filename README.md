@@ -50,7 +50,7 @@ You will then have the full project tree (`android/`, `houston/`, `docker-compos
 |---------|----------|
 | High-fidelity projector runtime | Laptop/desktop GPU profile, native 1440p and up to 4K internal rendering |
 | Local development without projector hardware | Docker Compose (`docker compose up --build`) |
-| First-time room setup | `bash scripts/install_room.sh` (Windows: `scripts/windows/kids-galaxy-install.ps1`) |
+| First-time room setup | `bash scripts/install_room.sh` (Windows native: `KidsGalaxyServer-Setup.exe`; WSL: `scripts/windows/kids-galaxy-install.ps1`) |
 | Tablets find the room after a router address change | mDNS names `kids-galaxy.local` and `galaxy.local` |
 | Offline operation | Three.js is vendored locally — the projector needs no internet |
 | Live updates | Server-Sent Events push each planet instantly (polling fallback) |
@@ -203,9 +203,26 @@ pip install -r requirements.txt
 INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
+### Native Windows installer
+
+A Windows room PC can run Kids Galaxy Houston without Docker Desktop or WSL2. Build or download `KidsGalaxyServer-Setup.exe`, then run it as administrator.
+
+The installer places program files in `C:\Program Files\Kids Galaxy\Houston\`. Uploads, state, certificates, and logs stay in `%ProgramData%\KidsGalaxy\`. A Windows service starts Houston after reboot. FastAPI listens on `127.0.0.1:8000`. Tablets use the mTLS door on port 8443. The firewall rule opens that door, and discovery on port 5353, for the Private profile only. Uninstall stops the services and removes those rules. Room data stays.
+
+After setup, open `http://127.0.0.1:8000/setup` on that same computer. The bilingual wizard checks the network, then helps join the manager tablet and the kid tablets. The page answers only on the computer itself. Start Menu shortcuts open the wizard, the projector wall, and the service logs.
+
+To build the installer on Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1 -WhatIf
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
+```
+
+The package script checks pinned SHA-256 hashes for embedded Python and WinSW, then compiles the Inno Setup file. See [ADR 0008](docs/decisions/0008-windows-native-server.md).
+
 ### Native Windows bench
 
-The server can run on Windows without Docker Desktop. Phase 1 makes the Houston process Windows-safe. The coming installer will place Kids Galaxy Houston under `C:\Program Files\Kids Galaxy\Houston\` and keep room data in `%ProgramData%\KidsGalaxy\`. After the server starts, open `http://127.0.0.1:8000/setup` on that same computer. The bilingual wizard checks the network, then helps join the manager tablet and the kid tablets. The page answers only on the computer itself.
+Developers can still run Houston from a virtual environment. This bench path is for code work. It does not replace the installer or the mTLS gateway.
 
 ```powershell
 cd houston
@@ -216,7 +233,7 @@ $env:INSECURE_DEV="1"
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-OpenSSL must be on `PATH`. Git for Windows provides it. The later installer is recorded in [ADR 0008](docs/decisions/0008-windows-native-server.md). Field rooms still use the mTLS gateway. This bench path does not replace that gateway. Choosing Home Wi-Fi on the wizard records that choice. It does not turn certificate checks off.
+OpenSSL must be on `PATH`. Git for Windows provides it. Choosing Home Wi-Fi on the wizard records that choice. It does not turn certificate checks off.
 
 Field deployments use the local nginx mTLS gateway in
 [docker-compose.secure.yml](docker-compose.secure.yml). The gateway verifies the
@@ -336,6 +353,7 @@ Every push and pull request to `main` runs the applicable gates:
   and release APKs assemble with R8 using ephemeral CI signing
 - **Dependency audit** – pinned Python packages are checked with pip-audit
 - **Docker** – image builds, health check passes, vendored Three.js is served
+- **Windows installer** – `KidsGalaxyServer-Setup.exe` builds on `windows-latest`, answers `/health`, and keeps `/setup` on loopback
 - **Published image**: pushes to `main` publish `ghcr.io/leon-barriault/kids-galaxy-projector`, including `latest`. Pull requests do not publish.
 
 A red pipeline blocks the merge.

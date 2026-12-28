@@ -40,6 +40,7 @@ ignore = [
 "tests/unit/infrastructure/test_certificate_validity.py" = ["S603", "S607"]
 "tests/unit/infrastructure/test_local_dev_certs.py" = ["S603", "S607"]
 "tests/unit/infrastructure/test_os_compat.py" = ["S603", "S607"]
+"tests/unit/infrastructure/test_nginx_reload.py" = ["S603", "S607"]
 
 [lint.isort]
 known-first-party = ["app", "main"]

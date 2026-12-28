@@ -11,7 +11,10 @@ server-side directory and does not imply a Raspberry Pi deployment. The former
 path was `pi-server/`. Native Windows support is recorded in
 [ADR 0008](docs/decisions/0008-windows-native-server.md): POSIX keeps `flock`,
 `umask(0o077)`, and atomic replace; Windows uses matching lock and permission
-helpers in `app/infrastructure/os_compat.py`. The first-run wizard lives on the
+helpers in `app/infrastructure/os_compat.py`. The native installer places
+program files in `C:\Program Files\Kids Galaxy\Houston\` and room data in
+`%ProgramData%\KidsGalaxy\`. Houston stays on loopback. Tablets use the
+Windows nginx mTLS door on port 8443. The first-run wizard lives on the
 loopback page `/setup`. Its rules are in `app/domain/setup_wizard.py`, the use
 case is `app/application/setup_wizard.py`, and the LAN, firewall, and saved
 choices adapters are in infrastructure. `/setup` and `/api/setup/wizard` stay
@@ -188,6 +191,7 @@ runtime-extension debt to be reduced safely, stage by stage.
 | Python application | `houston/tests/unit/application/` | instant | Orchestration, via fakes |
 | Python infrastructure | `houston/tests/unit/infrastructure/` | fast | Real disk, real Pillow, injected clock |
 | Python unit tests on Windows | `windows-unit-tests` in `ci.yml` | fast | The same unit suite on `windows-latest` |
+| Native Windows installer | `windows-installer.yml` | slower | Builds `KidsGalaxyServer-Setup.exe`, silent install, `/health`, Private firewall, uninstall |
 | Python integration | `houston/tests/integration/` | fast | HTTP contract end to end |
 | Kotlin domain | `android/app/src/test/.../domain/` | instant | Projection math, drawing rules |
 | Kotlin presentation | `android/app/src/test/.../presentation/` | instant | ViewModel state machine |

@@ -1,0 +1,19 @@
+<service>
+  <id>KidsGalaxyGateway</id>
+  <name>Kids Galaxy tablet door</name>
+  <description>mTLS gateway for tablets. The setup and manager pages stay hidden.</description>
+  <executable>@@NGINX_EXE@@</executable>
+  <arguments>-p "@@NGINX_PREFIX@@" -c "conf/kids-galaxy.conf"</arguments>
+  <workingdirectory>@@NGINX_PREFIX@@</workingdirectory>
+  <logpath>@@LOG_DIR@@</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+  <depend>KidsGalaxyHouston</depend>
+  <onfailure action="restart" delay="5 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>10 sec</stoptimeout>
+  <stopexecutable>@@NGINX_EXE@@</stopexecutable>
+  <stoparguments>-p "@@NGINX_PREFIX@@" -c "conf/kids-galaxy.conf" -s stop</stoparguments>
+</service>

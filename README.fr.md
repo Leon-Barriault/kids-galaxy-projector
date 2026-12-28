@@ -63,7 +63,7 @@ L’arbre complet du projet est alors disponible (`android/`, `houston/`, `docke
 |---------|----------|
 | Rendu projecteur haute fidélité | Profil GPU portable/bureau, 1440p natif et rendu interne jusqu’à 4K |
 | Développement local sans projecteur | Docker Compose (`docker compose up --build`) |
-| Première installation de la salle | `bash scripts/install_room.sh` (Windows : `scripts/windows/kids-galaxy-install.ps1`) |
+| Première installation de la salle | `bash scripts/install_room.sh` (Windows natif : `KidsGalaxyServer-Setup.exe`; WSL : `scripts/windows/kids-galaxy-install.ps1`) |
 | Les tablettes retrouvent la salle après un changement d’adresse | Noms mDNS `kids-galaxy.local` et `galaxy.local` |
 | Fonctionnement hors ligne | Three.js est fourni dans le dépôt — le projecteur n’a pas besoin d’Internet |
 | Mises à jour en direct | Server-Sent Events poussent chaque planète tout de suite (repli par interrogation) |
@@ -215,9 +215,26 @@ pip install -r requirements.txt
 INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
+### Installateur Windows natif
+
+Un PC de salle Windows peut faire tourner Kids Galaxy Houston sans Docker Desktop ni WSL2. Construisez ou téléchargez `KidsGalaxyServer-Setup.exe`, puis lancez-le en administrateur.
+
+L’installateur place les fichiers du programme dans `C:\Program Files\Kids Galaxy\Houston\`. Les envois, l’état, les certificats et les journaux restent dans `%ProgramData%\KidsGalaxy\`. Un service Windows démarre Houston après un redémarrage. FastAPI écoute sur `127.0.0.1:8000`. Les tablettes passent par la porte mTLS au port 8443. La règle de pare-feu ouvre cette porte, et la découverte au port 5353, seulement pour le profil Privé. La désinstallation arrête les services et retire ces règles. Les données de la salle restent.
+
+Après l’installation, ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur. L’assistant bilingue vérifie le réseau, puis aide à joindre la tablette de gestion et les tablettes enfants. La page répond seulement sur l’ordinateur lui-même. Les raccourcis du menu Démarrer ouvrent l’assistant, le mur du projecteur et les journaux du service.
+
+Pour construire l’installateur sur Windows :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1 -WhatIf
+powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
+```
+
+Le script de paquet vérifie les empreintes SHA-256 de Python embarqué et de WinSW, puis compile le fichier Inno Setup. Voir l’[ADR 0008](docs/decisions/0008-windows-native-server.md).
+
 ### Banc Windows natif
 
-Le serveur peut tourner sur Windows sans Docker Desktop. La phase 1 rend le processus Houston compatible avec Windows. L’installateur à venir placera Kids Galaxy Houston sous `C:\Program Files\Kids Galaxy\Houston\` et gardera les données de la salle dans `%ProgramData%\KidsGalaxy\`. Une fois le serveur démarré, ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur. L’assistant bilingue vérifie le réseau, puis aide à joindre la tablette de gestion et les tablettes enfants. La page répond seulement sur l’ordinateur lui-même.
+Les programmeurs peuvent encore lancer Houston depuis un environnement virtuel. Ce banc sert au travail sur le code. Il ne remplace pas l’installateur ni la passerelle mTLS.
 
 ```powershell
 cd houston
@@ -228,7 +245,7 @@ $env:INSECURE_DEV="1"
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-OpenSSL doit être dans `PATH`. Git pour Windows le fournit. L’installateur ultérieur est consigné dans l’[ADR 0008](docs/decisions/0008-windows-native-server.md). Les salles en production utilisent encore la passerelle mTLS. Ce banc ne remplace pas cette passerelle. Choisir le Wi-Fi de la maison dans l’assistant enregistre ce choix. Cela ne ferme pas les vérifications de certificats.
+OpenSSL doit être dans `PATH`. Git pour Windows le fournit. Choisir le Wi-Fi de la maison dans l’assistant enregistre ce choix. Cela ne ferme pas les vérifications de certificats.
 
 Les déploiements de terrain utilisent la passerelle nginx mTLS locale de
 [docker-compose.secure.yml](docker-compose.secure.yml). La passerelle vérifie le
@@ -351,6 +368,7 @@ Chaque poussée et chaque pull request vers `main` lance les portes applicables�
   et les APK de publication s’assemblent avec R8 grâce à une signature CI éphémère
 - **Audit des dépendances** – les paquets Python épinglés sont vérifiés avec pip-audit
 - **Docker** – l’image se construit, le contrôle de santé passe, Three.js fourni est servi
+- **Installateur Windows** – `KidsGalaxyServer-Setup.exe` se construit sur `windows-latest`, répond à `/health`, et garde `/setup` en boucle locale
 - **Image publiée** : les poussées vers `main` publient `ghcr.io/leon-barriault/kids-galaxy-projector`, y compris `latest`. Les pull requests ne publient pas.
 
 Une pipeline rouge bloque la fusion.

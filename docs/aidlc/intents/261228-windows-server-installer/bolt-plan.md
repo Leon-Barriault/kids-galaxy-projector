@@ -6,7 +6,7 @@ Profile: feature
 | Bolt | Units | Size (hours) | Branch | Verification |
 |---|---|---|---|---|
 | B1 | U1 | 1 | `cursor/windows-server-compat-dc19` | ruff, pytest unit+integration, Windows CI unit job, i18n parity |
-| B2 | U2 | 1 | later | Installer dry run on Windows, service start, firewall rule |
+| B2 | U2 | 1 | `cursor/windows-native-installer-4702` | Installer dry run on Windows, service start, firewall rule |
 | B3 | U3 | 1 | `cursor/setup-wizard-phase2-c78e` | Wizard browser check, EN/FR parity |
 | B4 | U4 | 1 | later | Shortcuts, tray, field checklist |
 
@@ -33,6 +33,31 @@ python3 scripts/check_i18n_parity.py
 ```
 
 Windows CI runs `pytest tests/unit/` on `windows-latest`.
+
+## Bolt B2
+
+### Goal
+
+Ship the native Windows installer, the WinSW services, the Private firewall
+rule, and the Program Files / ProgramData layout.
+
+### Acceptance criteria covered
+
+1. Story 2, all criteria
+
+### Verification commands
+
+```bash
+python3 scripts/check_windows_installer.py
+```
+
+Windows CI builds `KidsGalaxyServer-Setup.exe` on `windows-latest`, installs
+it silently, checks `/health` and the Private firewall rules, then uninstalls.
+
+### Demo for Léon
+
+Run the installer on a Windows PC, open `http://127.0.0.1:8000/setup`, and
+show that a tablet still needs the mTLS door.
 
 ### Demo for Léon
 
