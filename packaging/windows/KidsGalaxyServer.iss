@@ -55,11 +55,26 @@ Name: "{group}\{cm:OpenWall}"; Filename: "powershell.exe"; Parameters: "-NoProfi
 Name: "{group}\{cm:ServiceStatus}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-status.ps1"""; WorkingDir: "{app}"
 
 [Run]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-install.ps1"" -ProgramRoot ""{app}"""; StatusMsg: "Starting Kids Galaxy Houston..."; Flags: runhidden waituntilterminated
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; Description: "{cm:LaunchSetup}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-uninstall.ps1"" -ProgramRoot ""{app}"""; Flags: runhidden waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-uninstall.ps1"" -ProgramRoot ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveHoustonServices"
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+  Script: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    Script := ExpandConstant('-NoProfile -ExecutionPolicy Bypass -File "{app}\scripts\kids-galaxy-houston-install.ps1" -ProgramRoot "{app}"');
+    if not Exec('powershell.exe', Script, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      RaiseException('Kids Galaxy Houston setup could not start.');
+    if ResultCode <> 0 then
+      RaiseException('Kids Galaxy Houston setup failed. See ProgramData\KidsGalaxy\logs\install.log.');
+  end;
+end;
 
 [Messages]
 english.FinishedLabel=Kids Galaxy Houston is installed.%n%nOpen http://127.0.0.1:8000/setup on this computer to finish the room. That page answers only here.

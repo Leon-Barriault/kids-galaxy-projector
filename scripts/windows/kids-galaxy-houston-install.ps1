@@ -59,7 +59,26 @@ function Write-KidsGalaxyServiceXml {
     foreach ($key in $replacements.Keys) {
         $text = $text.Replace($key, $replacements[$key])
     }
-    Set-Content -LiteralPath $Destination -Value $text -Encoding UTF8
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($Destination, $text, $utf8)
+}
+
+function Invoke-KidsGalaxyWinSw {
+    param(
+        [string]$ServiceExe,
+        [string]$Action
+    )
+    if (-not (Test-Path -LiteralPath $ServiceExe)) {
+        throw "WinSW was not found at $ServiceExe"
+    }
+    $output = & $ServiceExe $Action 2>&1
+    $code = $LASTEXITCODE
+    if ($output) {
+        Write-Output ($output | Out-String)
+    }
+    if ($code -ne 0) {
+        throw "WinSW $Action failed for $ServiceExe with exit code $code"
+    }
 }
 
 function Write-KidsGalaxyNginxConf {
@@ -100,43 +119,57 @@ foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $logDir, $conf
     }
 }
 
-$certs = Join-Path $PSScriptRoot 'kids-galaxy-houston-certs.ps1'
-& $certs -CertDir $certDir -OpenSsl $opensslExe
+$installLog = Join-Path $logDir 'install.log'
+Start-Transcript -LiteralPath $installLog -Force | Out-Null
+try {
+    $certs = Join-Path $PSScriptRoot 'kids-galaxy-houston-certs.ps1'
+    & $certs -CertDir $certDir -OpenSsl $opensslExe
+    if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
+        throw 'Room certificates were not created.'
+    }
 
-Write-KidsGalaxyNginxConf
+    Write-KidsGalaxyNginxConf
 
-$houstonXml = Join-Path $serviceDir 'KidsGalaxyHouston.xml'
-$gatewayXml = Join-Path $serviceDir 'KidsGalaxyGateway.xml'
-Write-KidsGalaxyServiceXml -Template (Join-Path $ProgramRoot 'KidsGalaxyHouston.xml') -Destination $houstonXml
-Write-KidsGalaxyServiceXml -Template (Join-Path $ProgramRoot 'KidsGalaxyGateway.xml') -Destination $gatewayXml
+    $houstonXml = Join-Path $serviceDir 'KidsGalaxyHouston.xml'
+    $gatewayXml = Join-Path $serviceDir 'KidsGalaxyGateway.xml'
+    Write-KidsGalaxyServiceXml -Template (Join-Path $ProgramRoot 'KidsGalaxyHouston.xml') -Destination $houstonXml
+    Write-KidsGalaxyServiceXml -Template (Join-Path $ProgramRoot 'KidsGalaxyGateway.xml') -Destination $gatewayXml
 
-$houstonSvc = Join-Path $serviceDir 'KidsGalaxyHouston.exe'
-$gatewaySvc = Join-Path $serviceDir 'KidsGalaxyGateway.exe'
+    $houstonSvc = Join-Path $serviceDir 'KidsGalaxyHouston.exe'
+    $gatewaySvc = Join-Path $serviceDir 'KidsGalaxyGateway.exe'
 
-Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyGateway'
-Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyHouston'
+    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyGateway'
+    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyHouston'
 
-if (Get-Service -Name 'KidsGalaxyHouston' -ErrorAction SilentlyContinue) {
-    & $houstonSvc uninstall
+    Push-Location -LiteralPath $serviceDir
+    try {
+        if (Get-Service -Name 'KidsGalaxyHouston' -ErrorAction SilentlyContinue) {
+            Invoke-KidsGalaxyWinSw -ServiceExe $houstonSvc -Action 'uninstall'
+        }
+        if (Get-Service -Name 'KidsGalaxyGateway' -ErrorAction SilentlyContinue) {
+            Invoke-KidsGalaxyWinSw -ServiceExe $gatewaySvc -Action 'uninstall'
+        }
+
+        Invoke-KidsGalaxyWinSw -ServiceExe $houstonSvc -Action 'install'
+        Invoke-KidsGalaxyWinSw -ServiceExe $gatewaySvc -Action 'install'
+    }
+    finally {
+        Pop-Location
+    }
+
+    Start-Service -Name 'KidsGalaxyHouston'
+    Start-Service -Name 'KidsGalaxyGateway'
+
+    $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
+    & $firewall
+
+    Write-Output 'Kids Galaxy Houston is installed.'
+    Write-Output 'Open http://127.0.0.1:8000/setup on this computer to finish the room.'
 }
-if (Get-Service -Name 'KidsGalaxyGateway' -ErrorAction SilentlyContinue) {
-    & $gatewaySvc uninstall
+catch {
+    Write-Output $_.Exception.Message
+    throw
 }
-
-& $houstonSvc install
-if ($LASTEXITCODE -ne 0) {
-    throw 'Could not install the Kids Galaxy Houston service.'
+finally {
+    Stop-Transcript | Out-Null
 }
-& $gatewaySvc install
-if ($LASTEXITCODE -ne 0) {
-    throw 'Could not install the Kids Galaxy tablet door service.'
-}
-
-Start-Service -Name 'KidsGalaxyHouston'
-Start-Service -Name 'KidsGalaxyGateway'
-
-$firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
-& $firewall
-
-Write-Output 'Kids Galaxy Houston is installed.'
-Write-Output 'Open http://127.0.0.1:8000/setup on this computer to finish the room.'

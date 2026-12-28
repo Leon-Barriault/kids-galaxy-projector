@@ -49,12 +49,12 @@ function Invoke-KidsGalaxyOpenSsl {
 $caCert = Join-Path $CertDir 'ca.crt'
 if ((Test-Path -LiteralPath $caCert) -and -not $WhatIfPreference) {
     Write-Output "The room card is already in $CertDir."
-    exit 0
+    return
 }
 
 if ($WhatIfPreference) {
     Write-Output "Would write room certificates to $CertDir for address $ServerIp."
-    exit 0
+    return
 }
 
 if (-not $PSCmdlet.ShouldProcess($CertDir, 'Create room certificates')) {

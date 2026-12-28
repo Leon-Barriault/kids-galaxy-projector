@@ -51,6 +51,7 @@ def main() -> None:
         "PrivilegesRequired=admin",
         "kids-galaxy-houston-install.ps1",
         "kids-galaxy-houston-uninstall.ps1",
+        "CurStepChanged",
         "http://127.0.0.1:8000/setup",
         'Name: "english"',
         'Name: "french"',

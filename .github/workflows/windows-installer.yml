@@ -67,6 +67,8 @@ jobs:
           $proc = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$log") -Wait -PassThru
           if ($proc.ExitCode -ne 0) {
             if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
+            $installLog = Join-Path $env:ProgramData 'KidsGalaxy\logs\install.log'
+            if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog }
             throw "Silent install failed with exit code $($proc.ExitCode)"
           }
 
@@ -99,9 +101,10 @@ jobs:
             }
           }
           if (-not $healthy) {
-            Get-Service KidsGalaxyHouston, KidsGalaxyGateway | Format-List
+            Get-Service KidsGalaxyHouston, KidsGalaxyGateway -ErrorAction SilentlyContinue | Format-List
+            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
             if (Test-Path (Join-Path $data 'logs')) {
-              Get-ChildItem (Join-Path $data 'logs') | ForEach-Object { Write-Output $_.FullName; Get-Content $_.FullName -Tail 40 }
+              Get-ChildItem (Join-Path $data 'logs') | ForEach-Object { Write-Output $_.FullName; Get-Content $_.FullName -Tail 80 }
             }
             throw 'Houston did not become healthy on loopback'
           }
