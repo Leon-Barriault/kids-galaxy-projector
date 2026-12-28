@@ -162,6 +162,10 @@ def main() -> None:
     acl = read(ACL)
     if "Administrators" not in acl or "SYSTEM" not in acl:
         fail("secret folders must stay with SYSTEM and Administrators")
+    if "icacls.exe" not in acl:
+        fail("secret folders must be locked with icacls")
+    if "Get-Acl" in acl or "Set-Acl" in acl:
+        fail("secret folders must not depend on the PowerShell Security module")
 
     setup = read(OPEN_SETUP)
     if "KidsGalaxySetupHost.exe" not in setup:

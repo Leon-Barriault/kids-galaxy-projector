@@ -1,5 +1,7 @@
 # Keep room secrets readable by the service and administrators only.
 # Uploads and logs stay writable. POSIX rooms still use umask and owner-only modes.
+# icacls is used instead of Get-Acl so Windows PowerShell 5.1 does not need
+# the Security module, which can fail to load on a GitHub runner.
 #Requires -Version 5.1
 
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -22,25 +24,18 @@ function Protect-KidsGalaxySecretPath {
     if (-not $PSCmdlet.ShouldProcess($Path, 'Restrict secret access')) {
         return
     }
-    $acl = Get-Acl -LiteralPath $Path
-    $acl.SetAccessRuleProtection($true, $false)
-    foreach ($rule in @($acl.Access)) {
-        [void]$acl.RemoveAccessRule($rule)
+    & icacls.exe $Path /inheritance:r /T /C | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not remove inherited access from $Path"
     }
-    $inherit = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
-    $propagate = [System.Security.AccessControl.PropagationFlags]::None
-    $allow = [System.Security.AccessControl.AccessControlType]::Allow
-    foreach ($identity in @('NT AUTHORITY\SYSTEM', 'BUILTIN\Administrators')) {
-        $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
-            $identity,
-            'FullControl',
-            $inherit,
-            $propagate,
-            $allow
-        )
-        $acl.AddAccessRule($rule)
+    & icacls.exe $Path /grant:r 'NT AUTHORITY\SYSTEM:(OI)(CI)F' /T /C | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not grant SYSTEM access to $Path"
     }
-    Set-Acl -LiteralPath $Path -AclObject $acl
+    & icacls.exe $Path /grant:r 'BUILTIN\Administrators:(OI)(CI)F' /T /C | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not grant Administrators access to $Path"
+    }
 }
 
 if ($WhatIfPreference) {
