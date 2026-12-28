@@ -208,14 +208,13 @@ jobs:
             icacls (Join-Path $data 'certs')
             throw 'Upgrade removed the room card'
           }
-          try {
-            $certHashAfter = (Get-FileHash -LiteralPath $caCert -Algorithm SHA256).Hash
-          }
-          catch {
+          $caAcl = icacls $caCert
+          if (-not ($caAcl -match 'SYSTEM|Administrators|runneradmin')) {
             icacls (Join-Path $data 'certs')
-            icacls $caCert
-            throw
+            $caAcl
+            throw "Room card ACL is empty after upgrade: $caAcl"
           }
+          $certHashAfter = (Get-FileHash -LiteralPath $caCert -Algorithm SHA256).Hash
           if ($certHashAfter -ne $certHash) {
             throw 'Upgrade replaced the room card'
           }

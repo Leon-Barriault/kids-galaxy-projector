@@ -2,6 +2,8 @@
 # Uploads and logs stay writable. POSIX rooms still use umask and owner-only modes.
 # icacls locks the folders. Windows PowerShell 5.1 does not need the
 # Security module, which can fail to load on a GitHub runner.
+# Folder grants use (OI)(CI). File grants must not, or a later lock can
+# leave a child file with an empty ACL.
 #Requires -Version 5.1
 
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -38,6 +40,16 @@ function Invoke-KidsGalaxyIcacls {
     }
 }
 
+function Grant-KidsGalaxySecretAccess {
+    param(
+        [string]$Path,
+        [string]$Identity,
+        [switch]$Container
+    )
+    $rights = if ($Container) { '(OI)(CI)F' } else { 'F' }
+    Invoke-KidsGalaxyIcacls -Argument @($Path, '/grant:r', "${Identity}:$rights") -Fail "Could not grant $Identity access to $Path"
+}
+
 function Protect-KidsGalaxySecretPath {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) {
@@ -47,11 +59,18 @@ function Protect-KidsGalaxySecretPath {
         return
     }
     Invoke-KidsGalaxyIcacls -Argument @($Path, '/inheritance:r', '/T', '/C') -Fail "Could not remove inherited access from $Path"
-    Invoke-KidsGalaxyIcacls -Argument @($Path, '/grant:r', 'NT AUTHORITY\SYSTEM:(OI)(CI)F', '/T', '/C') -Fail "Could not grant SYSTEM access to $Path"
-    Invoke-KidsGalaxyIcacls -Argument @($Path, '/grant:r', 'BUILTIN\Administrators:(OI)(CI)F', '/T', '/C') -Fail "Could not grant Administrators access to $Path"
     $owner = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $identities = @('NT AUTHORITY\SYSTEM', 'BUILTIN\Administrators')
     if ($owner) {
-        Invoke-KidsGalaxyIcacls -Argument @($Path, '/grant:r', "${owner}:(OI)(CI)F", '/T', '/C') -Fail "Could not grant the installing account access to $Path"
+        $identities += $owner
+    }
+    foreach ($identity in $identities) {
+        Grant-KidsGalaxySecretAccess -Path $Path -Identity $identity -Container
+    }
+    Get-ChildItem -LiteralPath $Path -Force -Recurse | ForEach-Object {
+        foreach ($identity in $identities) {
+            Grant-KidsGalaxySecretAccess -Path $_.FullName -Identity $identity -Container:$_.PSIsContainer
+        }
     }
 }
 

@@ -175,6 +175,8 @@ def main() -> None:
         fail("secret folders must stay readable by the installing account")
     if "ErrorActionPreference = 'Continue'" not in acl:
         fail("icacls must not treat Access is denied text as a terminating PowerShell error")
+    if "File grants must not" not in acl:
+        fail("secret files must receive a file ACE, not only a folder inherit flag")
     if "Get-Acl" in acl or "Set-Acl" in acl:
         fail("secret folders must not depend on the PowerShell Security module")
 
