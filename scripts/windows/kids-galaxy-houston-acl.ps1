@@ -1,7 +1,7 @@
 # Keep room secrets readable by the service and administrators only.
 # Uploads and logs stay writable. POSIX rooms still use umask and owner-only modes.
-# icacls is used instead of Get-Acl so Windows PowerShell 5.1 does not need
-# the Security module, which can fail to load on a GitHub runner.
+# icacls locks the folders. Windows PowerShell 5.1 does not need the
+# Security module, which can fail to load on a GitHub runner.
 #Requires -Version 5.1
 
 [CmdletBinding(SupportsShouldProcess = $true)]
