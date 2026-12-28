@@ -49,8 +49,18 @@ function Invoke-KidsGalaxyOpenSsl {
         [string]$OpenSslPath,
         [string[]]$Argument
     )
-    $output = & $OpenSslPath @Argument 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    # OpenSSL writes progress such as "self-signature ok" to stderr.
+    # Capture that text without turning a successful call into a Stop error.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = & $OpenSslPath @Argument 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
+    if ($code -ne 0) {
         $detail = ($output | Out-String).Trim()
         throw "OpenSSL failed: $($Argument -join ' ') $detail"
     }

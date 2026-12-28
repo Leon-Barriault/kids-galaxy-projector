@@ -71,8 +71,15 @@ function Invoke-KidsGalaxyWinSw {
     if (-not (Test-Path -LiteralPath $ServiceExe)) {
         throw "WinSW was not found at $ServiceExe"
     }
-    $output = & $ServiceExe $Action 2>&1
-    $code = $LASTEXITCODE
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = & $ServiceExe $Action 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
     if ($output) {
         Write-Output ($output | Out-String)
     }
