@@ -191,7 +191,8 @@ jobs:
 
           $marker = Join-Path $data 'uploads\keep-after-upgrade.txt'
           Set-Content -LiteralPath $marker -Value 'keep-after-upgrade' -Encoding ascii
-          $certHash = (Get-FileHash -LiteralPath (Join-Path $data 'certs\ca.crt') -Algorithm SHA256).Hash
+          $caCert = Join-Path $data 'certs\ca.crt'
+          $certHash = (Get-FileHash -LiteralPath $caCert -Algorithm SHA256).Hash
 
           $upgradeLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-upgrade.log'
           Invoke-KidsGalaxySetup -Setup $setup -Log $upgradeLog
@@ -200,7 +201,18 @@ jobs:
           if (-not (Test-Path -LiteralPath $marker)) {
             throw 'Upgrade removed room data that should stay'
           }
-          $certHashAfter = (Get-FileHash -LiteralPath (Join-Path $data 'certs\ca.crt') -Algorithm SHA256).Hash
+          if (-not (Test-Path -LiteralPath $caCert)) {
+            icacls (Join-Path $data 'certs')
+            throw 'Upgrade removed the room card'
+          }
+          try {
+            $certHashAfter = (Get-FileHash -LiteralPath $caCert -Algorithm SHA256).Hash
+          }
+          catch {
+            icacls (Join-Path $data 'certs')
+            icacls $caCert
+            throw
+          }
           if ($certHashAfter -ne $certHash) {
             throw 'Upgrade replaced the room card'
           }

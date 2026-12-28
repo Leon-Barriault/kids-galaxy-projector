@@ -24,17 +24,24 @@ function Protect-KidsGalaxySecretPath {
     if (-not $PSCmdlet.ShouldProcess($Path, 'Restrict secret access')) {
         return
     }
-    & icacls.exe $Path /inheritance:r /T /C | Out-Null
+    & icacls.exe $Path /inheritance:r /T | Out-Null
     if ($LASTEXITCODE -ne 0) {
         throw "Could not remove inherited access from $Path"
     }
-    & icacls.exe $Path /grant:r 'NT AUTHORITY\SYSTEM:(OI)(CI)F' /T /C | Out-Null
+    & icacls.exe $Path /grant:r 'NT AUTHORITY\SYSTEM:(OI)(CI)F' /T | Out-Null
     if ($LASTEXITCODE -ne 0) {
         throw "Could not grant SYSTEM access to $Path"
     }
-    & icacls.exe $Path /grant:r 'BUILTIN\Administrators:(OI)(CI)F' /T /C | Out-Null
+    & icacls.exe $Path /grant:r 'BUILTIN\Administrators:(OI)(CI)F' /T | Out-Null
     if ($LASTEXITCODE -ne 0) {
         throw "Could not grant Administrators access to $Path"
+    }
+    $owner = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    if ($owner) {
+        & icacls.exe $Path /grant:r "${owner}:(OI)(CI)F" /T | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not grant the installing account access to $Path"
+        }
     }
 }
 
