@@ -6,7 +6,7 @@ Intent: 261228-windows-server-installer
 |---|---|---|---|
 | U1 Windows-safe Houston runtime | 1 | none | Phase 1. Code lives in `houston/`. ADR 0008. |
 | U2 Native installer and service | 2 | U1 | Phase 2. Inno Setup, WinSW, Private firewall, ProgramData. |
-| U3 Loopback setup wizard | 3 | U2 | Phase 3. Five bilingual steps on `/setup`. |
+| U3 Loopback setup wizard | 3 | U2 | Phase 3. Five bilingual steps on `/setup`. In construction. |
 | U4 Tray, shortcuts, field checklist | 4 | U3 | Phase 4. Optional WebView2. |
 
 ## Mapping check

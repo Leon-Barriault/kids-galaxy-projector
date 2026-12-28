@@ -41,7 +41,7 @@ function speakTheOther() {
 
 function translate() {
   document.documentElement.lang = words.language;
-  document.title = words.say('setupTitle');
+  document.title = words.say('setupWizardTitle');
   if (offline.textContent) offline.textContent = words.say('noAnswer');
   setup.translate();
   notice.translate();
@@ -54,7 +54,7 @@ function arrange() {
 
 async function look() {
   try {
-    setup.update(await server.setupStatus());
+    setup.update(await server.setupWizard());
     offline.textContent = '';
   } catch {
     offline.textContent = words.say('noAnswer');

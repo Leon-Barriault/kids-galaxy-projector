@@ -130,8 +130,13 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   files, writes OpenSSL config paths, and formats certificate index dates
   without POSIX-only calls. Linux still uses `flock`, `umask(0o077)`, and
   owner-only secret modes. CI runs the unit suite on `windows-latest`. The
-  installer and the bilingual `/setup` wizard are planned in
+  installer is planned in
   [ADR 0008](docs/decisions/0008-windows-native-server.md).
+- **Bilingual first-run wizard on `/setup`.** The loopback page walks the adult
+  through language, the room name, Calm sky, the network check, the manager
+  tablet, the kid tablets, and a ready screen. English and Québec French stay
+  in step. The page still answers only on the computer itself. Choosing Home
+  Wi-Fi records that choice and does not turn certificate checks off.
 - **The manager tools on the room computer.** Run `bash scripts/open_manager.sh`,
   or use the shortcut "Kids Galaxy manager" on the Windows desktop, and choose a
   PIN. The page does what the manager app does: print, save for 3D printing and

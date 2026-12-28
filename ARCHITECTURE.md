@@ -11,7 +11,11 @@ server-side directory and does not imply a Raspberry Pi deployment. The former
 path was `pi-server/`. Native Windows support is recorded in
 [ADR 0008](docs/decisions/0008-windows-native-server.md): POSIX keeps `flock`,
 `umask(0o077)`, and atomic replace; Windows uses matching lock and permission
-helpers in `app/infrastructure/os_compat.py`.
+helpers in `app/infrastructure/os_compat.py`. The first-run wizard lives on the
+loopback page `/setup`. Its rules are in `app/domain/setup_wizard.py`, the use
+case is `app/application/setup_wizard.py`, and the LAN, firewall, and saved
+choices adapters are in infrastructure. `/setup` and `/api/setup/wizard` stay
+on the computer itself.
 
 ```
         ┌──────────────────────────────────────────┐

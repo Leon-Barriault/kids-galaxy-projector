@@ -34,6 +34,7 @@ def status_of(port: int, path: str) -> int:
     [
         "/setup",
         "/api/setup/status",
+        "/api/setup/wizard",
         "/manager",
         "/manager/",
         "/manager?x=1",

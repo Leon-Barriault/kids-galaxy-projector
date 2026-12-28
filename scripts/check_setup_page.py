@@ -20,7 +20,7 @@ from playwright.sync_api import Browser, Page, expect, sync_playwright
 from check_manager_page import Desk, Room, button, shows
 from check_projector import FAILURES, REPO_ROOT, check, chromium_executable
 
-TITLE = "Prepare the Kids Galaxy room"
+TITLE = "Set up this Kids Galaxy room"
 
 
 def run_the_setup_command(room: Room) -> str:
@@ -46,12 +46,35 @@ def square(page: Page):
     return page.get_by_role("img", name="QR code that links one tablet")
 
 
+def walk_to_manager_step(page: Page) -> None:
+    check(shows(page, TITLE), "the page says what it is for")
+    check(shows(page, "Name of the system"), "the wizard starts with language and the room")
+    button(page, "Continue").click()
+    expect(
+        page.get_by_text("Check that tablets can find this computer on the room network.")
+    ).to_be_visible(timeout=5_000)
+    check(
+        shows(page, "Check that tablets can find this computer on the room network."),
+        "the network step follows",
+    )
+    button(page, "Continue").click()
+    expect(
+        page.get_by_text(
+            "Link the manager tablet with the square, or type the address on that tablet."
+        )
+    ).to_be_visible(timeout=5_000)
+    check(
+        shows(page, "Link the manager tablet with the square, or type the address on that tablet."),
+        "the manager tablet step follows",
+    )
+
+
 def first_tablet(browser: Browser, room: Room) -> None:
     print("\nthe first tablet")
     desk = Desk(browser, room)
     desk.url = f"{room.base}/setup"
     page = desk.open()
-    check(shows(page, TITLE), "the page says what it is for")
+    walk_to_manager_step(page)
     check(
         shows(page, "bash scripts/enroll_tablet.sh --role manager"),
         "a closed page shows the line to run",

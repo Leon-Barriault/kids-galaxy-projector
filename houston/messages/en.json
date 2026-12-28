@@ -87,5 +87,10 @@
   "manager_pin_missing": "Choose a PIN first.",
   "manager_pin_chosen": "This computer already has a PIN.",
   "manager_pin_wrong": "This is not the right PIN.",
-  "manager_pin_wait": "Too many wrong PINs. Wait 5 minutes, then try again."
+  "manager_pin_wait": "Too many wrong PINs. Wait 5 minutes, then try again.",
+  "setup_wizard_language": "Choose English or French.",
+  "setup_wizard_network_mode": "Choose a secure room or home Wi-Fi.",
+  "setup_wizard_step": "Choose one of the setup steps.",
+  "setup_wizard_timezone": "Choose a timezone from the list.",
+  "setup_wizard_system_name": "Give the system a short name."
 }

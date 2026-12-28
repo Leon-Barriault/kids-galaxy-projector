@@ -62,3 +62,4 @@ class ApiContainer:
     enrollment: EnrollmentUseCases | None = None
     enrollment_store: EnrollmentStore | None = None
     certificate_signer: CertificateSigner | None = None
+    setup_wizard: object | None = None

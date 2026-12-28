@@ -94,6 +94,16 @@ export class RoomServer {
     return this.#json('GET', '/api/setup/status');
   }
 
+  /** The first-run wizard of this computer. */
+  setupWizard() {
+    return this.#json('GET', '/api/setup/wizard');
+  }
+
+  /** @param {Record<string, unknown>} choices */
+  saveSetupWizard(choices) {
+    return this.#json('POST', '/api/setup/wizard', choices);
+  }
+
   /** The first code, for whoever can read the window where the setup command ran. */
   firstLinkCode(role, setupCode) {
     return this.#json('POST', '/api/setup/enroll-tokens', { role }, { 'X-Kids-Galaxy-Setup-Code': setupCode });

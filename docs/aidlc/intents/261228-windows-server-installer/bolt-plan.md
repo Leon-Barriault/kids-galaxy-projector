@@ -7,7 +7,7 @@ Profile: feature
 |---|---|---|---|---|
 | B1 | U1 | 1 | `cursor/windows-server-compat-dc19` | ruff, pytest unit+integration, Windows CI unit job, i18n parity |
 | B2 | U2 | 1 | later | Installer dry run on Windows, service start, firewall rule |
-| B3 | U3 | 1 | later | Wizard browser check, EN/FR parity |
+| B3 | U3 | 1 | `cursor/setup-wizard-phase2-c78e` | Wizard browser check, EN/FR parity |
 | B4 | U4 | 1 | later | Shortcuts, tray, field checklist |
 
 Sizes are building time. They do not include CI, or Léon's checks in the room.
@@ -37,6 +37,32 @@ Windows CI runs `pytest tests/unit/` on `windows-latest`.
 ### Demo for Léon
 
 Show ADR 0008, the stories, a green Linux suite, and the Windows unit job.
+
+## Bolt B3
+
+### Goal
+
+Deliver the bilingual five-step `/setup` wizard. The native installer stays
+Bolt B2.
+
+### Acceptance criteria covered
+
+1. Story 3, all criteria
+
+### Verification commands
+
+```bash
+cd houston && ruff check . --config ruff.toml
+cd houston && ruff format --check . --config ruff.toml
+cd houston && python -m pytest tests/unit/ tests/integration/ -q
+python3 scripts/check_i18n_parity.py
+python3 scripts/check_setup_page.py
+```
+
+### Demo for Léon
+
+Open `http://127.0.0.1:8000/setup` on the room computer, walk the five steps
+in English and French, and show that a tablet still cannot open the page.
 
 ## Mapping check
 
