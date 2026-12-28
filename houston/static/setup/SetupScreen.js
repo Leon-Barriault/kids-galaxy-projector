@@ -318,7 +318,7 @@ export class SetupScreen {
   }
 
   #draft(extra) {
-    const calm = document.getElementById('setup-calm');
+    const calm = /** @type {HTMLInputElement | null} */ (document.getElementById('setup-calm'));
     return {
       language: this.words.language,
       system_name: this.nameField.value || this.status.system_name,
