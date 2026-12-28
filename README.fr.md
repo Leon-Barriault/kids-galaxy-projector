@@ -217,7 +217,7 @@ INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 
 ### Banc Windows natif
 
-Le serveur peut tourner sur Windows sans Docker Desktop. La phase 1 rend le processus Houston compatible avec Windows. L’installateur à venir placera Kids Galaxy Houston sous `C:\Program Files\Kids Galaxy\Houston\` et gardera les données de la salle dans `%ProgramData%\KidsGalaxy\`.
+Le serveur peut tourner sur Windows sans Docker Desktop. La phase 1 rend le processus Houston compatible avec Windows. L’installateur à venir placera Kids Galaxy Houston sous `C:\Program Files\Kids Galaxy\Houston\` et gardera les données de la salle dans `%ProgramData%\KidsGalaxy\`. Une fois le serveur démarré, ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur. L’assistant bilingue vérifie le réseau, puis aide à joindre la tablette de gestion et les tablettes enfants. La page répond seulement sur l’ordinateur lui-même.
 
 ```powershell
 cd houston
@@ -228,7 +228,7 @@ $env:INSECURE_DEV="1"
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-OpenSSL doit être dans `PATH`. Git pour Windows le fournit. L’installateur ultérieur et l’assistant bilingue `/setup` sont consignés dans l’[ADR 0008](docs/decisions/0008-windows-native-server.md). Les salles en production utilisent encore la passerelle mTLS. Ce banc ne remplace pas cette passerelle.
+OpenSSL doit être dans `PATH`. Git pour Windows le fournit. L’installateur ultérieur est consigné dans l’[ADR 0008](docs/decisions/0008-windows-native-server.md). Les salles en production utilisent encore la passerelle mTLS. Ce banc ne remplace pas cette passerelle. Choisir le Wi-Fi de la maison dans l’assistant enregistre ce choix. Cela ne ferme pas les vérifications de certificats.
 
 Les déploiements de terrain utilisent la passerelle nginx mTLS locale de
 [docker-compose.secure.yml](docker-compose.secure.yml). La passerelle vérifie le

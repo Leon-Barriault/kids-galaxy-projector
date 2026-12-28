@@ -205,7 +205,7 @@ INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 
 ### Native Windows bench
 
-The server can run on Windows without Docker Desktop. Phase 1 makes the Houston process Windows-safe. The coming installer will place Kids Galaxy Houston under `C:\Program Files\Kids Galaxy\Houston\` and keep room data in `%ProgramData%\KidsGalaxy\`.
+The server can run on Windows without Docker Desktop. Phase 1 makes the Houston process Windows-safe. The coming installer will place Kids Galaxy Houston under `C:\Program Files\Kids Galaxy\Houston\` and keep room data in `%ProgramData%\KidsGalaxy\`. After the server starts, open `http://127.0.0.1:8000/setup` on that same computer. The bilingual wizard checks the network, then helps join the manager tablet and the kid tablets. The page answers only on the computer itself.
 
 ```powershell
 cd houston
@@ -216,7 +216,7 @@ $env:INSECURE_DEV="1"
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-OpenSSL must be on `PATH`. Git for Windows provides it. The later installer and the bilingual `/setup` wizard are recorded in [ADR 0008](docs/decisions/0008-windows-native-server.md). Field rooms still use the mTLS gateway. This bench path does not replace that gateway.
+OpenSSL must be on `PATH`. Git for Windows provides it. The later installer is recorded in [ADR 0008](docs/decisions/0008-windows-native-server.md). Field rooms still use the mTLS gateway. This bench path does not replace that gateway. Choosing Home Wi-Fi on the wizard records that choice. It does not turn certificate checks off.
 
 Field deployments use the local nginx mTLS gateway in
 [docker-compose.secure.yml](docker-compose.secure.yml). The gateway verifies the

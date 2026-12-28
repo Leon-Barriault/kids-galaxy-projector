@@ -372,3 +372,31 @@ class CertificateInspector(ABC):
     @abstractmethod
     def room_certificate_status(self):
         """Return whether the room CA and related cards are currently usable."""
+
+
+class SetupWizardStore(ABC):
+    """Persistence for the loopback first-run wizard."""
+
+    @abstractmethod
+    def load(self):
+        """Return the saved wizard choices, or the defaults for a new room."""
+
+    @abstractmethod
+    def save(self, choices) -> None:
+        """Replace the saved wizard choices."""
+
+
+class NetworkProbe(ABC):
+    """LAN address and discovery facts shown on the setup wizard."""
+
+    @abstractmethod
+    def facts(self):
+        """Return the current tablet-facing network facts."""
+
+
+class FirewallProbe(ABC):
+    """Private-network firewall facts shown on the setup wizard."""
+
+    @abstractmethod
+    def facts(self):
+        """Return whether tablets can reach this computer on a private network."""

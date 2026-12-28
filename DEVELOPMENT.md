@@ -74,7 +74,9 @@ On Windows, activate the virtual environment with
 `.\venv\Scripts\Activate.ps1`, put OpenSSL on `PATH` (Git for Windows is
 enough), and run the same pytest command. CI also runs the unit suite on
 `windows-latest`. Native Windows support is Phase 1 of
-[ADR 0008](docs/decisions/0008-windows-native-server.md). The stories live in
+[ADR 0008](docs/decisions/0008-windows-native-server.md). The bilingual
+`/setup` wizard is the first-run page of that path. Open
+`http://127.0.0.1:8000/setup` on the same computer. The stories live in
 [docs/aidlc/intents/261228-windows-server-installer/](docs/aidlc/intents/261228-windows-server-installer/stories.md).
 The server folder is `houston/`. The former path was `pi-server/`.
 
@@ -297,7 +299,7 @@ The scripts behind them:
 | `scripts/open_manager.sh` | Open the manager page on this computer's own screen, and leave a shortcut. `kids-galaxy-open-manager.ps1` does it on Windows |
 | `scripts/reset_manager_pin.sh` | Forget the PIN of the manager page and lock the open ones |
 | `scripts/check_manager_page.py` | Drive the manager page in a real browser, in a room with real cards. CI runs it |
-| `scripts/check_setup_page.py` | Link the first tablet on the setup page, in the same room. CI runs it |
+| `scripts/check_setup_page.py` | Walk the `/setup` wizard and link the first tablet, in the same room. CI runs it |
 | `scripts/capture_manager_pictures.py` | Take the pictures of the Sky tab from the real wall, for the page and the tablet. Run it after a change to the wall |
 | `scripts/check_room.sh` | Health, tablet door, QR signer, dates of every card and cancel list, disk, backup presence |
 | `scripts/check_room_scripts.sh` | Runs the room scripts against stand-ins for Docker, sudo, and systemd. CI runs it |

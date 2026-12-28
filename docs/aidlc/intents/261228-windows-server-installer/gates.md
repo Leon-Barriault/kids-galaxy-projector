@@ -25,4 +25,5 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | #112, `cursor/windows-server-compat-dc19` | 2026-12-28 | | | Phase 1 runtime and docs. Merge waits for Gate 2. | |
+| B1 | #112, `cursor/windows-server-compat-dc19` | 2026-12-28 | Approved and merged | 2026-12-28 | Phase 1 runtime and docs. | |
+| B3 | `cursor/setup-wizard-phase2-c78e` | 2026-12-28 | | | Bilingual `/setup` wizard. Merge waits for Gate 2. | |

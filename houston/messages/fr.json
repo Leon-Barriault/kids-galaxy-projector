@@ -87,5 +87,10 @@
   "manager_pin_missing": "Choisissez d’abord un NIP.",
   "manager_pin_chosen": "Cet ordinateur a déjà un NIP.",
   "manager_pin_wrong": "Ce n’est pas le bon NIP.",
+  "setup_wizard_language": "Choisissez l’anglais ou le français.",
+  "setup_wizard_network_mode": "Choisissez une salle sécurisée ou le Wi-Fi de la maison.",
+  "setup_wizard_step": "Choisissez une étape de la préparation.",
+  "setup_wizard_timezone": "Choisissez un fuseau horaire dans la liste.",
+  "setup_wizard_system_name": "Donnez un nom court au système.",
   "manager_pin_wait": "Trop de NIP incorrects. Attendez 5 minutes, puis réessayez."
 }

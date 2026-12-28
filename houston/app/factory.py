@@ -25,6 +25,7 @@ from app.application.behavior_use_cases import (
 from app.application.enrollment_use_cases import EnrollmentUseCases
 from app.application.manager_page_access import ManagerPageAccess
 from app.application.room_health import GetRoomHealthUseCase
+from app.application.setup_wizard import SetupWizard, live_room_facts
 from app.application.use_cases import (
     ClearPlanetNamesUseCase,
     ClearPlanetsUseCase,
@@ -59,6 +60,8 @@ from app.infrastructure.service_advertiser import (
     ZeroconfServiceAdvertiser,
     keep_advertised,
 )
+from app.infrastructure.setup_probes import LocalFirewallProbe, LocalNetworkProbe
+from app.infrastructure.setup_wizard_store import JsonSetupWizardStore
 from app.infrastructure.webgl_planet_export_renderer import WebglPlanetExportRenderer
 from app.ports import CertificateSigner
 
@@ -172,6 +175,25 @@ def create_app(
         publisher,
         time.time,
     )
+    certificate_inspector = FileCertificateInspector(settings.cert_dir)
+    setup_wizard = SetupWizard(
+        JsonSetupWizardStore(settings.state_dir),
+        LocalNetworkProbe(
+            advertise=settings.advertise,
+            authorization_enabled=settings.authorization_enabled,
+            port=settings.port,
+        ),
+        LocalFirewallProbe(),
+        certificate_inspector,
+        get_behavior,
+        update_behavior,
+        lambda: live_room_facts(
+            enrollment=enrollment,
+            health=get_room_health,
+            certificates_required=settings.authorization_enabled,
+        ),
+        certificate_expiry=certificate_inspector.room_certificate_expires_at,
+    )
 
     galaxy = Galaxy(name=settings.galaxy_name)
     advertiser = (
@@ -267,6 +289,7 @@ def create_app(
                 enrollment=enrollment,
                 enrollment_store=enrollment_store,
                 certificate_signer=certificate_signer,
+                setup_wizard=setup_wizard,
             )
         )
     )
