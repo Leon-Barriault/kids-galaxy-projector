@@ -83,6 +83,9 @@ jobs:
               if (Test-Path -LiteralPath $Log) { Get-Content -LiteralPath $Log }
               $installLog = Join-Path $env:ProgramData 'KidsGalaxy\logs\install.log'
               if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog }
+              $nginxError = Join-Path $env:ProgramData 'KidsGalaxy\logs\nginx-error.log'
+              if (Test-Path -LiteralPath $nginxError) { Get-Content -LiteralPath $nginxError -Tail 40 }
+              Get-Service KidsGalaxyHouston, KidsGalaxyGateway -ErrorAction SilentlyContinue | Format-List
               throw "Silent install failed with exit code $($proc.ExitCode)"
             }
           }

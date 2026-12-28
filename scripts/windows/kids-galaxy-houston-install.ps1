@@ -162,13 +162,36 @@ try {
 
         Invoke-KidsGalaxyWinSw -ServiceExe $houstonSvc -Action 'install'
         Invoke-KidsGalaxyWinSw -ServiceExe $gatewaySvc -Action 'install'
+        Stop-KidsGalaxyProgramProcesses -ProgramRoot $ProgramRoot
     }
     finally {
         Pop-Location
     }
 
     Start-Service -Name 'KidsGalaxyHouston'
-    Start-Service -Name 'KidsGalaxyGateway'
+    if (-not (Wait-KidsGalaxyHealth)) {
+        throw 'Houston did not become healthy on this computer.'
+    }
+
+    $gatewayStarted = $false
+    foreach ($attempt in 1..3) {
+        try {
+            Start-Service -Name 'KidsGalaxyGateway'
+            $gatewayStarted = $true
+            break
+        }
+        catch {
+            Write-Output "The tablet door did not start on attempt $attempt."
+            Start-Sleep -Seconds 2
+        }
+    }
+    if (-not $gatewayStarted) {
+        $nginxError = Join-Path $logDir 'nginx-error.log'
+        if (Test-Path -LiteralPath $nginxError) {
+            Get-Content -LiteralPath $nginxError -Tail 40 | ForEach-Object { Write-Output $_ }
+        }
+        throw 'The tablet door did not start.'
+    }
 
     $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
     & $firewall
