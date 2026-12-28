@@ -10,15 +10,15 @@
 # and these numbers are exactly the ones worth catching before you get that far.
 #
 # The modules under test import three by bare specifier, resolved in the browser
-# by the importmap in pi-server/static/index.html. Node has no importmap, so this
+# by the importmap in houston/static/index.html. Node has no importmap, so this
 # assembles a scratch directory with a node_modules shim pointing at the same
 # vendored build and runs there. Nothing is written inside the repository.
 
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-projector="${repo_root}/pi-server/static/projector"
-vendor="${repo_root}/pi-server/static/vendor/three.module.js"
+projector="${repo_root}/houston/static/projector"
+vendor="${repo_root}/houston/static/vendor/three.module.js"
 
 command -v node >/dev/null || { echo "node required" >&2; exit 1; }
 [ -f "${vendor}" ] || { echo "vendored three.js not found at ${vendor}" >&2; exit 1; }

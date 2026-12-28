@@ -26,7 +26,7 @@ from playwright.sync_api import Page, sync_playwright
 
 from check_projector import REPO_ROOT, Server, chromium_executable
 
-PAGE = REPO_ROOT / "pi-server" / "static" / "manager"
+PAGE = REPO_ROOT / "houston" / "static" / "manager"
 TABLET = REPO_ROOT / "android" / "manager" / "src" / "main" / "res" / "drawable-nodpi"
 THEMES = (
     *("default", "new-year", "family-day", "easter", "fete-nationale", "canada-day"),

@@ -22,8 +22,8 @@ jobs:
       - name: Parse projector ES modules
         run: |
           node --version
-          for file in pi-server/static/galaxy.js pi-server/static/projector/*.js \
-              pi-server/static/manager/*.js pi-server/static/setup/*.js; do
+          for file in houston/static/galaxy.js houston/static/projector/*.js \
+              houston/static/manager/*.js houston/static/setup/*.js; do
             echo "Checking ${file}"
             node --input-type=module --check < "${file}"
           done
@@ -34,13 +34,13 @@ jobs:
       - name: Keep projector offline
         run: |
           if grep -rnE "https?://" \
-              pi-server/static/index.html \
-              pi-server/static/galaxy.js \
-              pi-server/static/projector/ \
-              pi-server/static/setup.html \
-              pi-server/static/setup/ \
-              pi-server/static/manager/index.html \
-              pi-server/static/manager/manager.css; then
+              houston/static/index.html \
+              houston/static/galaxy.js \
+              houston/static/projector/ \
+              houston/static/setup.html \
+              houston/static/setup/ \
+              houston/static/manager/index.html \
+              houston/static/manager/manager.css; then
             echo "::error::Projector runtime must remain fully self-hosted."
             exit 1
           fi

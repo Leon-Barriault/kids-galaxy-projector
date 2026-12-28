@@ -18,7 +18,7 @@ A complete, kid-friendly system where children draw a planet on an Android table
 **Network**: Local only  
 **Auth**: Certificate-based (mTLS) – no password, no user, no token at runtime
 
-The server side is platform-neutral, and the projector renderer is designed for a modern laptop/desktop GPU so it can use denser geometry, native high-resolution rendering, real-time shadows, richer seasonal objects and more complex planet features. The existing `pi-server/` directory is a historical compatibility path used by scripts and tooling; it does not define the deployment platform.
+The server side is platform-neutral, and the projector renderer is designed for a modern laptop/desktop GPU so it can use denser geometry, native high-resolution rendering, real-time shadows, richer seasonal objects and more complex planet features. The server side lives in `houston/`. That directory name does not define the deployment platform.
 
 **Repository**: https://github.com/Leon-Barriault/kids-galaxy-projector
 
@@ -40,7 +40,7 @@ cd kids-galaxy-projector
 3. Choose **Download ZIP**
 4. Unzip the archive on your machine
 
-You will then have the full project tree (`android/`, `pi-server/`, `docker-compose.yml`, scripts, docs, etc.).
+You will then have the full project tree (`android/`, `houston/`, `docker-compose.yml`, scripts, docs, etc.).
 
 ---
 
@@ -88,7 +88,7 @@ kids-galaxy-projector/
 │       │   ├── ui/              # Compose screens
 │       │   └── di/              # Composition root
 │       └── test/                # JVM unit tests (no emulator needed)
-├── pi-server/                   # Historical path: platform-neutral server side + Three.js galaxy
+├── houston/                     # Platform-neutral server side + Three.js galaxy
 │   ├── main.py                  # ASGI entry point (app = create_app())
 │   ├── app/
 │   │   ├── domain/              # Rules + entities (no FastAPI imports)
@@ -137,12 +137,12 @@ A real tablet on Wi-Fi cannot use loopback. Publish the bench on the LAN:
 
 ```bash
 # Linux, macOS, or Git Bash
-PI_SERVER_BIND=0.0.0.0 docker compose up --build
+HOUSTON_BIND=0.0.0.0 docker compose up --build
 ```
 
 ```powershell
 # Windows PowerShell
-$env:PI_SERVER_BIND="0.0.0.0"
+$env:HOUSTON_BIND="0.0.0.0"
 docker compose up --build
 ```
 
@@ -196,7 +196,7 @@ powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-install.ps1
 The installer checks Docker, disk, and ports, reuses existing certificates, and starts the secure stack. Tablets look for `kids-galaxy.local`. If that name does not match the room certificate, the tablet refuses the connection and a volunteer can still type the address.
 
 ```bash
-cd pi-server
+cd houston
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 # Bench / development, cleartext, no role checks:
@@ -223,7 +223,7 @@ The existing `scripts/start_kiosk.sh` helper can still be used on compatible Lin
 ```bash
 # The server IP must be baked into the certificate: Android ignores the
 # Common Name and requires a subjectAltName.
-cd pi-server/certs && SERVER_IP=<SERVER_LAN_IP> ./generate_certs.sh
+cd houston/certs && SERVER_IP=<SERVER_LAN_IP> ./generate_certs.sh
 ```
 
 Production rooms issue a per-tablet card and rebuild that tablet's APK
@@ -231,7 +231,7 @@ Production rooms issue a per-tablet card and rebuild that tablet's APK
 builds can still copy the shared role identity:
 
 ```bash
-cp pi-server/certs/client.p12 pi-server/certs/ca.crt \
+cp houston/certs/client.p12 houston/certs/ca.crt \
    android/app/src/main/assets/
 cd android
 export KIDS_GALAXY_CERT_PASSWORD=<install-time password>

@@ -31,7 +31,7 @@ from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SERVER_DIR = REPO_ROOT / "pi-server"
+SERVER_DIR = REPO_ROOT / "houston"
 
 
 def chromium_executable() -> str | None:

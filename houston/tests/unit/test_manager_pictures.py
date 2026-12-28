@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-PAGE = ROOT / "pi-server" / "static" / "manager"
+PAGE = ROOT / "houston" / "static" / "manager"
 TABLET = ROOT / "android" / "manager" / "src" / "main" / "res" / "drawable-nodpi"
 
 

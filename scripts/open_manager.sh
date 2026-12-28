@@ -31,7 +31,7 @@ Type=Application
 Name=Kids Galaxy Manager
 Name[fr]=Gestionnaire Kids Galaxy
 Exec=bash "$ROOT/scripts/open_manager.sh"
-Icon=$ROOT/pi-server/static/favicon.svg
+Icon=$ROOT/houston/static/favicon.svg
 Terminal=false
 Categories=Education;
 EOF

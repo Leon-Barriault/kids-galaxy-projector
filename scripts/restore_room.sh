@@ -119,14 +119,14 @@ with tarfile.open(archive, "r:gz") as tar:
 PY
 
 if have_docker; then
-  compose down || true
+  compose down --remove-orphans || true
   echo "The galaxy program is stopped."
 fi
 
 stamp="$(date +%Y%m%d-%H%M%S)"
 hold="${BACKUP_DIR}/hold-${stamp}"
 mkdir -p "$hold"
-for path in pi-server/uploads pi-server/state pi-server/certs android/release.keystore android/keystore.properties; do
+for path in houston/uploads houston/state houston/certs pi-server/uploads pi-server/state pi-server/certs android/release.keystore android/keystore.properties; do
   if [[ -e "$ROOT/$path" ]]; then
     mkdir -p "$hold/$(dirname "$path")"
     mv "$ROOT/$path" "$hold/$path"
@@ -137,9 +137,16 @@ extract="$work/extract"
 mkdir -p "$extract"
 tar -C "$extract" -xzf "$plain" --no-same-owner --no-same-permissions
 # Copy extracted trees into place only after the archive was inspected.
-if [[ -d "$extract/pi-server" ]]; then
-  mkdir -p "$ROOT/pi-server"
-  cp -a "$extract/pi-server/." "$ROOT/pi-server/"
+# Older safety copies stored the same files under the former folder name.
+server_src=""
+if [[ -d "$extract/houston" ]]; then
+  server_src="$extract/houston"
+elif [[ -d "$extract/pi-server" ]]; then
+  server_src="$extract/pi-server"
+fi
+if [[ -n "$server_src" ]]; then
+  mkdir -p "$ROOT/houston"
+  cp -a "$server_src/." "$ROOT/houston/"
 fi
 if [[ -d "$extract/android" ]]; then
   mkdir -p "$ROOT/android"

@@ -10,7 +10,7 @@
 #     scripts/dev-up.sh                 # from the repository root
 #
 # In order:
-#   1. build and start the pi-server container, detached
+#   1. build and start the houston container, detached
 #   2. block until GET /health answers, so the app never launches against a
 #      server that is still starting - that failure looks like a broken app
 #   3. start an emulator if no device is attached, and wait for it to boot
@@ -54,20 +54,20 @@ compose() {
 }
 
 command -v docker >/dev/null 2>&1 ||
-    die "docker not found on PATH. Install Docker Desktop, or run the server by hand: cd pi-server && uvicorn main:app --reload"
+    die "docker not found on PATH. Install Docker Desktop, or run the server by hand: cd houston && uvicorn main:app --reload"
 
 docker info >/dev/null 2>&1 ||
     die "The Docker daemon is not responding. Start Docker Desktop and try again."
 
-log "Building and starting pi-server..."
-compose up -d --build pi-server
+log "Building and starting houston..."
+compose up -d --build houston
 
 log "Waiting for ${HEALTH_URL} ..."
 deadline=$((SECONDS + SERVER_TIMEOUT))
 until curl -fsS "$HEALTH_URL" >/dev/null 2>&1; do
     if [ "$SECONDS" -ge "$deadline" ]; then
         warn "Last 40 lines of the container log:"
-        compose logs --tail 40 pi-server >&2 || true
+        compose logs --tail 40 houston >&2 || true
         die "Server did not become healthy within ${SERVER_TIMEOUT}s."
     fi
     sleep 2

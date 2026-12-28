@@ -1,8 +1,8 @@
 services:
-  pi-server:
-    image: kids-galaxy-pi-server:${ROOM_IMAGE_TAG:-room}
+  houston:
+    image: kids-galaxy-houston:${ROOM_IMAGE_TAG:-room}
     build:
-      context: ./pi-server
+      context: ./houston
       args:
         ROOM_VERSION: ${ROOM_VERSION:-dev}
     network_mode: host
@@ -41,10 +41,10 @@ services:
       retries: 5
       start_period: 20s
     volumes:
-      - ./pi-server/uploads:/app/uploads
-      - ./pi-server/state:/app/state
-      - ./pi-server/certs/ca.crt:/app/public-certs/ca.crt:ro
-      - ./pi-server/certs/enrollment-ca.crt:/app/public-certs/enrollment-ca.crt:ro
+      - ./houston/uploads:/app/uploads
+      - ./houston/state:/app/state
+      - ./houston/certs/ca.crt:/app/public-certs/ca.crt:ro
+      - ./houston/certs/enrollment-ca.crt:/app/public-certs/enrollment-ca.crt:ro
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -60,15 +60,15 @@ services:
     image: nginx:stable-alpine
     network_mode: host
     depends_on:
-      pi-server:
+      houston:
         condition: service_healthy
     volumes:
       - ./deployment/nginx/kids-galaxy.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./pi-server/certs/ca.crt:/etc/nginx/certs/ca.crt:ro
-      - ./pi-server/certs/server-fullchain.crt:/etc/nginx/certs/server-fullchain.crt:ro
-      - ./pi-server/certs/server.crt:/etc/nginx/certs/server.crt:ro
-      - ./pi-server/certs/server.key:/etc/nginx/certs/server.key:ro
-      - ./pi-server/certs/ca.crl:/etc/nginx/certs/ca.crl:ro
+      - ./houston/certs/ca.crt:/etc/nginx/certs/ca.crt:ro
+      - ./houston/certs/server-fullchain.crt:/etc/nginx/certs/server-fullchain.crt:ro
+      - ./houston/certs/server.crt:/etc/nginx/certs/server.crt:ro
+      - ./houston/certs/server.key:/etc/nginx/certs/server.key:ro
+      - ./houston/certs/ca.crl:/etc/nginx/certs/ca.crl:ro
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true

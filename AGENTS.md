@@ -15,8 +15,7 @@ tablet-facing gateway.
 
 The backend is platform-neutral. Use **server side**, **server-side application**,
 or **server** in documentation and discussion. Do not describe it as a Raspberry
-Pi server. The repository path `pi-server/` is historical and retained for
-compatibility only.
+Pi server. The server side lives in `houston/`.
 
 Deployable pieces:
 
@@ -26,8 +25,8 @@ Deployable pieces:
 | Manager app | `android/manager` | Separate `applicationId` `com.kidsgalaxy.manager` |
 | Shared tablet connection | `android/connection` | Discovery, target parsing, mTLS |
 | Shared tablet look | `android/look` | Colours, letters, sky and buttons of the wall |
-| Server side | `pi-server/` | FastAPI, Pillow, SSE |
-| Projector page | `pi-server/static/` | Three.js r185, vendored, offline |
+| Server side | `houston/` | FastAPI, Pillow, SSE |
+| Projector page | `houston/static/` | Three.js r185, vendored, offline |
 
 `README.md` covers setup, `ARCHITECTURE.md` the layering and projector
 composition rules, `DEVELOPMENT.md` local/field workflow, `AI-DLC.md` the
@@ -62,6 +61,9 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 - The long checks of the wall play at night and before a release, not on pull
   requests. Owner decision, December 26, 2026. See
   [ADR 0007](docs/decisions/0007-long-wall-checks-at-night.md).
+- The server-side directory, Compose service, and image name are `houston`
+  and `kids-galaxy-houston`. Owner decision, December 28, 2026. The former
+  path was `pi-server/`.
 
 ---
 
@@ -87,7 +89,7 @@ Current release path:
 
 1. Production rooms issue a **per-tablet** PKCS#12 with
    `scripts/production_certs.sh` and copy that tablet's card into the matching
-   app assets before `assembleRelease`. `pi-server/certs/generate_certs.sh`
+   app assets before `assembleRelease`. `houston/certs/generate_certs.sh`
    remains the lab/CI chain and still writes role-specific `client.p12` and
    `manager.p12`.
 2. Release Android builds set `USE_MTLS=true` and HTTPS server URLs. They fail
@@ -134,9 +136,9 @@ beside the live path.
 Run these before considering a change complete:
 
 ```bash
-cd pi-server && ruff check . --config ruff.toml
-cd pi-server && ruff format --check . --config ruff.toml
-hadolint --config .hadolint.yaml pi-server/Dockerfile
+cd houston && ruff check . --config ruff.toml
+cd houston && ruff format --check . --config ruff.toml
+hadolint --config .hadolint.yaml houston/Dockerfile
 shellcheck -x scripts/setup_hotspot.sh scripts/start_kiosk.sh \
  scripts/dev-up.sh scripts/setup_room.sh scripts/stop_room.sh \
  scripts/open_projector.sh scripts/open_manager.sh scripts/prepare_kid_tablet.sh \
@@ -154,12 +156,12 @@ shellcheck -x scripts/setup_hotspot.sh scripts/start_kiosk.sh \
  scripts/js/run-checks.sh \
  scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
  scripts/lib/install_preflight.sh scripts/lib/enroll.sh scripts/lib/wall.sh \
- pi-server/certs/generate_certs.sh
+ houston/certs/generate_certs.sh
 cd android && ktlint --relative --editorconfig=.editorconfig \
     "app/src/**/*.kt" "manager/src/**/*.kt" "connection/src/**/*.kt" \
     "look/src/**/*.kt"
 make arch
-cd pi-server && python -m pytest tests/ -q
+cd houston && python -m pytest tests/ -q
 bash scripts/check_production_certs.sh
 bash scripts/check_wsl_detect.sh
 bash scripts/check_install_room.sh
@@ -174,7 +176,7 @@ compile error fails the pipeline.
 
 ### Projector gate
 
-Run locally when changing `pi-server/static/`:
+Run locally when changing `houston/static/`:
 
 ```bash
 make check-projector

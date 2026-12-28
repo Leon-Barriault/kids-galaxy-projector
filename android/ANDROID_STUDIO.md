@@ -270,7 +270,7 @@ be closed; `devUp` starts the server container.
 
 A `devUp` Gradle task runs first, as a before-launch step:
 
-1. builds and starts the `pi-server` container, detached;
+1. builds and starts the `houston` container, detached;
 2. waits for `GET /health` to answer, so the app is never installed against a
    server that is still starting — a race that presents as a *broken* app
    rather than a slow one, and costs a confusing ten minutes the first time;
@@ -394,7 +394,7 @@ request logs in a release build.
 To watch the server end at the same time:
 
 ```bash
-docker compose logs -f pi-server
+docker compose logs -f houston
 ```
 
 Then open `http://localhost:8000/` in a browser: that's the projector page, and a
@@ -407,7 +407,7 @@ Release builds present a client certificate and pin trust to the project CA, so
 they need the certificate material in place first:
 
 ```bash
-cd pi-server/certs
+cd houston/certs
 SERVER_IP=10.42.0.1 ./generate_certs.sh
 cp client.p12 ca.crt ../../android/app/src/main/assets/
 cd ../../android

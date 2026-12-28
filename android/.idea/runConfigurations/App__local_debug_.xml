@@ -11,7 +11,7 @@
     The `devUp` Gradle task runs first, as a before launch step. It brings the
     whole environment up so that pressing Debug on a cold machine is enough:
 
-      1. builds and starts the pi-server container, detached
+      1. builds and starts the houston container, detached
       2. waits for GET /health to answer, so the app is never installed
          against a server that is still starting - which presents as a broken
          app rather than a slow one
@@ -57,7 +57,7 @@
 
     Build it explicitly, from a terminal, stating both values:
 
-        cd pi-server/certs
+        cd houston/certs
         SERVER_IP=10.42.0.1 ./generate_certs.sh
         cp client.p12 ca.crt ../../android/app/src/main/assets/
         cd ../../android

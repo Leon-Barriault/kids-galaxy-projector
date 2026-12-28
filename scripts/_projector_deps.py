@@ -46,7 +46,7 @@ def require() -> None:
                 "",
                 "or, without make:",
                 "",
-                "    pip install -r pi-server/requirements-projector.txt",
+                "    pip install -r houston/requirements-projector.txt",
                 "    python -m playwright install --with-deps chromium",
                 "",
                 "Note that requirements-dev.txt alone is not enough: it pins httpx2 for "

@@ -680,7 +680,7 @@ L’ordinateur construit le programme. Il ne télécharge pas une copie publique
 <!-- step: docker-build -->
 
 1. La ligne d’installation de la section précédente construit l’image.
-   Le nom de l’image est `kids-galaxy-pi-server:room`.
+   Le nom de l’image est `kids-galaxy-houston:room`.
    La porte des tablettes utilise l’image nginx nommée `nginx:stable-alpine`.
    La première installation et une mise à jour ont besoin d’Internet.
    Ensuite, la salle démarre sans Internet.
@@ -740,7 +740,7 @@ bash scripts/production_certs.sh init
 <!-- step: cert-password -->
 
 2. Le fichier du mot de passe reste sur l’ordinateur.
-   Le chemin est `pi-server/certs/p12-password`.
+   Le chemin est `houston/certs/p12-password`.
    Ne l’envoyez pas par courriel.
    Ne le lisez pas à voix haute près des enfants.
 

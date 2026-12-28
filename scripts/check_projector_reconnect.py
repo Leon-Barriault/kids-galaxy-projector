@@ -28,7 +28,7 @@ from playwright.sync_api import sync_playwright
 from check_projector import chromium_executable, drawing_manifest_bytes, free_port, png_bytes
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SERVER_DIR = REPO_ROOT / "pi-server"
+SERVER_DIR = REPO_ROOT / "houston"
 GRACEFUL_STOP_SECONDS = 4.0
 PLANET_APPEAR_MS = 12_000
 

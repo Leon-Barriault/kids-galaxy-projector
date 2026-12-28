@@ -56,7 +56,7 @@ kg_our_stack_owns_ports() {
     ps --status running --services 2>/dev/null || true)"
   # Either half counts. A first run that failed halfway must not lock out the
   # second run that would repair it.
-  grep -Eqx 'mtls-gateway|pi-server' <<<"$running"
+  grep -Eqx 'mtls-gateway|houston|pi-server' <<<"$running"
 }
 
 # "ufw status" needs root. A normal user got an error, and the installer took it

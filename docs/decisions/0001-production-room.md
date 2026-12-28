@@ -21,9 +21,9 @@ The computer may be rebuilt, and a tablet may be lost.
    `ssl_verify_client optional` stays, because that browser must load.
    Authorization stays on, so a caller with no certificate gets no role.
 
-2. The server image is tagged `kids-galaxy-pi-server:room`.
+2. The server image is tagged `kids-galaxy-houston:room`.
    The computer builds it. There is no public registry.
-   Before an update, that tag is also saved as `kids-galaxy-pi-server:previous`.
+   Before an update, that tag is also saved as `kids-galaxy-houston:previous`.
    Rollback retags `previous` back to `room` and recreates the container without a rebuild.
 
 3. `scripts/production_certs.sh` owns room cards.
@@ -37,7 +37,7 @@ The computer may be rebuilt, and a tablet may be lost.
 
 4. The drawing app embeds one PKCS12 in its assets.
    Replacing a tablet copies that tablet's card into the assets and rebuilds the kid app.
-   The p12 password is generated once and stored in `pi-server/certs/p12-password` with mode `0600`.
+   The p12 password is generated once and stored in `houston/certs/p12-password` with mode `0600`.
    An older room that already has `client.p12` and no password file keeps the historical install password `KidsGalaxy`.
 
 5. Release APKs must be signed. `android/keystore.properties` is required;
@@ -59,7 +59,7 @@ The computer may be rebuilt, and a tablet may be lost.
    The app has no Google Play Services dependency, so the drawing app can install.
    Device-owner lock is not promised there.
 
-8. Safety copies include uploads, state, `pi-server/certs`, and the keystore when it exists.
+8. Safety copies include uploads, state, `houston/certs`, and the keystore when it exists.
    They are mode `0600` and are meant for a USB stick in a locked drawer.
 
 9. A room that moves between daycares keeps one tablet address, `192.168.0.52`.

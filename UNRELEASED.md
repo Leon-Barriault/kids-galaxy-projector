@@ -33,6 +33,12 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Changed
 
+- The server-side directory, Compose service, and local image moved from
+  `pi-server` and `kids-galaxy-pi-server` to `houston` and
+  `kids-galaxy-houston`. Bench publishing uses `HOUSTON_BIND`. Room scripts
+  move leftover uploads, state, and certificates out of the former folder,
+  retag the former image, and still restore a safety copy that used the
+  former layout.
 - **Every planet is large and always on the wall.** Twelve planets share three
   orbits instead of having one each. At 1080p a planet is never smaller than
   75 pixels (most were 24 to 43), none leaves the wall during its turn, on
@@ -141,7 +147,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   manager apps no longer need a cable for that pairing. Locked kiosk mode still
   needs a factory reset and USB.
 - The manager app has a Tablets tab to add, remove, and link a tablet again.
-- Dependabot also groups weekly Docker updates for `/pi-server`.
+- Dependabot also groups weekly Docker updates for `/houston`.
 - A gentle rim of air surrounds each kid planet. Night sky and Calm sky stay
   still: stars do not twinkle.
 - When a planet arrives, the child's own brush strokes paint themselves onto it
@@ -194,7 +200,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 ### Fixed
 
 - The local Docker bench stays on loopback by default. Set
-  `PI_SERVER_BIND=0.0.0.0` to publish port 8000 for a real tablet on Wi-Fi.
+  `HOUSTON_BIND=0.0.0.0` to publish port 8000 for a real tablet on Wi-Fi.
   The emulator still uses `10.0.2.2:8000`. Field rooms keep FastAPI on
   loopback behind the mTLS gateway.
 - Manager picker and health copy now say system / système.

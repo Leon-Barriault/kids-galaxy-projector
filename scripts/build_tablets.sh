@@ -9,7 +9,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-card="pi-server/state/room-card.txt"
+card="houston/state/room-card.txt"
 if [[ ! -f "$card" ]]; then
   echo "The room card is missing."
   echo "Run this first: bash scripts/setup_room.sh"
