@@ -59,6 +59,13 @@ houston/uploads/*
 houston/state/*
 !houston/state/.gitkeep
 
+# Native Windows installer staging. The build script downloads pinned
+# binaries and writes the setup executable here. None of that is committed.
+packaging/windows/stage/
+packaging/windows/downloads/
+packaging/windows/output/
+packaging/windows/*.exe
+
 # IDE
 .vscode/
 *.swp

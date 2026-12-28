@@ -1,0 +1,227 @@
+# Build KidsGalaxyServer-Setup.exe from pinned Windows runtimes.
+# Downloads are checked with SHA-256. -WhatIf prints the plan and writes nothing.
+#Requires -Version 5.1
+
+[CmdletBinding(SupportsShouldProcess = $true)]
+param(
+    [string]$RepoRoot = '',
+    [string]$OutputDir = ''
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+
+if (-not $RepoRoot) {
+    $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+}
+
+$packaging = Join-Path $RepoRoot 'packaging\windows'
+$pinsPath = Join-Path $packaging 'pins.json'
+$downloadDir = Join-Path $packaging 'downloads'
+$stageDir = Join-Path $packaging 'stage'
+if (-not $OutputDir) {
+    $OutputDir = Join-Path $packaging 'output'
+}
+
+function Get-KidsGalaxyPins {
+    $raw = Get-Content -LiteralPath $pinsPath -Raw
+    return ($raw | ConvertFrom-Json)
+}
+
+function Assert-KidsGalaxyHash {
+    param(
+        [string]$Path,
+        [string]$Expected
+    )
+    $actual = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    $wanted = $Expected.ToLowerInvariant()
+    if ($actual -ne $wanted) {
+        throw "SHA-256 mismatch for $Path. Expected $wanted, got $actual."
+    }
+}
+
+function Save-KidsGalaxyPinnedFile {
+    param(
+        [string]$Url,
+        [string]$Destination,
+        [string]$Sha256
+    )
+    if ((Test-Path -LiteralPath $Destination)) {
+        try {
+            Assert-KidsGalaxyHash -Path $Destination -Expected $Sha256
+            Write-Output "Already have $(Split-Path -Leaf $Destination)."
+            return
+        }
+        catch {
+            Remove-Item -LiteralPath $Destination -Force
+        }
+    }
+    Write-Output "Downloading $Url"
+    Invoke-WebRequest -Uri $Url -OutFile $Destination -UseBasicParsing
+    Assert-KidsGalaxyHash -Path $Destination -Expected $Sha256
+}
+
+function Copy-KidsGalaxyHoustonSource {
+    param(
+        [string]$Source,
+        [string]$Destination
+    )
+    if (Test-Path -LiteralPath $Destination) {
+        Remove-Item -LiteralPath $Destination -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+    $exclude = @('tests', 'uploads', 'state', 'certs', '__pycache__', '.pytest_cache', '.ruff_cache')
+    Get-ChildItem -LiteralPath $Source -Force | ForEach-Object {
+        if ($exclude -contains $_.Name) {
+            return
+        }
+        $target = Join-Path $Destination $_.Name
+        Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force
+    }
+}
+
+$pins = Get-KidsGalaxyPins
+
+if ($WhatIfPreference) {
+    Write-Output 'Kids Galaxy Houston package dry run. Nothing will be downloaded or written.'
+    Write-Output ("Python {0} {1}" -f $pins.python.version, $pins.python.sha256)
+    Write-Output ("WinSW {0} {1}" -f $pins.winsw.version, $pins.winsw.sha256)
+    Write-Output ("nginx {0} {1}" -f $pins.nginx.version, $pins.nginx.sha256)
+    Write-Output ("OpenSSL {0} {1}" -f $pins.openssl.version, $pins.openssl.sha256)
+    Write-Output ("Inno Setup {0} {1}" -f $pins.innoSetup.version, $pins.innoSetup.sha256)
+    Write-Output "Would stage files in $stageDir"
+    Write-Output "Would write KidsGalaxyServer-Setup.exe to $OutputDir"
+    exit 0
+}
+
+if (-not $PSCmdlet.ShouldProcess($stageDir, 'Build the native Windows installer')) {
+    exit 0
+}
+
+New-Item -ItemType Directory -Force -Path $downloadDir, $stageDir, $OutputDir | Out-Null
+
+$pythonZip = Join-Path $downloadDir $pins.python.filename
+$getPip = Join-Path $downloadDir $pins.getPip.filename
+$winsw = Join-Path $downloadDir $pins.winsw.filename
+$nginxZip = Join-Path $downloadDir $pins.nginx.filename
+$opensslSetup = Join-Path $downloadDir $pins.openssl.filename
+$innoSetup = Join-Path $downloadDir $pins.innoSetup.filename
+
+Save-KidsGalaxyPinnedFile -Url $pins.python.url -Destination $pythonZip -Sha256 $pins.python.sha256
+Save-KidsGalaxyPinnedFile -Url $pins.getPip.url -Destination $getPip -Sha256 $pins.getPip.sha256
+Save-KidsGalaxyPinnedFile -Url $pins.winsw.url -Destination $winsw -Sha256 $pins.winsw.sha256
+Save-KidsGalaxyPinnedFile -Url $pins.nginx.url -Destination $nginxZip -Sha256 $pins.nginx.sha256
+Save-KidsGalaxyPinnedFile -Url $pins.openssl.url -Destination $opensslSetup -Sha256 $pins.openssl.sha256
+
+$pythonDir = Join-Path $stageDir 'python'
+$houstonDir = Join-Path $stageDir 'houston'
+$nginxDir = Join-Path $stageDir 'nginx'
+$opensslDir = Join-Path $stageDir 'openssl'
+$serviceDir = Join-Path $stageDir 'service'
+$scriptDir = Join-Path $stageDir 'scripts'
+
+if (Test-Path -LiteralPath $stageDir) {
+    Get-ChildItem -LiteralPath $stageDir -Force | Remove-Item -Recurse -Force
+}
+New-Item -ItemType Directory -Force -Path $pythonDir, $houstonDir, $nginxDir, $opensslDir, $serviceDir, $scriptDir | Out-Null
+
+Expand-Archive -LiteralPath $pythonZip -DestinationPath $pythonDir -Force
+$pth = Get-ChildItem -LiteralPath $pythonDir -Filter 'python*._pth' | Select-Object -First 1
+if (-not $pth) {
+    throw 'The embeddable Python package did not contain a ._pth file.'
+}
+@(
+    'python312.zip'
+    '.'
+    'Lib\site-packages'
+    'import site'
+) | Set-Content -LiteralPath $pth.FullName -Encoding ascii
+
+$pythonExe = Join-Path $pythonDir 'python.exe'
+& $pythonExe $getPip --no-warn-script-location
+if ($LASTEXITCODE -ne 0) {
+    throw 'get-pip.py failed.'
+}
+$requirements = Join-Path $RepoRoot 'houston\requirements.txt'
+& $pythonExe -m pip install --no-warn-script-location -r $requirements
+if ($LASTEXITCODE -ne 0) {
+    throw 'Installing Houston dependencies failed.'
+}
+
+Copy-KidsGalaxyHoustonSource -Source (Join-Path $RepoRoot 'houston') -Destination $houstonDir
+
+$nginxExtract = Join-Path $downloadDir 'nginx-extract'
+if (Test-Path -LiteralPath $nginxExtract) {
+    Remove-Item -LiteralPath $nginxExtract -Recurse -Force
+}
+Expand-Archive -LiteralPath $nginxZip -DestinationPath $nginxExtract -Force
+$nginxRoot = Get-ChildItem -LiteralPath $nginxExtract -Directory | Select-Object -First 1
+Copy-Item -Path (Join-Path $nginxRoot.FullName '*') -Destination $nginxDir -Recurse -Force
+
+$opensslStage = Join-Path $downloadDir 'openssl-install'
+if (Test-Path -LiteralPath $opensslStage) {
+    Remove-Item -LiteralPath $opensslStage -Recurse -Force
+}
+New-Item -ItemType Directory -Force -Path $opensslStage | Out-Null
+$opensslArgs = @('/VERYSILENT', '/NORESTART', '/SP-', "/DIR=`"$opensslStage`"")
+$opensslProc = Start-Process -FilePath $opensslSetup -ArgumentList $opensslArgs -Wait -PassThru
+if ($opensslProc.ExitCode -ne 0) {
+    throw "OpenSSL silent install failed with exit code $($opensslProc.ExitCode)."
+}
+$opensslExe = Get-ChildItem -LiteralPath $opensslStage -Filter 'openssl.exe' -Recurse | Select-Object -First 1
+if (-not $opensslExe) {
+    throw 'The OpenSSL package did not contain openssl.exe.'
+}
+Copy-Item -LiteralPath $opensslExe.FullName -Destination (Join-Path $opensslDir 'openssl.exe') -Force
+Get-ChildItem -LiteralPath $opensslExe.DirectoryName -Filter '*.dll' | ForEach-Object {
+    Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $opensslDir $_.Name) -Force
+}
+
+Copy-Item -LiteralPath $winsw -Destination (Join-Path $serviceDir 'KidsGalaxyHouston.exe') -Force
+Copy-Item -LiteralPath $winsw -Destination (Join-Path $serviceDir 'KidsGalaxyGateway.exe') -Force
+Copy-Item -LiteralPath (Join-Path $packaging 'KidsGalaxyHouston.xml') -Destination (Join-Path $stageDir 'KidsGalaxyHouston.xml') -Force
+Copy-Item -LiteralPath (Join-Path $packaging 'KidsGalaxyGateway.xml') -Destination (Join-Path $stageDir 'KidsGalaxyGateway.xml') -Force
+Copy-Item -LiteralPath (Join-Path $packaging 'nginx-kids-galaxy.conf') -Destination (Join-Path $stageDir 'nginx-kids-galaxy.conf') -Force
+
+$windowsScripts = Join-Path $RepoRoot 'scripts\windows'
+@(
+    'kids-galaxy-houston-common.ps1',
+    'kids-galaxy-houston-certs.ps1',
+    'kids-galaxy-houston-firewall.ps1',
+    'kids-galaxy-houston-install.ps1',
+    'kids-galaxy-houston-uninstall.ps1',
+    'kids-galaxy-houston-open-setup.ps1',
+    'kids-galaxy-houston-open-wall.ps1',
+    'kids-galaxy-houston-status.ps1'
+) | ForEach-Object {
+    Copy-Item -LiteralPath (Join-Path $windowsScripts $_) -Destination (Join-Path $scriptDir $_) -Force
+}
+
+$isccCandidates = @(
+    (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+    (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+)
+$iscc = $isccCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $iscc) {
+    Save-KidsGalaxyPinnedFile -Url $pins.innoSetup.url -Destination $innoSetup -Sha256 $pins.innoSetup.sha256
+    $innoProc = Start-Process -FilePath $innoSetup -ArgumentList @('/VERYSILENT', '/NORESTART', '/SP-') -Wait -PassThru
+    if ($innoProc.ExitCode -ne 0) {
+        throw "Inno Setup silent install failed with exit code $($innoProc.ExitCode)."
+    }
+    $iscc = $isccCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+}
+if (-not $iscc) {
+    throw 'ISCC.exe was not found after installing Inno Setup.'
+}
+
+$iss = Join-Path $packaging 'KidsGalaxyServer.iss'
+& $iscc "/O$OutputDir" $iss
+if ($LASTEXITCODE -ne 0) {
+    throw "Inno Setup compile failed with exit code $LASTEXITCODE."
+}
+
+$setup = Join-Path $OutputDir 'KidsGalaxyServer-Setup.exe'
+if (-not (Test-Path -LiteralPath $setup)) {
+    throw 'KidsGalaxyServer-Setup.exe was not produced.'
+}
+Write-Output "Wrote $setup"

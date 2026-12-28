@@ -1,0 +1,156 @@
+# Build the native Windows Houston installer, smoke-test it, and keep the .exe.
+# Pull requests take this path. The long wall checks stay on their own night job.
+
+name: Windows installer
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  installer:
+    name: Build and smoke-test KidsGalaxyServer-Setup.exe
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Check the installer contract
+        shell: pwsh
+        run: python scripts/check_windows_installer.py
+
+      - name: Dry-run the package script
+        shell: pwsh
+        run: |
+          $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+          & $powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1 -WhatIf
+          if ($LASTEXITCODE -ne 0) {
+            throw "Package WhatIf failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Build the installer
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
+          $setup = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe'
+          if (-not (Test-Path -LiteralPath $setup)) {
+            throw "KidsGalaxyServer-Setup.exe was not produced"
+          }
+          $item = Get-Item -LiteralPath $setup
+          if ($item.Length -lt 5MB) {
+            throw "Installer is too small: $($item.Length) bytes"
+          }
+          Write-Output "Built $($item.FullName) ($($item.Length) bytes)"
+
+      - name: Silent install, health, firewall, loopback setup, uninstall
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe'
+          $log = Join-Path $env:RUNNER_TEMP 'kids-galaxy-setup.log'
+          $proc = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$log") -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
+            throw "Silent install failed with exit code $($proc.ExitCode)"
+          }
+
+          $program = Join-Path ${env:ProgramFiles} 'Kids Galaxy\Houston'
+          $data = Join-Path $env:ProgramData 'KidsGalaxy'
+          foreach ($path in @(
+              (Join-Path $program 'python\python.exe'),
+              (Join-Path $program 'houston\main.py'),
+              (Join-Path $program 'nginx\nginx.exe'),
+              (Join-Path $data 'uploads'),
+              (Join-Path $data 'certs\ca.crt'),
+              (Join-Path $data 'certs\server.key')
+            )) {
+            if (-not (Test-Path -LiteralPath $path)) {
+              throw "Missing after install: $path"
+            }
+          }
+
+          $healthy = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            try {
+              $answer = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 3
+              if ($answer.Content -match '"status"\s*:\s*"ok"') {
+                $healthy = $true
+                break
+              }
+            }
+            catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+          if (-not $healthy) {
+            Get-Service KidsGalaxyHouston, KidsGalaxyGateway | Format-List
+            if (Test-Path (Join-Path $data 'logs')) {
+              Get-ChildItem (Join-Path $data 'logs') | ForEach-Object { Write-Output $_.FullName; Get-Content $_.FullName -Tail 40 }
+            }
+            throw 'Houston did not become healthy on loopback'
+          }
+
+          $setupPage = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/setup' -UseBasicParsing -TimeoutSec 5
+          if ($setupPage.StatusCode -ne 200) {
+            throw "Loopback /setup returned $($setupPage.StatusCode)"
+          }
+
+          foreach ($name in @('KidsGalaxy-TabletDoor', 'KidsGalaxy-FindRoom')) {
+            $rule = Get-NetFirewallRule -Name $name -ErrorAction Stop
+            if ([string]$rule.Profile -notmatch 'Private') {
+              throw "$name is not scoped to Private: $($rule.Profile)"
+            }
+            if ([string]$rule.Profile -match 'Public') {
+              throw "$name includes the Public profile"
+            }
+          }
+
+          $marker = Join-Path $data 'uploads\keep-after-uninstall.txt'
+          Set-Content -LiteralPath $marker -Value 'keep' -Encoding ascii
+
+          $uninstaller = Get-ChildItem -LiteralPath $program -Filter 'unins*.exe' | Select-Object -First 1
+          if (-not $uninstaller) {
+            throw 'Uninstaller was not found'
+          }
+          $uninstall = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) {
+            throw "Silent uninstall failed with exit code $($uninstall.ExitCode)"
+          }
+
+          foreach ($name in @('KidsGalaxyHouston', 'KidsGalaxyGateway')) {
+            if (Get-Service -Name $name -ErrorAction SilentlyContinue) {
+              throw "$name is still installed"
+            }
+          }
+          foreach ($name in @('KidsGalaxy-TabletDoor', 'KidsGalaxy-FindRoom')) {
+            if (Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) {
+              throw "$name is still present"
+            }
+          }
+          if (-not (Test-Path -LiteralPath $marker)) {
+            throw 'Uninstall removed room data that should stay'
+          }
+          Write-Output 'Silent install, health, firewall, and uninstall checks passed.'
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: KidsGalaxyServer-Setup
+          path: packaging/windows/output/KidsGalaxyServer-Setup.exe
+          if-no-files-found: error

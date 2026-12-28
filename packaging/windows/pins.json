@@ -1,0 +1,37 @@
+{
+  "python": {
+    "version": "3.12.10",
+    "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
+    "sha256": "156c7eea90d58cd7e91a23f28a0056616b13e9f4cf4901b7b99b837b7848c6da",
+    "filename": "python-3.12.10-embeddable-amd64.zip"
+  },
+  "getPip": {
+    "url": "https://bootstrap.pypa.io/get-pip.py",
+    "sha256": "5e94c07a6edd97b0253953e677990add4f01a9ae5a56ee3ff00fbfa17156985f",
+    "filename": "get-pip.py"
+  },
+  "winsw": {
+    "version": "2.15.0",
+    "url": "https://github.com/winsw/winsw/releases/download/v2.15.0/WinSW-x64.exe",
+    "sha256": "224bc2a25e9a7897cd465fa77e1e042d8fe317e48ab45c6f8ae1f15452f8f99a",
+    "filename": "WinSW-x64.exe"
+  },
+  "nginx": {
+    "version": "1.30.9",
+    "url": "https://nginx.org/download/nginx-1.30.9.zip",
+    "sha256": "db2abd0f1a9fcee92a07ecaeb929a721fe40efe1171ea8cecb3317297791559a",
+    "filename": "nginx-1.30.9.zip"
+  },
+  "openssl": {
+    "version": "3.5.10",
+    "url": "https://slproweb.com/download/Win64OpenSSL_Light-3_5_10.exe",
+    "sha256": "0c32f4954d0e619a3547e242b67efe23e347eaa532e4882cff4df86084be4817",
+    "filename": "Win64OpenSSL_Light-3_5_10.exe"
+  },
+  "innoSetup": {
+    "version": "6.7.4",
+    "url": "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe",
+    "sha256": "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c",
+    "filename": "innosetup-6.7.4.exe"
+  }
+}

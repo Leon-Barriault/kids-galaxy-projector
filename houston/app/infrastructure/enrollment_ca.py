@@ -254,7 +254,27 @@ def _mark_crl_updated(path: Path, previous_mtime: float) -> None:
     os.utime(path, (info.st_atime, next_mtime))
 
 
+def _reload_windows_nginx() -> None:
+    nginx = os.environ.get("KIDS_GALAXY_NGINX", "").strip()
+    prefix = os.environ.get("KIDS_GALAXY_NGINX_PREFIX", "").strip()
+    if not nginx or not prefix:
+        return
+    try:
+        subprocess.run(
+            [nginx, "-p", prefix, "-c", "conf/kids-galaxy.conf", "-s", "reload"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return
+
+
 def reload_nginx_gateway() -> None:
+    if os.name == "nt":
+        _reload_windows_nginx()
+        return
     compose = Path(__file__).resolve().parents[3] / "docker-compose.secure.yml"
     if not compose.is_file():
         return
