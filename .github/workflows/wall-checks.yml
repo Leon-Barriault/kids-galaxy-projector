@@ -34,7 +34,7 @@ jobs:
         env:
           ASKED_BY: ${{ github.event_name }}
         run: |
-          new="$(git log --first-parent --since='25 hours ago' --format=%h -- pi-server scripts)"
+          new="$(git log --first-parent --since='25 hours ago' --format=%h -- houston scripts)"
           play=false
           if [ "$ASKED_BY" = workflow_dispatch ] || [ -n "$new" ]; then play=true; fi
           echo "play=$play" >> "$GITHUB_OUTPUT"

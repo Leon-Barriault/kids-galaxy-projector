@@ -8,7 +8,7 @@
 import {
   ProjectorLifecycle,
   restoreSceneGpuResources,
-} from '../../pi-server/static/projector/ProjectorLifecycle.js';
+} from '../../houston/static/projector/ProjectorLifecycle.js';
 
 let failures = 0;
 const check = (name, ok, detail = '') => {

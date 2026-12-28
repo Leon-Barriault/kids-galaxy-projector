@@ -1,4 +1,5 @@
-# Field deployment override. Prefer docker-compose.secure.yml directly:
+# Field deployment override. Prefer docker-compose.secure.yml directly.
+# The included secure stack names the server service `houston`.
 #
 #   docker compose -f docker-compose.secure.yml up -d --build
 #

@@ -13,6 +13,6 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 0
 fi
 
-docker compose -f docker-compose.secure.yml down
+docker compose -f docker-compose.secure.yml down --remove-orphans
 echo "The galaxy program is stopped. Planets are still saved."
 echo "Shut down the computer from the power menu when you are done."

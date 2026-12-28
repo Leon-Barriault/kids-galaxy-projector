@@ -46,7 +46,7 @@ It keeps a child at the keyboard away from the tools. It does not protect the
 room from someone who owns the computer: that person can read the files, and can
 make the computer forget the PIN with `scripts/reset_manager_pin.sh`.
 
-The PIN is stored as a slow hash in `pi-server/state/manager-page.json`, readable
+The PIN is stored as a slow hash in `houston/state/manager-page.json`, readable
 by its owner only. When that file is damaged the page stays closed until the
 command is run.
 

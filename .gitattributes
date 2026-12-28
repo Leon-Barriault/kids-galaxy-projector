@@ -1,6 +1,6 @@
 # Line endings are pinned here rather than left to each machine's
 # core.autocrlf. Text is stored LF in the repo and checked out LF everywhere,
-# Windows included: pi-server ships to a Linux Pi, and a shell script or
+# Windows included: houston ships to Linux room computers, and a shell script or
 # Dockerfile that arrives with CRLF fails as "bad interpreter: /bin/bash^M".
 * text=auto eol=lf
 

@@ -14,8 +14,8 @@ COMPOSE = ROOT / "docker-compose.yml"
 SECURE_COMPOSE = ROOT / "docker-compose.secure.yml"
 
 
-def _pi_server_block(compose_text: str) -> str:
-    start = compose_text.index("  pi-server:")
+def _houston_block(compose_text: str) -> str:
+    start = compose_text.index("  houston:")
     rest = compose_text[start:]
     next_service = rest.find("\n  projector-mock:")
     return rest if next_service < 0 else rest[:next_service]
@@ -24,13 +24,13 @@ def _pi_server_block(compose_text: str) -> str:
 def test_bench_compose_defaults_to_loopback_and_allows_lan_opt_in():
     """The emulator reaches host loopback through 10.0.2.2.
 
-    A real tablet on Wi-Fi needs ``PI_SERVER_BIND=0.0.0.0``. The default stays
+    A real tablet on Wi-Fi needs ``HOUSTON_BIND=0.0.0.0``. The default stays
     loopback so the unauthenticated bench is not published on the LAN.
     """
-    block = _pi_server_block(COMPOSE.read_text(encoding="utf-8"))
+    block = _houston_block(COMPOSE.read_text(encoding="utf-8"))
     assert "8000:8000" in block
-    assert "PI_SERVER_BIND:-127.0.0.1" in block
-    assert "PI_SERVER_BIND:-0.0.0.0" not in block
+    assert "HOUSTON_BIND:-127.0.0.1" in block
+    assert "HOUSTON_BIND:-0.0.0.0" not in block
 
 
 def test_secure_compose_keeps_fastapi_on_loopback():
@@ -39,7 +39,7 @@ def test_secure_compose_keeps_fastapi_on_loopback():
     assert "--host" in text
     assert "127.0.0.1" in text
     assert "0.0.0.0:8000" not in text
-    assert "PI_SERVER_BIND" not in text
+    assert "HOUSTON_BIND" not in text
 
 
 def test_insecure_dev_bench_answers_the_manager_probe(tmp_path):

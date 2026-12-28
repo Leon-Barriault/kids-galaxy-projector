@@ -12,7 +12,7 @@ plugins {
  * It is wired as a "before launch" step of the "App (local debug)" run
  * configuration, and runs before the APK is installed:
  *
- *   1. builds and starts the pi-server container, detached
+ *   1. builds and starts the houston container, detached
  *   2. waits for GET /health, so the app never launches against a server that
  *      is still starting - which presents as a broken app, not a slow one
  *   3. on macOS and Linux, starts an emulator if no device is attached
@@ -52,7 +52,7 @@ tasks.register<Exec>("devUp") {
  */
 tasks.register<Exec>("devDown") {
     group = "kids galaxy"
-    description = "Stop the pi-server container started by devUp."
+    description = "Stop the houston container started by devUp."
 
     workingDir(rootProject.projectDir.parentFile)
     commandLine("docker", "compose", "down")

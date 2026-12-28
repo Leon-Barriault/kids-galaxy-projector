@@ -105,8 +105,8 @@ else
 fi
 
 SAVED=""
-if [[ -f pi-server/state/room-card.txt ]]; then
-  SAVED="$(sed -n 's/^ADDRESS=//p' pi-server/state/room-card.txt | head -n1)"
+if [[ -f houston/state/room-card.txt ]]; then
+  SAVED="$(sed -n 's/^ADDRESS=//p' houston/state/room-card.txt | head -n1)"
 fi
 decision="$(decide_room_address "$SAVED" "$CURRENT" "$EXPLICIT")"
 ADDRESS="$(printf '%s\n' "$decision" | sed -n '1p')"
@@ -157,7 +157,7 @@ esac
 export SERVER_IP="$ADDRESS"
 export SERVER_DNS="${SERVER_DNS:-kids-galaxy.local}"
 
-mkdir -p pi-server/state android/app/src/main/assets android/manager/src/main/assets
+mkdir -p houston/state android/app/src/main/assets android/manager/src/main/assets
 
 if [[ "${NEW_CERTIFICATES:-}" == "1" ]]; then
   echo "Renewing the address card for ${ADDRESS}."
@@ -166,15 +166,15 @@ else
   bash scripts/production_certs.sh init
 fi
 
-PASSWORD="$(tr -d '[:space:]' < pi-server/certs/p12-password)"
+PASSWORD="$(tr -d '[:space:]' < houston/certs/p12-password)"
 export CLIENT_P12_PASSWORD="$PASSWORD"
 export MANAGER_P12_PASSWORD="${MANAGER_P12_PASSWORD:-$PASSWORD}"
 
-cp pi-server/certs/client.p12 pi-server/certs/ca.crt android/app/src/main/assets/
-cp pi-server/certs/manager.p12 pi-server/certs/ca.crt android/manager/src/main/assets/
+cp houston/certs/client.p12 houston/certs/ca.crt android/app/src/main/assets/
+cp houston/certs/manager.p12 houston/certs/ca.crt android/manager/src/main/assets/
 
 umask 077
-cat > pi-server/state/room-card.txt <<EOF
+cat > houston/state/room-card.txt <<EOF
 ADDRESS=${ADDRESS}
 PASSWORD=${PASSWORD}
 PROJECTOR_URL=http://127.0.0.1:8000/
@@ -220,13 +220,13 @@ fi
 if [[ -n "$room_status" ]]; then
   echo "On Windows, the wall page is still http://127.0.0.1:8000/"
 fi
-echo "The install password is in pi-server/state/room-card.txt on this computer."
+echo "The install password is in houston/state/room-card.txt on this computer."
 echo "Do not email that file. Children never type the password."
 if [[ "$SIGNER_READY" -ne 1 ]]; then
   echo ""
   echo "One thing is not ready: this room cannot link a new tablet with a QR code."
   echo "Tablets that are already linked keep working."
-  echo "A helper can read why in pi-server/state/enroll-signer.log"
+  echo "A helper can read why in houston/state/enroll-signer.log"
 fi
 echo "Next, show the picture: bash scripts/open_projector.sh"
 echo "Manage the planets on this computer: bash scripts/open_manager.sh"

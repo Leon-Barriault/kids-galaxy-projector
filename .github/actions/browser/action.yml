@@ -10,17 +10,17 @@ runs:
         python-version: "3.12"
         cache: pip
         cache-dependency-path: |
-          pi-server/requirements.txt
-          pi-server/requirements-dev.txt
-          pi-server/requirements-projector.txt
+          houston/requirements.txt
+          houston/requirements-dev.txt
+          houston/requirements-projector.txt
     - name: Cache Playwright Chromium
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-1.54.0-${{ hashFiles('pi-server/requirements-projector.txt') }}
+        key: playwright-${{ runner.os }}-1.54.0-${{ hashFiles('houston/requirements-projector.txt') }}
     - name: Install what the checks need
       shell: bash
       run: |
         python -m pip install --upgrade pip
-        pip install -r pi-server/requirements-projector.txt
+        pip install -r houston/requirements-projector.txt
         python -m playwright install --with-deps chromium

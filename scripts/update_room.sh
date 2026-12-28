@@ -112,7 +112,7 @@ source "$ROOT/scripts/lib/enroll.sh"
 ensure_enrollment_runtime
 # A program that does not start is caught by the check below, which puts the
 # previous one back.
-compose up -d --no-build || true
+compose up -d --no-build --remove-orphans || true
 
 if ! bash "$ROOT/scripts/check_room.sh"; then
   echo "The new program did not answer. Putting the previous one back."

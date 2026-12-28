@@ -64,7 +64,7 @@ case " $* " in
     elif [[ -e "$FAKE/running" ]]; then
       # One line at a time. A reader that leaves after the first line used to
       # make a running room look stopped.
-      echo pi-server
+      echo houston
       sleep 0.05
       echo mtls-gateway
     fi
@@ -130,10 +130,10 @@ export PATH="$tmp/bin:$PATH"
 
 # -------------------- the room under test --------------------
 
-mkdir -p "$template/pi-server/uploads" "$template/pi-server/state"
+mkdir -p "$template/houston/uploads" "$template/houston/state"
 cp -a "$ROOT/scripts" "$ROOT/deployment" "$ROOT/.gitignore" \
   "$ROOT/docker-compose.yml" "$ROOT/docker-compose.secure.yml" "$template/"
-cp -a "$ROOT/pi-server/app" "$template/pi-server/"
+cp -a "$ROOT/houston/app" "$template/houston/"
 bash "$template/scripts/production_certs.sh" init >/dev/null 2>&1
 
 fresh_room() {
@@ -149,12 +149,12 @@ setup() {
 }
 
 signer_pids() {
-  pgrep -f -- "enroll_signer.py --socket $room/pi-server/state/enroll-signer.sock" || true
+  pgrep -f -- "enroll_signer.py --socket $room/houston/state/enroll-signer.sock" || true
 }
 
 # Ask it a real question, the way the galaxy program does.
 signer_answers() {
-  python3 - "$room/pi-server/state/enroll-signer.sock" <<'EOF'
+  python3 - "$room/houston/state/enroll-signer.sock" <<'EOF'
 import json
 import socket
 import sys
@@ -205,7 +205,7 @@ runs_as_the_owner_of_the_room_files() {
   touch "$FAKE/internet"
   setup
   local owner
-  owner="$(stat -c %u "$room/pi-server/state")"
+  owner="$(stat -c %u "$room/houston/state")"
   grep -Eq "docker .* up .*\| uid=${owner} tz=[A-Z]" "$FAKE/calls" \
     || fail "Docker was not told who owns the room files, or which clock to follow."
   # shellcheck disable=SC2016 # The dollar signs belong to Compose.
@@ -224,7 +224,7 @@ refuses_sudo() {
 
 forgets_the_manager_pin() {
   fresh_room
-  local state="$room/pi-server/state"
+  local state="$room/houston/state"
   echo '{"pin_hash": "x"}' >"$state/manager-page.json"
   echo '{}' >"$state/galaxy_behavior.json"
   bash "$room/scripts/reset_manager_pin.sh" >"$tmp/out" 2>&1
@@ -248,7 +248,7 @@ leaves_other_programs_alone() {
   touch "$FAKE/internet"
   sleep 300 &
   local bystander=$!
-  echo "$bystander" >"$room/pi-server/state/enroll-signer.pid"
+  echo "$bystander" >"$room/houston/state/enroll-signer.pid"
   setup
   kill -0 "$bystander" 2>/dev/null || fail "Setup stopped a program that is not the signer."
   kill "$bystander"
@@ -359,7 +359,7 @@ opens_the_firewall_for_an_ordinary_user() {
 second_install_repairs_a_half_started_room() {
   fresh_room
   touch "$FAKE/internet"
-  echo 'pi-server' >"$FAKE/services"
+  echo 'houston' >"$FAKE/services"
   stand_in "$room/ports/ss" <<'EOF'
 #!/usr/bin/env bash
 echo 'LISTEN 0 4096 127.0.0.1:8000 0.0.0.0:*'
@@ -489,7 +489,7 @@ room_check_sees_every_cancel_list() {
   setup >/dev/null 2>&1
   check_room >"$tmp/out"
   grep -q 'The cancel list is in date.' "$tmp/out" || fail "A good list was refused."
-  local certs="$room/pi-server/certs"
+  local certs="$room/houston/certs"
   openssl ca -batch -config "$certs/enrollment-ca-db/openssl.cnf" -gencrl -crlsec 1 \
     -out "$certs/enrollment-ca.crl"
   cat "$certs/ca-root.crl" "$certs/enrollment-ca.crl" >"$certs/ca.crl"
@@ -508,7 +508,7 @@ room_check_sees_the_signer_and_the_room_card() {
   check_room >"$tmp/out"
   grep -q 'New tablets can be linked' "$tmp/out" || fail "The signer was not looked at."
   grep -q 'The room card is in date.' "$tmp/out" || fail "The room card was not looked at."
-  pkill -f -- "--socket $room/pi-server/state/enroll-signer.sock"
+  pkill -f -- "--socket $room/houston/state/enroll-signer.sock"
   check_room >"$tmp/out"
   grep -q 'New tablets cannot be linked' "$tmp/out" || fail "A stopped signer was not reported."
 }
@@ -517,7 +517,7 @@ room_check_warns_before_a_tablet_stops() {
   fresh_room
   touch "$FAKE/image"
   setup >/dev/null 2>&1
-  local index="$room/pi-server/certs/enrollment-ca-db/index.txt"
+  local index="$room/houston/certs/enrollment-ca-db/index.txt"
   local soon later
   soon="$(date -u -d '+10 days' +%y%m%d)120000Z"
   later="$(date -u -d '+200 days' +%y%m%d)120000Z"

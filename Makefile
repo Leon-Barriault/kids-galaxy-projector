@@ -30,10 +30,10 @@ help:
 	@echo "  make vendor-three     - refresh the vendored Three.js build"
 
 install-dev:
-	cd pi-server && pip install -r requirements-dev.txt
+	cd houston && pip install -r requirements-dev.txt
 
 install-projector-checks:
-	cd pi-server && pip install -r requirements-projector.txt
+	cd houston && pip install -r requirements-projector.txt
 	python -m playwright install --with-deps chromium
 
 # -------------------- linting --------------------
@@ -41,11 +41,11 @@ install-projector-checks:
 lint: lint-python lint-docker lint-shell lint-kotlin
 
 lint-python:
-	cd pi-server && ruff check . --config ruff.toml
-	cd pi-server && ruff format --check . --config ruff.toml
+	cd houston && ruff check . --config ruff.toml
+	cd houston && ruff format --check . --config ruff.toml
 
 lint-docker:
-	hadolint --config .hadolint.yaml pi-server/Dockerfile
+	hadolint --config .hadolint.yaml houston/Dockerfile
 
 lint-shell:
 	shellcheck -x scripts/setup_hotspot.sh scripts/start_kiosk.sh scripts/dev-up.sh \
@@ -65,7 +65,7 @@ lint-shell:
 		scripts/js/run-checks.sh \
 		scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
 		scripts/lib/install_preflight.sh scripts/lib/enroll.sh scripts/lib/wall.sh \
-		pi-server/certs/generate_certs.sh
+		houston/certs/generate_certs.sh
 
 lint-kotlin:
 	@command -v ktlint >/dev/null 2>&1 || { echo "Install ktlint: https://github.com/pinterest/ktlint"; exit 1; }
@@ -85,15 +85,15 @@ arch:
 	@! grep -rn "com\.kidsgalaxy\.\(data\|presentation\|ui\|di\)" android/app/src/main/kotlin/com/kidsgalaxy/domain/ \
 		|| { echo "FAIL: domain depends on an outer layer"; exit 1; }
 	@echo "==> Python domain/application must not import FastAPI or Pillow"
-	@! grep -rn "^\(import\|from\) \(fastapi\|starlette\|PIL\)" pi-server/app/domain/ pi-server/app/application/ \
+	@! grep -rn "^\(import\|from\) \(fastapi\|starlette\|PIL\)" houston/app/domain/ houston/app/application/ \
 		|| { echo "FAIL: domain/application depends on a framework"; exit 1; }
 	@echo "==> Projector assets must not reference the public internet"
 	@! grep -rnE "https?://" \
-		pi-server/static/index.html \
-		pi-server/static/galaxy.js \
-		pi-server/static/projector/ \
-		pi-server/static/manager/index.html \
-		pi-server/static/manager/manager.css \
+		houston/static/index.html \
+		houston/static/galaxy.js \
+		houston/static/projector/ \
+		houston/static/manager/index.html \
+		houston/static/manager/manager.css \
 		|| { echo "FAIL: static assets reference remote resources"; exit 1; }
 	@echo "All architecture boundaries hold."
 
@@ -106,10 +106,10 @@ i18n:
 # -------------------- tests --------------------
 
 test-unit:
-	cd pi-server && python -m pytest tests/unit/ -v --cov=app --cov=main --cov-report=term-missing
+	cd houston && python -m pytest tests/unit/ -v --cov=app --cov=main --cov-report=term-missing
 
 test-integration:
-	cd pi-server && python -m pytest tests/integration/ -v --cov=app --cov=main --cov-report=term-missing
+	cd houston && python -m pytest tests/integration/ -v --cov=app --cov=main --cov-report=term-missing
 
 test: test-unit test-integration
 
@@ -165,17 +165,17 @@ docker-down:
 # Field deployment. FastAPI stays on loopback; nginx is the tablet door.
 # Certificates must already exist (make certs or scripts/setup_room.sh).
 pi-up:
-	@test -f pi-server/certs/ca.crt -a -f pi-server/certs/server.crt \
-		-a -f pi-server/certs/server.key -a -f pi-server/certs/ca.crl \
-		-a -f pi-server/certs/server-fullchain.crt \
-		-a -f pi-server/certs/enrollment-ca.crt \
+	@test -f houston/certs/ca.crt -a -f houston/certs/server.crt \
+		-a -f houston/certs/server.key -a -f houston/certs/ca.crl \
+		-a -f houston/certs/server-fullchain.crt \
+		-a -f houston/certs/enrollment-ca.crt \
 		|| { echo "Generate certificates first: make certs SERVER_IP=<lan-ip>"; exit 1; }
 	ROOM_UID="$$(id -u)" ROOM_GID="$$(id -g)" \
 		docker compose -f docker-compose.secure.yml up -d --build
 
 certs:
 	@test -n "$(SERVER_IP)" || { echo "Set SERVER_IP to this computer's LAN address."; exit 1; }
-	cd pi-server/certs && chmod +x generate_certs.sh && SERVER_IP="$(SERVER_IP)" ./generate_certs.sh
+	cd houston/certs && chmod +x generate_certs.sh && SERVER_IP="$(SERVER_IP)" ./generate_certs.sh
 
 # One first-time start for the computer that feeds the projector.
 setup-room:
@@ -192,13 +192,13 @@ open-projector:
 
 # Refresh the vendored Three.js build. Pinned so the offline projector and the
 # import map cannot drift apart.
-# Three.js version vendored into pi-server/static/vendor. Bump here only.
+# Three.js version vendored into houston/static/vendor. Bump here only.
 THREE_VERSION ?= 0.185.1
 
 # NOTE: since r16x, three.module.js is NOT self-contained - it imports from
 # three.core.js. Both must be vendored or the projector fails to load offline.
 vendor-three:
-	cd pi-server/static/vendor && npm pack three@$(THREE_VERSION) \
+	cd houston/static/vendor && npm pack three@$(THREE_VERSION) \
 		&& tar -xzf three-$(THREE_VERSION).tgz \
 		&& cp package/build/three.module.js three.module.js \
 		&& cp package/build/three.core.js three.core.js \
@@ -207,5 +207,5 @@ vendor-three:
 		&& cp package/LICENSE THREE_LICENSE.txt \
 		&& rm -rf package three-$(THREE_VERSION).tgz
 	@echo "Vendored Three.js $(THREE_VERSION) refreshed."
-	@test -f pi-server/static/vendor/three.core.js \
+	@test -f houston/static/vendor/three.core.js \
 		|| { echo "ERROR: three.core.js missing - the projector will not load."; exit 1; }

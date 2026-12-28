@@ -11,11 +11,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { LiveUpdates, nextReconnectDelayMs } from '../../pi-server/static/projector/LiveUpdates.js';
+import { LiveUpdates, nextReconnectDelayMs } from '../../houston/static/projector/LiveUpdates.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const loaderSource = fs.readFileSync(
-  path.join(here, '../../pi-server/static/projector/PlanetLoader.js'),
+  path.join(here, '../../houston/static/projector/PlanetLoader.js'),
   'utf8',
 );
 assert.equal(

@@ -35,7 +35,7 @@ if ! docker image inspect "$PREVIOUS_IMAGE" >/dev/null 2>&1; then
 fi
 
 docker tag "$PREVIOUS_IMAGE" "$IMAGE_REF"
-compose up -d --no-build --force-recreate
+compose up -d --no-build --force-recreate --remove-orphans
 echo "The previous program is running."
 
 if [[ -f "$RELEASE_FILE" ]]; then

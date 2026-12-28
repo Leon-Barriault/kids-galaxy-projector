@@ -9,7 +9,7 @@ the Operations gate before a room is updated. See [AI-DLC.md](../AI-DLC.md)
 and [BRANCHING.md](../BRANCHING.md).
 
 This review covers the kid tablet (`android/app`), the manager tablet
-(`android/manager`), the shared connection module, the server in `pi-server/`,
+(`android/manager`), the shared connection module, the server in `houston/`,
 and the projector page. It is a code and documentation review plus the
 automated gates. It is not a physical field trial.
 
@@ -64,7 +64,7 @@ Severity is blocker, major, or minor. "Fixed" means this change addresses it.
 |---|---|---|
 | Language default ignored the device locale | Fixed | Unset preference uses `Locale.getDefault()`. A saved choice still wins. |
 | French copy missed the non-breaking space before `: ? !` | Fixed | Catalogs and `values-fr` were corrected. The parity gate keeps it that way. |
-| Server messages were English only | Fixed | `pi-server/messages/en.json` and `fr.json`. Domain errors carry a stable key. |
+| Server messages were English only | Fixed | `houston/messages/en.json` and `fr.json`. Domain errors carry a stable key. |
 | Galaxy probe and discovery errors were English sentences inside the shared module | Fixed | The connection module returns codes. Each app maps them to resources. |
 | Projector celebration string was outside the catalog | Fixed | `messages.js` is the only projector copy. The page applies it on startup. |
 | Rejected projector snapshots could return `str(error)` | Fixed | Failures use catalog keys. An OSError during store returns a fixed sentence instead of a path. |

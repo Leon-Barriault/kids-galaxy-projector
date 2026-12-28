@@ -10,24 +10,24 @@
 #   Health: http://127.0.0.1:8000/health
 #
 # This file is the local INSECURE_DEV bench. Port 8000 is published on
-# PI_SERVER_BIND (default 127.0.0.1). The Android emulator reaches that
+# HOUSTON_BIND (default 127.0.0.1). The Android emulator reaches that
 # loopback through 10.0.2.2. For a real tablet on Wi-Fi, set
-# PI_SERVER_BIND=0.0.0.0. A field room uses docker-compose.secure.yml:
+# HOUSTON_BIND=0.0.0.0. A field room uses docker-compose.secure.yml:
 # FastAPI stays on loopback and tablets use the mTLS gateway on 8443.
 # The server writes a local self-signed CA into CERT_DIR when needed so
 # Manager QR enrollment can be tried without a pre-provisioned room PKI.
 
 services:
-  pi-server:
+  houston:
     build:
-      context: ./pi-server
+      context: ./houston
       dockerfile: Dockerfile
     ports:
-      - "${PI_SERVER_BIND:-127.0.0.1}:8000:8000"
+      - "${HOUSTON_BIND:-127.0.0.1}:8000:8000"
     volumes:
-      - ./pi-server/uploads:/app/uploads
-      - ./pi-server/state:/app/state
-      - ./pi-server/static:/app/static:ro
+      - ./houston/uploads:/app/uploads
+      - ./houston/state:/app/state
+      - ./houston/static:/app/static:ro
     environment:
       - ENVIRONMENT=development
       - TZ=${ROOM_TZ:-America/Toronto}
@@ -65,9 +65,9 @@ services:
     ports:
       - "127.0.0.1:8080:80"
     volumes:
-      - ./pi-server/static:/usr/share/nginx/html:ro
+      - ./houston/static:/usr/share/nginx/html:ro
     depends_on:
-      - pi-server
+      - houston
     profiles:
       - full
     security_opt:

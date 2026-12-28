@@ -680,7 +680,7 @@ The computer builds the program. It does not download a public copy.
 <!-- step: docker-build -->
 
 1. The setup line in the previous section builds the image.
-   The image name is `kids-galaxy-pi-server:room`.
+   The image name is `kids-galaxy-houston:room`.
    The tablet door uses the nginx image named `nginx:stable-alpine`.
    The first setup and an update need the internet.
    After that, the room starts without it.
@@ -740,7 +740,7 @@ bash scripts/production_certs.sh init
 <!-- step: cert-password -->
 
 2. The password file stays on the computer.
-   The path is `pi-server/certs/p12-password`.
+   The path is `houston/certs/p12-password`.
    Do not email it.
    Do not read it aloud near children.
 

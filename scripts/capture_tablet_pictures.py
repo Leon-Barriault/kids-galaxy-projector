@@ -27,7 +27,7 @@ from check_projector import REPO_ROOT, Server, chromium_executable
 
 KID = REPO_ROOT / "android" / "app" / "src" / "main" / "res" / "drawable-nodpi"
 BOTH_TABLETS = REPO_ROOT / "android" / "look" / "src" / "main" / "res" / "drawable-nodpi"
-SKY = REPO_ROOT / "pi-server" / "static" / "manager" / "sky.webp"
+SKY = REPO_ROOT / "houston" / "static" / "manager" / "sky.webp"
 
 #: Every shape in a colour of its own, without a drawing.
 SHAPES = {

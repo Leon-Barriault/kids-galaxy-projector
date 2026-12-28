@@ -83,7 +83,7 @@ trap 'rm -rf "$stage" "$plain_archive"; cleanup_passphrase' EXIT
 
 python3 "$ROOT/scripts/planet_names.py" redact \
   --source "$UPLOAD_DIR" \
-  --dest "$stage/pi-server/uploads"
+  --dest "$stage/houston/uploads"
 
 copy_into_stage() {
   local src="$1"
@@ -95,14 +95,14 @@ copy_into_stage() {
   cp -a "$src" "${stage}/${rel}"
 }
 
-copy_into_stage "$STATE_DIR" "pi-server/state"
-copy_into_stage "$CERT_DIR" "pi-server/certs"
+copy_into_stage "$STATE_DIR" "houston/state"
+copy_into_stage "$CERT_DIR" "houston/certs"
 copy_into_stage "$ROOT/android/release.keystore" "android/release.keystore"
 copy_into_stage "$ROOT/android/keystore.properties" "android/keystore.properties"
 
 tar_args=()
-if [[ -d "$stage/pi-server" ]]; then
-  tar_args+=(pi-server)
+if [[ -d "$stage/houston" ]]; then
+  tar_args+=(houston)
 fi
 if [[ -d "$stage/android" ]]; then
   tar_args+=(android)

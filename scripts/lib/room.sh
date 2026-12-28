@@ -9,15 +9,59 @@ ROOM_LIB_LOADED=1
 
 : "${ROOT:?ROOT is not set}"
 
+# Git moves tracked files. Uploads, state, and generated certificates stay in
+# the former folder until a room script copies them into houston/.
+adopt_former_server_runtime() {
+  local former="$ROOT/pi-server"
+  local name src dest path rel target
+  [[ -d "$former" ]] || return 0
+  mkdir -p "$ROOT/houston/uploads" "$ROOT/houston/state" "$ROOT/houston/certs"
+  for name in uploads state certs; do
+    src="$former/$name"
+    dest="$ROOT/houston/$name"
+    [[ -d "$src" ]] || continue
+    while IFS= read -r -d '' path; do
+      rel="${path#"$src"/}"
+      target="$dest/$rel"
+      if [[ -d "$path" ]]; then
+        mkdir -p "$target"
+      elif [[ ! -e "$target" ]]; then
+        cp -a "$path" "$target"
+      fi
+    done < <(find "$src" -mindepth 1 -print0)
+  done
+}
+
+adopt_former_server_runtime
+
 # Callers read these names. They are the room contract, not local leftovers.
 export COMPOSE_FILE="${COMPOSE_FILE:-$ROOT/docker-compose.secure.yml}"
-export CERT_DIR="${CERTS_DIR:-$ROOT/pi-server/certs}"
-export STATE_DIR="${STATE_DIR:-$ROOT/pi-server/state}"
-export UPLOAD_DIR="${UPLOAD_DIR:-$ROOT/pi-server/uploads}"
-export IMAGE_NAME="${IMAGE_NAME:-kids-galaxy-pi-server}"
+export CERT_DIR="${CERTS_DIR:-$ROOT/houston/certs}"
+export STATE_DIR="${STATE_DIR:-$ROOT/houston/state}"
+export UPLOAD_DIR="${UPLOAD_DIR:-$ROOT/houston/uploads}"
+export IMAGE_NAME="${IMAGE_NAME:-kids-galaxy-houston}"
 export IMAGE_TAG="${ROOM_IMAGE_TAG:-room}"
 export IMAGE_REF="${IMAGE_NAME}:${IMAGE_TAG}"
 export PREVIOUS_IMAGE="${IMAGE_NAME}:previous"
+
+# Rooms built before the rename still have the former image tags.
+adopt_former_server_image() {
+  local former="kids-galaxy-pi-server"
+  command -v docker >/dev/null 2>&1 || return 0
+  docker info >/dev/null 2>&1 || return 0
+  if [[ "$IMAGE_NAME" != "$former" ]] \
+    && ! docker image inspect "$IMAGE_REF" >/dev/null 2>&1 \
+    && docker image inspect "${former}:${IMAGE_TAG}" >/dev/null 2>&1; then
+    docker tag "${former}:${IMAGE_TAG}" "$IMAGE_REF"
+  fi
+  if [[ "$IMAGE_NAME" != "$former" ]] \
+    && ! docker image inspect "$PREVIOUS_IMAGE" >/dev/null 2>&1 \
+    && docker image inspect "${former}:previous" >/dev/null 2>&1; then
+    docker tag "${former}:previous" "$PREVIOUS_IMAGE"
+  fi
+}
+
+adopt_former_server_image
 export RELEASE_FILE="${STATE_DIR}/room-release.txt"
 export BACKUP_DIR="${KIDS_GALAXY_BACKUP_DIR:-$HOME/kids-galaxy-backups}"
 export KID_PACKAGE="com.kidsgalaxy"
@@ -106,5 +150,5 @@ start_room_stack() {
     echo "The galaxy program could not be built again. That is normal without internet."
     echo "Starting the copy that is already on this computer."
   fi
-  compose up -d --no-build
+  compose up -d --no-build --remove-orphans
 }

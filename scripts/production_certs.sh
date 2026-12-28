@@ -47,7 +47,7 @@ Options:
 The computer address comes from SERVER_IP. The name kids-galaxy.local is the
 default. Set SERVER_DNS to use another name. add-addresses keeps every saved
 name, the room card, and the tablet cards. Cards last 825 days unless DAYS
-is set. Passwords stay in pi-server/certs/p12-password on this computer.
+is set. Passwords stay in houston/certs/p12-password on this computer.
 EOF
 }
 

@@ -18,7 +18,7 @@ Système complet et adapté aux enfants : ils dessinent une planète sur une ta
 **Réseau** : local seulement  
 **Authentification** : certificats (mTLS) — aucun mot de passe, aucun compte, aucun jeton pendant l’utilisation
 
-Le côté serveur est indépendant de la plateforme. Le rendu du projecteur vise un GPU d’ordinateur portable ou de bureau moderne, afin d’utiliser une géométrie plus dense, un rendu natif haute résolution, des ombres en temps réel, des objets saisonniers plus riches et des détails de planète plus complexes. Le dossier `pi-server/` est un chemin historique conservé pour les scripts et l’outillage. Il ne décrit pas la machine de déploiement.
+Le côté serveur est indépendant de la plateforme. Le rendu du projecteur vise un GPU d’ordinateur portable ou de bureau moderne, afin d’utiliser une géométrie plus dense, un rendu natif haute résolution, des ombres en temps réel, des objets saisonniers plus riches et des détails de planète plus complexes. Le côté serveur vit dans `houston/`. Ce nom de dossier ne décrit pas la machine de déploiement.
 
 **Dépôt** : https://github.com/Leon-Barriault/kids-galaxy-projector
 
@@ -53,7 +53,7 @@ cd kids-galaxy-projector
 3. Choisir **Download ZIP**
 4. Décompresser l’archive sur la machine
 
-L’arbre complet du projet est alors disponible (`android/`, `pi-server/`, `docker-compose.yml`, scripts, docs, etc.).
+L’arbre complet du projet est alors disponible (`android/`, `houston/`, `docker-compose.yml`, scripts, docs, etc.).
 
 ---
 
@@ -99,7 +99,7 @@ kids-galaxy-projector/
 │       │   ├── ui/              # Écrans Compose
 │       │   └── di/              # Racine de composition
 │       └── test/                # Tests unitaires JVM (sans émulateur)
-├── pi-server/                   # Chemin historique : serveur indépendant + galaxie Three.js
+├── houston/                     # Serveur indépendant de la plateforme + galaxie Three.js
 │   ├── main.py                  # Point d’entrée ASGI (app = create_app())
 │   ├── app/
 │   │   ├── domain/              # Règles + entités (aucun import FastAPI)
@@ -149,12 +149,12 @@ Publiez la pile d’essai sur le réseau :
 
 ```bash
 # Linux, macOS ou Git Bash
-PI_SERVER_BIND=0.0.0.0 docker compose up --build
+HOUSTON_BIND=0.0.0.0 docker compose up --build
 ```
 
 ```powershell
 # Windows PowerShell
-$env:PI_SERVER_BIND="0.0.0.0"
+$env:HOUSTON_BIND="0.0.0.0"
 docker compose up --build
 ```
 
@@ -208,7 +208,7 @@ powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-install.ps1
 L’installateur vérifie Docker, le disque et les ports, réutilise les certificats existants et démarre la pile sécurisée. Les tablettes cherchent `kids-galaxy.local`. Si ce nom ne correspond pas au certificat de la salle, la tablette refuse la connexion et un adulte peut encore taper l’adresse.
 
 ```bash
-cd pi-server
+cd houston
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 # Banc / développement, HTTP en clair, sans contrôle de rôle :
@@ -235,7 +235,7 @@ L’aide existante `scripts/start_kiosk.sh` peut encore servir sur les déploiem
 ```bash
 # L’adresse IP du serveur doit être inscrite dans le certificat : Android ignore
 # le nom commun et exige un subjectAltName.
-cd pi-server/certs && SERVER_IP=<ADRESSE_IP_LOCALE> ./generate_certs.sh
+cd houston/certs && SERVER_IP=<ADRESSE_IP_LOCALE> ./generate_certs.sh
 ```
 
 Les salles de production émettent une carte par tablette et reconstruisent l’APK
@@ -243,7 +243,7 @@ de cette tablette (`scripts/production_certs.sh`, puis `scripts/provision_kid_ta
 Les constructions de laboratoire peuvent encore copier l’identité de rôle partagée :
 
 ```bash
-cp pi-server/certs/client.p12 pi-server/certs/ca.crt \
+cp houston/certs/client.p12 houston/certs/ca.crt \
    android/app/src/main/assets/
 cd android
 export KIDS_GALAXY_CERT_PASSWORD=<mot-de-passe-d-installation>
