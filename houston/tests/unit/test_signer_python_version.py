@@ -57,6 +57,12 @@ def test_signer_code_stays_readable_by_ubuntu_22_04(path):
     assert not any(isinstance(node, getattr(ast, "TypeAlias", ())) for node in ast.walk(tree))
 
 
+unix_signer = pytest.mark.skipif(
+    os.name == "nt",
+    reason="The room enrollment signer uses a Unix socket on the Linux computer.",
+)
+
+
 @pytest.fixture
 def socket_path():
     """A Unix socket path is limited to about a hundred characters.
@@ -109,6 +115,7 @@ def check(path: str) -> int:
     ).returncode
 
 
+@unix_signer
 def test_signer_starts_and_answers(signer):
     _process, path = signer
     assert ask(path, b'{"op": "ping"}\n') == {"ok": True}
@@ -117,6 +124,7 @@ def test_signer_starts_and_answers(signer):
 
 
 @pytest.mark.parametrize("line", [b"[]\n", b"not json\n", b"\xff\xfe\n"])
+@unix_signer
 def test_signer_survives_nonsense(signer, line):
     process, path = signer
     assert ask(path, line) == {"ok": False, "error": "json"}
@@ -124,6 +132,7 @@ def test_signer_survives_nonsense(signer, line):
     assert process.poll() is None
 
 
+@unix_signer
 def test_signer_survives_a_client_that_hangs_up(signer):
     """The API gives up after its own timeout. That used to kill the signer."""
     process, path = signer
@@ -135,6 +144,7 @@ def test_signer_survives_a_client_that_hangs_up(signer):
     assert process.poll() is None
 
 
+@unix_signer
 def test_signer_survives_a_silent_client(signer):
     process, path = signer
     with socket.socket(socket.AF_UNIX) as silent:

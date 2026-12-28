@@ -126,6 +126,12 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- **Native Windows compatibility for the server (Phase 1).** Houston now locks
+  files, writes OpenSSL config paths, and formats certificate index dates
+  without POSIX-only calls. Linux still uses `flock`, `umask(0o077)`, and
+  owner-only secret modes. CI runs the unit suite on `windows-latest`. The
+  installer and the bilingual `/setup` wizard are planned in
+  [ADR 0008](docs/decisions/0008-windows-native-server.md).
 - **The manager tools on the room computer.** Run `bash scripts/open_manager.sh`,
   or use the shortcut "Kids Galaxy manager" on the Windows desktop, and choose a
   PIN. The page does what the manager app does: print, save for 3D printing and

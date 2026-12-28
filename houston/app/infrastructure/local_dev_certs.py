@@ -7,15 +7,19 @@ a QR code without a pre-provisioned room PKI.
 
 from __future__ import annotations
 
-import fcntl
 import logging
-import os
 import subprocess
 from pathlib import Path
 
 from app.domain.certificate_validity import CertificateValidity
 from app.infrastructure.certificate_validity import inspect_room_certificates
 from app.infrastructure.enrollment_ca import ensure_enrollment_db
+from app.infrastructure.os_compat import (
+    exclusive_file_lock,
+    private_creation_mask,
+    restrict_owner_only,
+    restrict_world_readable,
+)
 
 logger = logging.getLogger("kids-galaxy")
 
@@ -29,12 +33,8 @@ def ensure_local_dev_certificates(cert_dir: Path) -> None:
     cert_dir = Path(cert_dir)
     cert_dir.mkdir(parents=True, exist_ok=True)
     lock_path = cert_dir / _LOCK_NAME
-    with open(lock_path, "a+", encoding="utf-8") as lock_file:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-        try:
-            _ensure_locked(cert_dir)
-        finally:
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+    with exclusive_file_lock(lock_path):
+        _ensure_locked(cert_dir)
 
 
 def _ensure_locked(cert_dir: Path) -> None:
@@ -55,11 +55,8 @@ def _ensure_locked(cert_dir: Path) -> None:
     if status is CertificateValidity.VALID and not missing:
         return
     logger.warning("Generating local development certificates in %s", cert_dir)
-    previous = os.umask(0o077)
-    try:
+    with private_creation_mask():
         _write_local_pki(cert_dir)
-    finally:
-        os.umask(previous)
 
 
 def _is_local_dev_ca(ca_crt: Path) -> bool:
@@ -231,6 +228,6 @@ def _write_local_pki(cert_dir: Path) -> None:
     for leftover in (enroll_csr, enroll_ext, server_csr, server_ext, cert_dir / "ca.srl"):
         leftover.unlink(missing_ok=True)
     for secret in (ca_key, enroll_key, server_key):
-        secret.chmod(0o600)
+        restrict_owner_only(secret)
     for public in (ca_crt, enroll_crt, server_crt):
-        public.chmod(0o644)
+        restrict_world_readable(public)

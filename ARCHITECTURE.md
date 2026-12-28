@@ -7,7 +7,11 @@ boundary are also explicit and enforced.
 
 The backend is platform-neutral. Documentation refers to it as the **server side**,
 **server-side application**, or **server**. The repository path `houston/` is the
-server-side directory and does not imply a Raspberry Pi deployment.
+server-side directory and does not imply a Raspberry Pi deployment. The former
+path was `pi-server/`. Native Windows support is recorded in
+[ADR 0008](docs/decisions/0008-windows-native-server.md): POSIX keeps `flock`,
+`umask(0o077)`, and atomic replace; Windows uses matching lock and permission
+helpers in `app/infrastructure/os_compat.py`.
 
 ```
         ┌──────────────────────────────────────────┐
@@ -34,7 +38,7 @@ boundary cannot erode quietly.
 | `app/domain/` | Planet entity, naming rules, image acceptance rules, error types | stdlib only |
 | `app/application/` | Use cases for submit/read/delete/export orchestration | domain, ports |
 | `app/ports.py` | Abstract repositories, publishers, rate limiting, image/export services | domain |
-| `app/infrastructure/` | Filesystem storage, Pillow processing/export, in-memory pub/sub and rate limiting | domain, ports, libraries |
+| `app/infrastructure/` | Filesystem storage, Pillow processing/export, in-memory pub/sub and rate limiting, OS helpers | domain, ports, libraries |
 | `app/api/` | FastAPI routing; maps domain errors to HTTP status codes | everything inward |
 | `app/factory.py` | Composition root: chooses adapters and wires them together | everything |
 | `main.py` | ASGI entry point (`app = create_app()`) | factory |
@@ -179,6 +183,7 @@ runtime-extension debt to be reduced safely, stage by stage.
 | Python domain | `houston/tests/unit/domain/` | instant | Rules in isolation |
 | Python application | `houston/tests/unit/application/` | instant | Orchestration, via fakes |
 | Python infrastructure | `houston/tests/unit/infrastructure/` | fast | Real disk, real Pillow, injected clock |
+| Python unit tests on Windows | `windows-unit-tests` in `ci.yml` | fast | The same unit suite on `windows-latest` |
 | Python integration | `houston/tests/integration/` | fast | HTTP contract end to end |
 | Kotlin domain | `android/app/src/test/.../domain/` | instant | Projection math, drawing rules |
 | Kotlin presentation | `android/app/src/test/.../presentation/` | instant | ViewModel state machine |

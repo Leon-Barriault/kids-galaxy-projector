@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import hmac
 import json
@@ -21,6 +20,7 @@ from app.domain.enrollment import (
     TabletStatus,
     normalize_serial,
 )
+from app.infrastructure.os_compat import lock_exclusive, restrict_owner_only, unlock_exclusive
 from app.ports import EnrollmentStore
 
 
@@ -45,17 +45,15 @@ class JsonEnrollmentStore(EnrollmentStore):
         self._dir.mkdir(parents=True, exist_ok=True)
         with self._thread_lock:
             if self._lock_depth == 0:
-                self._lock_file = open(  # noqa: SIM115
-                    self._lock_path, "a+", encoding="utf-8"
-                )
-                fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_EX)
+                self._lock_file = open(self._lock_path, "a+b")  # noqa: SIM115
+                lock_exclusive(self._lock_file)
             self._lock_depth += 1
             try:
                 yield
             finally:
                 self._lock_depth -= 1
                 if self._lock_depth == 0 and self._lock_file is not None:
-                    fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_UN)
+                    unlock_exclusive(self._lock_file)
                     self._lock_file.close()
                     self._lock_file = None
 
@@ -162,7 +160,7 @@ class JsonEnrollmentStore(EnrollmentStore):
         secret_path = self._path.parent / "setup-admin.secret"
         if not secret_path.is_file():
             secret_path.write_text(secrets.token_hex(32) + "\n", encoding="utf-8")
-            secret_path.chmod(0o600)
+            restrict_owner_only(secret_path)
         secret = secret_path.read_text(encoding="utf-8").strip()
         payload["setup_unlock_hash"] = hashlib.sha256(secret.encode("utf-8")).hexdigest()
         self._write(payload)
@@ -225,7 +223,7 @@ class JsonEnrollmentStore(EnrollmentStore):
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(tmp_name, self._path)
-            self._path.chmod(0o600)
+            restrict_owner_only(self._path)
         except Exception:
             if os.path.exists(tmp_name):
                 os.unlink(tmp_name)

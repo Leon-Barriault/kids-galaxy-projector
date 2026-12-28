@@ -215,6 +215,21 @@ pip install -r requirements.txt
 INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
+### Banc Windows natif
+
+Le serveur peut tourner sur Windows sans Docker Desktop. La phase 1 rend le processus Houston compatible avec Windows. L’installateur à venir placera Kids Galaxy Houston sous `C:\Program Files\Kids Galaxy\Houston\` et gardera les données de la salle dans `%ProgramData%\KidsGalaxy\`.
+
+```powershell
+cd houston
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+$env:INSECURE_DEV="1"
+uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+OpenSSL doit être dans `PATH`. Git pour Windows le fournit. L’installateur ultérieur et l’assistant bilingue `/setup` sont consignés dans l’[ADR 0008](docs/decisions/0008-windows-native-server.md). Les salles en production utilisent encore la passerelle mTLS. Ce banc ne remplace pas cette passerelle.
+
 Les déploiements de terrain utilisent la passerelle nginx mTLS locale de
 [docker-compose.secure.yml](docker-compose.secure.yml). La passerelle vérifie le
 certificat client, déduit `kid` ou `manager` de l’OU du certificat, et transmet
