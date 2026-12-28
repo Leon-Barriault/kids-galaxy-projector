@@ -20,7 +20,7 @@ plugins {
  * On Windows the same task only restarts the Windows adb server. It does not
  * boot an AVD: Android Studio launches the emulator selected in the toolbar.
  * Booting "the first AVD" from here made Run wait for a device that was not
- * that selection. compileSdk 37 does not mean the emulator image must be 37.
+ * that selection. compileSdk 37.1 does not mean the emulator image must be 37.
  *
  * The logic lives in scripts/dev-up.sh and scripts/dev-up.ps1 rather than here.
  * Shell is the right language for orchestrating docker, adb and emulator, the
