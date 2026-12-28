@@ -171,6 +171,8 @@ def main() -> None:
         fail("secret folders must be locked with icacls")
     if "WindowsIdentity" not in acl:
         fail("secret folders must stay readable by the installing account")
+    if "ErrorActionPreference = 'Continue'" not in acl:
+        fail("icacls must not treat Access is denied text as a terminating PowerShell error")
     if "Get-Acl" in acl or "Set-Acl" in acl:
         fail("secret folders must not depend on the PowerShell Security module")
 

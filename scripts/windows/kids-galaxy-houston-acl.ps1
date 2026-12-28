@@ -16,6 +16,28 @@ if (-not $DataRoot) {
     $DataRoot = Get-KidsGalaxyDataRoot
 }
 
+function Invoke-KidsGalaxyIcacls {
+    param(
+        [string[]]$Argument,
+        [string]$Fail
+    )
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = & icacls.exe @Argument
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
+    if ($output) {
+        Write-Output ($output | Out-String)
+    }
+    if ($code -ne 0) {
+        throw "$Fail (icacls exit $code)"
+    }
+}
+
 function Protect-KidsGalaxySecretPath {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) {
@@ -24,20 +46,12 @@ function Protect-KidsGalaxySecretPath {
     if (-not $PSCmdlet.ShouldProcess($Path, 'Restrict secret access')) {
         return
     }
-    $steps = @(
-        @{ Args = @($Path, '/inheritance:r', '/T'); Fail = "Could not remove inherited access from $Path" },
-        @{ Args = @($Path, '/grant:r', 'NT AUTHORITY\SYSTEM:(OI)(CI)F', '/T'); Fail = "Could not grant SYSTEM access to $Path" },
-        @{ Args = @($Path, '/grant:r', 'BUILTIN\Administrators:(OI)(CI)F', '/T'); Fail = "Could not grant Administrators access to $Path" }
-    )
+    Invoke-KidsGalaxyIcacls -Argument @($Path, '/inheritance:r', '/T', '/C') -Fail "Could not remove inherited access from $Path"
+    Invoke-KidsGalaxyIcacls -Argument @($Path, '/grant:r', 'NT AUTHORITY\SYSTEM:(OI)(CI)F', '/T', '/C') -Fail "Could not grant SYSTEM access to $Path"
+    Invoke-KidsGalaxyIcacls -Argument @($Path, '/grant:r', 'BUILTIN\Administrators:(OI)(CI)F', '/T', '/C') -Fail "Could not grant Administrators access to $Path"
     $owner = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
     if ($owner) {
-        $steps += @{ Args = @($Path, '/grant:r', "${owner}:(OI)(CI)F", '/T'); Fail = "Could not grant the installing account access to $Path" }
-    }
-    foreach ($step in $steps) {
-        $output = & icacls.exe @($step.Args) 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            throw "$($step.Fail): $output"
-        }
+        Invoke-KidsGalaxyIcacls -Argument @($Path, '/grant:r', "${owner}:(OI)(CI)F", '/T', '/C') -Fail "Could not grant the installing account access to $Path"
     }
 }
 
