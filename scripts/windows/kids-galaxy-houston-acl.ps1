@@ -24,23 +24,19 @@ function Protect-KidsGalaxySecretPath {
     if (-not $PSCmdlet.ShouldProcess($Path, 'Restrict secret access')) {
         return
     }
-    & icacls.exe $Path /inheritance:r /T | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not remove inherited access from $Path"
-    }
-    & icacls.exe $Path /grant:r 'NT AUTHORITY\SYSTEM:(OI)(CI)F' /T | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not grant SYSTEM access to $Path"
-    }
-    & icacls.exe $Path /grant:r 'BUILTIN\Administrators:(OI)(CI)F' /T | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not grant Administrators access to $Path"
-    }
+    $steps = @(
+        @{ Args = @($Path, '/inheritance:r', '/T'); Fail = "Could not remove inherited access from $Path" },
+        @{ Args = @($Path, '/grant:r', 'NT AUTHORITY\SYSTEM:(OI)(CI)F', '/T'); Fail = "Could not grant SYSTEM access to $Path" },
+        @{ Args = @($Path, '/grant:r', 'BUILTIN\Administrators:(OI)(CI)F', '/T'); Fail = "Could not grant Administrators access to $Path" }
+    )
     $owner = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
     if ($owner) {
-        & icacls.exe $Path /grant:r "${owner}:(OI)(CI)F" /T | Out-Null
+        $steps += @{ Args = @($Path, '/grant:r', "${owner}:(OI)(CI)F", '/T'); Fail = "Could not grant the installing account access to $Path" }
+    }
+    foreach ($step in $steps) {
+        $output = & icacls.exe @($step.Args) 2>&1
         if ($LASTEXITCODE -ne 0) {
-            throw "Could not grant the installing account access to $Path"
+            throw "$($step.Fail): $output"
         }
     }
 }

@@ -140,6 +140,8 @@ def main() -> None:
         fail("install must not enable INSECURE_DEV")
     if "kids-galaxy-houston-acl.ps1" not in install:
         fail("install must restrict secret folders")
+    if install.find("kids-galaxy-houston-acl.ps1") > install.find("Start-Service"):
+        fail("install must lock secret folders before Houston starts")
     if "sc.exe failure" not in install:
         fail("install must set Windows service recovery")
 

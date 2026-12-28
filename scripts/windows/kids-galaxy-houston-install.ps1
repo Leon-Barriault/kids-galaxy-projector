@@ -129,11 +129,17 @@ foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $logDir, $conf
 $installLog = Join-Path $logDir 'install.log'
 Start-Transcript -LiteralPath $installLog -Force | Out-Null
 try {
+    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyGateway'
+    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyHouston'
+
     $certs = Join-Path $PSScriptRoot 'kids-galaxy-houston-certs.ps1'
     & $certs -CertDir $certDir -OpenSsl $opensslExe
     if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
         throw 'Room certificates were not created.'
     }
+
+    $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
+    & $acl -DataRoot $DataRoot
 
     Write-KidsGalaxyNginxConf
 
@@ -144,9 +150,6 @@ try {
 
     $houstonSvc = Join-Path $serviceDir 'KidsGalaxyHouston.exe'
     $gatewaySvc = Join-Path $serviceDir 'KidsGalaxyGateway.exe'
-
-    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyGateway'
-    Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyHouston'
 
     Push-Location -LiteralPath $serviceDir
     try {
@@ -169,9 +172,6 @@ try {
 
     $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
     & $firewall
-
-    $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
-    & $acl -DataRoot $DataRoot
 
     foreach ($name in @('KidsGalaxyHouston', 'KidsGalaxyGateway')) {
         & sc.exe failure $name reset= 3600 actions= restart/5000/restart/5000/restart/5000 | Out-Null
