@@ -158,7 +158,7 @@ gradle.taskGraph.whenReady {
 android {
     namespace = "com.kidsgalaxy"
 
-    // Compose 1.13 (BOM 2026.12) requires compiling against API 37.1 or later.
+    // Compose 1.13 (BOM 2026.12.00) requires compiling against API 37.1 or later.
     // compileSdk only controls which APIs are available at compile time; the
     // runtime behaviour opt-in is targetSdk, kept at 36 deliberately.
     compileSdk {
