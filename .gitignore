@@ -65,6 +65,8 @@ packaging/windows/stage/
 packaging/windows/downloads/
 packaging/windows/output/
 packaging/windows/*.exe
+packaging/windows/setup-host/bin/
+packaging/windows/setup-host/obj/
 
 # IDE
 .vscode/

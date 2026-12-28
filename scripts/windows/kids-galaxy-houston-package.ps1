@@ -89,8 +89,16 @@ if ($WhatIfPreference) {
     Write-Output ("nginx {0} {1}" -f $pins.nginx.version, $pins.nginx.sha256)
     Write-Output ("OpenSSL {0} {1}" -f $pins.openssl.version, $pins.openssl.sha256)
     Write-Output ("Inno Setup {0} {1}" -f $pins.innoSetup.version, $pins.innoSetup.sha256)
+    Write-Output ("WebView2 {0}" -f $pins.webView2.version)
     Write-Output "Would stage files in $stageDir"
     Write-Output "Would write KidsGalaxyServer-Setup.exe to $OutputDir"
+    Write-Output 'Would write a SHA-256 checksum beside the setup file.'
+    if ($env:KIDS_GALAXY_SIGN_PFX) {
+        Write-Output 'Would sign the setup file with the certificate in KIDS_GALAXY_SIGN_PFX.'
+    }
+    else {
+        Write-Output 'Would leave the setup file unsigned. SmartScreen may warn until a certificate is added.'
+    }
     exit 0
 }
 
@@ -119,11 +127,12 @@ $nginxDir = Join-Path $stageDir 'nginx'
 $opensslDir = Join-Path $stageDir 'openssl'
 $serviceDir = Join-Path $stageDir 'service'
 $scriptDir = Join-Path $stageDir 'scripts'
+$hostDir = Join-Path $stageDir 'host'
 
 if (Test-Path -LiteralPath $stageDir) {
     Get-ChildItem -LiteralPath $stageDir -Force | Remove-Item -Recurse -Force
 }
-New-Item -ItemType Directory -Force -Path $pythonDir, $houstonDir, $nginxDir, $opensslDir, $serviceDir, $scriptDir | Out-Null
+New-Item -ItemType Directory -Force -Path $pythonDir, $houstonDir, $nginxDir, $opensslDir, $serviceDir, $scriptDir, $hostDir | Out-Null
 
 Expand-Archive -LiteralPath $pythonZip -DestinationPath $pythonDir -Force
 $pth = Get-ChildItem -LiteralPath $pythonDir -Filter 'python*._pth' | Select-Object -First 1
@@ -192,9 +201,26 @@ $windowsScripts = Join-Path $RepoRoot 'scripts\windows'
     'kids-galaxy-houston-uninstall.ps1',
     'kids-galaxy-houston-open-setup.ps1',
     'kids-galaxy-houston-open-wall.ps1',
-    'kids-galaxy-houston-status.ps1'
+    'kids-galaxy-houston-open-manager.ps1',
+    'kids-galaxy-houston-status.ps1',
+    'kids-galaxy-houston-start.ps1',
+    'kids-galaxy-houston-stop.ps1',
+    'kids-galaxy-houston-tray.ps1',
+    'kids-galaxy-houston-acl.ps1'
 ) | ForEach-Object {
     Copy-Item -LiteralPath (Join-Path $windowsScripts $_) -Destination (Join-Path $scriptDir $_) -Force
+}
+
+$hostProject = Join-Path $packaging 'setup-host\KidsGalaxySetupHost.csproj'
+$dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+if ($dotnet -and (Test-Path -LiteralPath $hostProject)) {
+    & $dotnet.Source publish $hostProject -c Release -o $hostDir --nologo
+    if ($LASTEXITCODE -ne 0) {
+        throw 'The WebView2 setup window did not build.'
+    }
+}
+else {
+    Write-Output 'The WebView2 setup window was skipped. The wizard still opens in a browser.'
 }
 
 $isccCandidates = @(
@@ -224,4 +250,26 @@ $setup = Join-Path $OutputDir 'KidsGalaxyServer-Setup.exe'
 if (-not (Test-Path -LiteralPath $setup)) {
     throw 'KidsGalaxyServer-Setup.exe was not produced.'
 }
+
+$signCert = $env:KIDS_GALAXY_SIGN_PFX
+if ($signCert) {
+    $signTool = Get-Command signtool.exe -ErrorAction SilentlyContinue
+    if (-not $signTool) {
+        throw 'signtool.exe was not found. Install the Windows SDK, or leave KIDS_GALAXY_SIGN_PFX empty.'
+    }
+    $signArgs = @('sign', '/fd', 'SHA256', '/td', 'SHA256', '/tr', 'http://timestamp.digicert.com', '/f', $signCert)
+    if ($env:KIDS_GALAXY_SIGN_PASSWORD) {
+        $signArgs += @('/p', $env:KIDS_GALAXY_SIGN_PASSWORD)
+    }
+    $signArgs += $setup
+    & $signTool.Source @signArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Signing KidsGalaxyServer-Setup.exe failed.'
+    }
+}
+
+$hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+$checksum = Join-Path $OutputDir 'KidsGalaxyServer-Setup.exe.sha256'
+Set-Content -LiteralPath $checksum -Value "$hash  KidsGalaxyServer-Setup.exe" -Encoding ascii
 Write-Output "Wrote $setup"
+Write-Output "SHA-256 $hash"

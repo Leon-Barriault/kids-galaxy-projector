@@ -70,6 +70,8 @@ When Léon decides a version is ready:
    [CHANGELOG.md](CHANGELOG.md).
 5. Let `publish-image.yml` publish the GHCR image for that tag and for
    `latest` on `main`.
+6. Let `publish-windows-installer.yml` attach `KidsGalaxyServer-Setup.exe`
+   and `KidsGalaxyServer-Setup.exe.sha256` to the GitHub Release.
 
 There is no `release/x.y.z` branch.
 

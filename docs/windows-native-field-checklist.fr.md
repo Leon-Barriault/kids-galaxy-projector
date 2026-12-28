@@ -1,0 +1,48 @@
+# Liste de contrôle Windows native
+
+Léon parcourt cette liste sur un vrai PC de salle Windows avant une étiquette
+de salle. La CI construit l’installateur et joue un essai silencieux. Elle ne
+voit pas le projecteur, les tablettes, ni SmartScreen sur ce PC.
+
+Notez la date, le nom du PC et l’empreinte du fichier d’installation.
+
+## Avant la visite
+
+- [ ] `KidsGalaxyServer-Setup.exe` vient de la publication étiquetée, ou d’un
+      artefact CI connu.
+- [ ] L’empreinte SHA-256 correspond à `KidsGalaxyServer-Setup.exe.sha256`.
+- [ ] Si SmartScreen avertit, l’empreinte correspond encore avant d’ouvrir
+      le fichier.
+
+## Installation
+
+- [ ] L’installateur s’exécute en administrateur.
+- [ ] Les fichiers du programme sont dans `C:\Program Files\Kids Galaxy\Houston\`.
+- [ ] Les données de la salle sont dans `%ProgramData%\KidsGalaxy\`.
+- [ ] `http://127.0.0.1:8000/health` répond sur ce PC.
+- [ ] `http://127.0.0.1:8000/setup` s’ouvre sur ce PC.
+- [ ] Une tablette ne peut pas ouvrir `/setup` ni `/manager`.
+- [ ] Les règles du pare-feu sont seulement Privé. Public reste fermé.
+
+## Assistant et commandes du jour
+
+- [ ] Les cinq étapes de l’assistant marchent en anglais et en français du Québec.
+- [ ] Les raccourcis du menu Démarrer ouvrent l’assistant, le mur et la page de gestion.
+- [ ] La barre ouvre ces pages et peut démarrer et arrêter Houston.
+- [ ] Arrêter Houston laisse le mur se reconnecter au prochain démarrage.
+- [ ] Après un redémarrage, Houston démarre et le mur peut s’ouvrir.
+
+## Tablettes et mise à jour
+
+- [ ] Une tablette enfant se joint par la porte mTLS au port 8443.
+- [ ] Une tablette de gestion peut ouvrir les outils de gestion.
+- [ ] Une deuxième installation garde les planètes et les cartes de la salle.
+- [ ] La désinstallation retire les services et les règles du pare-feu Privé.
+- [ ] La désinstallation laisse `%ProgramData%\KidsGalaxy\` en place.
+
+## Signature
+
+- Date :
+- PC :
+- SHA-256 du fichier :
+- Résultat :

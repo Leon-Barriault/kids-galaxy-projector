@@ -209,7 +209,7 @@ A Windows room PC can run Kids Galaxy Houston without Docker Desktop or WSL2. Bu
 
 The installer places program files in `C:\Program Files\Kids Galaxy\Houston\`. Uploads, state, certificates, and logs stay in `%ProgramData%\KidsGalaxy\`. A Windows service starts Houston after reboot. FastAPI listens on `127.0.0.1:8000`. Tablets use the mTLS door on port 8443. The firewall rule opens that door, and discovery on port 5353, for the Private profile only. Uninstall stops the services and removes those rules. Room data stays.
 
-After setup, open `http://127.0.0.1:8000/setup` on that same computer. The bilingual wizard checks the network, then helps join the manager tablet and the kid tablets. The page answers only on the computer itself. Start Menu shortcuts open the wizard, the projector wall, and the service logs.
+After setup, open `http://127.0.0.1:8000/setup` on that same computer. The bilingual wizard checks the network, then helps join the manager tablet and the kid tablets. The page answers only on the computer itself. Start Menu shortcuts and the tray open the wizard, the projector wall, and the manager page. The same controls start and stop Houston. A later install keeps the room data and the mTLS cards in `%ProgramData%\KidsGalaxy\`.
 
 To build the installer on Windows:
 
@@ -218,7 +218,7 @@ powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-pac
 powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
 ```
 
-The package script checks pinned SHA-256 hashes for embedded Python and WinSW, then compiles the Inno Setup file. See [ADR 0008](docs/decisions/0008-windows-native-server.md).
+The package script checks pinned SHA-256 hashes for embedded Python and WinSW, then compiles the Inno Setup file. It writes `KidsGalaxyServer-Setup.exe.sha256` beside the setup file. A tagged release attaches both files. The build is unsigned unless `KIDS_GALAXY_SIGN_PFX` points at a code-signing certificate. Windows SmartScreen may warn on an unsigned file. Choose More info, then Run anyway, only when the checksum matches. See [ADR 0008](docs/decisions/0008-windows-native-server.md).
 
 ### Native Windows bench
 
@@ -353,8 +353,9 @@ Every push and pull request to `main` runs the applicable gates:
   and release APKs assemble with R8 using ephemeral CI signing
 - **Dependency audit** – pinned Python packages are checked with pip-audit
 - **Docker** – image builds, health check passes, vendored Three.js is served
-- **Windows installer** – `KidsGalaxyServer-Setup.exe` builds on `windows-latest`, answers `/health`, and keeps `/setup` on loopback
+- **Windows installer** – `KidsGalaxyServer-Setup.exe` builds on `windows-latest`, answers `/health`, keeps `/setup` on loopback, survives an upgrade, and recovers the Houston service
 - **Published image**: pushes to `main` publish `ghcr.io/leon-barriault/kids-galaxy-projector`, including `latest`. Pull requests do not publish.
+- **Windows installer release**: a `vX.Y.Z` tag publishes `KidsGalaxyServer-Setup.exe` and its SHA-256 checksum. Pull requests do not publish.
 
 A red pipeline blocks the merge.
 

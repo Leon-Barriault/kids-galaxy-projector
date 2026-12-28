@@ -18,7 +18,10 @@ Windows nginx mTLS door on port 8443. The first-run wizard lives on the
 loopback page `/setup`. Its rules are in `app/domain/setup_wizard.py`, the use
 case is `app/application/setup_wizard.py`, and the LAN, firewall, and saved
 choices adapters are in infrastructure. `/setup` and `/api/setup/wizard` stay
-on the computer itself.
+on the computer itself. Start Menu shortcuts and a tray icon open that page,
+the wall, and the manager page. An optional WebView2 window hosts the same
+loopback wizard. Secret folders under ProgramData stay with SYSTEM and
+Administrators. An upgrade keeps those folders.
 
 ```
         ┌──────────────────────────────────────────┐
@@ -191,7 +194,8 @@ runtime-extension debt to be reduced safely, stage by stage.
 | Python application | `houston/tests/unit/application/` | instant | Orchestration, via fakes |
 | Python infrastructure | `houston/tests/unit/infrastructure/` | fast | Real disk, real Pillow, injected clock |
 | Python unit tests on Windows | `windows-unit-tests` in `ci.yml` | fast | The same unit suite on `windows-latest` |
-| Native Windows installer | `windows-installer.yml` | slower | Builds `KidsGalaxyServer-Setup.exe`, silent install, `/health`, Private firewall, uninstall |
+| Native Windows installer | `windows-installer.yml` | slower | Builds `KidsGalaxyServer-Setup.exe`, silent install, upgrade, `/health`, Private firewall, service recovery, uninstall |
+| Windows installer release | `publish-windows-installer.yml` | slower | A `vX.Y.Z` tag publishes the setup file and its SHA-256 checksum |
 | Python integration | `houston/tests/integration/` | fast | HTTP contract end to end |
 | Kotlin domain | `android/app/src/test/.../domain/` | instant | Projection math, drawing rules |
 | Kotlin presentation | `android/app/src/test/.../presentation/` | instant | ViewModel state machine |

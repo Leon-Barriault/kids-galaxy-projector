@@ -170,6 +170,13 @@ try {
     $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
     & $firewall
 
+    $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
+    & $acl -DataRoot $DataRoot
+
+    foreach ($name in @('KidsGalaxyHouston', 'KidsGalaxyGateway')) {
+        & sc.exe failure $name reset= 3600 actions= restart/5000/restart/5000/restart/5000 | Out-Null
+    }
+
     Write-Output 'Kids Galaxy Houston is installed.'
     Write-Output 'Open http://127.0.0.1:8000/setup on this computer to finish the room.'
 }

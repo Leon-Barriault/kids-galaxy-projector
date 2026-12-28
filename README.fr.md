@@ -221,7 +221,7 @@ Un PC de salle Windows peut faire tourner Kids Galaxy Houston sans Docker Deskto
 
 L’installateur place les fichiers du programme dans `C:\Program Files\Kids Galaxy\Houston\`. Les envois, l’état, les certificats et les journaux restent dans `%ProgramData%\KidsGalaxy\`. Un service Windows démarre Houston après un redémarrage. FastAPI écoute sur `127.0.0.1:8000`. Les tablettes passent par la porte mTLS au port 8443. La règle de pare-feu ouvre cette porte, et la découverte au port 5353, seulement pour le profil Privé. La désinstallation arrête les services et retire ces règles. Les données de la salle restent.
 
-Après l’installation, ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur. L’assistant bilingue vérifie le réseau, puis aide à joindre la tablette de gestion et les tablettes enfants. La page répond seulement sur l’ordinateur lui-même. Les raccourcis du menu Démarrer ouvrent l’assistant, le mur du projecteur et les journaux du service.
+Après l’installation, ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur. L’assistant bilingue vérifie le réseau, puis aide à joindre la tablette de gestion et les tablettes enfants. La page répond seulement sur l’ordinateur lui-même. Les raccourcis du menu Démarrer et la barre ouvrent l’assistant, le mur du projecteur et la page de gestion. Les mêmes commandes démarrent et arrêtent Houston. Une installation plus tard garde les données de la salle et les cartes mTLS dans `%ProgramData%\KidsGalaxy\`.
 
 Pour construire l’installateur sur Windows :
 
@@ -230,7 +230,7 @@ powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-pac
 powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
 ```
 
-Le script de paquet vérifie les empreintes SHA-256 de Python embarqué et de WinSW, puis compile le fichier Inno Setup. Voir l’[ADR 0008](docs/decisions/0008-windows-native-server.md).
+Le script de paquet vérifie les empreintes SHA-256 de Python embarqué et de WinSW, puis compile le fichier Inno Setup. Il écrit `KidsGalaxyServer-Setup.exe.sha256` à côté du fichier d’installation. Une publication étiquetée joint les deux fichiers. La construction n’est pas signée, sauf si `KIDS_GALAXY_SIGN_PFX` pointe vers un certificat de signature. SmartScreen de Windows peut avertir pour un fichier non signé. Choisissez Plus d’informations, puis Exécuter quand même, seulement quand l’empreinte correspond. Voir l’[ADR 0008](docs/decisions/0008-windows-native-server.md).
 
 ### Banc Windows natif
 
@@ -368,8 +368,9 @@ Chaque poussée et chaque pull request vers `main` lance les portes applicables�
   et les APK de publication s’assemblent avec R8 grâce à une signature CI éphémère
 - **Audit des dépendances** – les paquets Python épinglés sont vérifiés avec pip-audit
 - **Docker** – l’image se construit, le contrôle de santé passe, Three.js fourni est servi
-- **Installateur Windows** – `KidsGalaxyServer-Setup.exe` se construit sur `windows-latest`, répond à `/health`, et garde `/setup` en boucle locale
+- **Installateur Windows** – `KidsGalaxyServer-Setup.exe` se construit sur `windows-latest`, répond à `/health`, garde `/setup` en boucle locale, survit à une mise à jour et relance le service Houston
 - **Image publiée** : les poussées vers `main` publient `ghcr.io/leon-barriault/kids-galaxy-projector`, y compris `latest`. Les pull requests ne publient pas.
+- **Publication de l’installateur Windows** : une étiquette `vX.Y.Z` publie `KidsGalaxyServer-Setup.exe` et son empreinte SHA-256. Les pull requests ne publient pas.
 
 Une pipeline rouge bloque la fusion.
 

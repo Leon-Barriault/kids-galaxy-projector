@@ -26,5 +26,6 @@ Approved artifacts:
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
 | B1 | #112, `cursor/windows-server-compat-dc19` | 2026-12-28 | Approved and merged | 2026-12-28 | Phase 1 runtime and docs. | |
-| B2 | `cursor/windows-native-installer-4702` | 2026-12-28 | | | Native installer, WinSW, Private firewall. Merge waits for Gate 2. | |
+| B2 | #116, `cursor/windows-native-installer-4702` | 2026-12-28 | Approved and merged | 2026-12-28 | Native installer, WinSW, Private firewall. | |
 | B3 | #115, `cursor/setup-wizard-phase2-c78e` | 2026-12-28 | Approved and merged | 2026-12-28 | Bilingual `/setup` wizard. | |
+| B4 | `cursor/windows-phase4-controls-1e0c` | 2026-12-28 | | | Tray, shortcuts, upgrade, field checklist. Merge waits for Gate 2. | |

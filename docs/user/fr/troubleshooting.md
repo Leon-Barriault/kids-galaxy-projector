@@ -672,3 +672,35 @@ cd /home/omega/kids-galaxy-projector
 >
 > Le nom sur la ligne Ubuntu doit être `omega`.
 > Fermez une fenêtre qui dit `root` et rouvrez Ubuntu.
+
+<!-- problem: native-houston -->
+
+## Houston est arrêté sur un PC Windows natif
+
+**Vous voyez.** Le mur ne s’ouvre pas, et ce PC n’a pas l’application Ubuntu.
+
+<!-- step: native-houston-start -->
+
+1. Ouvrez le menu Démarrer.
+   Choisissez Kids Galaxy.
+   Choisissez Démarrer Houston.
+
+   **Ce que vous devez voir.** La barre dit que Houston est prêt, ou le mur s’ouvre.
+
+   **Sinon.** Choisissez État du service et journaux.
+   Demandez à une personne-ressource si Houston n’est pas installé.
+
+<!-- step: native-houston-wall -->
+
+2. Choisissez Ouvrir le mur du projecteur.
+
+   **Ce que vous devez voir.** Le ciel sombre.
+
+   **Sinon.** Ouvrez `http://127.0.0.1:8000/` sur ce PC.
+
+<!-- fix: native-houston -->
+
+> **Si cela ne fonctionne pas**
+>
+> Redémarrez le PC.
+> Houston devrait démarrer tout seul.

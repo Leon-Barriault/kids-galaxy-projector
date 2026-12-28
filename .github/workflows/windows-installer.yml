@@ -20,7 +20,7 @@ jobs:
   installer:
     name: Build and smoke-test KidsGalaxyServer-Setup.exe
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -44,37 +44,88 @@ jobs:
 
       - name: Build the installer
         shell: pwsh
-        timeout-minutes: 30
+        timeout-minutes: 35
         run: |
           powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
           $setup = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe'
+          $checksum = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe.sha256'
           if (-not (Test-Path -LiteralPath $setup)) {
             throw "KidsGalaxyServer-Setup.exe was not produced"
+          }
+          if (-not (Test-Path -LiteralPath $checksum)) {
+            throw "KidsGalaxyServer-Setup.exe.sha256 was not produced"
           }
           $item = Get-Item -LiteralPath $setup
           if ($item.Length -lt 5MB) {
             throw "Installer is too small: $($item.Length) bytes"
           }
+          $expected = ((Get-Content -LiteralPath $checksum -Raw).Split(' ')[0]).Trim().ToLowerInvariant()
+          $actual = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expected -ne $actual) {
+            throw "Checksum file does not match the setup executable"
+          }
           Write-Output "Built $($item.FullName) ($($item.Length) bytes)"
 
-      - name: Silent install, health, firewall, loopback setup, uninstall
+      - name: Silent install, upgrade, wizard, recovery, uninstall
         shell: pwsh
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           $ErrorActionPreference = 'Stop'
+
+          function Invoke-KidsGalaxySetup {
+            param([string]$Setup, [string]$Log)
+            $proc = Start-Process -FilePath $Setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Log") -Wait -PassThru
+            $setupFailed = ($proc.ExitCode -ne 0)
+            if ((Test-Path -LiteralPath $Log) -and (Select-String -LiteralPath $Log -Pattern 'Runtime error|setup failed' -Quiet)) {
+              $setupFailed = $true
+            }
+            if ($setupFailed) {
+              if (Test-Path -LiteralPath $Log) { Get-Content -LiteralPath $Log }
+              $installLog = Join-Path $env:ProgramData 'KidsGalaxy\logs\install.log'
+              if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog }
+              throw "Silent install failed with exit code $($proc.ExitCode)"
+            }
+          }
+
+          function Wait-KidsGalaxyHealth {
+            $healthy = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              try {
+                $answer = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 3
+                if ($answer.Content -match '"status"\s*:\s*"ok"') {
+                  $healthy = $true
+                  break
+                }
+              }
+              catch {
+                Start-Sleep -Seconds 2
+              }
+            }
+            if (-not $healthy) {
+              Get-Service KidsGalaxyHouston, KidsGalaxyGateway -ErrorAction SilentlyContinue | Format-List
+              $data = Join-Path $env:ProgramData 'KidsGalaxy'
+              if (Test-Path (Join-Path $data 'logs')) {
+                Get-ChildItem (Join-Path $data 'logs') | ForEach-Object { Write-Output $_.FullName; Get-Content $_.FullName -Tail 80 }
+              }
+              throw 'Houston did not become healthy on loopback'
+            }
+          }
+
+          function Assert-KidsGalaxyPrivateFirewall {
+            foreach ($name in @('KidsGalaxy-TabletDoor', 'KidsGalaxy-FindRoom')) {
+              $rule = Get-NetFirewallRule -Name $name -ErrorAction Stop
+              if ([string]$rule.Profile -notmatch 'Private') {
+                throw "$name is not scoped to Private: $($rule.Profile)"
+              }
+              if ([string]$rule.Profile -match 'Public') {
+                throw "$name includes the Public profile"
+              }
+            }
+          }
+
           $setup = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe'
           $log = Join-Path $env:RUNNER_TEMP 'kids-galaxy-setup.log'
-          $proc = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$log") -Wait -PassThru
-          $setupFailed = ($proc.ExitCode -ne 0)
-          if ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern 'Runtime error|setup failed' -Quiet)) {
-            $setupFailed = $true
-          }
-          if ($setupFailed) {
-            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
-            $installLog = Join-Path $env:ProgramData 'KidsGalaxy\logs\install.log'
-            if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog }
-            throw "Silent install failed with exit code $($proc.ExitCode)"
-          }
+          Invoke-KidsGalaxySetup -Setup $setup -Log $log
 
           $program = Join-Path ${env:ProgramFiles} 'Kids Galaxy\Houston'
           $data = Join-Path $env:ProgramData 'KidsGalaxy'
@@ -88,6 +139,8 @@ jobs:
               (Join-Path $program 'python\python.exe'),
               (Join-Path $program 'houston\main.py'),
               (Join-Path $program 'nginx\nginx.exe'),
+              (Join-Path $program 'scripts\kids-galaxy-houston-tray.ps1'),
+              (Join-Path $program 'scripts\kids-galaxy-houston-open-manager.ps1'),
               (Join-Path $data 'uploads'),
               (Join-Path $data 'certs\ca.crt'),
               (Join-Path $data 'certs\server.key')
@@ -97,45 +150,102 @@ jobs:
             }
           }
 
-          $healthy = $false
-          for ($i = 0; $i -lt 30; $i++) {
-            try {
-              $answer = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 3
-              if ($answer.Content -match '"status"\s*:\s*"ok"') {
-                $healthy = $true
-                break
-              }
-            }
-            catch {
-              Start-Sleep -Seconds 2
-            }
-          }
-          if (-not $healthy) {
-            Get-Service KidsGalaxyHouston, KidsGalaxyGateway -ErrorAction SilentlyContinue | Format-List
-            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
-            if (Test-Path (Join-Path $data 'logs')) {
-              Get-ChildItem (Join-Path $data 'logs') | ForEach-Object { Write-Output $_.FullName; Get-Content $_.FullName -Tail 80 }
-            }
-            throw 'Houston did not become healthy on loopback'
-          }
+          Wait-KidsGalaxyHealth
 
           $setupPage = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/setup' -UseBasicParsing -TimeoutSec 5
           if ($setupPage.StatusCode -ne 200) {
             throw "Loopback /setup returned $($setupPage.StatusCode)"
           }
+          if ($setupPage.Content -notmatch 'setup') {
+            throw 'Loopback /setup did not return the wizard page'
+          }
 
-          foreach ($name in @('KidsGalaxy-TabletDoor', 'KidsGalaxy-FindRoom')) {
-            $rule = Get-NetFirewallRule -Name $name -ErrorAction Stop
-            if ([string]$rule.Profile -notmatch 'Private') {
-              throw "$name is not scoped to Private: $($rule.Profile)"
-            }
-            if ([string]$rule.Profile -match 'Public') {
-              throw "$name includes the Public profile"
+          $managerPage = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/manager' -UseBasicParsing -TimeoutSec 5
+          if ($managerPage.StatusCode -ne 200) {
+            throw "Loopback /manager returned $($managerPage.StatusCode)"
+          }
+
+          Assert-KidsGalaxyPrivateFirewall
+
+          $startMenu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Kids Galaxy'
+          foreach ($name in @(
+              'Open the setup wizard.lnk',
+              'Open the projector wall.lnk',
+              'Open the manager page.lnk',
+              'Start Houston.lnk',
+              'Stop Houston.lnk'
+            )) {
+            $shortcut = Join-Path $startMenu $name
+            if (-not (Test-Path -LiteralPath $shortcut)) {
+              $french = Get-ChildItem -LiteralPath $startMenu -Filter '*.lnk' -ErrorAction SilentlyContinue
+              if (-not $french) {
+                throw "Missing Start Menu shortcut: $name"
+              }
             }
           }
 
-          $marker = Join-Path $data 'uploads\keep-after-uninstall.txt'
-          Set-Content -LiteralPath $marker -Value 'keep' -Encoding ascii
+          $secretAcl = icacls (Join-Path $data 'certs')
+          if ($secretAcl -match 'Everyone|BUILTIN\\Users') {
+            throw "Certificate folder is readable too widely: $secretAcl"
+          }
+
+          $marker = Join-Path $data 'uploads\keep-after-upgrade.txt'
+          Set-Content -LiteralPath $marker -Value 'keep-after-upgrade' -Encoding ascii
+          $certHash = (Get-FileHash -LiteralPath (Join-Path $data 'certs\ca.crt') -Algorithm SHA256).Hash
+
+          $upgradeLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-upgrade.log'
+          Invoke-KidsGalaxySetup -Setup $setup -Log $upgradeLog
+          Wait-KidsGalaxyHealth
+          Assert-KidsGalaxyPrivateFirewall
+          if (-not (Test-Path -LiteralPath $marker)) {
+            throw 'Upgrade removed room data that should stay'
+          }
+          $certHashAfter = (Get-FileHash -LiteralPath (Join-Path $data 'certs\ca.crt') -Algorithm SHA256).Hash
+          if ($certHashAfter -ne $certHash) {
+            throw 'Upgrade replaced the room card'
+          }
+
+          $stop = Join-Path $program 'scripts\kids-galaxy-houston-stop.ps1'
+          $start = Join-Path $program 'scripts\kids-galaxy-houston-start.ps1'
+          & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $stop
+          if ($LASTEXITCODE -ne 0) {
+            throw "Stop script failed with exit code $LASTEXITCODE"
+          }
+          $stopped = $false
+          try {
+            Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 3 | Out-Null
+          }
+          catch {
+            $stopped = $true
+          }
+          if (-not $stopped) {
+            throw 'Houston still answered after stop'
+          }
+
+          & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $start
+          if ($LASTEXITCODE -ne 0) {
+            throw "Start script failed with exit code $LASTEXITCODE"
+          }
+          Wait-KidsGalaxyHealth
+
+          $houston = Get-CimInstance Win32_Service -Filter "Name = 'KidsGalaxyHouston'"
+          if (-not $houston.ProcessId) {
+            throw 'Houston service process was not found'
+          }
+          $python = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($houston.ProcessId)" |
+            Where-Object { $_.Name -eq 'python.exe' } |
+            Select-Object -First 1
+          if ($python) {
+            Stop-Process -Id $python.ProcessId -Force
+          }
+          else {
+            Stop-Process -Id $houston.ProcessId -Force
+          }
+          Start-Sleep -Seconds 3
+          Wait-KidsGalaxyHealth
+
+          $uninstallMarker = Join-Path $data 'uploads\keep-after-uninstall.txt'
+          Set-Content -LiteralPath $uninstallMarker -Value 'keep' -Encoding ascii
 
           $uninstaller = Get-ChildItem -LiteralPath $program -Filter 'unins*.exe' | Select-Object -First 1
           if (-not $uninstaller) {
@@ -156,14 +266,19 @@ jobs:
               throw "$name is still present"
             }
           }
-          if (-not (Test-Path -LiteralPath $marker)) {
+          if (-not (Test-Path -LiteralPath $uninstallMarker)) {
             throw 'Uninstall removed room data that should stay'
           }
-          Write-Output 'Silent install, health, firewall, and uninstall checks passed.'
+          if (-not (Test-Path -LiteralPath (Join-Path $data 'certs\ca.crt'))) {
+            throw 'Uninstall removed the room card'
+          }
+          Write-Output 'Silent install, upgrade, wizard, recovery, and uninstall checks passed.'
 
       - name: Upload the installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: KidsGalaxyServer-Setup
-          path: packaging/windows/output/KidsGalaxyServer-Setup.exe
+          path: |
+            packaging/windows/output/KidsGalaxyServer-Setup.exe
+            packaging/windows/output/KidsGalaxyServer-Setup.exe.sha256
           if-no-files-found: error

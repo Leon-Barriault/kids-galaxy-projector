@@ -30,7 +30,7 @@ so that native support does not rot between installer phases.
 
 ## Story 2: install Houston without Docker
 
-Priority: Phase 2. Status: in construction on `cursor/windows-native-installer-4702`.
+Priority: Phase 2. Status: merged in pull request 116.
 
 As the adult at a Windows room PC
 I can run `KidsGalaxyServer-Setup.exe`
@@ -74,7 +74,7 @@ so that language, network, and tablets are ready before children arrive.
 
 ## Story 4: daily Windows controls
 
-Priority: Phase 4.
+Priority: Phase 4. Status: in construction on `cursor/windows-phase4-controls-1e0c`.
 
 As the adult
 I can start, stop, and open Houston from the Start Menu or the tray
@@ -87,6 +87,11 @@ so that a room day does not need a terminal.
    projector stream.
 3. A field checklist on a real Windows PC is recorded before a room tag.
 4. Optional WebView2 hosts the same loopback `/setup` page.
+5. An upgrade keeps `%ProgramData%\KidsGalaxy\` room data and mTLS cards.
+6. Uninstall removes the services and the Private firewall rules, and keeps
+   room data.
+7. A tagged release publishes `KidsGalaxyServer-Setup.exe` and its SHA-256
+   checksum. Signing stays optional.
 
 ### English and French copy
 

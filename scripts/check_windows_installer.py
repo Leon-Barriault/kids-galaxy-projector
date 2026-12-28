@@ -18,9 +18,20 @@ ISS = PACKAGING / "KidsGalaxyServer.iss"
 HOUSTON_XML = PACKAGING / "KidsGalaxyHouston.xml"
 GATEWAY_XML = PACKAGING / "KidsGalaxyGateway.xml"
 NGINX = PACKAGING / "nginx-kids-galaxy.conf"
+HOST_PROJECT = PACKAGING / "setup-host" / "KidsGalaxySetupHost.csproj"
+HOST_CODE = PACKAGING / "setup-host" / "Program.cs"
 FIREWALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-firewall.ps1"
 PACKAGE = ROOT / "scripts" / "windows" / "kids-galaxy-houston-package.ps1"
 INSTALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-install.ps1"
+UNINSTALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-uninstall.ps1"
+STOP = ROOT / "scripts" / "windows" / "kids-galaxy-houston-stop.ps1"
+START = ROOT / "scripts" / "windows" / "kids-galaxy-houston-start.ps1"
+TRAY = ROOT / "scripts" / "windows" / "kids-galaxy-houston-tray.ps1"
+ACL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-acl.ps1"
+OPEN_SETUP = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-setup.ps1"
+OPEN_MANAGER = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-manager.ps1"
+WORKFLOW = ROOT / ".github" / "workflows" / "windows-installer.yml"
+RELEASE = ROOT / ".github" / "workflows" / "publish-windows-installer.yml"
 
 
 def fail(message: str) -> None:
@@ -36,7 +47,15 @@ def read(path: Path) -> str:
 
 def main() -> None:
     pins = json.loads(read(PINS))
-    for name in ("python", "winsw", "nginx", "openssl", "innoSetup", "getPip"):
+    for name in (
+        "python",
+        "winsw",
+        "nginx",
+        "openssl",
+        "innoSetup",
+        "getPip",
+        "webView2",
+    ):
         entry = pins.get(name) or {}
         digest = str(entry.get("sha256") or "")
         url = str(entry.get("url") or "")
@@ -51,11 +70,17 @@ def main() -> None:
         "PrivilegesRequired=admin",
         "kids-galaxy-houston-install.ps1",
         "kids-galaxy-houston-uninstall.ps1",
+        "kids-galaxy-houston-open-manager.ps1",
+        "kids-galaxy-houston-start.ps1",
+        "kids-galaxy-houston-stop.ps1",
+        "kids-galaxy-houston-tray.ps1",
+        "PrepareToInstall",
         "CurStepChanged",
         "http://127.0.0.1:8000/setup",
         'Name: "english"',
         'Name: "french"',
         "skipifsilent",
+        "{commonstartup}",
     ):
         if needle not in iss:
             fail(f"KidsGalaxyServer.iss is missing {needle}")
@@ -72,6 +97,8 @@ def main() -> None:
     for token in ("@@UPLOAD_DIR@@", "@@STATE_DIR@@", "@@CERT_DIR@@"):
         if token not in houston:
             fail(f"Houston service XML is missing {token}")
+    if 'onfailure action="restart"' not in houston:
+        fail("Houston must restart after a service failure")
 
     gateway = read(GATEWAY_XML)
     if "KidsGalaxyHouston" not in gateway:
@@ -98,12 +125,79 @@ def main() -> None:
         fail("the package script must verify SHA-256")
     if "SupportsShouldProcess" not in package:
         fail("the package script must support -WhatIf")
+    if "KIDS_GALAXY_SIGN_PFX" not in package:
+        fail("the package script must keep an optional signing hook")
+    if "KidsGalaxyServer-Setup.exe.sha256" not in package:
+        fail("the package script must write a SHA-256 checksum file")
+    if "KidsGalaxySetupHost.csproj" not in package:
+        fail("the package script must build the optional WebView2 host")
 
     install = read(INSTALL)
     if "KidsGalaxy" not in install:
         fail("install script must use the ProgramData KidsGalaxy folder")
     if "INSECURE_DEV" in install:
         fail("install must not enable INSECURE_DEV")
+    if "kids-galaxy-houston-acl.ps1" not in install:
+        fail("install must restrict secret folders")
+    if "sc.exe failure" not in install:
+        fail("install must set Windows service recovery")
+
+    uninstall = read(UNINSTALL)
+    if "ProgramData" not in uninstall:
+        fail("uninstall must keep room data")
+
+    stop = read(STOP)
+    if "KidsGalaxyGateway" not in stop or "KidsGalaxyHouston" not in stop:
+        fail("stop must close the tablet door and Houston")
+    start = read(START)
+    if "Wait-KidsGalaxyHealth" not in start:
+        fail("start must wait for loopback health")
+
+    tray = read(TRAY)
+    if "kids-galaxy-houston-stop.ps1" not in tray:
+        fail("the tray must be able to stop Houston")
+    if "kids-galaxy-houston-open-manager.ps1" not in tray:
+        fail("the tray must open the manager page")
+
+    acl = read(ACL)
+    if "Administrators" not in acl or "SYSTEM" not in acl:
+        fail("secret folders must stay with SYSTEM and Administrators")
+
+    setup = read(OPEN_SETUP)
+    if "KidsGalaxySetupHost.exe" not in setup:
+        fail("the wizard shortcut must try the WebView2 host")
+    if "127.0.0.1:8000/setup" not in setup:
+        fail("the wizard must stay on loopback")
+
+    manager = read(OPEN_MANAGER)
+    if "127.0.0.1:8000/manager" not in manager:
+        fail("the manager shortcut must stay on loopback")
+
+    host_project = read(HOST_PROJECT)
+    if "Microsoft.Web.WebView2" not in host_project:
+        fail("the setup host must use WebView2")
+    if pins["webView2"]["version"] not in host_project:
+        fail("the setup host must pin the WebView2 package")
+
+    host_code = read(HOST_CODE)
+    if "127.0.0.1:8000/setup" not in host_code:
+        fail("the WebView2 host must open the loopback wizard")
+    if "IsLoopbackRoomPage" not in host_code:
+        fail("the WebView2 host must refuse pages that are not on this computer")
+
+    workflow = read(WORKFLOW)
+    if "keep-after-upgrade" not in workflow:
+        fail("Windows installer CI must prove an upgrade keeps room data")
+    if "service recovery" not in workflow.lower() and "recovery" not in workflow:
+        fail("Windows installer CI must check service recovery")
+
+    release = read(RELEASE)
+    if "KidsGalaxyServer-Setup.exe" not in release:
+        fail("the release workflow must publish the setup file")
+    if "sha256" not in release.lower():
+        fail("the release workflow must publish the checksum")
+    if "contents: write" not in release:
+        fail("the release workflow needs contents: write to attach assets")
 
     print("Native Windows installer contract holds.")
 

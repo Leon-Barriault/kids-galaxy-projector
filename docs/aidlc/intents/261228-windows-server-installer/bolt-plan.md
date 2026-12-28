@@ -8,7 +8,7 @@ Profile: feature
 | B1 | U1 | 1 | `cursor/windows-server-compat-dc19` | ruff, pytest unit+integration, Windows CI unit job, i18n parity |
 | B2 | U2 | 1 | `cursor/windows-native-installer-4702` | Installer dry run on Windows, service start, firewall rule |
 | B3 | U3 | 1 | `cursor/setup-wizard-phase2-c78e` | Wizard browser check, EN/FR parity |
-| B4 | U4 | 1 | later | Shortcuts, tray, field checklist |
+| B4 | U4 | 1 | `cursor/windows-phase4-controls-1e0c` | Shortcuts, tray, upgrade, field checklist |
 
 Sizes are building time. They do not include CI, or Léon's checks in the room.
 
@@ -88,6 +88,34 @@ python3 scripts/check_setup_page.py
 
 Open `http://127.0.0.1:8000/setup` on the room computer, walk the five steps
 in English and French, and show that a tablet still cannot open the page.
+
+## Bolt B4
+
+### Goal
+
+Give the adult Start Menu and tray controls, keep room data across an
+upgrade, and record the field checklist for a real Windows PC.
+
+### Acceptance criteria covered
+
+1. Story 4, all criteria
+
+### Verification commands
+
+```bash
+python3 scripts/check_windows_installer.py
+python3 scripts/check_i18n_parity.py
+```
+
+Windows CI builds `KidsGalaxyServer-Setup.exe`, installs it, upgrades it,
+checks the wizard, stops and starts Houston, kills the service process, and
+then uninstalls.
+
+### Demo for Léon
+
+On a Windows PC, use the tray to open the wizard, stop Houston, start it
+again, and walk the field checklist in
+`docs/windows-native-field-checklist.md`.
 
 ## Mapping check
 

@@ -126,6 +126,13 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- **Daily Windows controls for Houston (Phase 4).** Start Menu shortcuts and a
+  tray icon open the wizard, the wall, and the manager page, and they start or
+  stop Houston without leaving a stale projector stream. An optional WebView2
+  window hosts the same loopback `/setup` page. An upgrade keeps room data and
+  the mTLS cards. Secret folders stay with SYSTEM and Administrators. A tagged
+  release publishes `KidsGalaxyServer-Setup.exe` and its SHA-256 checksum.
+  The build stays unsigned unless a signing certificate is supplied.
 - **Native Windows installer for Houston (Phase 2).** `KidsGalaxyServer-Setup.exe`
   installs embedded Python, Houston, nginx, and WinSW without Docker Desktop.
   Program files live in `C:\Program Files\Kids Galaxy\Houston\`. Room data stays
