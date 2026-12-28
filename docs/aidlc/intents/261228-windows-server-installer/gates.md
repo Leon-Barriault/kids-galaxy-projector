@@ -25,4 +25,4 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | | | | | |
+| B1 | #112, `cursor/windows-server-compat-dc19` | 2026-12-28 | | | Phase 1 runtime and docs. Merge waits for Gate 2. | |
