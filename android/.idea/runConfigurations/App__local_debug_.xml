@@ -23,7 +23,7 @@
     starts the first AVD when none is set; the Windows script does not, because
     that picked an image Studio was not waiting for.
 
-    compileSdk 37 is a compile-time platform only. minSdk is 26 and targetSdk
+    compileSdk 37.1 is a compile-time platform only. minSdk is 26 and targetSdk
     is 36. Run does not need an API 37 system image.
 
     If you are debugging on a physical tablet over USB, set KG_SKIP_EMULATOR=1

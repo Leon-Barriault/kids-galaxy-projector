@@ -13,12 +13,12 @@ not a regression check.
 |---|---|---|
 | Android Studio | **Quail 3 (2026.1.3)** or newer | AGP 9.3 refuses to load in older Studio versions |
 | JDK | 17 or 21 — Studio's bundled JBR is fine | Bytecode target is 17 and CI builds on 17; 24+ runs ahead of AGP |
-| Android SDK Platform | **API 37** | `androidx.lifecycle` 2.11 requires compiling against 37 |
+| Android SDK Platform | **API 37.1** | Compose 1.13 requires compiling against 37.1 |
 | Android SDK Platform | API 26 | `minSdk`, needed for the oldest emulator you'll test |
 | Gradle | 9.6.1 — **don't install it** | The wrapper downloads it; use `./gradlew`, never a local `gradle` |
 
 Install the SDK platforms via **Settings → Languages & Frameworks → Android SDK
-→ SDK Platforms**, ticking *Show Package Details* so you can select API 37
+→ SDK Platforms**, ticking *Show Package Details* so you can select API 37.1
 precisely.
 
 There is no Kotlin plugin to install or configure. AGP 9 ships **built-in Kotlin**,
@@ -283,7 +283,7 @@ repo. Studio deploys to the emulator selected in the toolbar. `dev-up.ps1` used
 to boot the first AVD on disk instead, which is a different device, and Run
 then waited until that other target timed out.
 
-`compileSdk` is 37 because `androidx.lifecycle` 2.11 compiles against that
+`compileSdk` is 37.1 because Compose 1.13 compiles against that
 platform. `minSdk` is 26 and `targetSdk` is 36. Installing or launching the app
 does not require an API 37 system image. Use an API 34 or 35 image unless you
 already have a 37 image that boots.
@@ -357,7 +357,7 @@ that used to be broken — the controls squeezed the drawing area to nothing.
 2. **Phone** — e.g. Pixel 7, API 26, to exercise `minSdk` and the narrowest width.
    The eight colour swatches should **wrap onto a second row**, never clip.
 3. **Large tablet** — e.g. Pixel Tablet, API 34 or 35. An API 37 image is
-   optional. `compileSdk 37` does not make Run wait for one.
+   optional. `compileSdk 37.1` does not make Run wait for one.
 
 What to look for specifically:
 
@@ -485,6 +485,6 @@ Worth knowing, because each one cost a CI round-trip:
   carried a `${serverHost}` that was never substituted and therefore matched
   nothing, for as long as the file has existed. Debug and release now have
   separate copies via source sets. The placeholder itself has been removed.
-- **`compileSdk` must be at least 37** for `androidx.lifecycle` 2.11.
+- **`compileSdk` must be at least 37.1** for Compose 1.13.
 - A missing launcher icon failed resource linking; the icon is vector XML in
   `res/mipmap*` so the repo needs no binary assets.
