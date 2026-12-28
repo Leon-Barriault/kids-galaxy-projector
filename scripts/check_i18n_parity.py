@@ -336,12 +336,12 @@ def collect_problems() -> list[str]:
             )
         )
 
-    server_en = json.loads((ROOT / "pi-server/messages/en.json").read_text(encoding="utf-8"))
-    server_fr = json.loads((ROOT / "pi-server/messages/fr.json").read_text(encoding="utf-8"))
+    server_en = json.loads((ROOT / "houston/messages/en.json").read_text(encoding="utf-8"))
+    server_fr = json.loads((ROOT / "houston/messages/fr.json").read_text(encoding="utf-8"))
     problems.extend(compare_named("server", server_en, server_fr, decode=lambda value: value))
 
     for page in ("projector", "manager"):
-        messages = ROOT / "pi-server/static" / page / "messages.js"
+        messages = ROOT / "houston/static" / page / "messages.js"
         locales = js_locale_entries(messages.read_text(encoding="utf-8"))
         problems.extend(compare_named(page, locales["en"], locales["fr"], decode=decode_js))
     problems.extend(user_guide_problems())

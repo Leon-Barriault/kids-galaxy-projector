@@ -5,7 +5,7 @@ This process holds the enrollment intermediate key. It never loads the root
 CA private key. FastAPI talks to it over a restricted local socket.
 
 It runs on the room computer's own Python, which is 3.10 on Ubuntu 22.04. Import
-only modules that work there: see pi-server/app/domain/tablet_identity.py.
+only modules that work there: see houston/app/domain/tablet_identity.py.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "pi-server"))
+sys.path.insert(0, str(ROOT / "houston"))
 
 from app.domain.tablet_identity import (  # noqa: E402
     CERTIFICATE_DAYS,

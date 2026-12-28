@@ -105,8 +105,8 @@ tag only after the physical validation checklist.
 ## Dependabot
 
 Dependabot opens one grouped pull request per ecosystem on each weekly run:
-GitHub Actions, pip in `/pi-server`, Gradle in `/android`, and Docker in
-`/pi-server`. Review those pull requests on their own schedule. Do not block
+GitHub Actions, pip in `/houston`, Gradle in `/android`, and Docker in
+`/houston`. Review those pull requests on their own schedule. Do not block
 a Bolt on an unrelated dependency update.
 
 ## Quality gates
@@ -134,7 +134,6 @@ The backend is platform-neutral and is referred to in documentation as the
 **server side**, **server-side application**, or **server**. It is not a
 Raspberry Pi-specific server.
 
-The repository path `pi-server/` is a historical directory name retained for
-compatibility with existing scripts, CI, Docker configuration, and tooling.
-Treat it as a path name only; it does not define the deployment platform or
-architecture.
+The repository path `houston/` is the server-side directory used by scripts,
+CI, Docker configuration, and tooling. Treat it as a path name only; it does
+not define the deployment platform or architecture.

@@ -10,15 +10,15 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tsc_bin="${TSC_BIN:-tsc}"
 
 if grep -nE 'PlanetEntity\.prototype\.[A-Za-z0-9_]+[[:space:]]*=' \
-    "${repo_root}/pi-server/static/galaxy.js" \
-    "${repo_root}/pi-server/static/projector/"*.js; then
+    "${repo_root}/houston/static/galaxy.js" \
+    "${repo_root}/houston/static/projector/"*.js; then
   echo "PlanetEntity.prototype assignments are no longer allowed." >&2
   exit 1
 fi
 
 if grep -n 'detailedAstronaut' \
-    "${repo_root}/pi-server/static/galaxy.js" \
-    "${repo_root}/pi-server/static/projector/"*.js; then
+    "${repo_root}/houston/static/galaxy.js" \
+    "${repo_root}/houston/static/projector/"*.js; then
   echo "Dead detailedAstronaut code is still present." >&2
   exit 1
 fi
@@ -28,5 +28,5 @@ command -v "${tsc_bin}" >/dev/null || {
   exit 1
 }
 
-"${tsc_bin}" -p "${repo_root}/pi-server/static/jsconfig.json" --pretty false
+"${tsc_bin}" -p "${repo_root}/houston/static/jsconfig.json" --pretty false
 echo "Projector static checks passed."

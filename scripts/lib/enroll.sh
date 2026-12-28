@@ -2,8 +2,8 @@
 # Start or refresh the enrollment signer and the files nginx needs.
 
 write_legacy_tablet_manifest() {
-  : "${CERT_DIR:=$ROOT/pi-server/certs}"
-  : "${STATE_DIR:=$ROOT/pi-server/state}"
+  : "${CERT_DIR:=$ROOT/houston/certs}"
+  : "${STATE_DIR:=$ROOT/houston/state}"
   mkdir -p "$STATE_DIR"
   python3 - "$CERT_DIR" "$STATE_DIR" <<'PY'
 import json
@@ -66,8 +66,8 @@ is_room_signer() {
 # Start the signer, or restart it so it runs the current files and socket.
 # Sets SIGNER_READY to 1 when it answers. A room without it still shows planets.
 ensure_enrollment_runtime() {
-  : "${CERT_DIR:=$ROOT/pi-server/certs}"
-  : "${STATE_DIR:=$ROOT/pi-server/state}"
+  : "${CERT_DIR:=$ROOT/houston/certs}"
+  : "${STATE_DIR:=$ROOT/houston/state}"
   export SIGNER_READY=0
   bash "$ROOT/scripts/production_certs.sh" init
   write_legacy_tablet_manifest

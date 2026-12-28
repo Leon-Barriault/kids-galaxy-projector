@@ -8,7 +8,7 @@
     configuration, so pressing Debug is genuinely all that is needed.
 
     In order:
-      1. build and start the pi-server container, detached
+      1. build and start the houston container, detached
       2. block until GET /health answers, so the app never launches against a
          server that is still starting - that failure looks like a broken app
       3. restart the Windows adb server so a copy left running in WSL is not
@@ -54,7 +54,7 @@ Set-Location $repoRoot
 # ----------------------------------------------------------------- server ---
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    throw 'docker not found on PATH. Install Docker Desktop, or run the server by hand: cd pi-server; uvicorn main:app --reload'
+    throw 'docker not found on PATH. Install Docker Desktop, or run the server by hand: cd houston; uvicorn main:app --reload'
 }
 
 docker info *> $null
@@ -62,9 +62,9 @@ if ($LASTEXITCODE -ne 0) {
     throw 'The Docker daemon is not responding. Start Docker Desktop and try again.'
 }
 
-Write-Step 'Building and starting pi-server...'
-docker compose up -d --build pi-server
-if ($LASTEXITCODE -ne 0) { throw 'docker compose failed to start pi-server.' }
+Write-Step 'Building and starting houston...'
+docker compose up -d --build houston
+if ($LASTEXITCODE -ne 0) { throw 'docker compose failed to start houston.' }
 
 Write-Step "Waiting for $HealthUrl ..."
 $deadline = (Get-Date).AddSeconds($ServerTimeout)
@@ -77,7 +77,7 @@ while ($true) {
     }
     if ((Get-Date) -gt $deadline) {
         Write-Note 'Last 40 lines of the container log:'
-        docker compose logs --tail 40 pi-server
+        docker compose logs --tail 40 houston
         throw "Server did not become healthy within $ServerTimeout seconds."
     }
     Start-Sleep -Seconds 2

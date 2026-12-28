@@ -6,8 +6,8 @@ is a browser runtime with a different shape, but its composition rules and offli
 boundary are also explicit and enforced.
 
 The backend is platform-neutral. Documentation refers to it as the **server side**,
-**server-side application**, or **server**. The repository path `pi-server/` is a
-historical compatibility name only and does not imply a Raspberry Pi deployment.
+**server-side application**, or **server**. The repository path `houston/` is the
+server-side directory and does not imply a Raspberry Pi deployment.
 
 ```
         ┌──────────────────────────────────────────┐
@@ -27,7 +27,7 @@ The rule that makes this real: **the domain imports nothing outward.** It is
 enforced in CI (`architecture` job) and locally with `make arch`, so the
 boundary cannot erode quietly.
 
-## Server side (`pi-server/`)
+## Server side (`houston/`)
 
 | Path | Responsibility | May import |
 |------|----------------|------------|
@@ -114,7 +114,7 @@ Transport policy is build-type specific:
 The TLS gateway derives the manager role from the verified client certificate;
 request headers alone cannot promote a client into that role.
 
-## Projector runtime (`pi-server/static/`)
+## Projector runtime (`houston/static/`)
 
 The projector is a first-class subsystem rather than an incidental static page.
 It is intentionally offline and is exercised in a real Chromium/WebGL runtime
@@ -176,10 +176,10 @@ runtime-extension debt to be reduced safely, stage by stage.
 
 | Suite | Location | Speed | What it proves |
 |-------|----------|-------|----------------|
-| Python domain | `pi-server/tests/unit/domain/` | instant | Rules in isolation |
-| Python application | `pi-server/tests/unit/application/` | instant | Orchestration, via fakes |
-| Python infrastructure | `pi-server/tests/unit/infrastructure/` | fast | Real disk, real Pillow, injected clock |
-| Python integration | `pi-server/tests/integration/` | fast | HTTP contract end to end |
+| Python domain | `houston/tests/unit/domain/` | instant | Rules in isolation |
+| Python application | `houston/tests/unit/application/` | instant | Orchestration, via fakes |
+| Python infrastructure | `houston/tests/unit/infrastructure/` | fast | Real disk, real Pillow, injected clock |
+| Python integration | `houston/tests/integration/` | fast | HTTP contract end to end |
 | Kotlin domain | `android/app/src/test/.../domain/` | instant | Projection math, drawing rules |
 | Kotlin presentation | `android/app/src/test/.../presentation/` | instant | ViewModel state machine |
 | Android connection | `android/connection/src/test/` | fast | Shared connection/discovery behavior |

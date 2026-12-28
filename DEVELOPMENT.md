@@ -6,7 +6,7 @@ This file is for people who change the code.
 
 This project is designed so you can develop and test without dedicated server hardware or a projector.
 
-The backend is platform-neutral and is referred to as the **server side**. The repository path `pi-server/` is historical and retained for compatibility with existing scripts and tooling; it does not imply a Raspberry Pi runtime requirement.
+The backend is platform-neutral and is referred to as the **server side**. The repository path `houston/` is the server-side directory; it does not imply a Raspberry Pi runtime requirement.
 
 ## Quick start (Docker)
 
@@ -48,7 +48,7 @@ fails, the picker still accepts a typed address.
 - Optional projector mock: `docker compose --profile full up` → http://127.0.0.1:8080
 
 The bench Compose file sets `INSECURE_DEV=1` and publishes port 8000 on
-`PI_SERVER_BIND` (default `127.0.0.1`). On that path the server creates a
+`HOUSTON_BIND` (default `127.0.0.1`). On that path the server creates a
 local self-signed CA and server certificate when the cert directory is empty
 or the cards are expired, so Manager QR enrollment can be tried without a
 pre-provisioned room PKI. Field machines use `docker-compose.secure.yml`,
@@ -58,12 +58,12 @@ Point the Android emulator at `http://10.0.2.2:8000/`. That alias maps to
 host loopback, so the default compose bind is enough. If the emulator shows
 `ERR_ADDRESS_UNREACHABLE`, cold boot it, or use `adb reverse tcp:8000 tcp:8000`
 and `http://127.0.0.1:8000/`. A physical debug tablet on Wi-Fi needs
-`PI_SERVER_BIND=0.0.0.0` and this PC’s LAN address.
+`HOUSTON_BIND=0.0.0.0` and this PC’s LAN address.
 
 ## Running tests
 
 ```bash
-cd pi-server
+cd houston
 python -m venv venv
 source venv/bin/activate   # or Windows equivalent
 pip install -r requirements-dev.txt
@@ -137,7 +137,7 @@ operation. Read [ARCHITECTURE.md](ARCHITECTURE.md) before adding a layer.
 ## Offline assets
 
 The projector is designed to operate on a local network with no internet access,
-so Three.js is vendored into `pi-server/static/vendor/` and served locally; the
+so Three.js is vendored into `houston/static/vendor/` and served locally; the
 page uses a system font stack rather than a web font. To update the pinned version:
 
 ```bash
@@ -155,7 +155,7 @@ have separate role-specific client identities.
 ### Generate certificates
 
 ```bash
-cd pi-server/certs
+cd houston/certs
 chmod +x generate_certs.sh
 SERVER_IP=192.168.0.52 ./generate_certs.sh
 # SERVER_IP is required. The lab script does not guess 10.42.0.1.
@@ -216,9 +216,9 @@ Lab and CI still use the shared role identities from `generate_certs.sh`:
 
 ```bash
 mkdir -p android/app/src/main/assets android/manager/src/main/assets
-cp pi-server/certs/client.p12 pi-server/certs/ca.crt \
+cp houston/certs/client.p12 houston/certs/ca.crt \
    android/app/src/main/assets/
-cp pi-server/certs/manager.p12 pi-server/certs/ca.crt \
+cp houston/certs/manager.p12 houston/certs/ca.crt \
    android/manager/src/main/assets/
 ```
 
@@ -294,16 +294,16 @@ The scripts behind them:
 | `scripts/check_room.sh` | Health, tablet door, QR signer, dates of every card and cancel list, disk, backup presence |
 | `scripts/check_room_scripts.sh` | Runs the room scripts against stand-ins for Docker, sudo, and systemd. CI runs it |
 | `scripts/backup_room.sh` / `restore_room.sh` | Encrypted safety copy of planets, state, certificates, and the release keystore |
-| `scripts/update_room.sh` / `rollback_room.sh` | Retag `kids-galaxy-pi-server:room` and `:previous` |
+| `scripts/update_room.sh` / `rollback_room.sh` | Retag `kids-galaxy-houston:room` and `:previous` |
 | `scripts/create_tablet_keystore.sh` | Room signing key, gitignored |
 | `scripts/provision_kid_tablet.sh` | Install, device owner, lock task |
 | `scripts/replace_kid_tablet.sh` | Revoke, issue, build, provision, print elapsed seconds |
 
-`pi-server/certs/generate_certs.sh` remains the lab reset used by CI.
+`houston/certs/generate_certs.sh` remains the lab reset used by CI.
 It now also writes an empty `ca.crl` so the gateway can start.
 A real room should use `production_certs.sh`, which keeps the CA and can
 cancel one tablet. The secure compose file tags the server image
-`kids-galaxy-pi-server:room` and nginx reads `ca.crl`.
+`kids-galaxy-houston:room` and nginx reads `ca.crl`.
 
 Kid-tablet lock mode is device owner plus Lock Task. There is no paid MDM.
 `KidTabletPolicy` is the restriction list. USB debugging stays available on

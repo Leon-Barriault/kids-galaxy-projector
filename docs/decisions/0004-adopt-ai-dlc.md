@@ -31,7 +31,7 @@ and in ungrouped dependency updates, not in the tests.
    Tech Lead merges to `main` and deletes the branch. Release tags `vX.Y.Z`
    are cut on `main`. An urgent fix is a normal short branch to `main`.
 3. Dependabot groups updates by ecosystem. Each weekly run opens one grouped
-   pull request for GitHub Actions, one for pip in `/pi-server`, and one for
+   pull request for GitHub Actions, one for pip in `/houston`, and one for
    Gradle in `/android`.
 4. This decision supersedes the branch-model owner decision previously
    recorded in `AGENTS.md` section 2 (GitFlow-lite: short-lived work to

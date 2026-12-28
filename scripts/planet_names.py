@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     redact.add_argument("--dest", type=Path, required=True)
 
     args = parser.parse_args(argv)
-    sys.path.insert(0, str(ROOT / "pi-server"))
+    sys.path.insert(0, str(ROOT / "houston"))
     from app.domain.planet_privacy import (  # noqa: E402
         clear_stored_planet_names,
         redact_planet_names_for_backup,

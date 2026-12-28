@@ -36,7 +36,7 @@ when a supported tool is present, and start the secure galaxy stack.
   --help            Show this help.
 
 A second run keeps the room card and the planets.
-The install password stays in pi-server/certs/p12-password.
+The install password stays in houston/certs/p12-password.
 EOF
 }
 
@@ -146,7 +146,7 @@ if is_wsl; then
   say "If tablets cannot connect, run the Windows firewall script as administrator."
 fi
 
-if [[ -f pi-server/certs/ca.crt && -f pi-server/certs/server.crt ]]; then
+if [[ -f houston/certs/ca.crt && -f houston/certs/server.crt ]]; then
   plan "reuse the existing room cards"
 else
   plan "make the room cards"

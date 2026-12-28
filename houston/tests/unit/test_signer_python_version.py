@@ -40,7 +40,7 @@ def signer_modules() -> list[Path]:
         seen.append(path)
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("app."):
-                queue.append(REPO / "pi-server" / (node.module.replace(".", "/") + ".py"))
+                queue.append(REPO / "houston" / (node.module.replace(".", "/") + ".py"))
     return seen
 
 

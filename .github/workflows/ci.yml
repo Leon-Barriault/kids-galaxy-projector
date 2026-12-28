@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  PYTHONPATH: ${{ github.workspace }}/pi-server
+  PYTHONPATH: ${{ github.workspace }}/houston
 
 jobs:
   lint:
@@ -41,12 +41,12 @@ jobs:
       - name: Install Python lint tools
         run: pip install "ruff==0.16.2"
 
-      - name: Lint Python (pi-server)
-        working-directory: pi-server
+      - name: Lint Python (houston)
+        working-directory: houston
         run: ruff check . --config ruff.toml
 
-      - name: Check Python formatting (pi-server)
-        working-directory: pi-server
+      - name: Check Python formatting (houston)
+        working-directory: houston
         run: ruff format --check . --config ruff.toml
 
       - name: Install hadolint
@@ -59,7 +59,7 @@ jobs:
           sudo install -m 0755 /tmp/hadolint /usr/local/bin/hadolint
 
       - name: Lint Dockerfile
-        run: hadolint --config .hadolint.yaml pi-server/Dockerfile
+        run: hadolint --config .hadolint.yaml houston/Dockerfile
 
       - name: Install shellcheck
         run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
@@ -85,7 +85,7 @@ jobs:
             scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \
             scripts/lib/install_preflight.sh scripts/lib/enroll.sh \
             scripts/lib/wall.sh \
-            pi-server/certs/generate_certs.sh
+            houston/certs/generate_certs.sh
 
       - name: Set up Java (for ktlint)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -139,7 +139,7 @@ jobs:
       - name: Python domain must not import the web framework
         run: |
           if grep -rn "^\(import\|from\) \(fastapi\|starlette\|PIL\)" \
-              pi-server/app/domain/ pi-server/app/application/; then
+              houston/app/domain/ houston/app/application/; then
             echo "::error::Python domain/application layers must not depend on FastAPI or Pillow."
             exit 1
           fi
@@ -149,9 +149,9 @@ jobs:
         run: |
           # The field deployment is an offline Pi hotspot: no CDNs, no web fonts.
           if grep -rnE "https?://" \
-              pi-server/static/index.html \
-              pi-server/static/galaxy.js \
-              pi-server/static/projector/; then
+              houston/static/index.html \
+              houston/static/galaxy.js \
+              houston/static/projector/; then
             echo "::error::static/ must not reference remote resources (offline deployment)."
             exit 1
           fi
@@ -168,11 +168,11 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: |
-            pi-server/requirements.txt
-            pi-server/requirements-dev.txt
-            pi-server/requirements-projector.txt
+            houston/requirements.txt
+            houston/requirements-dev.txt
+            houston/requirements-projector.txt
       - name: Audit pinned Python dependencies
-        # Findings are reported here. Version bumps live in pi-server/, which
+        # Findings are reported here. Version bumps live in houston/, which
         # this Android/CI change is not allowed to edit. Keep the job visible
         # without blocking this wave on advisories the parallel server PR owns.
         continue-on-error: true
@@ -180,12 +180,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install "pip-audit==2.9.0"
           mkdir -p artifacts
-          pip-audit -r pi-server/requirements.txt -f json -o artifacts/pip-audit-runtime.json || true
-          pip-audit -r pi-server/requirements-dev.txt -f json -o artifacts/pip-audit-dev.json || true
-          pip-audit -r pi-server/requirements-projector.txt -f json -o artifacts/pip-audit-projector.json || true
-          pip-audit -r pi-server/requirements.txt || true
-          pip-audit -r pi-server/requirements-dev.txt || true
-          pip-audit -r pi-server/requirements-projector.txt || true
+          pip-audit -r houston/requirements.txt -f json -o artifacts/pip-audit-runtime.json || true
+          pip-audit -r houston/requirements-dev.txt -f json -o artifacts/pip-audit-dev.json || true
+          pip-audit -r houston/requirements-projector.txt -f json -o artifacts/pip-audit-projector.json || true
+          pip-audit -r houston/requirements.txt || true
+          pip-audit -r houston/requirements-dev.txt || true
+          pip-audit -r houston/requirements-projector.txt || true
       - name: Upload pip-audit reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -199,7 +199,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: pi-server
+        working-directory: houston
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
@@ -208,8 +208,8 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: |
-            pi-server/requirements.txt
-            pi-server/requirements-dev.txt
+            houston/requirements.txt
+            houston/requirements-dev.txt
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -224,7 +224,7 @@ jobs:
         if: always()
         with:
           name: coverage-unit
-          path: pi-server/coverage-unit.xml
+          path: houston/coverage-unit.xml
           if-no-files-found: ignore
 
   integration-tests:
@@ -232,7 +232,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: pi-server
+        working-directory: houston
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
@@ -241,8 +241,8 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: |
-            pi-server/requirements.txt
-            pi-server/requirements-dev.txt
+            houston/requirements.txt
+            houston/requirements-dev.txt
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -261,7 +261,7 @@ jobs:
         if: always()
         with:
           name: coverage-integration
-          path: pi-server/coverage-integration.xml
+          path: houston/coverage-integration.xml
           if-no-files-found: ignore
 
   certificates:
@@ -270,7 +270,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Generate and verify the certificate chain
-        working-directory: pi-server/certs
+        working-directory: houston/certs
         run: |
           chmod +x generate_certs.sh
           SERVER_IP=10.42.0.1 ./generate_certs.sh
@@ -427,17 +427,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build pi-server image (production deps only)
+      - name: Build houston image (production deps only)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ./pi-server
-          tags: kids-galaxy-pi-server:ci
+          context: ./houston
+          tags: kids-galaxy-houston:ci
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke-test the image
         run: |
-          docker run -d --name kg-test -p 8000:8000 kids-galaxy-pi-server:ci
+          docker run -d --name kg-test -p 8000:8000 kids-galaxy-houston:ci
           for i in $(seq 1 20); do
             if curl -sf http://localhost:8000/health | grep -q '"status":"ok"'; then
               echo "Health check passed."

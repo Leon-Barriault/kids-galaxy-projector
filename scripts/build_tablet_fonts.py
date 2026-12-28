@@ -19,7 +19,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parent.parent
-WALL = ROOT / "pi-server" / "static" / "fonts"
+WALL = ROOT / "houston" / "static" / "fonts"
 TABLETS = ROOT / "android" / "look" / "src" / "main"
 WEIGHTS = {
     "baloo-2": {"bold": 700, "extrabold": 800},
