@@ -879,14 +879,13 @@ bash scripts/build_tablets.sh --share
 
 <!-- step: qr-setup -->
 
-2. Pour la première tablette, lancez `bash scripts/enroll_tablet.sh --role manager` sur l’ordinateur de la galaxie.
-   La ligne affiche un code de préparation.
-   Ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur et allez à l’étape Tablette de gestion.
-   Tapez le code de préparation et choisissez Tablette de gestion.
+2. Pour la première tablette, ouvrez `http://127.0.0.1:8000/setup` sur l’ordinateur de la galaxie.
+   Allez à l’étape Tablette de gestion.
+   Choisissez Jumeler une tablette, puis Tablette de gestion.
 
    **Ce que vous devez voir.** Trois étapes côte à côte : Se connecter au Wi-Fi, Obtenir l’application, Associer à la salle.
 
-   **Sinon.** Le code de préparation sert pendant 15 minutes. Lancez la ligne de nouveau.
+   **Sinon.** Si une tablette de gestion est déjà associée, il n’y a pas de bouton Jumeler une tablette. L’étape 6 ajoute une tablette depuis celle-ci.
 
 <!-- step: qr-wifi -->
 
