@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
+import { HolidayScene } from './HolidayScene.js';
+import { holidaySceneFor } from './HolidayRegistry.js';
 import { LivingSun } from './LivingSun.js';
+import { wallPrefersCalmMotion } from './MotionPolicy.js';
 import { OrbitLines } from './OrbitLines.js';
 import { applyPiRenderBudget } from './ProjectorQuality.js';
 import { SkyBackdrop } from './SkyBackdrop.js';
@@ -29,6 +32,9 @@ export class GalaxyScene {
     this.starRotationSpeed = 0.0002;
     this.sky = null;
     this.theme = 'default';
+    this.calm = true;
+    this.particleMotion = 'drift';
+    this.holidayScene = null;
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -65,6 +71,7 @@ export class GalaxyScene {
     this.addLights();
     this.sky = new SkyBackdrop(this.scene, this.renderer);
     this.stars = this.sky.stars;
+    this.holidayScene = new HolidayScene(this.scene);
 
     this.sunGroup = new THREE.Group();
     this.scene.add(this.sunGroup);
@@ -143,6 +150,8 @@ export class GalaxyScene {
     this.fillLight.intensity = selected.fillIntensity;
 
     const ambientEnabled = behavior?.ambient_effects !== false;
+    this.calm = wallPrefersCalmMotion(behavior);
+    this.particleMotion = holidaySceneFor(theme).particleMotion;
     this.starRotationSpeed = ambientEnabled
       ? selected.starRotationSpeed
       : theme === 'remembrance-day'
@@ -150,6 +159,7 @@ export class GalaxyScene {
         : 0.0002;
     this.sky?.applyBehavior(behavior);
     this.stars = this.sky?.stars || this.stars;
+    this.holidayScene?.applyBehavior(behavior);
 
     this.disposeSeasonalParticles();
     if (!ambientEnabled || !selected.particles?.length) return;
@@ -227,9 +237,25 @@ export class GalaxyScene {
     }
 
     this.sky?.update(t);
+    this.holidayScene?.update(t);
     if (this.seasonalParticles) {
-      this.seasonalParticles.rotation.y -= 0.0008;
-      this.seasonalParticles.rotation.x = Math.sin(t * 0.08) * 0.04;
+      const pace = this.calm ? 0.28 : 1;
+      const motion = this.particleMotion;
+      if (motion === 'still') {
+        this.seasonalParticles.rotation.y -= 0.0002 * pace;
+      } else if (motion === 'fall') {
+        this.seasonalParticles.rotation.y -= 0.0005 * pace;
+        this.seasonalParticles.position.y = Math.sin(t * 0.12 * pace) * 0.35;
+      } else if (motion === 'rise') {
+        this.seasonalParticles.rotation.y += 0.0007 * pace;
+        this.seasonalParticles.position.y = Math.sin(t * 0.1 * pace) * 0.28;
+      } else if (motion === 'swirl') {
+        this.seasonalParticles.rotation.y -= 0.0012 * pace;
+        this.seasonalParticles.rotation.x = Math.sin(t * 0.1 * pace) * 0.05;
+      } else {
+        this.seasonalParticles.rotation.y -= 0.0008 * pace;
+        this.seasonalParticles.rotation.x = Math.sin(t * 0.08 * pace) * 0.04;
+      }
     }
   }
 

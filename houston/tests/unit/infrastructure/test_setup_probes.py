@@ -51,6 +51,14 @@ def test_public_profile_is_detected():
     assert not _has_public_profile([{"NetworkCategory": "Private", "IPv4Connectivity": "Internet"}])
 
 
+def test_powershell_51_integer_enums_are_understood():
+    # Windows PowerShell 5.1 ConvertTo-Json writes enums as ints:
+    # NetworkCategory Public=0, Private=1; IPv4Connectivity Internet=4.
+    assert _has_public_profile([{"NetworkCategory": 0, "IPv4Connectivity": 4}])
+    assert not _has_public_profile([{"NetworkCategory": 1, "IPv4Connectivity": 4}])
+    assert not _has_public_profile([{"NetworkCategory": 0, "IPv4Connectivity": 0}])
+
+
 def test_private_rules_must_allow_both_ports():
     ready = [
         {
@@ -68,3 +76,22 @@ def test_private_rules_must_allow_both_ports():
     ]
     assert _private_rules_ready(ready)
     assert not _private_rules_ready(ready[:1])
+
+
+def test_powershell_51_firewall_rule_integers_are_ready():
+    # Enabled True=1, Profile Private=2, Action Allow=2.
+    ready = [
+        {
+            "Name": "KidsGalaxy-TabletDoor",
+            "Enabled": 1,
+            "Profile": 2,
+            "Action": 2,
+        },
+        {
+            "Name": "KidsGalaxy-FindRoom",
+            "Enabled": 1,
+            "Profile": 2,
+            "Action": 2,
+        },
+    ]
+    assert _private_rules_ready(ready)

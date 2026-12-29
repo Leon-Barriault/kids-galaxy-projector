@@ -17,6 +17,14 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 ## Installation
 
 - [ ] L’installateur s’exécute en administrateur.
+- [ ] Le PC n’a pas besoin de Git ni d’une autre installation OpenSSL.
+- [ ] Sur un Windows français, l’installation verrouille le dossier des certificats et ne s’arrête pas à icacls.
+- [ ] Une installation ratée n’affiche pas la page de succès.
+- [ ] Relancer l’installation après une `ca.key` laissée en place termine l’installation.
+- [ ] Relancer l’installation après un dossier `certs` verrouillé termine l’installation.
+- [ ] Si WebView2 manque, l’assistant s’ouvre dans le navigateur par défaut, sans autre boîte.
+- [ ] Après l’installation, aucune fenêtre PowerShell vide ne reste ouverte. L’icône de la barre est présente.
+- [ ] `install.log` ne montre pas d’erreur de connexion pendant que Houston démarre.
 - [ ] Les fichiers du programme sont dans `C:\Program Files\Kids Galaxy\Houston\`.
 - [ ] Les données de la salle sont dans `%ProgramData%\KidsGalaxy\`.
 - [ ] `http://127.0.0.1:8000/health` répond sur ce PC.
@@ -27,7 +35,11 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 ## Assistant et commandes du jour
 
 - [ ] Les cinq étapes de l’assistant marchent en anglais et en français du Québec.
+- [ ] Sur une salle neuve, Jumeler une tablette sur `/setup` ouvre l’association. La page ne parle jamais d’Ubuntu ni de bash.
+- [ ] Après qu’une tablette de gestion est associée, le menu Démarrer et la barre ouvrent Jumeler une tablette, et Windows demande l’accord de l’administrateur.
+- [ ] Un navigateur d’ordinateur sur `https://<salle>:8443` voit que cette porte est seulement pour les tablettes associées.
 - [ ] Les raccourcis du menu Démarrer ouvrent l’assistant, le mur et la page de gestion.
+- [ ] Les messages français des raccourcis gardent leurs accents, comme prêt.
 - [ ] La barre ouvre ces pages et peut démarrer et arrêter Houston.
 - [ ] Arrêter Houston laisse le mur se reconnecter au prochain démarrage.
 - [ ] Après un redémarrage, Houston démarre et le mur peut s’ouvrir.

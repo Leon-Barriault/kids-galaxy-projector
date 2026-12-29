@@ -20,15 +20,20 @@ GATEWAY_XML = PACKAGING / "KidsGalaxyGateway.xml"
 NGINX = PACKAGING / "nginx-kids-galaxy.conf"
 HOST_PROJECT = PACKAGING / "setup-host" / "KidsGalaxySetupHost.csproj"
 HOST_CODE = PACKAGING / "setup-host" / "Program.cs"
+HIDDEN_PROJECT = PACKAGING / "hidden-host" / "KidsGalaxyHidden.csproj"
+HIDDEN_CODE = PACKAGING / "hidden-host" / "Program.cs"
 FIREWALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-firewall.ps1"
 PACKAGE = ROOT / "scripts" / "windows" / "kids-galaxy-houston-package.ps1"
 INSTALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-install.ps1"
+CERTS = ROOT / "scripts" / "windows" / "kids-galaxy-houston-certs.ps1"
+OPENSSL_CNF = PACKAGING / "openssl.cnf"
+OPEN_SETUP = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-setup.ps1"
+COMMON = ROOT / "scripts" / "windows" / "kids-galaxy-houston-common.ps1"
 UNINSTALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-uninstall.ps1"
 STOP = ROOT / "scripts" / "windows" / "kids-galaxy-houston-stop.ps1"
 START = ROOT / "scripts" / "windows" / "kids-galaxy-houston-start.ps1"
 TRAY = ROOT / "scripts" / "windows" / "kids-galaxy-houston-tray.ps1"
 ACL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-acl.ps1"
-OPEN_SETUP = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-setup.ps1"
 OPEN_MANAGER = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-manager.ps1"
 WORKFLOW = ROOT / ".github" / "workflows" / "windows-installer.yml"
 RELEASE = ROOT / ".github" / "workflows" / "publish-windows-installer.yml"
@@ -42,7 +47,138 @@ def fail(message: str) -> None:
 def read(path: Path) -> str:
     if not path.is_file():
         fail(f"missing {path.relative_to(ROOT)}")
-    return path.read_text(encoding="utf-8")
+    return path.read_text(encoding="utf-8-sig")
+
+
+SHIPPED_SCRIPTS = (
+    "kids-galaxy-houston-common.ps1",
+    "kids-galaxy-houston-certs.ps1",
+    "kids-galaxy-houston-firewall.ps1",
+    "kids-galaxy-houston-install.ps1",
+    "kids-galaxy-houston-uninstall.ps1",
+    "kids-galaxy-houston-open-setup.ps1",
+    "kids-galaxy-houston-enroll.ps1",
+    "kids-galaxy-houston-open-wall.ps1",
+    "kids-galaxy-houston-open-manager.ps1",
+    "kids-galaxy-houston-status.ps1",
+    "kids-galaxy-houston-start.ps1",
+    "kids-galaxy-houston-stop.ps1",
+    "kids-galaxy-houston-tray.ps1",
+    "kids-galaxy-houston-acl.ps1",
+)
+UTF8_BOM = b"\xef\xbb\xbf"
+ACCOUNT_NAME = (
+    "NT AUTHORITY\\",
+    "NT AUTHORITY/",
+    "BUILTIN\\",
+    "BUILTIN/",
+    "AUTORITE NT\\",
+    "AUTORITE NT/",
+)
+WINDOWS_CODE_GLOBS = (
+    "scripts/windows/*.ps1",
+    "scripts/windows/*.psm1",
+    "scripts/windows/*.psd1",
+    "scripts/*.ps1",
+    "packaging/windows/*.iss",
+    "packaging/windows/*.xml",
+    ".github/workflows/windows-installer.yml",
+    ".github/workflows/windows-scripts-ci.yml",
+    ".github/workflows/publish-windows-installer.yml",
+)
+
+
+def windows_code_files() -> list[Path]:
+    files: list[Path] = []
+    for pattern in WINDOWS_CODE_GLOBS:
+        files.extend(sorted(ROOT.glob(pattern)))
+    return files
+
+
+def uncommented_windows_code(path: Path, text: str) -> str:
+    suffix = path.suffix.lower()
+    kept: list[str] = []
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if suffix in {".ps1", ".psm1", ".psd1", ".yml"} and stripped.startswith("#"):
+            continue
+        if suffix == ".iss" and stripped.startswith(";"):
+            continue
+        if "-match" in line or "-notmatch" in line:
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
+def check_windows_account_sids() -> None:
+    for path in windows_code_files():
+        text = uncommented_windows_code(path, path.read_text(encoding="utf-8-sig"))
+        relative = path.relative_to(ROOT)
+        for needle in ACCOUNT_NAME:
+            if needle in text:
+                fail(f"{relative} uses the account name {needle!r} instead of a SID")
+        if path.suffix.lower() in {".ps1", ".psm1", ".psd1", ".yml"}:
+            if "Everyone" in text:
+                fail(f"{relative} uses Everyone instead of SID S-1-1-0")
+            if "$env:USERNAME" in text and (
+                "AccessRule" in text or "icacls" in text.lower()
+            ):
+                fail(f"{relative} grants access by user name instead of a SID")
+
+
+def file_has_non_ascii(payload: bytes) -> bool:
+    try:
+        text = payload.decode("utf-8")
+    except UnicodeDecodeError:
+        return True
+    return any(ord(ch) > 127 for ch in text)
+
+
+def check_windows_powershell_bom() -> None:
+    scripts = ROOT / "scripts" / "windows"
+    candidates = (
+        list(scripts.glob("*.ps1"))
+        + list(scripts.glob("*.psm1"))
+        + list(scripts.glob("*.psd1"))
+        + list((ROOT / "scripts").glob("*.ps1"))
+    )
+    shipped = {scripts / name for name in SHIPPED_SCRIPTS}
+    for path in candidates:
+        data = path.read_bytes()
+        has_bom = data.startswith(UTF8_BOM)
+        payload = data[3:] if has_bom else data
+        relative = path.relative_to(ROOT)
+        if path in shipped and not has_bom:
+            fail(f"{relative} is shipped to Windows PowerShell 5.1 and needs a UTF-8 BOM")
+        if file_has_non_ascii(payload) and not has_bom:
+            fail(f"{relative} has non-ASCII text and no UTF-8 BOM")
+        if has_bom:
+            try:
+                payload.decode("utf-8")
+            except UnicodeDecodeError:
+                fail(f"{relative} is not valid UTF-8 after the BOM")
+
+
+def check_inno_unicode() -> None:
+    data = ISS.read_bytes()
+    if not data.startswith(UTF8_BOM):
+        fail("KidsGalaxyServer.iss must be UTF-8 with BOM so French custom messages stay Unicode")
+    text = data.decode("utf-8-sig")
+    for needle in (
+        "french.StartHouston=Démarrer Houston",
+        "french.StopHouston=Arrêter Houston",
+        "french.ServiceStatus=État du service et journaux",
+        "french.StartTray=Démarrer la barre Houston",
+        "french.SetupFailed=L'installation de Kids Galaxy Houston a échoué.",
+        "french.FinishedLabel=Kids Galaxy Houston est installé.",
+    ):
+        if needle not in text:
+            fail(f"KidsGalaxyServer.iss is missing Unicode French text: {needle}")
+    setup = (ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-setup.ps1").read_text(
+        encoding="utf-8-sig"
+    )
+    if "Houston n'est pas prêt sur cet ordinateur." not in setup:
+        fail("the wizard launcher must keep the French ready string intact")
 
 
 def main() -> None:
@@ -71,6 +207,7 @@ def main() -> None:
         "kids-galaxy-houston-install.ps1",
         "kids-galaxy-houston-uninstall.ps1",
         "kids-galaxy-houston-open-manager.ps1",
+        "kids-galaxy-houston-enroll.ps1",
         "kids-galaxy-houston-start.ps1",
         "kids-galaxy-houston-stop.ps1",
         "kids-galaxy-houston-tray.ps1",
@@ -87,6 +224,39 @@ def main() -> None:
             fail(f"KidsGalaxyServer.iss is missing {needle}")
     if "INSECURE_DEV" in iss:
         fail("the installer must not turn on INSECURE_DEV")
+    if '#define MyAppVersion "0.3.4"' not in iss:
+        fail("the installer patch version must be 0.3.4")
+    if "KidsGalaxyHidden.exe" not in iss:
+        fail("the tray and hidden PowerShell steps must start through KidsGalaxyHidden.exe")
+    if "WindowStyle Hidden" in iss:
+        fail("the installer must not hide PowerShell with -WindowStyle Hidden")
+    if iss.count("kids-galaxy-houston-tray.ps1") < 2:
+        fail("the Startup shortcut and the finish page must both start the tray")
+    if "RaiseException" in iss:
+        fail("a failed post-install step must not use RaiseException")
+    for needle in (
+        "GetCustomSetupExitCode",
+        "ShouldSkipPage",
+        "PostInstallFailed",
+        "english.SetupFailed=",
+        "french.SetupFailed=",
+        "english.StartTray=",
+        "french.StartTray=",
+        'Description: "{cm:StartTray}"',
+        'Description: "{cm:LaunchSetup}"',
+    ):
+        if needle not in iss:
+            fail(f"KidsGalaxyServer.iss is missing {needle}")
+    if "powershell.exe" in iss and 'Flags: postinstall nowait skipifsilent' in iss:
+        for line in iss.splitlines():
+            if "postinstall" in line and "Filename:" in line and "Description:" not in line:
+                fail("every finish-page Run entry needs a Description")
+
+    openssl_cnf = read(OPENSSL_CNF)
+    if "activate = 1" not in openssl_cnf:
+        fail("the shipped openssl.cnf must activate the default provider")
+    if "default_md = sha256" not in openssl_cnf:
+        fail("the shipped openssl.cnf must keep SHA-256")
 
     houston = read(HOUSTON_XML)
     if "--host 127.0.0.1" not in houston:
@@ -100,6 +270,8 @@ def main() -> None:
             fail(f"Houston service XML is missing {token}")
     if 'onfailure action="restart"' not in houston:
         fail("Houston must restart after a service failure")
+    if "OPENSSL_CONF" not in houston:
+        fail("the Houston service must set OPENSSL_CONF to the shipped config")
 
     gateway = read(GATEWAY_XML)
     if "KidsGalaxyHouston" not in gateway:
@@ -134,6 +306,20 @@ def main() -> None:
         fail("the package script must write a SHA-256 checksum file")
     if "KidsGalaxySetupHost.csproj" not in package:
         fail("the package script must build the optional WebView2 host")
+    if "KidsGalaxyHidden.csproj" not in package:
+        fail("the package script must build the windowless KidsGalaxyHidden.exe launcher")
+    if "openssl.cnf" not in package:
+        fail("the package script must ship openssl.cnf beside openssl.exe")
+    if "UTF-8 BOM" not in package:
+        fail("the package script must refuse a shipped French script with no UTF-8 BOM")
+
+    certs = read(CERTS)
+    if "OPENSSL_CONF" not in certs:
+        fail("Windows certificate creation must set OPENSSL_CONF for OpenSSL")
+    if "-config" not in certs:
+        fail("Windows certificate creation must pass -config to OpenSSL")
+    if "Test-KidsGalaxyRoomCertsReady" not in certs:
+        fail("certificate creation must detect a partial leftover room card")
 
     install = read(INSTALL)
     if "KidsGalaxy" not in install:
@@ -146,10 +332,18 @@ def main() -> None:
         fail("install must restrict secret folders")
     if install.find("kids-galaxy-houston-acl.ps1") > install.find("Start-Service"):
         fail("install must lock secret folders before Houston starts")
+    if "-RepairAccess" not in install:
+        fail("install must repair a locked secret folder before Test-Path")
+    if install.find("Start-Transcript") > install.find("-RepairAccess"):
+        fail("install must start install.log before repairing a locked secret folder")
+    if install.find("-RepairAccess") > install.find("kids-galaxy-houston-certs.ps1"):
+        fail("install must repair secret folders before probing the certs folder")
     if "Wait-KidsGalaxyHealth" not in install:
         fail("install must wait for Houston before the tablet door starts")
     if "sc.exe failure" not in install:
         fail("install must set Windows service recovery")
+    if "Missing $name" not in install and "were not created" not in install:
+        fail("install must refuse an incomplete room card")
 
     uninstall = read(UNINSTALL)
     if "ProgramData" not in uninstall:
@@ -169,28 +363,83 @@ def main() -> None:
         fail("the tray must be able to stop Houston")
     if "kids-galaxy-houston-open-manager.ps1" not in tray:
         fail("the tray must open the manager page")
+    if "kids-galaxy-houston-enroll.ps1" not in tray:
+        fail("the tray must be able to open pairing")
+    enroll = read(ROOT / "scripts" / "windows" / "kids-galaxy-houston-enroll.ps1")
+    if "Request-KidsGalaxyAdministrator" not in enroll:
+        fail("pairing after install must ask for administrator approval")
+    if "unlock_setup" not in enroll:
+        fail("the Windows pairing script must use the same unlock as the service")
+    if "bash" in enroll or "enroll_tablet.sh" in enroll:
+        fail("the Windows pairing script must not mention bash or Ubuntu")
+    if "Start-KidsGalaxyHiddenScript" not in tray:
+        fail("the tray must relaunch itself without a console window")
+    if "WindowStyle Hidden" in tray:
+        fail("the tray must not hide PowerShell with -WindowStyle Hidden")
 
     acl = read(ACL)
-    if "Administrators" not in acl or "SYSTEM" not in acl:
-        fail("secret folders must stay with SYSTEM and Administrators")
+    if "*S-1-5-18" not in acl or "*S-1-5-32-544" not in acl:
+        fail("secret folders must stay with SYSTEM and Administrators SIDs")
     if "'apps'" not in acl:
         fail("only an administrator may put an app file where tablets get it")
     if "icacls.exe" not in acl:
         fail("secret folders must be locked with icacls")
-    if "WindowsIdentity" not in acl:
-        fail("secret folders must stay readable by the installing account")
+    if "WindowsIdentity" not in acl or ".User" not in acl:
+        fail("secret folders must stay readable by the installing account SID")
+    if "GetCurrent().Name" in acl:
+        fail("secret folders must not grant the installing account by DOMAIN\\user name")
     if "ErrorActionPreference = 'Continue'" not in acl:
         fail("icacls must not treat Access is denied text as a terminating PowerShell error")
     if "File grants must not" not in acl:
         fail("secret files must receive a file ACE, not only a folder inherit flag")
     if "Get-Acl" in acl or "Set-Acl" in acl:
         fail("secret folders must not depend on the PowerShell Security module")
+    if "SetNamedSecurityInfo" not in acl or "S-1-5-32-544" not in acl:
+        fail("a locked secret folder must take ownership for Administrators by SID")
+    if "/setowner" not in acl or "*S-1-5-32-544" not in acl:
+        fail("a locked secret folder must keep an icacls ownership fallback by SID")
+    if "SeTakeOwnershipPrivilege" not in acl or "SeRestorePrivilege" not in acl:
+        fail("ownership repair must enable SeTakeOwnershipPrivilege and SeRestorePrivilege")
+    if "SeBackupPrivilege" not in acl:
+        fail("ownership repair must enable SeBackupPrivilege before reading a locked folder")
+    if "takeown.exe" in acl.lower() or "takeown " in acl.lower():
+        fail("ownership repair must not use takeown or its localized prompt")
+    grant_at = acl.find("Grant-KidsGalaxySecretTree -Path $Path")
+    inherit_at = acl.find("/inheritance:r")
+    if grant_at < 0 or inherit_at < 0 or grant_at > inherit_at:
+        fail("secret folders must grant SIDs before inheritance is removed")
+    if "RepairAccess" not in acl:
+        fail("the ACL script must repair a secret folder that administrators cannot open")
 
     setup = read(OPEN_SETUP)
     if "KidsGalaxySetupHost.exe" not in setup:
         fail("the wizard shortcut must try the WebView2 host")
     if "127.0.0.1:8000/setup" not in setup:
         fail("the wizard must stay on loopback")
+    if "Open-KidsGalaxyDefaultBrowser" not in setup:
+        fail("the wizard must open the default browser when WebView2 is missing")
+    if "install.log" not in setup:
+        fail("the wizard must point to install.log when Houston is not ready")
+    if "Show-KidsGalaxyMessage" not in setup:
+        fail("the wizard must show a localized message when Houston is not ready")
+
+    common = read(COMMON)
+    if "KidsGalaxySetupHost.exe" in common:
+        fail("WebView2 detection must not treat the host EXE as the runtime")
+    if "Open-KidsGalaxyDefaultBrowser" not in common:
+        fail("common helpers must open the OS default browser")
+    if "KidsGalaxyHealthProbe" not in common:
+        fail("health polling must not raise a PowerShell terminating error")
+    if "Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health'" in common:
+        fail("health polling must not use Invoke-WebRequest")
+    if "Waiting for Houston..." not in common or "En attente de Houston..." not in common:
+        fail("health polling must log a clean waiting line in English and French")
+    if "Write-Output (Get-KidsGalaxyText -English 'Waiting for Houston...'" in common:
+        fail("the waiting line must not enter the pipeline of Wait-KidsGalaxyHealth")
+    if "Write-Host (Get-KidsGalaxyText -English 'Waiting for Houston...'" not in common:
+        fail("the waiting line must be written to the host so a failed wait stays false")
+    if "KidsGalaxyHidden.exe" not in common:
+        fail("common helpers must start hidden scripts through KidsGalaxyHidden.exe")
 
     manager = read(OPEN_MANAGER)
     if "127.0.0.1:8000/manager" not in manager:
@@ -207,12 +456,51 @@ def main() -> None:
         fail("the WebView2 host must open the loopback wizard")
     if "IsLoopbackRoomPage" not in host_code:
         fail("the WebView2 host must refuse pages that are not on this computer")
+    if "MessageBox" in host_code:
+        fail("the WebView2 host must not show a dialog when the runtime is missing")
+    if "OpenSetupInDefaultBrowser" not in host_code:
+        fail("the WebView2 host must open the default browser when the runtime is missing")
+
+    hidden_project = read(HIDDEN_PROJECT)
+    if "<OutputType>WinExe</OutputType>" not in hidden_project:
+        fail("KidsGalaxyHidden.exe must be a windowless WinExe")
+    hidden_code = read(HIDDEN_CODE)
+    if "CreateNoWindow = true" not in hidden_code:
+        fail("KidsGalaxyHidden.exe must start PowerShell with CreateNoWindow")
+    if "powershell.exe" not in hidden_code:
+        fail("KidsGalaxyHidden.exe must start Windows PowerShell")
 
     workflow = read(WORKFLOW)
     if "keep-after-upgrade" not in workflow:
         fail("Windows installer CI must prove an upgrade keeps room data")
     if "service recovery" not in workflow.lower() and "recovery" not in workflow:
         fail("Windows installer CI must check service recovery")
+    if "OPENSSL_CONF" not in workflow:
+        fail("Windows installer CI must unset OPENSSL_CONF before the silent install")
+    if "openssl.cnf" not in workflow:
+        fail("Windows installer CI must hide a system openssl.cnf before the silent install")
+    if "ca.key" not in workflow:
+        fail("Windows installer CI must recover from a leftover ca.key")
+    if "failed install" not in workflow.lower():
+        fail("Windows installer CI must assert a failed post-install aborts setup")
+    if "*S-1-5-18" not in workflow or "*S-1-5-32-544" not in workflow:
+        fail("Windows installer CI must pass SIDs to icacls")
+    if "did not finish within 3 minutes" not in workflow:
+        fail("Windows installer CI must time out a hung setup")
+    if "Everyone" in workflow:
+        fail("Windows installer CI must not pass English account names to icacls")
+    if "prêt" not in workflow:
+        fail("Windows installer CI must check that French PowerShell text survived the BOM")
+    if "inheritance:r" not in workflow or "locked certs" not in workflow.lower():
+        fail("Windows installer CI must repair a certs folder with no usable ACEs")
+    if "KidsGalaxyHidden.exe" not in workflow:
+        fail("Windows installer CI must check the windowless launcher")
+    if "Waiting for Houston" not in workflow and "health-wait" not in workflow:
+        fail("Windows installer CI must check that install.log stays quiet while Houston starts")
+
+    check_windows_account_sids()
+    check_windows_powershell_bom()
+    check_inno_unicode()
 
     release = read(RELEASE)
     if "KidsGalaxyServer-Setup.exe" not in release:

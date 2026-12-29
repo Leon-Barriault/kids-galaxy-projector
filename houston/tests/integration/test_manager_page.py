@@ -237,6 +237,7 @@ def test_the_page_says_what_it_needs(app):
         "tries_left": TRIES,
         "wait_seconds": 0,
         "locks_in_seconds": 0,
+        "language": "en",
     }
     client.post("/api/manager-page/pin", json=PIN)
     assert client.get("/api/manager-page/status").json()["unlocked"] is True

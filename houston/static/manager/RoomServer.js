@@ -104,6 +104,11 @@ export class RoomServer {
     return this.#json('POST', '/api/setup/wizard', choices);
   }
 
+  /** Open the first pairing window from this page, before a manager tablet exists. */
+  unlockSetup() {
+    return this.#json('POST', '/api/setup/unlock');
+  }
+
   /** For whoever can read the window where the setup command ran. */
   withSetupCode(setupCode) {
     const headers = { 'X-Kids-Galaxy-Setup-Code': setupCode };

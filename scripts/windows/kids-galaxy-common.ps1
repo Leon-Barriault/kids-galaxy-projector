@@ -26,7 +26,7 @@ function Get-KidsGalaxyDefaultDistro {
     foreach ($line in ($text -split "`r?`n")) {
         $clean = $line.Trim()
         $clean = $clean -replace '^\xEF\xBB\xBF', ''
-        $clean = $clean -replace '\s*\(Default\)\s*$', ''
+        $clean = $clean -replace '\s*\([^)]+\)\s*$', ''
         if (-not $clean) {
             continue
         }

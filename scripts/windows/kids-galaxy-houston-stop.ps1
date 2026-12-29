@@ -1,4 +1,4 @@
-# Stop the tablet door, then Houston, so the wall stream can end cleanly.
+﻿# Stop the tablet door, then Houston, so the wall stream can end cleanly.
 #Requires -Version 5.1
 
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -28,15 +28,15 @@ foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
 }
 
 if (-not (Wait-KidsGalaxyStopped)) {
-    throw 'Houston is still answering on this computer.'
+    throw (Get-KidsGalaxyText -English 'Houston is still answering on this computer.' -French 'Houston répond encore sur cet ordinateur.')
 }
 
 $programRoot = Get-KidsGalaxyProgramRoot
 if (-not (Wait-KidsGalaxyProgramIdle -ProgramRoot $programRoot)) {
     Stop-KidsGalaxyProgramProcesses -ProgramRoot $programRoot
     if (-not (Wait-KidsGalaxyProgramIdle -ProgramRoot $programRoot -Seconds 10)) {
-        throw 'Houston program files are still in use.'
+        throw (Get-KidsGalaxyText -English 'Houston program files are still in use.' -French 'Les fichiers de Houston sont encore utilisés.')
     }
 }
 
-Write-Output 'Kids Galaxy Houston is stopped. The projector stream can close.'
+Write-Output (Get-KidsGalaxyText -English 'Kids Galaxy Houston is stopped. The projector stream can close.' -French 'Kids Galaxy Houston est arrêté. Le flux du projecteur peut se fermer.')

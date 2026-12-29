@@ -54,16 +54,21 @@ function arrange() {
 
 async function look() {
   try {
-    setup.update(await server.setupWizard());
+    const status = await server.setupWizard();
+    setup.update(status);
     offline.textContent = '';
+    translate();
   } catch {
     offline.textContent = words.say('noAnswer');
   }
 }
 
-translate();
-arrange();
-void look();
+async function start() {
+  await look();
+  arrange();
+}
+
+void start();
 setInterval(() => {
   if (!document.hidden) void look();
 }, LOOK_EVERY_MS);

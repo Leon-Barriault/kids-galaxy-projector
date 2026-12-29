@@ -1,0 +1,25 @@
+# Kids Galaxy Houston OpenSSL configuration.
+# A normal Windows PC has no openssl.cnf at the path compiled into
+# Win64 OpenSSL. Every Houston OpenSSL call points here.
+# Certificate commands still pass their own key sizes, hashes, names,
+# and extensions. This file does not relax those settings.
+
+openssl_conf = openssl_init
+
+[ openssl_init ]
+providers = provider_sect
+
+[ provider_sect ]
+default = default_sect
+
+[ default_sect ]
+activate = 1
+
+[ req ]
+default_md = sha256
+distinguished_name = req_distinguished_name
+prompt = no
+string_mask = utf8only
+utf8 = yes
+
+[ req_distinguished_name ]

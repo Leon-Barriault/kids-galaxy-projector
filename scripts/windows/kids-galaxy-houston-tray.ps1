@@ -9,30 +9,23 @@ $ErrorActionPreference = 'Stop'
 
 if ($WhatIfPreference) {
     Write-Output 'Would show the Kids Galaxy tray icon.'
-    Write-Output 'Would offer the wizard, the wall, the manager page, start, and stop.'
+    Write-Output 'Would offer the wizard, pairing, the wall, the manager page, start, and stop.'
     exit 0
 }
 
 if ([System.Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
-    $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    Start-Process -FilePath $powershell -ArgumentList @(
-        '-STA',
-        '-NoProfile',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-File',
-        $PSCommandPath
-    ) | Out-Null
+    Start-KidsGalaxyHiddenScript -ScriptPath $PSCommandPath -Sta | Out-Null
     exit 0
 }
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-$french = Test-KidsGalaxyFrenchUi
+$french = (Get-KidsGalaxyUiLanguage) -eq 'fr'
 $labels = @{
     Title   = 'Kids Galaxy Houston'
     Setup   = $(if ($french) { 'Ouvrir l''assistant' } else { 'Open the setup wizard' })
+    Link    = $(if ($french) { 'Jumeler une tablette' } else { 'Link a tablet' })
     Wall    = $(if ($french) { 'Ouvrir le mur du projecteur' } else { 'Open the projector wall' })
     Manager = $(if ($french) { 'Ouvrir la page de gestion' } else { 'Open the manager page' })
     Start   = $(if ($french) { 'Démarrer Houston' } else { 'Start Houston' })
@@ -42,8 +35,29 @@ $labels = @{
 }
 
 function Invoke-KidsGalaxyTrayScript {
-    param([string]$Name)
+    param(
+        [string]$Name,
+        [switch]$Visible
+    )
     $script = Join-Path $PSScriptRoot $Name
+    if ($Visible) {
+        $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        Start-Process -FilePath $powershell -ArgumentList @(
+            '-NoProfile',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            $script
+        ) | Out-Null
+        return
+    }
+    Start-KidsGalaxyHiddenScript -ScriptPath $script | Out-Null
+}
+
+$menu = New-Object System.Windows.Forms.ContextMenuStrip
+[void]$menu.Items.Add($labels.Setup, $null, { Invoke-KidsGalaxyTrayScript 'kids-galaxy-houston-open-setup.ps1' })
+[void]$menu.Items.Add($labels.Link, $null, {
+    $script = Join-Path $PSScriptRoot 'kids-galaxy-houston-enroll.ps1'
     $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     Start-Process -FilePath $powershell -ArgumentList @(
         '-NoProfile',
@@ -52,15 +66,12 @@ function Invoke-KidsGalaxyTrayScript {
         '-File',
         $script
     ) | Out-Null
-}
-
-$menu = New-Object System.Windows.Forms.ContextMenuStrip
-[void]$menu.Items.Add($labels.Setup, $null, { Invoke-KidsGalaxyTrayScript 'kids-galaxy-houston-open-setup.ps1' })
+})
 [void]$menu.Items.Add($labels.Wall, $null, { Invoke-KidsGalaxyTrayScript 'kids-galaxy-houston-open-wall.ps1' })
 [void]$menu.Items.Add($labels.Manager, $null, { Invoke-KidsGalaxyTrayScript 'kids-galaxy-houston-open-manager.ps1' })
 [void]$menu.Items.Add($labels.Start, $null, { Invoke-KidsGalaxyTrayScript 'kids-galaxy-houston-start.ps1' })
 [void]$menu.Items.Add($labels.Stop, $null, { Invoke-KidsGalaxyTrayScript 'kids-galaxy-houston-stop.ps1' })
-[void]$menu.Items.Add($labels.Status, $null, { Invoke-KidsGalaxyTrayScript 'kids-galaxy-houston-status.ps1' })
+[void]$menu.Items.Add($labels.Status, $null, { Invoke-KidsGalaxyTrayScript 'kids-galaxy-houston-status.ps1' -Visible })
 [void]$menu.Items.Add($labels.Exit, $null, { $tray.Visible = $false; [System.Windows.Forms.Application]::Exit() })
 
 $tray = New-Object System.Windows.Forms.NotifyIcon

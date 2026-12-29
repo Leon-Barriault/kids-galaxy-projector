@@ -68,15 +68,30 @@ jobs:
 
       - name: Silent install, upgrade, wizard, recovery, uninstall
         shell: pwsh
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: |
           $ErrorActionPreference = 'Stop'
 
+          function Wait-KidsGalaxySetupProcess {
+            param([string]$Setup, [string]$Log)
+            $proc = Start-Process -FilePath $Setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Log") -PassThru
+            if (-not $proc.WaitForExit(180000)) {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+              Get-Process -Name 'KidsGalaxyServer-Setup','powershell' -ErrorAction SilentlyContinue |
+                Stop-Process -Force -ErrorAction SilentlyContinue
+              if (Test-Path -LiteralPath $Log) { Get-Content -LiteralPath $Log }
+              $installLog = Join-Path $env:ProgramData 'KidsGalaxy\logs\install.log'
+              if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog }
+              throw 'Silent setup did not finish within 3 minutes'
+            }
+            return $proc
+          }
+
           function Invoke-KidsGalaxySetup {
             param([string]$Setup, [string]$Log)
-            $proc = Start-Process -FilePath $Setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Log") -Wait -PassThru
+            $proc = Wait-KidsGalaxySetupProcess -Setup $Setup -Log $Log
             $setupFailed = ($proc.ExitCode -ne 0)
-            if ((Test-Path -LiteralPath $Log) -and (Select-String -LiteralPath $Log -Pattern 'Runtime error|setup failed' -Quiet)) {
+            if ((Test-Path -LiteralPath $Log) -and (Select-String -LiteralPath $Log -Pattern 'Runtime error|setup failed|SetupFailed|installation de Kids Galaxy Houston a échoué' -Quiet)) {
               $setupFailed = $true
             }
             if ($setupFailed) {
@@ -88,6 +103,11 @@ jobs:
               Get-Service KidsGalaxyHouston, KidsGalaxyGateway -ErrorAction SilentlyContinue | Format-List
               throw "Silent install failed with exit code $($proc.ExitCode)"
             }
+          }
+
+          function Invoke-KidsGalaxySetupAllowFailure {
+            param([string]$Setup, [string]$Log)
+            return (Wait-KidsGalaxySetupProcess -Setup $Setup -Log $Log)
           }
 
           function Wait-KidsGalaxyHealth {
@@ -126,6 +146,58 @@ jobs:
             }
           }
 
+          function Get-KidsGalaxyPathSids {
+            param([string]$Path)
+            $acl = Get-Acl -LiteralPath $Path
+            $sids = @()
+            foreach ($ace in $acl.Access) {
+              $sids += $ace.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value
+            }
+            return $sids
+          }
+
+          function Hide-KidsGalaxySystemOpenSsl {
+            Remove-Item Env:OPENSSL_CONF -ErrorAction SilentlyContinue
+            Remove-Item Env:KIDS_GALAXY_OPENSSL_CONF -ErrorAction SilentlyContinue
+            $hidden = @()
+            $candidates = @(
+              'C:\Program Files\Common Files\SSL\openssl.cnf',
+              'C:\Program Files\Common Files\SSL\openssl.cfg',
+              'C:\Program Files\OpenSSL-Win64\bin\openssl.cfg',
+              'C:\Program Files\OpenSSL-Win64\bin\cnf\openssl.cnf',
+              'C:\Program Files\OpenSSL\openssl.cnf',
+              'C:\Program Files\Git\usr\ssl\openssl.cnf',
+              'C:\Program Files\Git\mingw64\etc\ssl\openssl.cnf',
+              'C:\Program Files\Git\mingw64\ssl\openssl.cnf'
+            )
+            foreach ($path in $candidates) {
+              if (Test-Path -LiteralPath $path) {
+                $stash = "$path.kids-galaxy-hidden"
+                if (Test-Path -LiteralPath $stash) {
+                  Remove-Item -LiteralPath $stash -Force
+                }
+                Rename-Item -LiteralPath $path -NewName (Split-Path -Leaf $stash)
+                $hidden += $path
+              }
+            }
+            $kept = @()
+            foreach ($entry in ($env:PATH -split ';')) {
+              if (-not $entry) { continue }
+              $openssl = Join-Path $entry 'openssl.exe'
+              if (Test-Path -LiteralPath $openssl) {
+                continue
+              }
+              $kept += $entry
+            }
+            $env:PATH = ($kept -join ';')
+            if (Get-Command openssl.exe -ErrorAction SilentlyContinue) {
+              throw 'A system openssl.exe is still on PATH'
+            }
+            Write-Output ("Hid system OpenSSL config files: {0}" -f ($hidden -join ', '))
+          }
+
+          Hide-KidsGalaxySystemOpenSsl
+
           $setup = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe'
           $log = Join-Path $env:RUNNER_TEMP 'kids-galaxy-setup.log'
           Invoke-KidsGalaxySetup -Setup $setup -Log $log
@@ -142,8 +214,11 @@ jobs:
               (Join-Path $program 'python\python.exe'),
               (Join-Path $program 'houston\main.py'),
               (Join-Path $program 'nginx\nginx.exe'),
+              (Join-Path $program 'openssl\openssl.exe'),
+              (Join-Path $program 'openssl\openssl.cnf'),
               (Join-Path $program 'scripts\kids-galaxy-houston-tray.ps1'),
               (Join-Path $program 'scripts\kids-galaxy-houston-open-manager.ps1'),
+              (Join-Path $program 'host\KidsGalaxyHidden.exe'),
               (Join-Path $data 'uploads'),
               (Join-Path $data 'apps'),
               (Join-Path $data 'certs\ca.crt'),
@@ -155,6 +230,47 @@ jobs:
           }
 
           Wait-KidsGalaxyHealth
+
+          $installLog = Join-Path $data 'logs\install.log'
+          if (-not (Test-Path -LiteralPath $installLog)) {
+            throw 'install.log was not written'
+          }
+          $installText = Get-Content -LiteralPath $installLog -Raw
+          if ($installText -match 'Impossible de se connecter au serveur distant|Unable to connect to the remote server|TerminatingError\(Invoke-WebRequest\)') {
+            throw 'install.log still records the expected health-wait connection error'
+          }
+
+          $hidden = Join-Path $program 'host\KidsGalaxyHidden.exe'
+          $probe = Join-Path $env:RUNNER_TEMP 'kids-galaxy-hidden-probe.ps1'
+          Set-Content -LiteralPath $probe -Value 'Start-Sleep -Seconds 4' -Encoding ascii
+          $hiddenProc = Start-Process -FilePath $hidden -ArgumentList @('-NonInteractive', '-File', $probe) -PassThru
+          Start-Sleep -Seconds 1
+          $child = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
+            Where-Object { $_.CommandLine -and $_.CommandLine -like '*kids-galaxy-hidden-probe.ps1*' } |
+            Select-Object -First 1
+          if (-not $child) {
+            throw 'The windowless launcher did not start PowerShell'
+          }
+          $childProcess = Get-Process -Id $child.ProcessId
+          if ($childProcess.MainWindowHandle -ne 0) {
+            throw 'Hidden PowerShell opened a console window'
+          }
+          if (-not $hiddenProc.WaitForExit(15000)) {
+            Stop-Process -Id $hiddenProc.Id -Force -ErrorAction SilentlyContinue
+            throw 'The windowless launcher did not finish'
+          }
+
+          $startup = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Startup\Kids Galaxy Houston.lnk'
+          if (-not (Test-Path -LiteralPath $startup)) {
+            throw 'The Houston tray Startup shortcut is missing'
+          }
+          $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($startup)
+          if ($shortcut.TargetPath -notmatch 'KidsGalaxyHidden\.exe$') {
+            throw "The tray Startup shortcut still starts $($shortcut.TargetPath)"
+          }
+          if ($shortcut.Arguments -match 'WindowStyle Hidden') {
+            throw 'The tray Startup shortcut still uses -WindowStyle Hidden'
+          }
 
           $setupPage = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/setup' -UseBasicParsing -TimeoutSec 5
           if ($setupPage.StatusCode -ne 200) {
@@ -188,13 +304,33 @@ jobs:
             }
           }
 
-          $secretAcl = icacls (Join-Path $data 'certs')
-          if ($secretAcl -match 'Everyone|BUILTIN\\Users') {
-            throw "Certificate folder is readable too widely: $secretAcl"
+          $secretDir = Join-Path $data 'certs'
+          $secretSids = Get-KidsGalaxyPathSids -Path $secretDir
+          if ($secretSids -contains 'S-1-1-0' -or $secretSids -contains 'S-1-5-32-545') {
+            throw "Certificate folder is readable too widely: $($secretSids -join ', ')"
           }
-          $appsAcl = icacls (Join-Path $data 'apps')
-          if ($appsAcl -match 'Everyone|BUILTIN\\Users') {
-            throw "Anybody on this computer could hand an app to a tablet: $appsAcl"
+          if ($secretSids -notcontains 'S-1-5-18' -or $secretSids -notcontains 'S-1-5-32-544') {
+            throw "Certificate folder is missing SYSTEM or Administrators SIDs: $($secretSids -join ', ')"
+          }
+          $installedAcl = Get-Content -LiteralPath (Join-Path $program 'scripts\kids-galaxy-houston-acl.ps1') -Raw
+          if ($installedAcl -notmatch '\*S-1-5-18' -or $installedAcl -notmatch '\*S-1-5-32-544') {
+            throw 'Installed ACL script does not pass SYSTEM and Administrators SIDs to icacls'
+          }
+          if ($installedAcl -match "'NT AUTHORITY|`"NT AUTHORITY|'BUILTIN\\|`"BUILTIN\\") {
+            throw 'Installed ACL script still grants English account names'
+          }
+          $setupScript = Join-Path $program 'scripts\kids-galaxy-houston-open-setup.ps1'
+          $setupBytes = [System.IO.File]::ReadAllBytes($setupScript)
+          if ($setupBytes.Length -lt 3 -or $setupBytes[0] -ne 0xEF -or $setupBytes[1] -ne 0xBB -or $setupBytes[2] -ne 0xBF) {
+            throw 'Installed wizard launcher has no UTF-8 BOM'
+          }
+          $setupText = [System.IO.File]::ReadAllText($setupScript, [System.Text.UTF8Encoding]::new($true))
+          if ($setupText -notmatch "Houston n'est pas prêt sur cet ordinateur") {
+            throw 'Installed wizard launcher lost the French ready string'
+          }
+          $appsSids = Get-KidsGalaxyPathSids -Path (Join-Path $data 'apps')
+          if ($appsSids -contains 'S-1-1-0' -or $appsSids -contains 'S-1-5-32-545') {
+            throw "Anybody on this computer could hand an app to a tablet: $($appsSids -join ', ')"
           }
 
           # A new phone has no card. It reaches one page over a plain link, and nothing else.
@@ -220,14 +356,11 @@ jobs:
             throw 'Upgrade removed room data that should stay'
           }
           if (-not (Test-Path -LiteralPath $caCert)) {
-            icacls (Join-Path $data 'certs')
             throw 'Upgrade removed the room card'
           }
-          $caAcl = icacls $caCert
-          if (-not ($caAcl -match 'SYSTEM|Administrators|runneradmin')) {
-            icacls (Join-Path $data 'certs')
-            $caAcl
-            throw "Room card ACL is empty after upgrade: $caAcl"
+          $caSids = Get-KidsGalaxyPathSids -Path $caCert
+          if (-not ($caSids -contains 'S-1-5-18' -and $caSids -contains 'S-1-5-32-544')) {
+            throw "Room card ACL is empty after upgrade: $($caSids -join ', ')"
           }
           $certHashAfter = (Get-FileHash -LiteralPath $caCert -Algorithm SHA256).Hash
           if ($certHashAfter -ne $certHash) {
@@ -272,6 +405,102 @@ jobs:
           }
           Start-Sleep -Seconds 3
           Wait-KidsGalaxyHealth
+
+          $certDir = Join-Path $data 'certs'
+          foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+            $service = Get-Service -Name $name -ErrorAction SilentlyContinue
+            if ($service -and $service.Status -ne 'Stopped') {
+              Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+            }
+          }
+          $holdHealth = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 8000)
+          $holdHealth.Start()
+          $failedLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-failed-install.log'
+          try {
+            $failed = Invoke-KidsGalaxySetupAllowFailure -Setup $setup -Log $failedLog
+          }
+          finally {
+            $holdHealth.Stop()
+          }
+          if ($failed.ExitCode -eq 0) {
+            if (Test-Path -LiteralPath $failedLog) { Get-Content -LiteralPath $failedLog }
+            $installLog = Join-Path $data 'logs\install.log'
+            if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog }
+            throw 'A failed install returned success'
+          }
+          if ((Test-Path -LiteralPath $failedLog) -and (Select-String -LiteralPath $failedLog -Pattern 'Kids Galaxy Houston is installed|Kids Galaxy Houston est installé' -Quiet)) {
+            throw 'A failed install still wrote the success page text'
+          }
+
+          foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+            $service = Get-Service -Name $name -ErrorAction SilentlyContinue
+            if ($service -and $service.Status -ne 'Stopped') {
+              Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+            }
+          }
+          $gatewaySvc = Join-Path $program 'service\KidsGalaxyGateway.exe'
+          $houstonSvc = Join-Path $program 'service\KidsGalaxyHouston.exe'
+          if (Test-Path -LiteralPath $gatewaySvc) { & $gatewaySvc uninstall | Out-Null }
+          if (Test-Path -LiteralPath $houstonSvc) { & $houstonSvc uninstall | Out-Null }
+          Get-ChildItem -LiteralPath $certDir -Force | Where-Object { $_.Name -ne 'ca.key' } | ForEach-Object {
+            Remove-Item -LiteralPath $_.FullName -Recurse -Force
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.key'))) {
+            Set-Content -LiteralPath (Join-Path $certDir 'ca.key') -Value 'leftover-ca-key' -Encoding ascii
+          }
+          if (Get-Service -Name 'KidsGalaxyHouston' -ErrorAction SilentlyContinue) {
+            throw 'The leftover recovery check still sees the Houston service'
+          }
+          $recoverLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-recover.log'
+          Invoke-KidsGalaxySetup -Setup $setup -Log $recoverLog
+          Wait-KidsGalaxyHealth
+          if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
+            throw 'Recovery after leftover ca.key did not recreate the room card'
+          }
+
+          foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+            $service = Get-Service -Name $name -ErrorAction SilentlyContinue
+            if ($service -and $service.Status -ne 'Stopped') {
+              Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+            }
+          }
+          $ownerSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          icacls $certDir /setowner '*S-1-5-18' /T /C | Out-Null
+          icacls $certDir /inheritance:r /T /C | Out-Null
+          foreach ($identity in @('*S-1-5-18', '*S-1-5-32-544', "*$ownerSid")) {
+            icacls $certDir /remove:g $identity /T /C | Out-Null
+          }
+          $locked = $false
+          try {
+            Get-ChildItem -LiteralPath $certDir -Force -ErrorAction Stop | Out-Null
+          }
+          catch {
+            $locked = $true
+          }
+          if (-not $locked) {
+            throw 'The locked certs folder is still readable before repair'
+          }
+          $repairLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-repair-acl.log'
+          Invoke-KidsGalaxySetup -Setup $setup -Log $repairLog
+          Wait-KidsGalaxyHealth
+          $repaired = $false
+          try {
+            Get-ChildItem -LiteralPath $certDir -Force -ErrorAction Stop | Out-Null
+            $repaired = $true
+          }
+          catch {
+            $repaired = $false
+          }
+          if (-not $repaired) {
+            throw 'Setup did not repair the locked certs folder'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
+            throw 'Repair of the locked certs folder lost the room card'
+          }
+          $repairedSids = Get-KidsGalaxyPathSids -Path $certDir
+          if ($repairedSids -notcontains 'S-1-5-18' -or $repairedSids -notcontains 'S-1-5-32-544') {
+            throw "Repaired certs folder is missing SYSTEM or Administrators SIDs: $($repairedSids -join ', ')"
+          }
 
           $uninstallMarker = Join-Path $data 'uploads\keep-after-uninstall.txt'
           Set-Content -LiteralPath $uninstallMarker -Value 'keep' -Encoding ascii
