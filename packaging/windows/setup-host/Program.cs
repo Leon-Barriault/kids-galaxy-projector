@@ -89,6 +89,7 @@ namespace KidsGalaxySetupHost
 
             view.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             view.CoreWebView2.Settings.AreDevToolsEnabled = false;
+            view.CoreWebView2.DocumentTitleChanged += OnDocumentTitleChanged;
             view.CoreWebView2.NavigationStarting += OnNavigationStarting;
             view.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
             view.CoreWebView2.Navigate(Program.SetupUrl);
@@ -109,6 +110,12 @@ namespace KidsGalaxySetupHost
                 free.Y + ((free.Height - height) / 2),
                 width,
                 height);
+        }
+
+        /// <summary>The window has the name of the page, in the language of the page.</summary>
+        private void OnDocumentTitleChanged(object? sender, object e)
+        {
+            Text = view.CoreWebView2.DocumentTitle;
         }
 
         private static void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)

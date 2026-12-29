@@ -392,28 +392,14 @@ jobs:
           }
           $setupWindow = Join-Path $program 'host\KidsGalaxySetupHost.exe'
           if (Test-KidsGalaxyWebView2) {
-            $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
             $window = Start-Process -FilePath $setupWindow -PassThru
-            Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
             $title = ''
-            $pages = $null
-            for ($i = 0; $i -lt 40 -and $title -notmatch 'Set up this Kids Galaxy room'; $i++) {
+            for ($i = 0; $i -lt 60 -and $title -notmatch 'Set up this Kids Galaxy room'; $i++) {
               Start-Sleep -Seconds 1
-              try {
-                $pages = Invoke-RestMethod -Uri 'http://127.0.0.1:9333/json/list' -TimeoutSec 2
-                $title = [string]($pages | Where-Object { $_.url -eq 'http://127.0.0.1:8000/setup' }).title
-              }
-              catch {
-                $title = ''
-              }
+              $window.Refresh()
+              $title = if ($window.HasExited) { 'closed' } else { [string]$window.MainWindowTitle }
             }
             if ($title -notmatch 'Set up this Kids Galaxy room') {
-              Write-Output "The window has closed: $($window.HasExited). Its pages: $($pages | ConvertTo-Json -Depth 3 -Compress)"
-              Get-ChildItem -LiteralPath (Split-Path -Parent $setupWindow) -Recurse -File | ForEach-Object { Write-Output $_.FullName }
-              Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | ForEach-Object { Write-Output $_.CommandLine }
-              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-4) } -ErrorAction SilentlyContinue |
-                Where-Object { $_.ProviderName -in @('.NET Runtime', 'Application Error') } |
-                ForEach-Object { Write-Output $_.Message }
               throw "The setup window does not show the wizard: '$title'"
             }
             if (-not (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'KidsGalaxySetup'))) {

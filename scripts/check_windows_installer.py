@@ -549,8 +549,8 @@ def main() -> None:
         fail("Windows installer CI must repair a certs folder with no usable ACEs")
     if "KidsGalaxyHidden.exe" not in workflow:
         fail("Windows installer CI must check the windowless launcher")
-    if "KidsGalaxySetupHost.exe" not in workflow:
-        fail("Windows installer CI must open the setup window")
+    if "KidsGalaxySetupHost.exe" not in workflow or "MainWindowTitle" not in workflow:
+        fail("Windows installer CI must open the setup window and read what it shows")
     if "left-over" not in workflow:
         fail("Windows installer CI must check that no file of an old version stays")
     if "setup-problem.txt" not in workflow:
