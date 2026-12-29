@@ -73,6 +73,10 @@ When Léon decides a version is ready:
 6. Let `publish-windows-installer.yml` attach `KidsGalaxyServer-Setup.exe`
    and `KidsGalaxyServer-Setup.exe.sha256` to the GitHub Release.
 
+Between two versions, every merge to `main` publishes the server image as `latest`, and
+the installer that passed its test in the pre-release `windows-installer`. The download
+link of the README points there.
+
 There is no `release/x.y.z` branch.
 
 ## Normal lifecycle

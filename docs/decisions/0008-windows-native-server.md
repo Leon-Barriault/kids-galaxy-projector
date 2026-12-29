@@ -60,6 +60,8 @@ itself. The wizard can grow from `/setup` without opening a new public door.
    - Phase 4: tray / Start Menu controls, optional WebView2 host, field
      checklist on a real Windows room PC. An upgrade keeps ProgramData.
      A tagged release publishes the setup file and its SHA-256 checksum.
+     Since 2026-12-29 a merge to `main` does the same in the pre-release
+     `windows-installer`, so the README has one download link that never changes.
 
 ## Security posture
 

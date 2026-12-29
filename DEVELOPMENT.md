@@ -91,8 +91,9 @@ repairs a secret folder left with no usable ACEs. The bilingual `/setup` wizard 
 page of that path. Open `http://127.0.0.1:8000/setup` on the same computer.
 Start Menu shortcuts and the tray open the wizard, the wall, and the manager
 page, and they start or stop Houston. An upgrade keeps room data and the
-mTLS cards. A tagged release publishes the setup file and
-`KidsGalaxyServer-Setup.exe.sha256`. Sign the file only when
+mTLS cards. A merge to `main` publishes the tested setup file and
+`KidsGalaxyServer-Setup.exe.sha256` in the pre-release `windows-installer`, and a
+tagged release keeps its own copy. Sign the file only when
 `KIDS_GALAXY_SIGN_PFX` is set. The field checklist is in
 [docs/windows-native-field-checklist.md](docs/windows-native-field-checklist.md).
 The stories live in
