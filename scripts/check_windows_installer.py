@@ -345,9 +345,14 @@ def main() -> None:
     if "Missing $name" not in install and "were not created" not in install:
         fail("install must refuse an incomplete room card")
 
+    if not 0 < install.find("Wait-KidsGalaxyServiceGone") < install.find("-Action 'install'"):
+        fail("install must wait until Windows let go of the old services")
+
     uninstall = read(UNINSTALL)
     if "ProgramData" not in uninstall:
         fail("uninstall must keep room data")
+    if "Wait-KidsGalaxyServiceGone" not in uninstall:
+        fail("uninstall must not end before Windows let go of the services")
 
     stop = read(STOP)
     if "KidsGalaxyGateway" not in stop or "KidsGalaxyHouston" not in stop:

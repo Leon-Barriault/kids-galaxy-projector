@@ -40,6 +40,11 @@ if ((Test-Path -LiteralPath $gatewaySvc) -and $PSCmdlet.ShouldProcess('KidsGalax
 if ((Test-Path -LiteralPath $houstonSvc) -and $PSCmdlet.ShouldProcess('KidsGalaxyHouston', 'Uninstall service')) {
     & $houstonSvc uninstall
 }
+foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+    if (-not (Wait-KidsGalaxyServiceGone -Name $name)) {
+        Write-Warning "Windows still holds the service $name. It is gone after a restart of this computer."
+    }
+}
 
 $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
 & $firewall -Remove

@@ -268,6 +268,29 @@ function Wait-KidsGalaxyStopped {
     return $false
 }
 
+# Windows forgets a service only when nothing uses it any more, and a new one with the
+# same name cannot be installed before that. A service that keeps failing is also started
+# again by Windows, so it is stopped here as often as needed.
+function Wait-KidsGalaxyServiceGone {
+    param(
+        [string]$Name,
+        [int]$Seconds = 30
+    )
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        $service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+        if (-not $service) {
+            return $true
+        }
+        if ($service.Status -ne 'Stopped') {
+            Stop-Service -Name $Name -Force -ErrorAction SilentlyContinue
+        }
+        $service.Dispose()
+        Start-Sleep -Seconds 1
+    }
+    return $false
+}
+
 function Wait-KidsGalaxyProgramIdle {
     param(
         [string]$ProgramRoot = '',

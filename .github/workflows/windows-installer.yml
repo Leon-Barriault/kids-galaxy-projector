@@ -71,6 +71,7 @@ jobs:
         timeout-minutes: 25
         run: |
           $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:GITHUB_WORKSPACE 'scripts\windows\kids-galaxy-houston-common.ps1')
 
           function Wait-KidsGalaxySetupProcess {
             param([string]$Setup, [string]$Log)
@@ -442,14 +443,17 @@ jobs:
           $houstonSvc = Join-Path $program 'service\KidsGalaxyHouston.exe'
           if (Test-Path -LiteralPath $gatewaySvc) { & $gatewaySvc uninstall | Out-Null }
           if (Test-Path -LiteralPath $houstonSvc) { & $houstonSvc uninstall | Out-Null }
+          foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+            # Houston could not start for a while, so Windows may have started it again just now.
+            if (-not (Wait-KidsGalaxyServiceGone -Name $name)) {
+              throw "The leftover recovery check still sees the $name service"
+            }
+          }
           Get-ChildItem -LiteralPath $certDir -Force | Where-Object { $_.Name -ne 'ca.key' } | ForEach-Object {
             Remove-Item -LiteralPath $_.FullName -Recurse -Force
           }
           if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.key'))) {
             Set-Content -LiteralPath (Join-Path $certDir 'ca.key') -Value 'leftover-ca-key' -Encoding ascii
-          }
-          if (Get-Service -Name 'KidsGalaxyHouston' -ErrorAction SilentlyContinue) {
-            throw 'The leftover recovery check still sees the Houston service'
           }
           $recoverLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-recover.log'
           Invoke-KidsGalaxySetup -Setup $setup -Log $recoverLog

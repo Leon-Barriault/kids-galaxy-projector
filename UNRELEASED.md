@@ -253,6 +253,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   the room.
 - After an update, an Ubuntu room uses the new rules of the tablet door at once, and not
   only after a restart of the computer.
+- Setup on Windows waits until Windows let go of the old services. Installing again over a
+  Houston that kept failing could stop halfway.
 - **The native Windows installer works on a clean PC.** Houston 0.3.3 ships a
   reviewed `openssl.cnf` and points every OpenSSL call at that file. A PC
   without Git or a system OpenSSL config can create the room cards. A failed
