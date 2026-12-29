@@ -19,6 +19,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import com.kidsgalaxy.look.GalaxyTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,7 +59,11 @@ class EnrollmentFlowTest {
                 }
         }
 
-    private fun show(role: String = "kid") {
+    private fun show(
+        role: String = "kid",
+        removed: Boolean = false,
+        onKeep: (() -> Unit)? = null,
+    ) {
         screen.lifecycle.currentState = Lifecycle.State.RESUMED
         composeRule.setContent {
             CompositionLocalProvider(
@@ -68,6 +73,8 @@ class EnrollmentFlowTest {
                 GalaxyTheme {
                     TabletEnrollmentFlow(
                         expectedRole = role,
+                        removed = removed,
+                        onKeep = onKeep,
                         onLinked = {},
                         scanner = { onCancel, onCode ->
                             cancel = onCancel
@@ -127,5 +134,27 @@ class EnrollmentFlowTest {
         application.grantPermissions(Manifest.permission.CAMERA)
         screen.lifecycle.currentState = Lifecycle.State.RESUMED
         see("the camera looks")
+    }
+
+    @Test
+    fun `a linked tablet keeps its link when nobody allows the camera`() {
+        var isKept = false
+        application.denyPermissions(Manifest.permission.CAMERA)
+        show(onKeep = { isKept = true })
+        press("Allow the camera")
+        see("Allow the camera in the tablet settings.")
+        press("Cancel")
+        assertTrue(isKept)
+    }
+
+    @Test
+    fun `a removed tablet is not asked whether to replace the link that it lost`() {
+        EnrollmentStore(ApplicationProvider.getApplicationContext()).save("card", "room", "signer")
+        application.grantPermissions(Manifest.permission.CAMERA)
+        show(removed = true)
+        press("Link again (adult)")
+        readCode("KG1|10.0.0.9|8443|${"ab".repeat(32)}|kid|token-value-123456")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("This tablet is already linked.").assertDoesNotExist()
     }
 }

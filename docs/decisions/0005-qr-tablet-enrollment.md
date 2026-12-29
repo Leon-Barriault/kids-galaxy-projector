@@ -37,8 +37,17 @@ the galaxy computer and must never be mounted into the FastAPI container.
    remove itself.
 9. Existing per-tablet `.p12` cards keep working. Their serials join the
    same revocable inventory.
+10. Both layers of revocation answer 403, also for a card that is too old
+    (added 2026-12-29). nginx alone answers 400, which no app understands. The
+    tablet then says that it is no longer linked and shows how to link it
+    again. When the room itself cannot check cards, because of a wrong date or
+    an old cancel list, nginx answers 503: a new link would not help.
 
 ## Consequences
 
 QR pairing removes USB for room association. Locked Android kiosk mode still
 needs a factory reset and USB through `provision_kid_tablet.sh`.
+
+A locked kid tablet refuses every permission that is asked for later. The app
+gives itself the camera, because a tablet that is no longer linked has no other
+way back.

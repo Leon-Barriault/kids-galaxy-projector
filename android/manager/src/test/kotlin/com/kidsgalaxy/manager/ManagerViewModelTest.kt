@@ -97,6 +97,21 @@ class ManagerViewModelTest {
         }
 
     @Test
+    fun `a tablet that was removed knows it from the next look`() =
+        runTest(dispatcher) {
+            viewModel.look()
+            assertFalse(state.isRefused)
+
+            api.listCode = 503
+            viewModel.look()
+            assertFalse("the room has a problem, not this tablet", state.isRefused)
+
+            api.listCode = 403
+            viewModel.look()
+            assertTrue(state.isRefused)
+        }
+
+    @Test
     fun `an answer from before a removal does not bring the planet back`() =
         runTest(dispatcher) {
             viewModel.look()

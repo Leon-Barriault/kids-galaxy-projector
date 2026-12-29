@@ -20,18 +20,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kidsgalaxy.connection.GalaxyAutoReconnect
 import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
+import com.kidsgalaxy.connection.LinkedTablet
 import com.kidsgalaxy.connection.MutualTls
 import com.kidsgalaxy.connection.SessionClient
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
 import com.kidsgalaxy.connection.SharedPreferencesUiLanguageStore
-import com.kidsgalaxy.connection.TabletEnrollmentFlow
 import com.kidsgalaxy.connection.withUiLanguage
 import com.kidsgalaxy.look.GalaxyTheme
 import com.kidsgalaxy.manager.data.ApiFactory
 import com.kidsgalaxy.manager.ui.ManagerTools
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import java.net.URI
 
 /** As often as the manager page on the computer looks. */
@@ -76,42 +75,46 @@ class MainActivity : ComponentActivity() {
             onUpdated = useGalaxy,
         )
 
-        val needsEnrollment = BuildConfig.USE_MTLS && !MutualTls.hasIdentity(this, "manager.p12")
-        var enrolled by remember { mutableStateOf(!needsEnrollment) }
-        var removed by remember { mutableStateOf(false) }
-        LaunchedEffect(enrolled, galaxy.baseUrl) {
-            if (enrolled && BuildConfig.USE_MTLS) {
-                removed = withContext(Dispatchers.IO) { SessionClient.isRemoved(httpClient, galaxy.baseUrl) }
+        val hasCard = remember { !BuildConfig.USE_MTLS || MutualTls.hasIdentity(this, "manager.p12") }
+        LinkedTablet(
+            expectedRole = "manager",
+            hasCard = hasCard,
+            baseUrl = galaxy.baseUrl,
+            isRemoved = { BuildConfig.USE_MTLS && SessionClient.isRemoved(httpClient, galaxy.baseUrl) },
+            onLinked = ::startWithTheNewCard,
+        ) { link ->
+            Tools(
+                galaxy = galaxy,
+                onConfigureGalaxy = { isPickingGalaxy = true },
+                onRefused = link.onRefused,
+            )
+
+            if (isPickingGalaxy) {
+                GalaxyPickerDialog(
+                    current = galaxy,
+                    fallbackScheme = fallbackScheme,
+                    httpClient = httpClient,
+                    title = stringResource(R.string.choose_managed_galaxy),
+                    confirmAddressLabel = stringResource(R.string.manage_this_address),
+                    onSelect = { target ->
+                        useGalaxy(target)
+                        isPickingGalaxy = false
+                    },
+                    onDismiss = { isPickingGalaxy = false },
+                    onLinkAgain =
+                        {
+                            isPickingGalaxy = false
+                            link.onLinkAgain()
+                        }.takeIf { BuildConfig.USE_MTLS },
+                )
             }
         }
-        if (!enrolled || removed) {
-            TabletEnrollmentFlow(
-                expectedRole = "manager",
-                removed = removed,
-                onLinked = {
-                    enrolled = true
-                    removed = false
-                    recreate()
-                },
-            )
-        } else {
-            Tools(galaxy, onConfigureGalaxy = { isPickingGalaxy = true })
-        }
+    }
 
-        if (isPickingGalaxy) {
-            GalaxyPickerDialog(
-                current = galaxy,
-                fallbackScheme = fallbackScheme,
-                httpClient = httpClient,
-                title = stringResource(R.string.choose_managed_galaxy),
-                confirmAddressLabel = stringResource(R.string.manage_this_address),
-                onSelect = { target ->
-                    useGalaxy(target)
-                    isPickingGalaxy = false
-                },
-                onDismiss = { isPickingGalaxy = false },
-            )
-        }
+    /** The tools still hold the former card, so they start again as well. */
+    private fun startWithTheNewCard() {
+        viewModelStore.clear()
+        recreate()
     }
 
     /** The tools for one galaxy. They look at the room by themselves while someone can see them. */
@@ -119,6 +122,7 @@ class MainActivity : ComponentActivity() {
     private fun Tools(
         galaxy: GalaxyTarget,
         onConfigureGalaxy: () -> Unit,
+        onRefused: () -> Unit,
     ) {
         val languageStore = remember { SharedPreferencesUiLanguageStore(this) }
         val language = remember { languageStore.load() }
@@ -140,6 +144,10 @@ class MainActivity : ComponentActivity() {
                     delay(LOOK_EVERY_MILLIS)
                 }
             }
+        }
+        LaunchedEffect(managerViewModel) {
+            managerViewModel.uiState.first { it.isRefused }
+            onRefused()
         }
         ManagerTools(
             viewModel = managerViewModel,

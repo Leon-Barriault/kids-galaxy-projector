@@ -180,6 +180,11 @@ try {
         if (Get-Service -Name 'KidsGalaxyGateway' -ErrorAction SilentlyContinue) {
             Invoke-KidsGalaxyWinSw -ServiceExe $gatewaySvc -Action 'uninstall'
         }
+        foreach ($name in @('KidsGalaxyHouston', 'KidsGalaxyGateway')) {
+            if (-not (Wait-KidsGalaxyServiceGone -Name $name)) {
+                throw "Windows still holds the old service $name. Restart this computer, then run setup again."
+            }
+        }
 
         Invoke-KidsGalaxyWinSw -ServiceExe $houstonSvc -Action 'install'
         Invoke-KidsGalaxyWinSw -ServiceExe $gatewaySvc -Action 'install'

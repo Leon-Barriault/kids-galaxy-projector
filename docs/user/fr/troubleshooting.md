@@ -212,6 +212,51 @@ bash scripts/setup_room.sh
 > N’utilisez pas le Wi-Fi de la garderie.
 > Le point d’accès Windows est seulement un secours, et son adresse est `192.168.137.1`.
 
+<!-- problem: not-linked -->
+
+## Une tablette n’est plus associée, ou vient d’une autre salle
+
+**Vous voyez.** `Cette tablette n’est plus associée`, ou une tablette qu’une autre salle utilisait.
+
+<!-- step: not-linked-code -->
+
+1. Faites un code pour la tablette.
+   Sur une tablette de gestion, ou sur la page de gestion du PC, choisissez Tablettes.
+   Choisissez Réassocier à côté du nom de la tablette.
+   Si ce bouton n’existe pas, choisissez Ajouter une tablette et utilisez seulement la troisième étape.
+   Faites la même chose pour une tablette d’une autre salle.
+
+   **Ce que vous devez voir.** Un code QR, et le temps qui reste.
+
+   **Sinon.** Si aucune tablette de gestion n’est associée, ouvrez `http://127.0.0.1:8000/setup` sur le PC et choisissez Jumeler une tablette.
+
+<!-- step: not-linked-scan -->
+
+2. Sur la tablette qui n’est plus associée, touchez Réassocier (adulte), puis scannez le code.
+   Sur une tablette de gestion, le bouton est Scanner le code QR.
+
+   **Ce que vous devez voir.** Les mots `Tablette associée !`
+
+   **Sinon.** Chaque code ne sert qu’une fois, et seulement quelques minutes. Faites-en un nouveau.
+
+<!-- step: not-linked-other-room -->
+
+3. Sur une tablette d’une autre salle, ouvrez la liste des systèmes.
+   Dans l’application de dessin, maintenez le nom de la galaxie. Répondez à la question de nombres, puis touchez Changer la galaxie.
+   Dans l’application de gestion, touchez le nom du système.
+   Touchez Scanner le code QR de la salle, scannez le code, puis touchez Remplacer.
+
+   **Ce que vous devez voir.** Les mots `Tablette associée !` La tablette appartient maintenant à cette salle seulement.
+
+   **Sinon.** Si ce bouton n’existe pas, la tablette a une application plus ancienne. Installez d’abord la nouvelle.
+
+<!-- fix: not-linked -->
+
+> **Si cela ne fonctionne pas**
+>
+> Vérifiez la date et l’heure du PC et de la tablette.
+> Lancez `bash scripts/check_room.sh`. Le script dit quand la liste d’annulation est trop vieille.
+
 <!-- problem: stuck-lock -->
 
 ## La tablette enfant est bloquée en mode verrouillé

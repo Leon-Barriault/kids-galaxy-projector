@@ -772,6 +772,7 @@ bash scripts/production_certs.sh list
    The check also says when a tablet card is about to end.
    A manager tablet linked with a QR code has one year. A kid tablet has two.
    Link that tablet again before the date.
+   After the date, the tablet itself says that it is no longer linked.
 
    **What you should see.** The room check says the address card is in date.
 

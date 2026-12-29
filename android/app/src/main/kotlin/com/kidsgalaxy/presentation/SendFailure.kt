@@ -15,6 +15,9 @@ sealed interface SendFailure {
 
     data object Server : SendFailure
 
+    /** The room does not know this tablet any more. An adult has to link it again. */
+    data object NotLinked : SendFailure
+
     data class Rejected(
         val statusCode: Int,
     ) : SendFailure

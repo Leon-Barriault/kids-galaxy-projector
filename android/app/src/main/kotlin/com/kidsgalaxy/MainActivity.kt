@@ -15,10 +15,11 @@ import androidx.compose.ui.res.stringResource
 import com.kidsgalaxy.connection.GalaxyAutoReconnect
 import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
+import com.kidsgalaxy.connection.LinkedTablet
 import com.kidsgalaxy.connection.MutualTls
+import com.kidsgalaxy.connection.SessionClient
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
 import com.kidsgalaxy.connection.SharedPreferencesUiLanguageStore
-import com.kidsgalaxy.connection.TabletEnrollmentFlow
 import com.kidsgalaxy.connection.withUiLanguage
 import com.kidsgalaxy.data.remote.ApiClient
 import com.kidsgalaxy.kiosk.KioskEnforcer
@@ -65,33 +66,17 @@ class MainActivity : ComponentActivity() {
                     },
                 )
 
-                val needsEnrollment =
-                    BuildConfig.USE_MTLS &&
-                        !MutualTls.hasIdentity(this, "client.p12")
-                var enrolled by remember { mutableStateOf(!needsEnrollment) }
-                var removed by remember { mutableStateOf(false) }
-                androidx.compose.runtime.LaunchedEffect(enrolled, selectedGalaxy.baseUrl) {
-                    if (enrolled && BuildConfig.USE_MTLS) {
-                        removed =
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                com.kidsgalaxy.connection.SessionClient.isRemoved(
-                                    reconnectClient,
-                                    selectedGalaxy.baseUrl,
-                                )
-                            }
-                    }
-                }
-                if (!enrolled || removed) {
-                    TabletEnrollmentFlow(
-                        expectedRole = "kid",
-                        removed = removed,
-                        onLinked = {
-                            enrolled = true
-                            removed = false
-                            recreate()
-                        },
-                    )
-                } else {
+                val hasCard =
+                    remember { !BuildConfig.USE_MTLS || MutualTls.hasIdentity(this, "client.p12") }
+                LinkedTablet(
+                    expectedRole = "kid",
+                    hasCard = hasCard,
+                    baseUrl = selectedGalaxy.baseUrl,
+                    isRemoved = {
+                        BuildConfig.USE_MTLS && SessionClient.isRemoved(reconnectClient, selectedGalaxy.baseUrl)
+                    },
+                    onLinked = ::startWithTheNewCard,
+                ) { link ->
                     PlanetDrawerScreen(
                         galaxy = selectedGalaxy,
                         language = language,
@@ -100,27 +85,39 @@ class MainActivity : ComponentActivity() {
                             languageStore.save(language.toggled())
                             recreate()
                         },
+                        onNotLinked = link.onRefused,
                     )
-                }
 
-                if (showGalaxyPicker) {
-                    val pickerClient = remember { ApiClient.httpClient(this) }
-                    GalaxyPickerDialog(
-                        current = selectedGalaxy,
-                        fallbackScheme = fallbackScheme,
-                        httpClient = pickerClient,
-                        title = stringResource(R.string.choose_galaxy),
-                        confirmAddressLabel = stringResource(R.string.use_this_address),
-                        onSelect = { target ->
-                            store.save(target)
-                            selectedGalaxy = target
-                            showGalaxyPicker = false
-                        },
-                        onDismiss = { showGalaxyPicker = false },
-                    )
+                    if (showGalaxyPicker) {
+                        val pickerClient = remember { ApiClient.httpClient(this) }
+                        GalaxyPickerDialog(
+                            current = selectedGalaxy,
+                            fallbackScheme = fallbackScheme,
+                            httpClient = pickerClient,
+                            title = stringResource(R.string.choose_galaxy),
+                            confirmAddressLabel = stringResource(R.string.use_this_address),
+                            onSelect = { target ->
+                                store.save(target)
+                                selectedGalaxy = target
+                                showGalaxyPicker = false
+                            },
+                            onDismiss = { showGalaxyPicker = false },
+                            onLinkAgain =
+                                {
+                                    showGalaxyPicker = false
+                                    link.onLinkAgain()
+                                }.takeIf { BuildConfig.USE_MTLS },
+                        )
+                    }
                 }
             }
         }
+    }
+
+    /** The drawing screen still holds the former card, so it starts again as well. */
+    private fun startWithTheNewCard() {
+        viewModelStore.clear()
+        recreate()
     }
 
     override fun onResume() {

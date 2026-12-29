@@ -1,10 +1,12 @@
 package com.kidsgalaxy.kiosk
 
+import android.Manifest
 import android.app.Activity
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.view.WindowCompat
@@ -24,6 +26,7 @@ internal object KioskEnforcer {
         if (!policy.isDeviceOwnerApp(activity.packageName)) return
         val admin = ComponentName(activity, DeviceAdminReceiver::class.java)
         applyRestrictions(policy, admin)
+        allowCameraForCodes(policy, admin, activity)
         hideStoresAndBrowsers(policy, admin)
         pinHome(policy, admin, activity)
         disableShadeAndKeyguard(policy, admin)
@@ -51,6 +54,31 @@ internal object KioskEnforcer {
                 Log.w(TAG, "Restriction was rejected: $restriction", error)
             }
         }
+    }
+
+    /**
+     * The policy above also refuses the camera to this app, and the settings stay closed. Nobody could
+     * link a locked tablet again, because its code needs the camera. This is asked only when it is
+     * needed: Android lets the app wait for the answer.
+     */
+    private fun allowCameraForCodes(
+        policy: DevicePolicyManager,
+        admin: ComponentName,
+        activity: Activity,
+    ) {
+        if (activity.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) return
+        val isAllowed =
+            try {
+                policy.setPermissionGrantState(
+                    admin,
+                    activity.packageName,
+                    Manifest.permission.CAMERA,
+                    DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED,
+                )
+            } catch (_: SecurityException) {
+                false
+            }
+        if (!isAllowed) Log.w(TAG, "Android did not allow the camera for the codes")
     }
 
     private fun hideStoresAndBrowsers(

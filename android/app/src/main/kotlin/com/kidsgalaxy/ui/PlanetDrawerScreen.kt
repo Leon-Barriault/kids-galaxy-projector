@@ -13,6 +13,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -42,6 +43,7 @@ fun PlanetDrawerScreen(
     language: UiLanguage,
     onConfigureGalaxy: () -> Unit,
     onToggleLanguage: () -> Unit,
+    onNotLinked: () -> Unit,
     viewModel: DrawingViewModel =
         viewModel(
             key = "drawing:${galaxy.baseUrl}",
@@ -125,7 +127,10 @@ fun PlanetDrawerScreen(
         }
     }
 
-    state.error?.let { failure -> FailureDialog(failure, onDismiss = viewModel::clearError) }
+    state.error?.let { failure ->
+        LaunchedEffect(failure) { if (failure == SendFailure.NotLinked) onNotLinked() }
+        wordsFor(failure)?.let { words -> FailureDialog(words, onDismiss = viewModel::clearError) }
+    }
 
     adultGate?.let { gate ->
         AdultGateDialog(
@@ -146,20 +151,24 @@ fun PlanetDrawerScreen(
     }
 }
 
+/** What the child reads, or null when the way to link the tablet again takes the whole screen. */
+@Composable
+private fun wordsFor(failure: SendFailure): String? =
+    when (failure) {
+        SendFailure.NothingDrawn -> stringResource(R.string.error_draw_first)
+        SendFailure.RateLimited -> stringResource(R.string.error_rate_limited)
+        SendFailure.InvalidPlanet -> stringResource(R.string.error_invalid_planet)
+        SendFailure.Server -> stringResource(R.string.error_server_hiccup)
+        SendFailure.NotLinked -> null
+        is SendFailure.Rejected -> stringResource(R.string.error_send_code, failure.statusCode)
+        SendFailure.Unreachable -> stringResource(R.string.error_wifi)
+    }
+
 @Composable
 private fun FailureDialog(
-    failure: SendFailure,
+    words: String,
     onDismiss: () -> Unit,
 ) {
-    val words =
-        when (failure) {
-            SendFailure.NothingDrawn -> stringResource(R.string.error_draw_first)
-            SendFailure.RateLimited -> stringResource(R.string.error_rate_limited)
-            SendFailure.InvalidPlanet -> stringResource(R.string.error_invalid_planet)
-            SendFailure.Server -> stringResource(R.string.error_server_hiccup)
-            is SendFailure.Rejected -> stringResource(R.string.error_send_code, failure.statusCode)
-            SendFailure.Unreachable -> stringResource(R.string.error_wifi)
-        }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.oops)) },

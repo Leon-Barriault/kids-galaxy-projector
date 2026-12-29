@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.kidsgalaxy.domain.model.PlanetStyle
+import com.kidsgalaxy.domain.repository.UploadRejectedException
 import com.kidsgalaxy.presentation.DrawingViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -67,8 +68,23 @@ class LaunchTest {
         assertTrue("the painting stays", !viewModel.uiState.value.drawing.isEmpty)
     }
 
-    private fun finishPlanet(name: String): DrawingViewModel {
-        val viewModel = composeRule.showKidTablet(wall)
+    @Test
+    fun `when the room does not know the tablet any more, an adult has to link it`() {
+        var isNotLinked = false
+        finishPlanet(name = "", onNotLinked = { isNotLinked = true })
+        composeRule.onNodeWithTag(KidTestTags.LAUNCH).performClick()
+
+        wall.answer.complete(Result.failure(UploadRejectedException(403)))
+        composeRule.waitForIdle()
+        assertTrue(isNotLinked)
+        composeRule.onNodeWithText("Oops!").assertDoesNotExist()
+    }
+
+    private fun finishPlanet(
+        name: String,
+        onNotLinked: () -> Unit = {},
+    ): DrawingViewModel {
+        val viewModel = composeRule.showKidTablet(wall, onNotLinked = onNotLinked)
         composeRule.onNodeWithTag(KidTestTags.STYLE_NEXT).performClick()
         composeRule.onNodeWithTag(KidTestTags.DRAW_NEXT).assertIsNotEnabled()
         if (name.isNotEmpty()) composeRule.onNodeWithTag(KidTestTags.NAME_FIELD).performTextInput(name)
