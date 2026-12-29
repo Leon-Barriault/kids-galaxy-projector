@@ -328,6 +328,7 @@ update_goes_in() {
   touch "$FAKE/internet"
   update --version v2
   [[ -f "$room/VERSION" ]] || fail "The new files are not here."
+  grep -q ' up .*--force-recreate' "$FAKE/calls" || fail "The tablet door kept its old rules."
   signer_answers || fail "The signer does not answer after the update."
 }
 

@@ -110,9 +110,11 @@ fi
 # shellcheck source=SCRIPTDIR/lib/enroll.sh
 source "$ROOT/scripts/lib/enroll.sh"
 ensure_enrollment_runtime
+# The tablet door reads its rules only when it starts. Docker would leave it running,
+# because it does not see that the file with the rules is a new one.
 # A program that does not start is caught by the check below, which puts the
 # previous one back.
-compose up -d --no-build --remove-orphans || true
+compose up -d --no-build --force-recreate --remove-orphans || true
 
 if ! bash "$ROOT/scripts/check_room.sh"; then
   echo "The new program did not answer. Putting the previous one back."
