@@ -1,6 +1,7 @@
+import { AddTablet } from '../manager/AddTablet.js';
 import { h } from '../manager/dom.js';
 import { Refused } from '../manager/RoomServer.js';
-import { kindButtons, TabletCode } from '../manager/TabletCode.js';
+import { kindButtons } from '../manager/TabletCode.js';
 
 const COMMAND = 'bash scripts/enroll_tablet.sh --role manager';
 const STEPS = ['language', 'network', 'manager', 'kids', 'ready'];
@@ -39,8 +40,8 @@ export class SetupScreen {
     this.languageButton = languageButton;
     /** @type {any} */
     this.status = null;
-    /** @type {TabletCode | null} */
-    this.code = null;
+    /** The steps for a new tablet. @type {AddTablet | null} */
+    this.adding = null;
     this.news = '';
     this.newsIsBad = false;
     this.busy = false;
@@ -58,7 +59,7 @@ export class SetupScreen {
     );
     this.zoneField = /** @type {HTMLSelectElement} */ (h('select', { id: 'setup-timezone' }));
     this.element = h('main', { class: 'pin-screen setup' });
-    this.timer = setInterval(() => this.code?.tick(), 500);
+    this.timer = setInterval(() => this.adding?.tick(), 500);
     this.translate();
   }
 
@@ -73,11 +74,13 @@ export class SetupScreen {
     if (status?.language && status.language !== this.words.language) {
       this.words.language = status.language;
     }
-    if (JSON.stringify(before) === JSON.stringify(status)) return;
-    if (this.code && status.tablets_linked > (before?.tablets_linked ?? 0)) {
-      this.code = null;
+    const arrived = this.adding && status.tablets_linked > (before?.tablets_linked ?? 0);
+    if (arrived) {
+      this.#stopAdding();
       this.#tell('setupDone');
     }
+    void this.#lookAgain();
+    if (JSON.stringify(before) === JSON.stringify(status)) return;
     this.translate();
   }
 
@@ -91,7 +94,7 @@ export class SetupScreen {
     const active = document.activeElement;
     this.element.replaceChildren(
       h('div', { class: 'pin-corner' }, this.languageButton()),
-      ...(this.code ? [h('div', { class: 'setup-code' }, ...this.code.draw())] : this.#page()),
+      ...(this.adding ? [this.#addView()] : this.#page()),
     );
     if (typing && active instanceof HTMLElement) active.focus();
   }
@@ -291,7 +294,7 @@ export class SetupScreen {
     return [
       h('label', { for: 'setup-code' }, words.say('setupTypeCode')),
       this.field,
-      kindButtons(words, roles, (role) => this.#newCode(role)),
+      kindButtons(words, roles, (role) => this.#add(role)),
     ];
   }
 
@@ -345,19 +348,51 @@ export class SetupScreen {
     }
   }
 
-  async #newCode(role) {
+  /** The setup code opens the steps. A wrong one is refused by the first question. */
+  async #add(role) {
     if (this.busy) return;
     this.busy = true;
+    const { linkCode, sharing } = this.server.withSetupCode(this.field.value);
+    const adding = new AddTablet({
+      words: this.words,
+      sharing,
+      roles: [role],
+      linkCode,
+      redraw: () => this.translate(),
+      complain: (sentence) => this.#complain(sentence),
+    });
     try {
-      const minted = await this.server.firstLinkCode(role, this.field.value);
+      await adding.look();
       this.#tell('');
-      this.code = new TabletCode({ words: this.words, role, minted, buttons: () => this.#codeButtons(role) });
+      this.adding = adding;
     } catch (error) {
-      this.code = null;
       this.#tell(this.#reason(error), true);
     } finally {
       this.busy = false;
     }
+    this.translate();
+  }
+
+  /** The room may get its app file or its Wi-Fi while this page is open. */
+  async #lookAgain() {
+    try {
+      await this.adding?.look();
+    } catch (error) {
+      if (!(error instanceof Refused)) return;
+      // The setup code works for a quarter of an hour.
+      this.#stopAdding();
+      this.#tell(this.#reason(error), true);
+      this.translate();
+    }
+  }
+
+  #stopAdding() {
+    this.adding?.close();
+    this.adding = null;
+  }
+
+  #complain(sentence) {
+    this.#tell(sentence, true);
     this.translate();
   }
 
@@ -366,14 +401,26 @@ export class SetupScreen {
     return error.status === 403 ? 'setupWrongCode' : error.detail || 'qrFailed';
   }
 
-  #codeButtons(role) {
-    const button = (word, look, onclick) => h('button', { type: 'button', class: look, onclick }, this.words.say(word));
-    return [
-      button('qrNew', 'main', () => this.#newCode(role)),
-      button('cancel', 'quiet', () => {
-        this.code = null;
-        this.translate();
-      }),
-    ];
+  #addView() {
+    const { words } = this;
+    return h(
+      'div',
+      { class: 'setup-code adding' },
+      ...this.adding.draw(),
+      h('p', { class: 'complaint', role: 'status' }, this.newsIsBad && this.news ? words.say(this.news) : ''),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'quiet',
+          onclick: () => {
+            this.#stopAdding();
+            this.#tell('');
+            this.translate();
+          },
+        },
+        words.say('setupBack'),
+      ),
+    );
   }
 }
