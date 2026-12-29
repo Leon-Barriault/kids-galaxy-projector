@@ -1,5 +1,7 @@
 """The setup wizard stays on the room computer and keeps its guards."""
 
+from datetime import UTC, datetime
+
 from fastapi.testclient import TestClient
 
 from app.config import Settings
@@ -76,6 +78,26 @@ def test_wizard_rejects_an_unknown_timezone(tmp_path):
     client = browser(_app(tmp_path))
     bad = {**SAVE, "timezone": "Mars/Olympus"}
     assert client.post("/api/setup/wizard", json=bad).status_code == 400
+
+
+def test_a_tablet_sees_the_name_that_was_typed_here(tmp_path):
+    client = browser(_app(tmp_path))
+    assert client.get("/api/galaxy").json()["name"] == "Kids Galaxy"
+    client.post("/api/setup/wizard", json=SAVE)
+    assert client.get("/api/galaxy").json()["name"] == "Salle Nord"
+    # A restart of the computer does not bring the old name back.
+    assert browser(_app(tmp_path)).get("/api/galaxy").json()["name"] == "Salle Nord"
+
+
+def test_the_holidays_follow_the_time_zone_that_was_chosen_here(tmp_path, monkeypatch):
+    late_on_halloween = datetime(2026, 11, 2, 3, 30, tzinfo=UTC)
+    monkeypatch.setattr("app.infrastructure.clock.utc_now", lambda: late_on_halloween)
+    client = browser(_app(tmp_path))
+    # In Toronto it is still November 1, the last day of the Halloween sky.
+    client.post("/api/setup/wizard", json=SAVE)
+    assert client.get("/api/behavior").json()["effective"]["theme"] == "halloween"
+    client.post("/api/setup/wizard", json={**SAVE, "timezone": "UTC"})
+    assert client.get("/api/behavior").json()["effective"]["theme"] == "default"
 
 
 def test_home_wifi_choice_does_not_turn_roles_off(tmp_path):

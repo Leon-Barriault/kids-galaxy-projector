@@ -37,6 +37,11 @@ def test_timezone_must_be_on_the_list():
         parse_timezone("Mars/Olympus")
 
 
+def test_every_province_finds_its_time_zone():
+    """Saskatchewan does not change its clocks, so no neighbour can stand in for it."""
+    assert parse_timezone("America/Regina") == "America/Regina"
+
+
 def test_steps_move_forward_and_back():
     assert next_step(WizardStep.LANGUAGE) is WizardStep.NETWORK
     assert previous_step(WizardStep.NETWORK) is WizardStep.LANGUAGE
@@ -54,16 +59,24 @@ def test_tablet_url_prefers_the_lan_address():
     assert tablet_join_url(facts) == "https://192.168.0.52:8443"
 
 
-def test_home_wifi_on_a_secure_room_keeps_a_hint():
-    choices = SetupChoices(network_mode=NetworkMode.HOME_WIFI, step=WizardStep.NETWORK)
-    hints = hint_keys(
+def _hints(**changes):
+    choices = SetupChoices(**changes)
+    return hint_keys(
         choices,
         NetworkFacts("192.168.0.52", True, ("kids-galaxy.local",), 8443, "https"),
         FirewallFacts(FirewallStatus.PRIVATE_READY, "setupFirewallReady"),
         CertificateFacts(CertificateState.VALID, "2027-01-01"),
-        LiveRoomFacts(True, False, 0, 0, 0, False, True, True),
+        LiveRoomFacts(False, False, 0, 0, 0, False, True, True),
     )
-    assert "setupHintHomeWifiKeptSecure" in hints
+
+
+def test_home_wifi_is_as_safe_as_a_router_and_needs_no_warning():
+    assert _hints(network_mode=NetworkMode.HOME_WIFI, step=WizardStep.NETWORK) == ()
+
+
+def test_a_closed_pairing_is_explained_on_the_card_and_not_twice():
+    assert _hints(step=WizardStep.MANAGER) == ()
+    assert _hints(step=WizardStep.KIDS) == ("setupHintNeedManager",)
 
 
 def test_choices_reject_unknown_language():

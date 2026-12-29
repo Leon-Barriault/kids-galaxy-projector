@@ -1,8 +1,12 @@
 """The wizard use case saves choices and reports live room facts."""
 
+from dataclasses import replace
+
+from app.application.room_identity import RoomIdentity
 from app.application.setup_wizard import SetupWizard, live_room_facts
 from app.domain.behavior import GalaxyBehaviorSettings, ProjectorLanguage
 from app.domain.certificate_validity import CertificateValidity
+from app.domain.galaxy import Galaxy
 from app.domain.setup_wizard import (
     FirewallFacts,
     FirewallStatus,
@@ -15,7 +19,7 @@ from app.domain.setup_wizard import (
 
 class MemoryStore:
     def __init__(self):
-        self.choices = SetupChoices()
+        self.choices = None
 
     def load(self):
         return self.choices
@@ -62,7 +66,7 @@ class Publisher:
         self.event = event
 
 
-def _wizard():
+def _wizard(installed_name="Kids Galaxy", timezone="America/Toronto"):
     from app.application.behavior_use_cases import (
         GetGalaxyBehaviorUseCase,
         UpdateGalaxyBehaviorUseCase,
@@ -81,6 +85,8 @@ def _wizard():
         GetGalaxyBehaviorUseCase(repo, clock, resolver),
         UpdateGalaxyBehaviorUseCase(repo, Publisher(), clock, resolver),
         lambda: live_room_facts(enrollment=None, health=None, certificates_required=True),
+        identity=RoomIdentity(store, Galaxy(name=installed_name)),
+        first_timezone=timezone,
         certificate_expiry=lambda: "2027-06-01",
     )
     return wizard, store, repo
@@ -116,3 +122,44 @@ def test_save_writes_language_and_calm_sky():
     assert store.load().system_name == "Salle Nord"
     assert repo.settings.projector_language is ProjectorLanguage.FRENCH
     assert repo.settings.calm_mode is False
+
+
+def test_a_new_room_suggests_what_this_computer_already_knows():
+    wizard, _, _ = _wizard(installed_name="Salle des Lucioles", timezone="America/Vancouver")
+    status = wizard.status()
+    assert status["system_name"] == "Salle des Lucioles"
+    assert status["timezone"] == "America/Vancouver"
+    assert "America/Regina" in status["timezones"]
+
+
+def test_a_later_visit_leaves_the_wall_as_the_manager_tablet_set_it():
+    """Somebody opens the page again to link one more tablet, and only presses Back."""
+    wizard, store, repo = _wizard()
+    wizard.save(SetupChoices(step=WizardStep.READY, finished=True, calm_sky=True))
+    repo.settings = replace(
+        repo.settings, calm_mode=False, projector_language=ProjectorLanguage.FRENCH
+    )
+
+    page = wizard.status()
+    assert page["calm_sky"] is False
+    wizard.save(replace(store.load(), step=WizardStep.KIDS, calm_sky=page["calm_sky"]))
+
+    assert repo.settings.calm_mode is False
+    assert repo.settings.projector_language is ProjectorLanguage.FRENCH
+
+
+def test_saving_keeps_the_settings_that_are_not_on_this_page():
+    wizard, _, repo = _wizard()
+    repo.settings = replace(repo.settings, newest_name_seconds=5, comets_enabled=True)
+    wizard.save(SetupChoices(calm_sky=False))
+    assert repo.settings.calm_mode is False
+    assert repo.settings.newest_name_seconds == 5
+    assert repo.settings.comets_enabled is True
+
+
+def test_the_first_save_gives_the_wall_the_language_of_the_page():
+    wizard, _, repo = _wizard()
+    wizard._room_language = lambda: "fr"
+    page = wizard.status()
+    wizard.save(SetupChoices(language=page["language"], step=WizardStep.NETWORK))
+    assert repo.settings.projector_language is ProjectorLanguage.FRENCH

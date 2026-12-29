@@ -7,29 +7,92 @@ safe: they report a status the page can explain, and they never raise.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import subprocess
+import threading
+import time
 from collections.abc import Callable
+from pathlib import Path
 
-from app.domain.galaxy import GALAXY_MDNS_ALIAS, GALAXY_MDNS_HOSTNAME
+from app.domain.certificate_validity import CertificateValidity
+from app.domain.galaxy import GALAXY_MDNS_HOSTNAME
 from app.domain.setup_wizard import FirewallFacts, FirewallStatus, NetworkFacts
+from app.infrastructure.certificate_validity import (
+    CertificateValidityReport,
+    inspect_room_certificates,
+)
 from app.infrastructure.lan_address import lan_address
-from app.ports import FirewallProbe, NetworkProbe
+from app.ports import CertificateInspector, FirewallProbe, NetworkProbe
+
+logger = logging.getLogger("kids-galaxy")
 
 FIREWALL_RULE_NAMES = ("KidsGalaxy-TabletDoor", "KidsGalaxy-FindRoom")
 _QUERY_TIMEOUT_SECONDS = 8
+#: The page asks every two seconds. Windows takes about as long to tell about its firewall.
+_FIREWALL_FRESH_SECONDS = 15.0
+_CARDS_FRESH_SECONDS = 60.0
+
+
+def _in_a_thread(work: Callable[[], None]) -> None:
+    threading.Thread(target=work, daemon=True).start()
+
+
+class Remembered[Answer]:
+    """A question that takes a while. Only the first caller waits for its answer.
+
+    An old answer is given at once, and a new one is fetched behind it.
+    """
+
+    def __init__(
+        self,
+        look: Callable[[], Answer],
+        fresh_for: float,
+        now: Callable[[], float] = time.monotonic,
+        in_background: Callable[[Callable[[], None]], None] = _in_a_thread,
+    ):
+        self._look = look
+        self._fresh_for = fresh_for
+        self._now = now
+        self._in_background = in_background
+        self._lock = threading.Lock()
+        #: The last answer, and when it was asked for.
+        self._last: tuple[Answer, float] | None = None
+
+    def __call__(self) -> Answer:
+        with self._lock:
+            if self._last is None:
+                answer = self._look()
+                self._last = (answer, self._now())
+                return answer
+            answer, asked_at = self._last
+            if self._now() - asked_at <= self._fresh_for:
+                return answer
+            # Whoever comes next gets the old answer too, instead of asking again.
+            self._last = (answer, self._now())
+        self._in_background(self._look_again)
+        return answer
+
+    def _look_again(self) -> None:
+        try:
+            answer = self._look()
+        except Exception as error:  # a room keeps its last answer, and asks again later
+            logger.warning("Could not check again: %s: %s", type(error).__name__, error)
+            return
+        with self._lock:
+            self._last = (answer, self._now())
 
 
 class LocalNetworkProbe(NetworkProbe):
     def __init__(
         self,
         *,
-        advertise: bool,
+        announced: Callable[[], bool],
         authorization_enabled: bool,
         port: int,
         lan_ip: Callable[[], str | None] = lan_address,
     ):
-        self._advertise = advertise
+        self._announced = announced
         self._authorization_enabled = authorization_enabled
         self._port = port
         self._lan_ip = lan_ip
@@ -38,8 +101,8 @@ class LocalNetworkProbe(NetworkProbe):
         secure = self._authorization_enabled
         return NetworkFacts(
             lan_ipv4=self._lan_ip(),
-            mdns_advertising=self._advertise,
-            mdns_names=(GALAXY_MDNS_HOSTNAME, GALAXY_MDNS_ALIAS),
+            mdns_advertising=self._announced(),
+            mdns_names=(GALAXY_MDNS_HOSTNAME,),
             tablet_port=8443 if secure else self._port,
             tablet_scheme="https" if secure else "http",
         )
@@ -50,6 +113,30 @@ class LocalFirewallProbe(FirewallProbe):
         if os.name != "nt":
             return FirewallFacts(FirewallStatus.NOT_WINDOWS, "setupFirewallLinux")
         return _windows_firewall_facts()
+
+
+class RememberedFirewall(FirewallProbe):
+    def __init__(self, probe: FirewallProbe):
+        self._facts = Remembered(probe.facts, _FIREWALL_FRESH_SECONDS)
+
+    def facts(self) -> FirewallFacts:
+        return self._facts()
+
+
+class RememberedCards(CertificateInspector):
+    """The room cards for the setup page. Linking a tablet looks at the files themselves."""
+
+    def __init__(self, cert_dir: Path):
+        self._report: Remembered[CertificateValidityReport] = Remembered(
+            lambda: inspect_room_certificates(cert_dir), _CARDS_FRESH_SECONDS
+        )
+
+    def room_certificate_status(self) -> CertificateValidity:
+        return self._report().status
+
+    def room_certificate_expires_at(self) -> str | None:
+        until = self._report().not_valid_after_utc
+        return None if until is None else until.date().isoformat()
 
 
 def _windows_firewall_facts() -> FirewallFacts:

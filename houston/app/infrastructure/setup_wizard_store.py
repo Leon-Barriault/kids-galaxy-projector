@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from app.domain.errors import DomainError
+from app.domain.galaxy import DEFAULT_NAME
 from app.domain.setup_wizard import (
     DEFAULT_TIMEZONE,
     NetworkMode,
@@ -23,19 +24,18 @@ class JsonSetupWizardStore(SetupWizardStore):
     def __init__(self, state_dir: Path):
         self._path = Path(state_dir) / FILE_NAME
 
-    def load(self) -> SetupChoices:
+    def load(self) -> SetupChoices | None:
+        """The saved answers. A file that is missing or damaged counts as none."""
         try:
             raw = json.loads(self._path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            return SetupChoices()
-        except (OSError, ValueError, TypeError):
-            return SetupChoices()
+        except (OSError, ValueError):
+            return None
         if not isinstance(raw, dict):
-            return SetupChoices()
+            return None
         try:
             return SetupChoices(
                 language=raw.get("language", WizardLanguage.ENGLISH),
-                system_name=raw.get("system_name", SetupChoices().system_name),
+                system_name=raw.get("system_name", DEFAULT_NAME),
                 timezone=raw.get("timezone", DEFAULT_TIMEZONE),
                 calm_sky=bool(raw.get("calm_sky", True)),
                 network_mode=raw.get("network_mode", NetworkMode.ROOM_MTLS),
@@ -43,7 +43,7 @@ class JsonSetupWizardStore(SetupWizardStore):
                 finished=bool(raw.get("finished", False)),
             )
         except (TypeError, ValueError, DomainError):
-            return SetupChoices()
+            return None
 
     def save(self, choices: SetupChoices) -> None:
         payload = {

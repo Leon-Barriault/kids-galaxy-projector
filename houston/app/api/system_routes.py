@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from app.api.blocking import run_blocking
 from app.api.container import ApiContainer
 
 
@@ -14,6 +15,7 @@ def build_system_router(container: ApiContainer) -> APIRouter:
 
     @router.get("/api/galaxy")
     async def galaxy_identity():
-        return container.settings_galaxy.to_payload()
+        galaxy = await run_blocking(container.galaxy)
+        return galaxy.to_payload()
 
     return router

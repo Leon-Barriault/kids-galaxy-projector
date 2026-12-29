@@ -27,6 +27,7 @@ from app.domain.planet_customization import (
     DEFAULT_RING_COLOR,
 )
 from app.domain.room_wifi import RoomWifi
+from app.domain.setup_wizard import SetupChoices
 
 
 class PlanetRepository(ABC):
@@ -227,12 +228,17 @@ class RateLimiter(ABC):
 class ServiceAdvertiser(ABC):
     """Publishes the galaxy on the local network (mDNS / Zeroconf)."""
 
+    @property
+    def announced(self) -> bool:
+        """Whether tablets can find this galaxy by themselves right now."""
+        return False
+
     @abstractmethod
     def start(self) -> None:
         """Publish this galaxy on the local network. May block."""
 
     def refresh(self) -> None:
-        """Publish again if the computer's address changed. The default does nothing."""
+        """Publish again if the address or the name changed. The default does nothing."""
         return
 
     @abstractmethod
@@ -380,11 +386,11 @@ class SetupWizardStore(ABC):
     """Persistence for the loopback first-run wizard."""
 
     @abstractmethod
-    def load(self):
-        """Return the saved wizard choices, or the defaults for a new room."""
+    def load(self) -> SetupChoices | None:
+        """Return the saved wizard choices, or None for a new room."""
 
     @abstractmethod
-    def save(self, choices) -> None:
+    def save(self, choices: SetupChoices) -> None:
         """Replace the saved wizard choices."""
 
 

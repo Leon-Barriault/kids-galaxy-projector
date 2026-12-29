@@ -1,8 +1,8 @@
 """Rules for the loopback first-run wizard.
 
-The wizard records language, the room name, timezone, Calm sky, and whether
-the adult chose a secure room or home Wi-Fi. It never turns certificate
-checks off. Home Wi-Fi is an explicit choice, not a silent downgrade.
+The wizard records the language, the room name, the time zone, Calm sky, and which
+Wi-Fi the room uses. Every tablet has its own card on either Wi-Fi: nothing here
+turns certificate checks off.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ ALLOWED_TIMEZONES = (
     "America/Halifax",
     "America/Toronto",
     "America/Winnipeg",
+    "America/Regina",
     "America/Edmonton",
     "America/Vancouver",
     "America/Whitehorse",
@@ -32,8 +33,9 @@ class WizardLanguage(StrEnum):
 
 
 class NetworkMode(StrEnum):
-    """How tablets reach the room. Certificates stay on unless home Wi-Fi is chosen."""
+    """Which Wi-Fi the tablets and this computer share. Both keep the tablet cards."""
 
+    #: The travel router or the hotspot of the room.
     ROOM_MTLS = "room_mtls"
     HOME_WIFI = "home_wifi"
 
@@ -173,9 +175,10 @@ def previous_step(step: WizardStep) -> WizardStep:
     return STEPS[index - 1]
 
 
-def apply_choices(current: SetupChoices, incoming: SetupChoices) -> SetupChoices:
-    """Keep a finished wizard finished unless the adult starts again."""
-    finished = current.finished or incoming.finished or incoming.step is WizardStep.READY
+def apply_choices(current: SetupChoices | None, incoming: SetupChoices) -> SetupChoices:
+    """A room that was ready once stays ready while somebody looks at an earlier step."""
+    was_finished = current is not None and current.finished
+    finished = was_finished or incoming.finished or incoming.step is WizardStep.READY
     return replace(incoming, finished=finished)
 
 
@@ -208,10 +211,6 @@ def hint_keys(
         CertificateState.INVALID,
     }:
         hints.append("setupHintCertMissing")
-    if choices.network_mode is NetworkMode.HOME_WIFI and live.certificates_required:
-        hints.append("setupHintHomeWifiKeptSecure")
-    if choices.step in {WizardStep.MANAGER, WizardStep.KIDS} and not live.unlocked:
-        hints.append("setupHintUnlock")
     if choices.step is WizardStep.KIDS and not live.manager_linked:
         hints.append("setupHintNeedManager")
     if choices.step is WizardStep.READY and not live.wall_connected:

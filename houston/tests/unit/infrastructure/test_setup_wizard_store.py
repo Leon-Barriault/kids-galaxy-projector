@@ -23,10 +23,8 @@ def test_store_round_trip(tmp_path):
     assert loaded.step is WizardStep.NETWORK
 
 
-def test_missing_file_returns_defaults(tmp_path):
-    loaded = JsonSetupWizardStore(tmp_path).load()
-    assert loaded.step is WizardStep.LANGUAGE
-    assert loaded.system_name == "Kids Galaxy"
+def test_a_new_room_has_no_answers_yet(tmp_path):
+    assert JsonSetupWizardStore(tmp_path).load() is None
 
 
 def test_programdata_style_path_is_accepted():
@@ -34,7 +32,7 @@ def test_programdata_style_path_is_accepted():
     assert Path(path).name == "state"
 
 
-def test_damaged_file_returns_defaults(tmp_path):
-    (tmp_path / "setup-wizard.json").write_text("{not json", encoding="utf-8")
-    loaded = JsonSetupWizardStore(tmp_path).load()
-    assert loaded.step is WizardStep.LANGUAGE
+def test_a_damaged_file_counts_as_no_answers(tmp_path):
+    for damage in ("{not json", "[]", '{"timezone": "Mars/Olympus"}'):
+        (tmp_path / "setup-wizard.json").write_text(damage, encoding="utf-8")
+        assert JsonSetupWizardStore(tmp_path).load() is None
