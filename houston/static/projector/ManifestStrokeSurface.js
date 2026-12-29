@@ -201,6 +201,12 @@ function reportFailure(entity, error) {
   window.kidsGalaxyManifestStrokeFailures.push({ id: entity.id, message: String(error) });
 }
 
+/** A planet comes with its ring and its friends: none of them waits alone in the sky. */
+function showWithFriends(entity, visible) {
+  const friends = entity.companions.map(({ object }) => object);
+  [entity.mesh, ...entity.decorations, ...friends].forEach((one) => { one.visible = visible; });
+}
+
 /**
  * Build the manifest surface for a planet. Resolves true once it is on screen,
  * false if the planet went away first or there was nothing to build.
@@ -214,7 +220,7 @@ export function buildManifestSurface(entity) {
   const rendering = normalizePlanetRendering(entity.planetRendering);
   // Hidden until its surface is ready, so the base renderer's placeholder never
   // flashes up for the few frames the maps take to arrive.
-  entity.mesh.visible = false;
+  showWithFriends(entity, false);
   return requestSurfaceMaps(entity.drawingManifest, rendering)
     .then((built) => {
       if (entity.disposed) return false;
@@ -238,6 +244,6 @@ export function buildManifestSurface(entity) {
     .finally(() => {
       if (entity.disposed) return;
       prepareArrivalReveal(entity);
-      entity.mesh.visible = true;
+      showWithFriends(entity, true);
     });
 }

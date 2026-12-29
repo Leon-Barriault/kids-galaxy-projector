@@ -340,6 +340,7 @@ function astronautReplacement(kind) {
 
 function replaceCompanion(entity, record, next) {
   entity.disposeObject(record.object);
+  next.visible = record.object.visible;
   record.object = next;
   enableShadows(next);
   entity.scene.add(next);

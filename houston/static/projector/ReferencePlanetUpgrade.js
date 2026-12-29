@@ -54,9 +54,10 @@ export function syncEasterBunnies(entity, theme) {
     const isBunny = Boolean(record.object?.userData?.kidsGalaxyWhiteBunny);
     const isWitch = Boolean(record.object?.userData?.kidsGalaxyWitchOnBroom);
 
+    const { visible } = record.object;
     if (easter && !isBunny) {
       entity.disposeObject(record.object);
-      record.object = createWhiteBunny();
+      record.object = Object.assign(createWhiteBunny(), { visible });
       enableShadows(record.object);
       entity.scene.add(record.object);
       return;
@@ -64,7 +65,7 @@ export function syncEasterBunnies(entity, theme) {
 
     if (!easter && isBunny) {
       entity.disposeObject(record.object);
-      record.object = entity.createCompanion('astronaut');
+      record.object = Object.assign(entity.createCompanion('astronaut'), { visible });
       enableShadows(record.object);
       entity.scene.add(record.object);
       return;
