@@ -28,6 +28,17 @@ internal data class ManagerLayout(
     val planetCard = if (isNarrow) 140.dp else 148.dp
     val themeCard = if (isNarrow) 150.dp else 190.dp
 
+    /** The steps that add a tablet stand side by side where their codes stay large enough. */
+    val stepsInARow =
+        when {
+            isNarrow -> 1
+            isSideBySide -> 3
+            else -> 2
+        }
+
+    /** Three narrow cards: some titles need two lines there, and the codes still line up. */
+    val stepTitle = if (isSideBySide && !hasWideRail) 64.dp else 34.dp
+
     /** The chosen planet is as large as [room] lets it be. */
     fun portraitIn(room: Dp) = (room - UNDER_THE_PORTRAIT).coerceIn(140.dp, 268.dp)
 }

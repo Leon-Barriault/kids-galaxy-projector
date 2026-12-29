@@ -96,7 +96,7 @@ Gardez cette page à la garderie. Le guide de tous les jours a les étapes compl
 
 <!-- step: stuck-new -->
 
-5. Si une tablette manque ou est brisée, ajoutez-en une autre. Sur le PC, ouvrez la page de gestion, choisissez Tablettes, puis Ajouter une tablette, et scannez les trois codes. Vous devriez voir la nouvelle tablette dans la liste.
+5. Si une tablette manque ou est brisée, ajoutez-en une autre. Sur la tablette de gestion, choisissez Tablettes, puis Ajouter une tablette, et scannez les trois codes. La page de gestion du PC les a aussi. Vous devriez voir la nouvelle tablette dans la liste.
 
 <!-- fix: stuck -->
 

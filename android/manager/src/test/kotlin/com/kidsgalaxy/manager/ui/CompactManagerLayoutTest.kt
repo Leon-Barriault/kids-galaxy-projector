@@ -123,13 +123,39 @@ class CompactManagerLayoutTest {
         listOf(R.string.tablets_title, R.string.tablets_add).forEach { tablet.reach(it).assertIsDisplayed() }
         tablet.reach("Manager tablet 1").assertIsDisplayed()
         assertTouchTargets(screen)
-        tablet.reach(R.string.tablets_add).performClick()
-        tablet.reach(R.string.tablet_role_kid).performClick()
+        addTablet(tablet, screen)
+
+        tablet.reach(R.string.tablet_relink).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(ManagerTestTags.QR_CODE).assertExists()
         listOf(R.string.qr_steps_kid, R.string.qr_new_code, R.string.cancel)
             .forEach { tablet.reach(it).assertIsDisplayed() }
         assertTouchTargets(screen)
+    }
+
+    private fun addTablet(
+        tablet: ManagerTablet,
+        screen: DpSize,
+    ) {
+        tablet.reach(R.string.tablets_add).performClick()
+        listOf(
+            R.string.device_kid,
+            R.string.device_manager,
+            R.string.step_wifi,
+            R.string.wifi_name,
+            R.string.wifi_password,
+            R.string.show_code,
+            R.string.step_app,
+            R.string.app_share,
+            R.string.step_link,
+        ).forEach { tablet.reach(it).assertIsDisplayed() }
+        assertTouchTargets(screen)
+
+        tablet.showAllCodes()
+        listOf(R.string.step_wifi_scan, R.string.wifi_change, R.string.app_stop, R.string.step_link_why)
+            .forEach { tablet.reach(it).assertIsDisplayed() }
+        assertTouchTargets(screen)
+        tablet.reach(R.string.back_to_tablets).performClick()
     }
 
     private fun assertTouchTargets(screen: DpSize) {

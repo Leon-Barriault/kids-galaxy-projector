@@ -920,12 +920,12 @@ bash scripts/build_tablets.sh --share
 
 <!-- step: qr-later -->
 
-6. Ajoutez les tablettes suivantes depuis la page de gestion de l’ordinateur.
+6. Ajoutez les tablettes suivantes depuis une tablette de gestion, ou depuis la page de gestion de l’ordinateur.
    Choisissez Tablettes, puis Ajouter une tablette. Les trois étapes sont les mêmes.
 
    **Ce que vous devez voir.** La nouvelle tablette est dans la liste.
 
-   **Sinon.** Une tablette de gestion peut aussi associer une tablette qui a déjà son application. Utilisez son onglet Tablettes.
+   **Sinon.** Si la tablette de gestion montre seulement l’étape Associer à la salle, l’ordinateur a une version plus ancienne. Mettez-le à jour.
 
 Les codes n’apparaissent jamais sur le mur du projecteur.
 

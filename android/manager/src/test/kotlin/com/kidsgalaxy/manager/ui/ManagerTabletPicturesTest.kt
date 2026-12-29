@@ -79,9 +79,12 @@ class ManagerTabletPicturesTest {
         tablet.open(ManagerTab.TABLETS)
         keep("tablets")
         tablet.reach(R.string.tablets_add).performClick()
-        keep("which tablet")
-        tablet.reach(R.string.tablet_role_kid).performClick()
-        keep("a code")
+        keep("a new tablet")
+        tablet.showAllCodes()
+        keep("a new tablet, with its codes")
+        tablet.reach(R.string.back_to_tablets).performClick()
+        tablet.reach(R.string.tablet_relink).performClick()
+        keep("a tablet is linked again")
 
         tablet.open(ManagerTab.PLANETS)
         tablet.room.roomHealth =

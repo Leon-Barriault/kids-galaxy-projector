@@ -921,12 +921,12 @@ bash scripts/build_tablets.sh --share
 
 <!-- step: qr-later -->
 
-6. Add later tablets from the manager page of the computer.
+6. Add later tablets from a manager tablet, or from the manager page of the computer.
    Choose Tablets, then Add a tablet. The three steps are the same.
 
    **What you should see.** The new tablet is in the list.
 
-   **If not.** A manager tablet can also link a tablet that has its app already. Use its Tablets tab.
+   **If not.** If the manager tablet shows only the step Link it to the room, the computer has an older version. Update it.
 
 The codes never appear on the projector wall.
 

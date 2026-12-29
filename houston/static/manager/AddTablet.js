@@ -52,21 +52,23 @@ export class AddTablet {
   draw() {
     const { words } = this;
     const steps = [this.wifi, this.app, this.link];
+    const next = steps.find((step) => !step.isDone);
     return [
       h('h1', {}, words.say('addTablet')),
       h('p', { class: 'hint' }, words.say('addTabletWhy')),
       this.roles.length > 1 &&
         h('div', { class: 'choice', role: 'group' }, ...this.roles.map((role) => this.#choice(role))),
-      h('ol', { class: 'steps' }, ...steps.map((step, index) => this.#card(step, index + 1))),
+      h('ol', { class: 'steps' }, ...steps.map((step, index) => this.#card(step, index + 1, step === next))),
     ];
   }
 
-  #card(step, number) {
+  /** The next step has the golden button. The others can be pressed too: some tablets need only one. */
+  #card(step, number, isNext) {
     return h(
       'li',
       { class: step.isOn ? 'step on' : 'step' },
       h('h2', {}, h('span', { class: 'number', 'aria-hidden': 'true' }, String(number)), this.words.say(step.title)),
-      ...step.draw(),
+      ...step.draw(isNext ? 'main' : 'later'),
     );
   }
 

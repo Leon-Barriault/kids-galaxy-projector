@@ -259,7 +259,8 @@ These routes require the manager role in secure deployments, by owner decision.
 - Manager role: `/api/admin/apps`, `/api/admin/apps/{role}/link` (`POST` opens,
   `DELETE` closes) and `/api/admin/wifi`. The setup page has the same routes below
   `/api/setup`, with the setup code. `/api/admin/tablets/enroll-tokens` makes the
-  linking code, as before.
+  linking code, as before. The manager app asks the same routes. It still links a
+  tablet in an older room that answers 404 to `/api/admin/apps`.
 - `/get/<code>` is the only path that answers without a card, over a plain link at
   the port of the tablets. Both nginx files hold that line, and
   `test_gateway_plain_door.py` runs them for real. Never put a card, a password or

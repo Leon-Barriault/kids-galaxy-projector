@@ -132,6 +132,51 @@ class TabletsViewModelTest {
         }
 
     @Test
+    fun `a code that arrives after the person went back is cancelled`() =
+        runTest(dispatcher) {
+            api.beforeMintAnswer = { viewModel.backToList() }
+            viewModel.mint("kid")
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.minted)
+            assertEquals(listOf<String?>("kid"), api.cancelledRoles)
+
+            api.mintFailure = MintFailure.Network
+            viewModel.mint("kid")
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.mintError)
+        }
+
+    @Test
+    fun `another kind of tablet needs another code`() =
+        runTest(dispatcher) {
+            viewModel.sharing.open()
+            viewModel.mint("kid")
+            advanceUntilIdle()
+
+            viewModel.addTabletFor("manager")
+            advanceUntilIdle()
+            assertEquals("manager", viewModel.sharing.state.value.role)
+            assertNull(viewModel.uiState.value.minted)
+            assertEquals(listOf<String?>("kid"), api.cancelledRoles)
+        }
+
+    @Test
+    fun `a new tablet closes the link to its app`() =
+        runTest(dispatcher) {
+            viewModel.look()
+            viewModel.sharing.open()
+            viewModel.sharing.shareApp()
+            viewModel.mint("kid")
+            advanceUntilIdle()
+
+            api.tablets = listOf(newKid)
+            viewModel.look()
+            advanceUntilIdle()
+            assertNull(viewModel.sharing.state.value.role)
+            assertEquals(listOf("kid"), api.stoppedRoles)
+        }
+
+    @Test
     fun `a tablet that could not be removed is said and stays`() =
         runTest(dispatcher) {
             api.tablets = listOf(kid)

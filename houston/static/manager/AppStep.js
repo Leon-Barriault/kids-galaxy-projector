@@ -29,6 +29,11 @@ export class AppStep {
     return this.square !== null;
   }
 
+  /** A tablet can have the app already, so an app that is missing here does not stop anyone. */
+  get isDone() {
+    return this.isOn || Boolean(this.apps?.[this.role()]?.problem);
+  }
+
   update({ apps }, askedAt) {
     const gist = (all) =>
       JSON.stringify(all && Object.values(all).map((app) => [app.version, app.problem, app.link?.downloads]));
@@ -53,7 +58,8 @@ export class AppStep {
     void this.sharing.stop(this.role()).catch(() => {});
   }
 
-  draw() {
+  /** @param {string} look of the button that opens the link */
+  draw(look) {
     const { words } = this;
     const app = this.apps?.[this.role()];
     if (!app) return [];
@@ -61,7 +67,7 @@ export class AppStep {
     const facts = words.say('appFacts', { version: app.version, size: Math.max(1, Math.round(app.size / 1e6)) });
     if (!this.square) {
       return [
-        h('div', { class: 'square empty' }, this.#button('appShare', 'main', () => this.#share())),
+        h('div', { class: 'square empty' }, this.#button('appShare', look, () => this.#share())),
         h('p', {}, words.say('stepAppWhy')),
         h('p', { class: 'hint' }, facts),
         this.wasClosed && h('p', { class: 'good', role: 'status' }, words.say('appClosed')),

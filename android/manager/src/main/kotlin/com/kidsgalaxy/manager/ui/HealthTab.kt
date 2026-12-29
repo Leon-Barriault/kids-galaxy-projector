@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kidsgalaxy.look.GalaxyColors
 import com.kidsgalaxy.manager.ManagerUiState
@@ -42,6 +43,7 @@ import com.kidsgalaxy.look.R as LookR
 @Composable
 internal fun OneColumn(
     layout: ManagerLayout,
+    maxWidth: Dp = 760.dp,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -55,7 +57,7 @@ internal fun OneColumn(
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.widthIn(max = 760.dp),
+            modifier = Modifier.widthIn(max = maxWidth),
         ) {
             content()
         }
