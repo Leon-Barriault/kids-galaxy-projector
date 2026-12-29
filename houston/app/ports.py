@@ -16,6 +16,7 @@ from datetime import date
 from pathlib import Path
 
 from app.application.event_types import ApplicationEvent
+from app.domain.app_sharing import AppFile
 from app.domain.behavior import GalaxyBehaviorSettings
 from app.domain.enrollment import EnrollmentToken, PublicKeyInfo, TabletRecord, TabletRole
 from app.domain.manager_page import PinRecord
@@ -25,6 +26,7 @@ from app.domain.planet_customization import (
     DEFAULT_MOUNTAIN_COLOR,
     DEFAULT_RING_COLOR,
 )
+from app.domain.room_wifi import RoomWifi
 
 
 class PlanetRepository(ABC):
@@ -384,6 +386,26 @@ class SetupWizardStore(ABC):
     @abstractmethod
     def save(self, choices) -> None:
         """Replace the saved wizard choices."""
+
+
+class AppShelf(ABC):
+    """The app files that an adult put on this computer."""
+
+    @abstractmethod
+    def files(self) -> tuple[AppFile, ...]:
+        """Describe every readable app file. Never raises for a file that is not one."""
+
+
+class WifiStore(ABC):
+    """Remembers the Wi-Fi of the room, once an adult has typed it."""
+
+    @abstractmethod
+    def load(self) -> RoomWifi | None:
+        """The Wi-Fi of the room, or None."""
+
+    @abstractmethod
+    def save(self, wifi: RoomWifi | None) -> None:
+        """Remember this Wi-Fi, or forget it."""
 
 
 class NetworkProbe(ABC):

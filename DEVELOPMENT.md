@@ -60,6 +60,11 @@ host loopback, so the default compose bind is enough. If the emulator shows
 and `http://127.0.0.1:8000/`. A physical debug tablet on Wi-Fi needs
 `HOUSTON_BIND=0.0.0.0` and this PC’s LAN address.
 
+To try **Add a tablet** with a real phone on the bench, also set
+`ROOM_ADDRESS` to that LAN address, because a container cannot see it, and put
+`app-debug.apk` and `manager-debug.apk` in `houston/apps`. The bench shares debug
+builds. A real room refuses them.
+
 ## Running tests
 
 ```bash
@@ -260,6 +265,24 @@ export KIDS_GALAXY_CERT_PASSWORD=<kid-install-secret>
 export KIDS_GALAXY_CERT_PASSWORD=<manager-install-secret>
 ./gradlew :manager:assembleRelease -PkidsGalaxyServerHost=192.168.0.52
 ```
+
+### Build the apps that a tablet gets by QR code
+
+These two hold no card and no password. A tablet asks for its own card when it is
+linked. `bash scripts/build_tablets.sh --share` builds them and puts them in
+`houston/apps`. In PowerShell:
+
+```powershell
+cd android
+.\gradlew :app:assembleRelease :manager:assembleRelease "-PkidsGalaxyWithoutCard=true"
+Copy-Item app\build\outputs\apk\release\app-release.apk ..\houston\apps
+Copy-Item manager\build\outputs\apk\release\manager-release.apk ..\houston\apps
+```
+
+The file names do not matter: the server reads what a file holds.
+`python3 scripts/check_app_files.py FILE FILE` says what it thinks of them.
+
+### Passwords and defaults
 
 Gradle's `ORG_GRADLE_PROJECT_kidsGalaxyCertPassword` environment variable also
 keeps the password off the process list.

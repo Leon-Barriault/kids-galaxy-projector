@@ -265,7 +265,7 @@ def main() -> None:
         fail("Houston must keep authorization on")
     if "INSECURE_DEV" in houston:
         fail("the Houston service must not set INSECURE_DEV")
-    for token in ("@@UPLOAD_DIR@@", "@@STATE_DIR@@", "@@CERT_DIR@@"):
+    for token in ("@@UPLOAD_DIR@@", "@@STATE_DIR@@", "@@CERT_DIR@@", "@@APPS_DIR@@"):
         if token not in houston:
             fail(f"Houston service XML is missing {token}")
     if 'onfailure action="restart"' not in houston:
@@ -284,6 +284,8 @@ def main() -> None:
         fail("the Windows gateway must hide /setup")
     if "X-Kids-Galaxy-Proxy mtls-gateway" not in nginx:
         fail("the Windows gateway must mark trusted role headers")
+    if "error_page 497 = @plain" not in nginx:
+        fail("the Windows gateway must let a new phone get its app")
 
     firewall = read(FIREWALL)
     if "-Profile Private" not in firewall:
@@ -324,6 +326,8 @@ def main() -> None:
         fail("install script must use the ProgramData KidsGalaxy folder")
     if "INSECURE_DEV" in install:
         fail("install must not enable INSECURE_DEV")
+    if "'@@APPS_DIR@@'" not in install:
+        fail("install must tell Houston where the app files are")
     if "kids-galaxy-houston-acl.ps1" not in install:
         fail("install must restrict secret folders")
     if install.find("kids-galaxy-houston-acl.ps1") > install.find("Start-Service"):
@@ -376,6 +380,8 @@ def main() -> None:
     acl = read(ACL)
     if "*S-1-5-18" not in acl or "*S-1-5-32-544" not in acl:
         fail("secret folders must stay with SYSTEM and Administrators SIDs")
+    if "'apps'" not in acl:
+        fail("only an administrator may put an app file where tablets get it")
     if "icacls.exe" not in acl:
         fail("secret folders must be locked with icacls")
     if "WindowsIdentity" not in acl or ".User" not in acl:

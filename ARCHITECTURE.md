@@ -77,6 +77,17 @@ POST /api/upload
   → 200 with the planet payload
 ```
 
+### A new tablet gets its app
+
+`AppSharing` opens at most one link for each app and keeps it in memory. It asks the
+`AppShelf` for the files in the apps folder, which `app_file_reader.py` describes from
+their own content: package, version, signature, and whether an ID card is inside. The
+two pages of the room computer and the manager app open a link through the same routes.
+
+A phone without a card reaches `get_app_routes.py` and nothing else. It arrives over a
+plain link at port 8443, where nginx answers only `/get/<code>`. See
+[ADR 0009](docs/decisions/0009-apps-over-a-plain-link.md).
+
 ## Android drawing app (`android/app/src/main/kotlin/com/kidsgalaxy/`)
 
 | Path | Responsibility | May import |

@@ -23,7 +23,8 @@ jobs:
         run: |
           node --version
           for file in houston/static/galaxy.js houston/static/projector/*.js \
-              houston/static/manager/*.js houston/static/setup/*.js; do
+              houston/static/manager/*.js houston/static/setup/*.js \
+              houston/static/get/*.js; do
             echo "Checking ${file}"
             node --input-type=module --check < "${file}"
           done
@@ -39,6 +40,7 @@ jobs:
               houston/static/projector/ \
               houston/static/setup.html \
               houston/static/setup/ \
+              houston/static/get/ \
               houston/static/manager/index.html \
               houston/static/manager/manager.css; then
             echo "::error::Projector runtime must remain fully self-hosted."

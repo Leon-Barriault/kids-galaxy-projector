@@ -12,6 +12,7 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.domain.app_sharing import AppSharingError
 from app.domain.enrollment_errors import (
     EnrollmentCertificatesUnavailableError,
     LastManagerError,
@@ -48,6 +49,7 @@ def status_for(error: DomainError) -> int:
     if isinstance(
         error,
         (
+            AppSharingError,
             LastManagerError,
             ManagerAlreadyLinkedError,
             NoPinYetError,

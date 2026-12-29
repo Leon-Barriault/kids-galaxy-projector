@@ -43,7 +43,8 @@ cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/ThemeAsteroidFactory.js" "${projector}/MotionPolicy.js" \
    "${projector}/WallPresentation.js" "${projector}/PlanetAnimator.js" \
    "${projector}/StrokePaintTimeline.js" "${projector}/StrokeReplay.js" \
-   "${projector}/ThemeRegistry.js" "${projector}/AtmosphereRim.js" \
+   "${projector}/ThemeRegistry.js" "${projector}/HolidayRegistry.js" \
+   "${projector}/AtmosphereRim.js" \
    "${projector}/ArrivalPresentation.js" "${projector}/ScreenWakeLock.js" \
    "${projector}/GalleryView.js" "${projector}/SaturnPlanetRings.js" \
    "${projector}/PaintedColour.js" "${projector}/PlanetBody.js" \
@@ -91,6 +92,7 @@ for check in check_relief_geometry.mjs check_studio_environment.mjs \
              check_stroke_replay.mjs check_painted_strokes.mjs \
              check_picture_rate.mjs check_visit_plan.mjs \
              check_wall_stays_current.mjs \
+             check_holiday_registry.mjs \
              derive_tone_exposure.mjs; do
   echo "=============================================================="
   echo "  ${check}"

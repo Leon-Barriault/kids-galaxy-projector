@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.domain.galaxy import GALAXY_SERVICE_TYPE, Galaxy
 from app.factory import create_app
+from app.infrastructure.lan_address import lan_address
 from app.infrastructure.service_advertiser import (
     NullServiceAdvertiser,
     ZeroconfServiceAdvertiser,
@@ -318,6 +319,14 @@ class TestFindingTheLanAddress:
                 "10.0.0.9",
             ),
             ([("usb0", "192.168.42.10"), ("wlan0", "10.42.0.1")], "10.42.0.1"),
+            (
+                [
+                    ("Hyper-V Virtual Ethernet Adapter", "172.29.0.1"),
+                    ("Microsoft Wi-Fi Direct Virtual Adapter", "192.168.137.1"),
+                    ("VMware Virtual Ethernet Adapter for VMnet8", "192.168.8.1"),
+                ],
+                "192.168.137.1",
+            ),
             ([("wlan0", "169.254.7.7"), ("lo", "127.0.0.1")], None),
             ([("eth0", ("fe80::1", 0, 2))], None),
             ([], None),
@@ -326,7 +335,7 @@ class TestFindingTheLanAddress:
     def test_picks_a_real_network_card(self, no_default_route, monkeypatch, found, expected):
         fake = types.SimpleNamespace(get_adapters=lambda: self.adapters(*found))
         monkeypatch.setitem(sys.modules, "ifaddr", fake)
-        assert ZeroconfServiceAdvertiser._local_ip() == expected
+        assert lan_address() == expected
 
 
 class TestFailureIsNotFatal:

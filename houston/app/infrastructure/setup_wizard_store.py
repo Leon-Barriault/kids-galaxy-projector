@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from pathlib import Path
 
 from app.domain.errors import DomainError
@@ -15,6 +13,7 @@ from app.domain.setup_wizard import (
     WizardLanguage,
     WizardStep,
 )
+from app.infrastructure.private_json import write_private_json
 from app.ports import SetupWizardStore
 
 FILE_NAME = "setup-wizard.json"
@@ -47,7 +46,6 @@ class JsonSetupWizardStore(SetupWizardStore):
             return SetupChoices()
 
     def save(self, choices: SetupChoices) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "language": choices.language.value,
             "system_name": choices.system_name,
@@ -57,13 +55,4 @@ class JsonSetupWizardStore(SetupWizardStore):
             "step": choices.step.value,
             "finished": choices.finished,
         }
-        handle, temporary = tempfile.mkstemp(prefix=f"{FILE_NAME}.", dir=self._path.parent)
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as file:
-                json.dump(payload, file)
-                file.flush()
-                os.fsync(file.fileno())
-            os.replace(temporary, self._path)
-        except BaseException:
-            Path(temporary).unlink(missing_ok=True)
-            raise
+        write_private_json(self._path, payload)

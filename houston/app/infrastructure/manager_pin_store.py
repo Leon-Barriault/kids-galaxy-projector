@@ -3,12 +3,11 @@
 import hashlib
 import hmac
 import json
-import os
 import secrets
-import tempfile
 from pathlib import Path
 
 from app.domain.manager_page import PinRecord
+from app.infrastructure.private_json import write_private_json
 from app.ports import PinHasher, PinStore
 
 FILE_NAME = "manager-page.json"
@@ -34,17 +33,7 @@ class JsonPinStore(PinStore):
             return PinRecord(pin_hash="", chosen="")
 
     def save(self, record: PinRecord) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        handle, temporary = tempfile.mkstemp(prefix=f"{FILE_NAME}.", dir=self._path.parent)
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as file:
-                json.dump(vars(record), file)
-                file.flush()
-                os.fsync(file.fileno())
-            os.replace(temporary, self._path)  # mkstemp made it readable by its owner only.
-        except BaseException:
-            Path(temporary).unlink(missing_ok=True)
-            raise
+        write_private_json(self._path, vars(record))
 
 
 class ScryptPinHasher(PinHasher):

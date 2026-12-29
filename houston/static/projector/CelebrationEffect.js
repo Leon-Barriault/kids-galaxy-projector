@@ -1,3 +1,4 @@
+import { holidaySceneFor } from './HolidayRegistry.js';
 import { arrivalEffectForTheme, normalizeTheme } from './ThemeRegistry.js';
 import { formatProjectorMessage, projectorCopy } from './messages.js';
 import { fitPlanetName } from './WallPresentation.js';
@@ -177,21 +178,44 @@ export class CelebrationEffect {
   }
 
   sparkleShape(el, index) {
-    if (this.theme === 'thanksgiving') {
+    const shape = this.arrivalEffect().shape || holidaySceneFor(this.theme).arrivalShape;
+    el.dataset.shape = shape;
+    if (shape === 'leaf' || this.theme === 'thanksgiving') {
       el.style.width = `${6 + Math.random() * 6}px`;
       el.style.height = `${11 + Math.random() * 8}px`;
       el.style.borderRadius = '70% 20% 70% 20%';
       el.style.transform = `rotate(${index * 37}deg)`;
       return;
     }
-    if (this.theme === 'christmas') {
+    if (shape === 'egg') {
+      el.style.width = `${7 + Math.random() * 5}px`;
+      el.style.height = `${11 + Math.random() * 7}px`;
+      el.style.borderRadius = '50% 50% 46% 46%';
+      return;
+    }
+    if (shape === 'heart') {
+      el.style.width = `${9 + Math.random() * 6}px`;
+      el.style.height = `${8 + Math.random() * 5}px`;
+      el.style.borderRadius = '50% 50% 50% 50% / 60% 60% 40% 40%';
+      el.style.transform = 'rotate(-45deg)';
+      return;
+    }
+    if (shape === 'star' || shape === 'fleur') {
+      const size = 8 + Math.random() * 8;
+      el.style.width = `${size}px`;
+      el.style.height = `${size}px`;
+      el.style.borderRadius = '2px';
+      el.style.transform = `rotate(${index * 24}deg)`;
+      return;
+    }
+    if (shape === 'snow' || this.theme === 'christmas') {
       const size = 5 + Math.random() * 8;
       el.style.width = `${size}px`;
       el.style.height = `${size}px`;
       el.style.borderRadius = '50%';
       return;
     }
-    if (this.theme === 'halloween') {
+    if (shape === 'diamond' || this.theme === 'halloween') {
       const size = 7 + Math.random() * 9;
       el.style.width = `${size}px`;
       el.style.height = `${size}px`;

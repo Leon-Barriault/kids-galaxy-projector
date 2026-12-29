@@ -20,6 +20,10 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - Kid and manager ProGuard keep rules now name the real transport packages.
 - QR enrollment pins the room CA with PKIX, burns setup tokens behind a local
   code, and publishes a combined CRL that nginx reloads after revocation.
+- A phone without a card reaches one thing at the tablet door: `/get/<code>`, over
+  a plain link that closes after 10 minutes. The app behind it holds no ID card. The
+  server refuses to share one that does, and no log shows the code. See
+  [ADR 0009](docs/decisions/0009-apps-over-a-plain-link.md).
 - GitHub Actions workflows declare `permissions: contents: read`, pin
   third-party actions to commit SHAs, verify downloaded ktlint and hadolint
   checksums, and assemble signed release APKs on every pull request.
@@ -126,6 +130,14 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- **A new tablet gets its app by QR code.** On the room computer, **Add a tablet** shows
+  three steps side by side: join the Wi-Fi, get the app, link it to the room. Each has
+  its own code, and no cable or Internet is needed. A page in the language of the phone
+  gives the app and shows the next taps. An iPhone is told that it needs Android. The
+  Wi-Fi is typed once.
+- `bash scripts/build_tablets.sh --share` builds both apps without an ID card and puts
+  them in `houston/apps`. The Windows room reads `%ProgramData%\KidsGalaxy\apps`. When a
+  file is missing, the page says where to put it.
 - **Daily Windows controls for Houston (Phase 4).** Start Menu shortcuts and a
   tray icon open the wizard, the wall, and the manager page, and they start or
   stop Houston without leaving a stale projector stream. An optional WebView2
@@ -255,6 +267,10 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   steps, and card sit together in the centre. A browser on the tablet door
   sees a short page instead of raw JSON. Home Wi-Fi stays chosen while the
   page polls. The Windows firewall probe reads Public and Private correctly.
+- A room on its own hotspot had "no local network address yet" on the setup page while
+  its tablets were connected. The page now finds the address as the announcement does,
+  and a room inside Windows shows the address of Windows.
+- The app finds its own code when the camera sees several.
 - The local Docker bench stays on loopback by default. Set
   `HOUSTON_BIND=0.0.0.0` to publish port 8000 for a real tablet on Wi-Fi.
   The emulator still uses `10.0.2.2:8000`. Field rooms keep FastAPI on

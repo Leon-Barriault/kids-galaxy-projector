@@ -656,6 +656,16 @@ bash scripts/prepare_manager_tablet.sh
 
    **Sinon.** Utilisez un câble de données et touchez Autoriser. Une seule tablette peut être branchée.
 
+<!-- step: tablets-more -->
+
+5. Ajoutez plus tard une autre tablette de gestion ou un téléphone Android sans câble.
+   Sur le PC, ouvrez la page de gestion, choisissez Tablettes, puis Ajouter une tablette.
+   Scannez les trois codes dans l’ordre. La page de production explique chacun.
+
+   **Ce que vous devez voir.** La nouvelle tablette est dans la liste.
+
+   **Sinon.** Si la page dit qu’un fichier d’application manque, elle dit aussi où le mettre.
+
 <!-- fix: tablets -->
 
 > **Si cela ne fonctionne pas**

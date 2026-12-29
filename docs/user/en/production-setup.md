@@ -854,23 +854,81 @@ bash scripts/production_certs.sh revoke-tablet --name kid-1
 
 <!-- section: qr-pair -->
 
-## Link a tablet with a QR code
+## Add a tablet with QR codes
 
-A QR code links a tablet to the room. No USB cable is needed for that link.
+A tablet or an Android phone gets everything from three codes: the Wi-Fi, the app and the link to the room.
+No USB cable and no Internet are needed.
 
 The locked kid-tablet mode is different. `provision_kid_tablet.sh` still needs
 a factory reset and a USB cable.
 
-1. On the galaxy computer, run `bash scripts/enroll_tablet.sh --role manager`.
-   It shows a setup code.
-2. Open `http://127.0.0.1:8000/setup` on that same computer.
-   Type the setup code and choose Manager tablet.
-3. On the new manager tablet, install the standard Manager app and scan the code.
-   The page says when the tablet is linked.
-4. Add later tablets from the Tablets tab of the manager tablet.
-   The manager page on the computer has the same tab.
+<!-- step: qr-files -->
 
-The QR code never appears on the projector wall.
+1. Put the two app files on the galaxy computer. Do this once, and again for a new version.
+   Paste this line.
+
+```bash
+bash scripts/build_tablets.sh --share
+```
+
+   The two files hold no ID card. They go to the folder `houston/apps`.
+   With the Windows installer, copy them from there to `C:\ProgramData\KidsGalaxy\apps`.
+
+   **What you should see.** The words `Both apps are in houston/apps.`
+
+   **If not.** If Android tools are missing, a helper must install Android Studio.
+
+<!-- step: qr-setup -->
+
+2. For the first tablet, run `bash scripts/enroll_tablet.sh --role manager` on the galaxy computer.
+   It shows a setup code.
+   Open `http://127.0.0.1:8000/setup` on that same computer and go to the step Manager tablet.
+   Type the setup code and choose Manager tablet.
+
+   **What you should see.** Three steps side by side: Join the Wi-Fi, Get the app, Link it to the room.
+
+   **If not.** The setup code works for 15 minutes. Run the line again.
+
+<!-- step: qr-wifi -->
+
+3. Type the name and the password of the Wi-Fi, then choose Show the code.
+   The computer remembers them for the next tablet.
+   Scan the first code with the camera of the tablet.
+
+   **What you should see.** The tablet joins the Wi-Fi of the room.
+
+   **If not.** Join the Wi-Fi by hand. If the tablet says that there is no Internet, stay connected.
+
+<!-- step: qr-app -->
+
+4. Choose Share the app and scan the second code with the camera.
+   A page opens on the tablet. Press Download the app and follow its three steps.
+   Android asks once if the browser may install apps. Allow it.
+
+   **What you should see.** Kids Galaxy Manager is in the app list.
+
+   **If not.** The link closes after 10 minutes. Choose Share the app again.
+   If the computer says that a file is missing, do the first step again.
+
+<!-- step: qr-link -->
+
+5. Choose Show the code in the third step.
+   Open the app on the tablet, tap Scan the QR code, and scan the third code.
+
+   **What you should see.** The page says that the tablet is linked.
+
+   **If not.** This code works once, and only for a few minutes. Show a new one.
+
+<!-- step: qr-later -->
+
+6. Add later tablets from the manager page of the computer.
+   Choose Tablets, then Add a tablet. The three steps are the same.
+
+   **What you should see.** The new tablet is in the list.
+
+   **If not.** A manager tablet can also link a tablet that has its app already. Use its Tablets tab.
+
+The codes never appear on the projector wall.
 
 On native Windows there is no Ubuntu. On a fresh room, open `/setup` and choose Link a tablet. After a manager tablet is linked, use Link a tablet in the Start menu. Windows asks for administrator approval. Anyone at the room computer can open `/setup`. After a manager exists, pairing needs that approval. The tablet door still needs a room card.
 

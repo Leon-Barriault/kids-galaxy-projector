@@ -185,3 +185,27 @@ class TestAuthorizationSettings:
 def test_a_limit_of_nothing_is_not_a_limit(key, field, value):
     """MAX_STORED_PLANETS=0 kept every planet and showed none of them."""
     assert getattr(Settings.from_env({key: value}), field) == getattr(Settings(), field)
+
+
+class TestSharingTheApps:
+    def test_the_folder_and_the_name_the_adult_knows(self):
+        settings = Settings.from_env(
+            {"APPS_DIR": "/app/apps", "APPS_FOLDER_NAME": " houston/apps ", "ROOM_ADDRESS": " "}
+        )
+        assert settings.apps_dir == Path("/app/apps")
+        assert settings.apps_folder_name == "houston/apps"
+        assert settings.room_address is None
+
+    @pytest.mark.parametrize(
+        ("raw", "address"),
+        [
+            ("192.168.0.52", "192.168.0.52"),
+            (" 10.42.0.1 ", "10.42.0.1"),
+            ("kids-galaxy.local", None),
+            ("192.168.0.52:8443", None),
+            ("999.1.1.1", None),
+            ("fe80::1", None),
+        ],
+    )
+    def test_only_an_address_that_a_link_can_hold(self, raw, address):
+        assert Settings.from_env({"ROOM_ADDRESS": raw}).room_address == address

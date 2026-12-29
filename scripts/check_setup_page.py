@@ -17,7 +17,7 @@ _require_projector_dependencies()
 
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
-from check_manager_page import Desk, Room, button, shows
+from check_manager_page import Desk, Phone, Room, button, shows, write_apk
 from check_projector import FAILURES, REPO_ROOT, check, chromium_executable
 
 TITLE = "Set up this Kids Galaxy room"
@@ -35,11 +35,18 @@ def run_the_setup_command(room: Room) -> str:
     return re.search(r"setup code on that page: (\w+)", answer)[1]
 
 
-def ask_for_a_code(page: Page, tablet: str) -> str:
-    """Press one of the two large buttons. The answer is what the square says."""
-    with page.expect_response("**/api/setup/enroll-tokens") as answer:
+def open_the_steps(page: Page, tablet: str) -> bool:
+    """Press one of the large buttons. The server looks at the setup code first."""
+    with page.expect_response("**/api/setup/apps") as answer:
         page.get_by_role("button", name=tablet).click()
-    return answer.value.json().get("token", "") if answer.value.ok else ""
+    return answer.value.ok
+
+
+def ask_for_a_code(page: Page) -> str:
+    """The last step: what the app itself scans."""
+    with page.expect_response("**/api/setup/enroll-tokens") as answer:
+        page.get_by_role("button", name="Show the code").last.click()
+    return answer.value.json()["token"]
 
 
 def square(page: Page):
@@ -83,6 +90,12 @@ def page_opens_pairing(browser: Browser) -> None:
             page.get_by_role("button", name="Manager tablet").is_visible(),
             "Link a tablet opens pairing and offers the manager tablet",
         )
+        check(open_the_steps(page, "Manager tablet"), "the page knows the setup code by itself")
+        tops = {round(step.bounding_box()["y"]) for step in page.locator(".steps .step").all()}
+        check(len(tops) == 1, "the three steps stand side by side")
+        ask_for_a_code(page)
+        expect(square(page)).to_be_visible()
+        check(square(page).is_visible(), "the first tablet is linked without a command")
         desk.close("page pairing")
 
 
@@ -104,7 +117,7 @@ def first_tablet(browser: Browser, room: Room) -> None:
     expect(field).to_be_visible(timeout=5_000)
     check(field.is_visible(), "it opens by itself after the command")
     field.fill("WRONGCOD")
-    ask_for_a_code(page, "Manager tablet")
+    check(not open_the_steps(page, "Manager tablet"), "a wrong code opens nothing")
     check(
         shows(page, "This is not the setup code. Look at the last lines in Ubuntu."),
         "a wrong code is explained",
@@ -112,7 +125,16 @@ def first_tablet(browser: Browser, room: Room) -> None:
     check(square(page).count() == 0, "and shows no square")
 
     field.fill(code.lower())
-    token = ask_for_a_code(page, "Manager tablet")
+    check(open_the_steps(page, "Manager tablet"), "the right one opens the steps")
+    write_apk(room.apps / "manager-release.apk", "com.kidsgalaxy.manager")
+    check(shows(page, "Version 1.2.0 · 1 MB"), "the app can be shared before any tablet is linked")
+    with page.expect_response("**/api/setup/apps/manager/link") as shared:
+        button(page, "Share the app").click()
+    phone = Phone(browser, room, shared.value.json()["url"])
+    check(phone.download()[0] == "kids-galaxy-manager.apk", "the first tablet gets its app")
+    phone.close()
+
+    token = ask_for_a_code(page)
     expect(square(page)).to_be_visible()
     check(square(page).bounding_box()["width"] >= 230, "the square is large enough to scan")
     minutes = page.get_by_text(re.compile(r"This code expires in \d+:\d\d"))

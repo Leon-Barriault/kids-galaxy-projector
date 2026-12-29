@@ -656,6 +656,16 @@ bash scripts/prepare_manager_tablet.sh
 
    **If not.** Use a data cable and tap Allow. Only one tablet may be plugged in.
 
+<!-- step: tablets-more -->
+
+5. Add another manager tablet or an Android phone later without a cable.
+   On the PC, open the manager page, choose Tablets, then Add a tablet.
+   Scan the three codes in order. The production page explains each one.
+
+   **What you should see.** The new tablet is in the list.
+
+   **If not.** If the page says that an app file is missing, it also says where to put it.
+
 <!-- fix: tablets -->
 
 > **If this does not work**

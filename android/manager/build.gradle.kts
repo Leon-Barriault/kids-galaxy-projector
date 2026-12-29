@@ -69,7 +69,14 @@ val httpPort: String = setting("kidsGalaxyHttpPort", "8000")
 val httpsPort: String = setting("kidsGalaxyHttpsPort", "8443")
 val debugCertPassword: String =
     setting("kidsGalaxyCertPassword", "KidsGalaxy", "KIDS_GALAXY_CERT_PASSWORD")
-val releaseServerHost: String? = optionalSetting("kidsGalaxyServerHost")
+
+/**
+ * A tablet gets this build by QR code, over a plain link. It must hold no ID card
+ * and no password: the tablet asks the room for its own card when it is linked.
+ */
+val withoutCard: Boolean = optionalSetting("kidsGalaxyWithoutCard") == "true"
+val releaseServerHost: String? =
+    optionalSetting("kidsGalaxyServerHost") ?: "kids-galaxy.local".takeIf { withoutCard }
 val releaseCertPassword: String? =
     optionalSetting("kidsGalaxyCertPassword", "KIDS_GALAXY_CERT_PASSWORD")
 
@@ -92,7 +99,7 @@ gradle.taskGraph.whenReady {
     if (releaseServerHost.isNullOrBlank()) {
         missing += "kidsGalaxyServerHost (-P, gradle.properties, or local.properties)"
     }
-    if (releaseCertPassword.isNullOrBlank()) {
+    if (releaseCertPassword.isNullOrBlank() && !withoutCard) {
         missing +=
             "kidsGalaxyCertPassword (-P / gradle.properties / local.properties) " +
             "or environment variable KIDS_GALAXY_CERT_PASSWORD"
@@ -156,7 +163,7 @@ android {
         }
         release {
             val host = releaseServerHost ?: ""
-            val password = releaseCertPassword ?: ""
+            val password = if (withoutCard) "" else releaseCertPassword ?: ""
             buildConfigField("String", "SERVER_BASE_URL", quoteBuildConfig("https://$host:$httpsPort/"))
             buildConfigField("String", "CLIENT_CERT_PASSWORD", quoteBuildConfig(password))
             buildConfigField("boolean", "USE_MTLS", "true")
@@ -188,7 +195,11 @@ android {
     }
 
     sourceSets {
-        getByName("main") { java.srcDirs("src/main/kotlin") }
+        getByName("main") {
+            java.srcDirs("src/main/kotlin")
+            // The room scripts put the card of one tablet here, and nothing else.
+            if (withoutCard) assets.setSrcDirs(emptyList<String>())
+        }
         getByName("test") {
             java.srcDirs("src/test/kotlin")
             // Every module puts the pictures of its screens on a page in the same way.

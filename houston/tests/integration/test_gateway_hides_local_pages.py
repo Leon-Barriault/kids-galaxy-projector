@@ -7,14 +7,14 @@ import urllib.request
 
 import pytest
 
-from tests.helpers_gateway import real_gateway
+from tests.helpers_gateway import LINUX_GATEWAY, WINDOWS_GATEWAY, real_gateway
 
 pytestmark = pytest.mark.skipif(shutil.which("nginx") is None, reason="nginx is required")
 
 
-@pytest.fixture(scope="module")
-def door(tmp_path_factory):
-    with real_gateway(tmp_path_factory.mktemp("gateway")) as port:
+@pytest.fixture(scope="module", params=[LINUX_GATEWAY, WINDOWS_GATEWAY], ids=["linux", "windows"])
+def door(tmp_path_factory, request):
+    with real_gateway(tmp_path_factory.mktemp("gateway"), request.param) as port:
         yield port
 
 

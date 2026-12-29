@@ -94,6 +94,7 @@ arch:
 		houston/static/projector/ \
 		houston/static/manager/index.html \
 		houston/static/manager/manager.css \
+		houston/static/get/ \
 		|| { echo "FAIL: static assets reference remote resources"; exit 1; }
 	@echo "All architecture boundaries hold."
 

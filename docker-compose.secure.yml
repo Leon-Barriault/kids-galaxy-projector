@@ -33,6 +33,12 @@ services:
       TRUSTED_ROLE_PROXY_HOSTS: 127.0.0.1,::1
       GALAXY_NAME: ${GALAXY_NAME:-Kids Galaxy}
       CERT_DIR: /app/public-certs
+      # The app files that a new tablet gets by QR code. The page tells the adult
+      # where to put them, so it needs the name of the folder outside the container.
+      APPS_DIR: /app/apps
+      APPS_FOLDER_NAME: ${APPS_FOLDER_NAME:-houston/apps}
+      # Empty on a Linux computer: the server finds its own address there.
+      ROOM_ADDRESS: ${ROOM_ADDRESS:-}
       ENROLL_SIGNER_SOCKET: /app/state/enroll-signer.sock
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
@@ -43,6 +49,7 @@ services:
     volumes:
       - ./houston/uploads:/app/uploads
       - ./houston/state:/app/state
+      - ./houston/apps:/app/apps:ro
       - ./houston/certs/ca.crt:/app/public-certs/ca.crt:ro
       - ./houston/certs/enrollment-ca.crt:/app/public-certs/enrollment-ca.crt:ro
     restart: unless-stopped

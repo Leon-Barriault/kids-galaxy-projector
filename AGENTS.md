@@ -54,6 +54,9 @@ Do not re-litigate these unless the owner explicitly asks to change them.
   protected by the role/auth layer in secure deployments.
 - STL v1 is one slicer-friendly radial planet mesh. Rings and orbiting
   companions are intentionally omitted; kid artwork becomes raised relief.
+- An app reaches a phone over a plain link that closes by itself. It never holds an
+  ID card. Owner decision, December 26, 2026. See
+  [ADR 0009](docs/decisions/0009-apps-over-a-plain-link.md).
 - The production branch model is trunk-based: short-lived work opens a pull
   request directly to `main`, and release tags are cut on `main`. Owner
   decision, December 25, 2026. See [AI-DLC.md](AI-DLC.md) and
@@ -250,6 +253,24 @@ These routes require the manager role in secure deployments, by owner decision.
   the projector role. `test_manager_page.py` holds that line.
 - Reading (`status`, the gallery) never keeps the page open. Only `activity`
   does, and the page sends it when someone uses the mouse or the keyboard.
+
+### A new tablet: Wi-Fi, app, link
+
+- Manager role: `/api/admin/apps`, `/api/admin/apps/{role}/link` (`POST` opens,
+  `DELETE` closes) and `/api/admin/wifi`. The setup page has the same routes below
+  `/api/setup`, with the setup code. `/api/admin/tablets/enroll-tokens` makes the
+  linking code, as before.
+- `/get/<code>` is the only path that answers without a card, over a plain link at
+  the port of the tablets. Both nginx files hold that line, and
+  `test_gateway_plain_door.py` runs them for real. Never put a card, a password or
+  a linking code behind it.
+- An app that a tablet may get is built with `-PkidsGalaxyWithoutCard=true`
+  (`scripts/build_tablets.sh --share`). The server refuses a file with a `.p12`
+  inside, one without a signature, and a test build.
+- A link's code must not reach a log or an error list. `link_privacy.py` hides it.
+- The three codes stand side by side, so the app's scanner passes over the two that
+  are for the camera (`QrCodeReader.kt`).
+- See [ADR 0009](docs/decisions/0009-apps-over-a-plain-link.md).
 
 ---
 

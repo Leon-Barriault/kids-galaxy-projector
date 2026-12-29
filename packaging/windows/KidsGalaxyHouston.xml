@@ -18,6 +18,7 @@
   <env name="STATE_DIR" value="@@STATE_DIR@@"/>
   <env name="STATIC_DIR" value="@@STATIC_DIR@@"/>
   <env name="CERT_DIR" value="@@CERT_DIR@@"/>
+  <env name="APPS_DIR" value="@@APPS_DIR@@"/>
   <env name="PORT" value="8443"/>
   <env name="ADVERTISE" value="true"/>
   <env name="ADVERTISE_SCHEME" value="https"/>

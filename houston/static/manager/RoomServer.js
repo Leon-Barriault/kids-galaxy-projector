@@ -109,9 +109,31 @@ export class RoomServer {
     return this.#json('POST', '/api/setup/unlock');
   }
 
-  /** The first code, for whoever can read the window where the setup command ran. */
-  firstLinkCode(role, setupCode) {
-    return this.#json('POST', '/api/setup/enroll-tokens', { role }, { 'X-Kids-Galaxy-Setup-Code': setupCode });
+  /** For whoever can read the window where the setup command ran. */
+  withSetupCode(setupCode) {
+    const headers = { 'X-Kids-Galaxy-Setup-Code': setupCode };
+    return {
+      linkCode: (role) => this.#json('POST', '/api/setup/enroll-tokens', { role }, headers),
+      sharing: this.sharing('/api/setup', headers),
+    };
+  }
+
+  /**
+   * The app and the Wi-Fi for a new tablet. The setup page asks at its own address,
+   * with the setup code. A tablet asks with its card.
+   *
+   * @param {string} [address]
+   * @param {Record<string, string>} [headers]
+   */
+  sharing(address = '/api/admin', headers = {}) {
+    const ask = (method, path, body) => this.#json(method, `${address}${path}`, body, headers);
+    return {
+      look: () => ask('GET', '/apps'),
+      share: (role) => ask('POST', `/apps/${encodeURIComponent(role)}/link`),
+      stop: (role) => ask('DELETE', `/apps/${encodeURIComponent(role)}/link`),
+      wifiCode: () => ask('GET', '/wifi'),
+      rememberWifi: (name, password) => ask('PUT', '/wifi', { name, password }),
+    };
   }
 
   removePlanet(id) {

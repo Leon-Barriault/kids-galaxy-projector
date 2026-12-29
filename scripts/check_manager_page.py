@@ -22,7 +22,10 @@ _require_projector_dependencies()
 import httpx
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
-from check_projector import FAILURES, REPO_ROOT, Server, check, chromium_executable
+from check_projector import FAILURES, REPO_ROOT, SERVER_DIR, Server, check, chromium_executable
+
+sys.path.append(str(SERVER_DIR))
+from tests.helpers_apk import write_apk
 
 PIN = "204713"
 OTHER_PIN = "918273"
@@ -48,6 +51,7 @@ class Room(Server):
     def __init__(self) -> None:
         super().__init__()
         self.certs = self.root / "certs"
+        self.apps = self.root / "apps"
         self.state.mkdir(parents=True)
         self.signer: subprocess.Popen | None = None
         self.environment = {
@@ -55,6 +59,7 @@ class Room(Server):
             "AUTHORIZATION_ENABLED": "1",
             "ENVIRONMENT": "production",
             "CERT_DIR": str(self.certs),
+            "APPS_DIR": str(self.apps),
             "ENROLL_SIGNER_SOCKET": str(self.state / "s"),
         }
 
@@ -416,6 +421,124 @@ def health(browser: Browser, room: Room) -> None:
     desk.close("health")
 
 
+class Phone:
+    """A phone on the Wi-Fi of the room. It has no card, so it has only the link."""
+
+    def __init__(self, browser: Browser, room: Room, link: str, language: str = "en-CA"):
+        self.room = room
+        # The link names the port of the tablets. This room has no gateway in front of it.
+        self.link = room.base + link[link.index("/get/") :]
+        self.context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            locale=language,
+            is_mobile=True,
+            has_touch=True,
+            accept_downloads=True,
+        )
+        self.page = self.context.new_page()
+        self.problems: list[str] = []
+        self.page.on("pageerror", lambda error: self.problems.append(f"error: {error}"))
+        self.page.on(
+            "console",
+            lambda message: message.type == "error"
+            and "status of 404" not in message.text
+            and self.problems.append(message.text),
+        )
+        self.page.goto(self.link)
+
+    def download(self) -> tuple[str, bytes]:
+        with self.page.expect_download() as started:
+            self.page.get_by_role("link", name="Download the app").tap()
+        return started.value.suggested_filename, started.value.path().read_bytes()
+
+    def close(self) -> None:
+        wide = self.page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+        check(not wide, "the phone's page fits its screen")
+        check(not self.problems, f"the phone's page runs cleanly ({self.problems[:3]})")
+        self.context.close()
+
+
+def new_tablet(browser: Browser, room: Room) -> None:
+    """No cable: the Wi-Fi, the app and the link, each with its own code."""
+    print("\na new tablet")
+    desk = Desk(browser, room)
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, PIN)
+    button(page, "Tablets").click()
+    button(page, "Add a tablet").click()
+    steps = page.get_by_role("heading", level=2)
+    expect(steps).to_have_count(3, timeout=SOON_MS)
+    check(
+        [step.inner_text().split("\n")[-1] for step in steps.all()]
+        == ["Join the Wi-Fi", "Get the app", "Link it to the room"],
+        "the three steps for a new tablet are shown",
+    )
+    missing = page.get_by_text(re.compile(r"The app file is not on this computer yet\..*apps"))
+    expect(missing).to_be_visible(timeout=SOON_MS)
+    check(missing.is_visible(), "a missing app file is explained, with its folder")
+    app = write_apk(room.apps / "app-release.apk", version_name="9.8.7")
+    write_apk(room.apps / "manager-release.apk", "com.kidsgalaxy.manager", version_name="9.8.7")
+    check(shows(page, "Version 9.8.7 · 1 MB", 2 * SOON_MS), "a new file is noticed by itself")
+
+    page.get_by_label("Wi-Fi password, if it has one").fill("short")
+    form = page.locator("form")
+    form.get_by_role("button", name="Show the code").click()
+    check(
+        shows(page, "A Wi-Fi password has 8 to 63 letters, digits or signs, without accents."),
+        "a Wi-Fi password that cannot exist is explained",
+    )
+    page.get_by_label("Wi-Fi password, if it has one").fill("planets4ever")
+    form.get_by_role("button", name="Show the code").click()
+    wifi = page.get_by_alt_text("QR code that joins the Wi-Fi")
+    expect(wifi).to_be_visible(timeout=SOON_MS)
+    check("planets4ever" not in page.content(), "the password is only in the code")
+
+    with page.expect_response("**/api/admin/apps/kid/link") as shared:
+        button(page, "Share the app").click()
+    square = page.get_by_alt_text("QR code that gets the app")
+    expect(square).to_be_visible(timeout=SOON_MS)
+    check(square.bounding_box()["width"] >= 230, "the code is large enough to scan")
+    check(page.get_by_text(re.compile(r"Closes in (10:00|9:5\d)")).count() == 1, "it counts down")
+
+    phone = Phone(browser, room, shared.value.json()["url"])
+    check(
+        shows(phone.page, "Kids Galaxy for this tablet or phone"), "the phone knows which app it is"
+    )
+    name, content = phone.download()
+    check(name == "kids-galaxy.apk", f"the file has a clear name ({name})")
+    check(content == app.read_bytes(), "the phone gets exactly the file of the computer")
+    check(shows(page, "Downloads started: 1", 2 * SOON_MS), "the computer sees the download")
+
+    button(page, "Stop sharing").click()
+    check(shows(page, "The link is closed."), "the adult can close the link")
+    phone.page.reload()
+    check(shows(phone.page, "This link is closed"), "the phone then finds a closed door")
+    phone.close()
+
+    with page.expect_response("**/api/admin/apps/kid/link") as again:
+        button(page, "Share the app").click()
+    with page.expect_response("**/api/admin/apps/kid/link") as closed:
+        button(page, "Manager tablet or phone").click()
+    check(closed.value.request.method == "DELETE", "choosing the other app closes the first link")
+    with page.expect_response("**/api/admin/apps/manager/link") as shared:
+        button(page, "Share the app").click()
+    french = Phone(browser, room, shared.value.json()["url"], "fr-CA")
+    check(
+        shows(french.page, "Gestionnaire Kids Galaxy pour cette tablette ou ce téléphone"),
+        "a French phone reads French",
+    )
+    french.close()
+    old = Phone(browser, room, again.value.json()["url"])
+    check(shows(old.page, "This link is closed"), "the first link stays closed")
+    old.close()
+    with page.expect_response("**/api/admin/apps/manager/link") as closed:
+        button(page, "Back to the tablets").click()
+    check(closed.value.request.method == "DELETE", "leaving the steps closes the link")
+    check(shows(page, "Room tablets"), "and shows the list again")
+    desk.close("a new tablet")
+
+
 def tablets(browser: Browser, room: Room) -> None:
     print("\ntablets")
     desk = Desk(browser, room)
@@ -427,9 +550,10 @@ def tablets(browser: Browser, room: Room) -> None:
     check(shows(page, "Manager tablet 1"), "the tablets of the room are listed")
     button(page, "Add a tablet").click()
     with page.expect_response("**/enroll-tokens") as answer:
-        page.get_by_role("button", name="Kid tablet For children who draw planets.").click()
-    check(shows(page, "Add a kid tablet"), "a tablet can be added without a manager tablet")
+        page.get_by_role("button", name="Show the code").last.click()
     code = page.get_by_alt_text("QR code that links one tablet")
+    expect(code).to_be_visible(timeout=SOON_MS)
+    check(True, "a tablet can be linked without a manager tablet")
     check(code.evaluate("image => image.naturalWidth") > 100, "its QR code is shown")
     check(
         page.get_by_text(re.compile(r"This code expires in (5:00|4:5\d)")).count() == 1,
@@ -450,9 +574,10 @@ def tablets(browser: Browser, room: Room) -> None:
     check(shows(page, "Kid tablet 2 is linked"), "and linked again")
 
     button(page, "Add a tablet").click()
+    button(page, "Manager tablet or phone").click()
     with page.expect_response("**/enroll-tokens"):
-        page.get_by_role("button", name="Manager tablet For the adult").click()
-    shows(page, "Add a manager tablet")
+        page.get_by_role("button", name="Show the code").last.click()
+    expect(code).to_be_visible(timeout=SOON_MS)
     with page.expect_response("**/enroll-tokens?role=manager") as cancelled:
         button(page, "Planets").click()
     check(cancelled.value.json()["cancelled"] == 1, "leaving the code cancels it")
@@ -663,6 +788,7 @@ def main() -> int:
             planets,
             sky,
             health,
+            new_tablet,
             tablets,
             language,
             keyboard_only,

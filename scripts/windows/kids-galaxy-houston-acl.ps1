@@ -1,4 +1,5 @@
 ﻿# Keep room secrets readable by the service and administrators only.
+# The app files are no secret, but tablets install them: nobody else may put one there.
 # Uploads and logs stay writable. POSIX rooms still use umask and owner-only modes.
 # icacls locks the folders. Windows PowerShell 5.1 does not need the
 # Security module, which can fail to load on a GitHub runner.
@@ -273,7 +274,7 @@ if ($WhatIfPreference) {
     exit 0
 }
 
-foreach ($name in @('certs', 'state', 'config')) {
+foreach ($name in @('certs', 'state', 'config', 'apps')) {
     $path = Join-Path $DataRoot $name
     if ($RepairAccess) {
         Repair-KidsGalaxySecretPath -Path $path

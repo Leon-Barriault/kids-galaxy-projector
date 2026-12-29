@@ -21,6 +21,7 @@ if (-not $DataRoot) {
 $uploadDir = Join-Path $DataRoot 'uploads'
 $stateDir = Join-Path $DataRoot 'state'
 $certDir = Join-Path $DataRoot 'certs'
+$appsDir = Join-Path $DataRoot 'apps'
 $logDir = Join-Path $DataRoot 'logs'
 $configDir = Join-Path $DataRoot 'config'
 $pythonDir = Join-Path $ProgramRoot 'python'
@@ -51,6 +52,7 @@ function Write-KidsGalaxyServiceXml {
         '@@STATE_DIR@@'      = $stateDir
         '@@STATIC_DIR@@'     = (Join-Path $houstonDir 'static')
         '@@CERT_DIR@@'       = $certDir
+        '@@APPS_DIR@@'       = $appsDir
         '@@LOG_DIR@@'        = $logDir
         '@@OPENSSL_DIR@@'    = $opensslDir
         '@@NGINX_EXE@@'      = $nginxExe
@@ -132,7 +134,7 @@ try {
     $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
     & $acl -DataRoot $DataRoot -RepairAccess
 
-    foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $logDir, $configDir)) {
+    foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $appsDir, $logDir, $configDir)) {
         if ($PSCmdlet.ShouldProcess($folder, 'Create data folder')) {
             New-Item -ItemType Directory -Force -Path $folder | Out-Null
         }
