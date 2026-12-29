@@ -237,13 +237,18 @@ function Test-KidsGalaxyHealth {
 
 function Wait-KidsGalaxyHealth {
     param([int]$Seconds = 40)
-    if (-not (Test-KidsGalaxyHealth)) {
-        Write-Output (Get-KidsGalaxyText -English 'Waiting for Houston...' -French 'En attente de Houston...')
-    }
     $deadline = (Get-Date).AddSeconds($Seconds)
+    $announced = $false
     while ((Get-Date) -lt $deadline) {
         if (Test-KidsGalaxyHealth) {
             return $true
+        }
+        if (-not $announced) {
+            # Write-Host, not Write-Output: callers test this function with
+            # if (-not (Wait-KidsGalaxyHealth)), and extra pipeline output
+            # would make a failed wait look like success.
+            Write-Host (Get-KidsGalaxyText -English 'Waiting for Houston...' -French 'En attente de Houston...')
+            $announced = $true
         }
         Start-Sleep -Seconds 2
     }

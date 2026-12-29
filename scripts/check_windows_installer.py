@@ -428,6 +428,10 @@ def main() -> None:
         fail("health polling must not use Invoke-WebRequest")
     if "Waiting for Houston..." not in common or "En attente de Houston..." not in common:
         fail("health polling must log a clean waiting line in English and French")
+    if "Write-Output (Get-KidsGalaxyText -English 'Waiting for Houston...'" in common:
+        fail("the waiting line must not enter the pipeline of Wait-KidsGalaxyHealth")
+    if "Write-Host (Get-KidsGalaxyText -English 'Waiting for Houston...'" not in common:
+        fail("the waiting line must be written to the host so a failed wait stays false")
     if "KidsGalaxyHidden.exe" not in common:
         fail("common helpers must start hidden scripts through KidsGalaxyHidden.exe")
 

@@ -188,7 +188,8 @@ try {
     }
 
     Start-Service -Name 'KidsGalaxyHouston'
-    if (-not (Wait-KidsGalaxyHealth)) {
+    $houstonReady = Wait-KidsGalaxyHealth
+    if (-not $houstonReady) {
         throw 'Houston did not become healthy on this computer.'
     }
 

@@ -6,7 +6,8 @@ $ErrorActionPreference = 'Stop'
 $url = 'http://127.0.0.1:8000/manager'
 $logHint = Join-Path (Get-KidsGalaxyDataRoot) 'logs\install.log'
 
-if (-not (Wait-KidsGalaxyHealth -Seconds 8)) {
+$houstonReady = Wait-KidsGalaxyHealth -Seconds 8
+if (-not $houstonReady) {
     Show-KidsGalaxyMessage `
         -English "Houston is not ready on this computer. See $logHint, then run KidsGalaxyServer-Setup.exe again." `
         -French "Houston n'est pas prêt sur cet ordinateur. Consultez $logHint, puis relancez KidsGalaxyServer-Setup.exe."

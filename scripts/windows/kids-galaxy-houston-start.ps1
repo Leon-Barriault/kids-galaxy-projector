@@ -29,7 +29,8 @@ foreach ($name in @('KidsGalaxyHouston', 'KidsGalaxyGateway')) {
     }
 }
 
-if (-not (Wait-KidsGalaxyHealth)) {
+$houstonReady = Wait-KidsGalaxyHealth
+if (-not $houstonReady) {
     throw (Get-KidsGalaxyText -English 'Houston did not become healthy on this computer.' -French 'Houston n''est pas devenu prêt sur cet ordinateur.')
 }
 
