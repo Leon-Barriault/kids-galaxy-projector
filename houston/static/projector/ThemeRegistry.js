@@ -42,7 +42,7 @@ const THEMES = Object.freeze({
     }),
   }),
   easter: Object.freeze({
-    background: 0x3a1848,
+    background: 0x183848,
     ambient: 0xc9c8ff,
     ambientIntensity: 0.21,
     fill: 0xa7b5ed,

@@ -108,6 +108,21 @@ def main_channel(colour: list[float]) -> int:
     return max(range(3), key=lambda channel: colour[channel])
 
 
+def contrast_against_white(colour: list[float]) -> float:
+    """WCAG contrast of white type on a sampled sky patch."""
+
+    def channel(value: float) -> float:
+        scaled = value / 255
+        return scaled / 12.92 if scaled <= 0.04045 else ((scaled + 0.055) / 1.055) ** 2.4
+
+    luminance = (
+        0.2126 * channel(colour[0])
+        + 0.7152 * channel(colour[1])
+        + 0.0722 * channel(colour[2])
+    )
+    return 1.05 / (luminance + 0.05)
+
+
 def theme_state(page, planet_id: str) -> dict:
     return page.evaluate(
         """
@@ -491,6 +506,17 @@ def main() -> int:
             )
             page.wait_for_timeout(200)
             easter_sky = sky_state(page)
+            # White planet names sit on the lower sky. Keep that patch dark enough
+            # that a white caption still reads on a projector.
+            caption = Image.open(
+                io.BytesIO(
+                    page.screenshot(
+                        clip={"x": 40, "y": 560, "width": 280, "height": 80},
+                        timeout=60_000,
+                    )
+                )
+            ).convert("RGB")
+            easter_caption = ImageStat.Stat(caption).mean
             server.update_behavior(mode="manual", manual_theme="christmas")
             wait_for(
                 page,
@@ -505,6 +531,32 @@ def main() -> int:
                 > 12,
                 "Easter and Christmas skies are different colours "
                 f"({easter_sky['colour']} vs {christmas_sky['colour']})",
+            )
+            server.update_behavior(mode="manual", manual_theme="halloween")
+            wait_for(
+                page,
+                "() => window.kidsGalaxy.engine.behaviorController.current?.theme === 'halloween'",
+            )
+            page.wait_for_timeout(200)
+            halloween_sky = sky_state(page)
+            check(
+                abs(easter_sky["colour"][0] - halloween_sky["colour"][0])
+                + abs(easter_sky["colour"][1] - halloween_sky["colour"][1])
+                + abs(easter_sky["colour"][2] - halloween_sky["colour"][2])
+                > 12,
+                "Easter and Halloween skies are different colours "
+                f"({easter_sky['colour']} vs {halloween_sky['colour']})",
+            )
+            check(
+                easter_sky["colour"][0] < easter_sky["colour"][1]
+                or easter_sky["colour"][0] < easter_sky["colour"][2],
+                "Easter sky is no longer a purple wash "
+                f"({easter_sky['colour']})",
+            )
+            check(
+                contrast_against_white(easter_caption) >= 4.5,
+                "Easter caption sky keeps white names readable "
+                f"(contrast {contrast_against_white(easter_caption):.2f}, {easter_caption})",
             )
 
             server.update_behavior(mode="manual", manual_theme="default")

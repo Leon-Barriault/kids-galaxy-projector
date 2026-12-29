@@ -47,6 +47,19 @@ check(
   holidaySceneFor('easter').signature !== holidaySceneFor('christmas').signature,
 );
 check(
+  'Easter sky is a pastel spring mix',
+  holidaySceneFor('easter').sky.pastel === true
+    && holidaySceneFor('easter').sky.tintC
+    && holidaySceneFor('easter').sky.tintD
+    && holidaySceneFor('easter').sky.tintE,
+);
+check(
+  'other holidays keep their two-veil sky',
+  ['halloween', 'christmas', 'new-year', 'family-day'].every(
+    (theme) => holidaySceneFor(theme).sky.pastel !== true,
+  ),
+);
+check(
   'Remembrance Day stays quiet',
   holidaySceneFor('remembrance-day').particleMotion === 'still'
     && holidaySceneFor('remembrance-day').kinds.length === 1,

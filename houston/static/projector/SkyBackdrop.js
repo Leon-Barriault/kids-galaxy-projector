@@ -20,7 +20,11 @@ const PANORAMA = `
   uniform vec3 uDeep;
   uniform vec3 uTintA;
   uniform vec3 uTintB;
+  uniform vec3 uTintC;
+  uniform vec3 uTintD;
+  uniform vec3 uTintE;
   uniform vec2 uSeason;
+  uniform float uPastel;
   uniform float uRichness;
   ${NOISE}
   void main() {
@@ -46,6 +50,14 @@ const PANORAMA = `
     float veilA = smoothstep(0.46, 0.84, fbm(at * 1.6 + 71.0 + stir));
     float veilB = smoothstep(0.48, 0.86, fbm(at * 1.9 + 113.0 + stir));
     colour += (uTintA * veilA * uSeason.x + uTintB * veilB * uSeason.y) * (1.0 - 0.6 * band);
+    // Easter alone lays extra pastel veils: pink, lilac and sky blue.
+    if (uPastel > 0.5) {
+      float veilC = smoothstep(0.50, 0.88, fbm(at * 1.35 + 151.0 + stir));
+      float veilD = smoothstep(0.52, 0.90, fbm(at * 1.75 + 193.0 + stir));
+      float veilE = smoothstep(0.48, 0.86, fbm(at * 2.05 + 227.0 + stir));
+      colour += (uTintC * veilC * 0.11 + uTintD * veilD * 0.09 + uTintE * veilE * 0.12)
+        * (1.0 - 0.55 * band);
+    }
     // A deep blue breath along the band, so the dark is never a flat black.
     colour += uDeep * exp(-pow(height / 0.40, 2.0)) * (0.02 + 0.13 * clouds);
     gl_FragColor = vec4(mix(uBase, colour, uRichness), 1.0);
@@ -251,8 +263,12 @@ export class SkyBackdrop {
         uDeep: { value: deepColour(this.theme) },
         uTintA: { value: new THREE.Color(holidaySky?.tintA ?? first) },
         uTintB: { value: new THREE.Color(holidaySky?.tintB ?? second) },
+        uTintC: { value: new THREE.Color(holidaySky?.tintC ?? 0x000000) },
+        uTintD: { value: new THREE.Color(holidaySky?.tintD ?? 0x000000) },
+        uTintE: { value: new THREE.Color(holidaySky?.tintE ?? 0x000000) },
         // An everyday sky is blue. A season brings its own colours.
         uSeason: { value: new THREE.Vector2(season[0], season[1]) },
+        uPastel: { value: holidaySky?.pastel ? 1 : 0 },
         uRichness: { value: quiet ? 0.55 : 1 },
       },
     });
