@@ -67,16 +67,18 @@ internal object KioskEnforcer {
         activity: Activity,
     ) {
         if (activity.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) return
-        try {
-            policy.setPermissionGrantState(
-                admin,
-                activity.packageName,
-                Manifest.permission.CAMERA,
-                DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED,
-            )
-        } catch (error: SecurityException) {
-            Log.w(TAG, "The camera was not allowed", error)
-        }
+        val isAllowed =
+            try {
+                policy.setPermissionGrantState(
+                    admin,
+                    activity.packageName,
+                    Manifest.permission.CAMERA,
+                    DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED,
+                )
+            } catch (_: SecurityException) {
+                false
+            }
+        if (!isAllowed) Log.w(TAG, "Android did not allow the camera for the codes")
     }
 
     private fun hideStoresAndBrowsers(
