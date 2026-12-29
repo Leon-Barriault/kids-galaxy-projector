@@ -11,6 +11,9 @@ const [WIDTH, HEIGHT] = [2048, 1024];
 const NORTH = new THREE.Vector3(-0.47, 0.85, -0.235).normalize();
 const CENTRE = new THREE.Vector3(0.4, -0.035, -0.92).normalize();
 const EVERYDAY_BLUE = new THREE.Color().setRGB(0.04, 0.08, 0.24);
+/** Old stars in the middle of the Milky Way, young ones around them. */
+const MILKY_WARM = new THREE.Color().setRGB(1.0, 0.78, 0.62);
+const MILKY_COOL = new THREE.Color().setRGB(0.46, 0.6, 1.0);
 
 const PANORAMA = `
   varying vec2 vUv;
@@ -20,12 +23,10 @@ const PANORAMA = `
   uniform vec3 uDeep;
   uniform vec3 uTintA;
   uniform vec3 uTintB;
-  uniform vec3 uTintC;
-  uniform vec3 uTintD;
-  uniform vec3 uTintE;
   uniform vec2 uSeason;
-  uniform float uPastel;
   uniform float uRichness;
+  uniform vec3 uWarm;
+  uniform vec3 uCool;
   ${NOISE}
   void main() {
     vec3 at = directionAt(vUv);
@@ -40,9 +41,7 @@ const PANORAMA = `
     // The dark rift: dust in front of the stars, thickest near the middle.
     float dust = smoothstep(0.47, 0.66, fbm(at * 6.4 + stir * 3.4 + 31.0)) * exp(-pow(height / (width * 0.62), 2.0));
     glow *= 1.0 - 0.86 * dust;
-    vec3 warm = vec3(1.0, 0.78, 0.62);
-    vec3 cool = vec3(0.46, 0.60, 1.0);
-    vec3 colour = uBase + mix(cool, warm, clamp(bulge * 1.15 + 0.02, 0.0, 1.0)) * pow(glow, 1.7) * 0.10;
+    vec3 colour = uBase + mix(uCool, uWarm, clamp(bulge * 1.15 + 0.02, 0.0, 1.0)) * pow(glow, 1.7) * 0.10;
     // Hydrogen: small pink clouds that sit on the band.
     float hydrogen = smoothstep(0.63, 0.80, fbm(at * 8.5 + 51.0)) * band * (1.0 - dust);
     colour += vec3(0.95, 0.24, 0.50) * hydrogen * 0.05;
@@ -50,14 +49,6 @@ const PANORAMA = `
     float veilA = smoothstep(0.46, 0.84, fbm(at * 1.6 + 71.0 + stir));
     float veilB = smoothstep(0.48, 0.86, fbm(at * 1.9 + 113.0 + stir));
     colour += (uTintA * veilA * uSeason.x + uTintB * veilB * uSeason.y) * (1.0 - 0.6 * band);
-    // Easter alone lays extra pastel veils: pink, lilac and sky blue.
-    if (uPastel > 0.5) {
-      float veilC = smoothstep(0.50, 0.88, fbm(at * 1.35 + 151.0 + stir));
-      float veilD = smoothstep(0.52, 0.90, fbm(at * 1.75 + 193.0 + stir));
-      float veilE = smoothstep(0.48, 0.86, fbm(at * 2.05 + 227.0 + stir));
-      colour += (uTintC * veilC * 0.11 + uTintD * veilD * 0.09 + uTintE * veilE * 0.12)
-        * (1.0 - 0.55 * band);
-    }
     // A deep blue breath along the band, so the dark is never a flat black.
     colour += uDeep * exp(-pow(height / 0.40, 2.0)) * (0.02 + 0.13 * clouds);
     gl_FragColor = vec4(mix(uBase, colour, uRichness), 1.0);
@@ -259,16 +250,14 @@ export class SkyBackdrop {
       uniforms: {
         uNorth: { value: NORTH },
         uCentre: { value: CENTRE },
-        uBase: { value: new THREE.Color(background).multiplyScalar(0.34) },
-        uDeep: { value: deepColour(this.theme) },
+        uBase: { value: new THREE.Color(holidaySky?.base ?? background).multiplyScalar(0.34) },
+        uDeep: { value: holidaySky?.deep ? new THREE.Color(holidaySky.deep) : deepColour(this.theme) },
+        uWarm: { value: holidaySky?.warm ? new THREE.Color(holidaySky.warm) : MILKY_WARM },
+        uCool: { value: holidaySky?.cool ? new THREE.Color(holidaySky.cool) : MILKY_COOL },
         uTintA: { value: new THREE.Color(holidaySky?.tintA ?? first) },
         uTintB: { value: new THREE.Color(holidaySky?.tintB ?? second) },
-        uTintC: { value: new THREE.Color(holidaySky?.tintC ?? 0x000000) },
-        uTintD: { value: new THREE.Color(holidaySky?.tintD ?? 0x000000) },
-        uTintE: { value: new THREE.Color(holidaySky?.tintE ?? 0x000000) },
         // An everyday sky is blue. A season brings its own colours.
         uSeason: { value: new THREE.Vector2(season[0], season[1]) },
-        uPastel: { value: holidaySky?.pastel ? 1 : 0 },
         uRichness: { value: quiet ? 0.55 : 1 },
       },
     });

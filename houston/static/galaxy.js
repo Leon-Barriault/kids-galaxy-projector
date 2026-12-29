@@ -14,6 +14,7 @@ import { CelebrationEffect } from './projector/CelebrationEffect.js';
 import { applyDesktopVisualUpgrade } from './projector/DesktopVisualUpgrade.js';
 import { GalaxyEnvironment } from './projector/GalaxyEnvironment.js';
 import { GalaxyScene } from './projector/GalaxyScene.js';
+import { HolidayName } from './projector/HolidayName.js';
 import { prefersReducedMotion } from './projector/MotionPolicy.js';
 import { PictureRate } from './projector/PictureRate.js';
 import { PlanetAnimator } from './projector/PlanetAnimator.js';
@@ -94,11 +95,19 @@ const galaxyScene = new GalaxyScene(container, animator);
 applyDesktopVisualUpgrade(galaxyScene);
 const environment = new GalaxyEnvironment(galaxyScene.scene);
 const cameraController = new CameraController(galaxyScene.renderer);
+galaxyScene.gallery = cameraController.camera;
 const behaviorController = new ProjectorBehaviorController({
   scene: galaxyScene,
   celebration,
   environment,
   cameraController,
+  holidayName: new HolidayName({
+    button: document.getElementById('holiday-name'),
+    onPress: () => {
+      visits.stayWide();
+      galaxyScene.holidayScene.greet();
+    },
+  }),
 });
 const snapshotPublisher = new ProjectorSnapshotPublisher({ galaxyScene });
 // Reloads the wall once when the server starts serving a newer projector, so an

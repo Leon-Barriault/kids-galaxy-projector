@@ -83,6 +83,26 @@
       stroke-linecap: round;
     }
 
+    /* A click brings the little moon of the holiday back. Easy to hit from across a room. */
+    #holiday-name {
+      margin: -0.7em 0;
+      padding: 0.7em 0.6em;
+      border: 0;
+      border-radius: 0.5em;
+      background: none;
+      font: inherit;
+      color: #ffd88a;
+      text-shadow: inherit;
+      cursor: none;
+      pointer-events: auto;
+      transition: color 0.2s ease;
+    }
+
+    #holiday-name[hidden] { display: none; }
+    #holiday-name:hover { color: #fff; }
+    #holiday-name:focus { outline: none; }
+    #holiday-name:focus-visible { box-shadow: 0 0 0 3px #4fc3f7; }
+
     /* While the camera is on its way to a new planet the wall says nothing. */
     #ui::before,
     #kicker,
@@ -284,6 +304,7 @@
         </g>
       </svg>
       <span id="badge-label"></span>
+      <button id="holiday-name" type="button" hidden></button>
     </div>
     <div id="kicker"></div>
     <div id="planet-name"></div>

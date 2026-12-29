@@ -78,6 +78,14 @@ export class PlanetVisits {
     if (!this.allowed || !this.plan.welcome(entity.id)) this.welcomeFromAfar(entity.id);
   }
 
+  /**
+   * Somebody asked for something in the wide view. The camera comes back, and the tour
+   * waits as if the view had been moved by hand. A new planet still gets its welcome.
+   */
+  stayWide() {
+    this.handsOn = Math.max(this.handsOn, HANDS_ON_SECONDS - LET_GO_SECONDS);
+  }
+
   /** The words and the painting, without the camera. */
   welcomeFromAfar(id) {
     const entity = this.planets.get(id);

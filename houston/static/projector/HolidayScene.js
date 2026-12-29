@@ -1,255 +1,176 @@
 /**
- * Floating holiday decorations around the gallery.
+ * The holiday around the galaxy.
  *
- * The kids' planets stay the hero: every piece sits outside the outer orbit,
- * never on a drawing, and never over the caption. Calm sky keeps every piece
- * visible and only slows the motion.
+ * The sky, the weather and a visitor now and then are there all day. A little moon that is
+ * dressed for the holiday greets whoever opens the wall, and leaves again. The scenery
+ * belongs to the picture and not to the sky: it keeps its place on the wall while the view
+ * drifts round the sun. The kids' planets stay the hero, so everything here is behind every
+ * orbit, and the corner with the words stays free.
  */
 import * as THREE from 'three';
 
-import {
-  createHolidayFigure,
-  holidayGeometry,
-  holidayInstanceColor,
-  holidayMaterial,
-} from './HolidayModels.js';
-import { holidaySceneFor } from './HolidayRegistry.js';
-import { wallPrefersCalmMotion } from './MotionPolicy.js';
+import { Greeting } from './holidays/Greeting.js';
+import { BELOW_THE_EDGE, moonPlace, standAt, TOY_SIZE } from './holidays/HolidayMoon.js';
+import { HOLIDAY_SCENERY } from './holidays/index.js';
+import { seeded, toyClock, toyMaterial } from './holidays/ToyKit.js';
+import { prefersReducedMotion, wallPrefersCalmMotion } from './MotionPolicy.js';
 import { normalizeTheme } from './ThemeRegistry.js';
 
-const BANDS = Object.freeze({
-  near: { radius: [16.6, 18.6], height: 2.8 },
-  halo: { radius: [18.4, 21.4], height: 4.0 },
-  sky: { radius: [17.2, 22.2], height: 6.4 },
-});
-
-const FIGURE_KINDS = new Set(['bunny', 'bat']);
-const FLAT_KINDS = new Set([
-  'maple-leaf',
-  'fleur-de-lis',
-  'heart',
-  'poppy',
-  'petal',
-  'snowflake',
-  'ribbon',
-]);
-const VIEWER = new THREE.Vector3(0, 9, 33);
-
-function seeded(index, salt) {
-  const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
-  return value - Math.floor(value);
-}
-
-function place(index, count, bandName) {
-  const band = BANDS[bandName] || BANDS.halo;
-  const angle = (index / Math.max(1, count)) * Math.PI * 2 + seeded(index, 1) * 0.35;
-  const radius = band.radius[0] + seeded(index, 2) * (band.radius[1] - band.radius[0]);
-  const y = (seeded(index, 3) - 0.5) * band.height * 2;
-  // Keep pieces in the far sky so they never sit between the camera and a drawing.
-  let z = Math.sin(angle) * radius;
-  if (z > 1.5) z = -Math.abs(z) - 2.5;
-  return {
-    x: Math.cos(angle) * radius,
-    y,
-    z,
-    phase: seeded(index, 4) * Math.PI * 2,
-    spin: 0.15 + seeded(index, 5) * 0.35,
-  };
-}
-
-function disposeGroup(group) {
-  if (!group) return;
-  group.parent?.remove(group);
-  group.traverse((child) => {
-    if (child.isInstancedMesh) {
-      child.geometry = null;
-      child.material = null;
-    }
-  });
-}
+/** How fast the wind and the lights go under a calm sky. */
+const CALM_PACE = 0.45;
+/** A holiday that arrives this soon after the page belongs to its first pictures. */
+const OPENING_SECONDS = 10;
+/** After a late picture everything goes on from where it was, without a jump. */
+const LONGEST_STEP_SECONDS = 0.1;
+/** So far from the wide view, the camera is on its way to a planet and has left the little moon. */
+const LEFT_BEHIND = 7;
 
 export class HolidayScene {
-  constructor(scene) {
+  /**
+   * @param {any} scene
+   * @param {any} renderer
+   * @param {{ paint?: (look?: { wings?: number }) => any }} [parts] the material of the toys
+   */
+  constructor(scene, renderer, { paint } = {}) {
     this.scene = scene;
-    this.group = null;
-    this.theme = 'default';
+    this.clock = toyClock();
+    this.paint = paint ?? ((look) => toyMaterial(renderer, this.clock, look));
+    this.material = null;
+    this.stage = new THREE.Group();
+    this.stage.userData.kidsGalaxyHolidayScene = true;
+    this.moon = new THREE.Group();
+    this.moon.scale.setScalar(TOY_SIZE);
+    /** Lights, weather and visitors: they belong to the whole wall. */
+    this.air = new THREE.Group();
+    this.stage.add(this.moon, this.air);
+    this.greeting = new Greeting(() => prefersReducedMotion());
+    this.living = [];
+    this.passages = [];
+    /** Half the width and height of the view, one unit away. */
+    this.edge = [0.5435, 0.3057];
+    this.shown = '';
     this.calm = true;
-    this.ambient = true;
-    this.records = [];
-    this.matrix = new THREE.Matrix4();
-    this.position = new THREE.Vector3();
-    this.quaternion = new THREE.Quaternion();
-    this.scale = new THREE.Vector3();
-    this.euler = new THREE.Euler();
-    this.dummy = new THREE.Object3D();
+    /** How far the camera is on its way to a planet. 0 is the wide view. */
+    this.away = 0;
+    /** Seconds since the page was opened, and the slower time of the scenery. */
+    this.awake = 0;
+    this.time = 0;
+    this.last = 0;
+    this.since = 0;
+    scene.add(this.stage);
+  }
+
+  /** What the wall shows now, or null on a day without a holiday. */
+  get group() {
+    return this.shown ? this.stage : null;
   }
 
   applyBehavior(behavior) {
     const theme = normalizeTheme(behavior?.theme);
-    const ambient = behavior?.ambient_effects !== false;
-    const calm = wallPrefersCalmMotion(behavior);
-    if (theme === this.theme && ambient === this.ambient && this.group) {
-      this.calm = calm;
-      return;
+    this.calm = wallPrefersCalmMotion(behavior);
+    const wanted = behavior?.ambient_effects === false || !HOLIDAY_SCENERY[theme] ? '' : theme;
+    if (wanted === this.shown) return;
+    this.clear();
+    this.shown = wanted;
+    if (!wanted) return;
+    try {
+      this.build(wanted);
+      this.greeting.begin({ atOnce: this.awake < OPENING_SECONDS });
+    } catch (error) {
+      // The planets are worth more than a decoration.
+      console.error('The holiday scene could not be built', error);
+      this.clear();
+      this.shown = '';
     }
-    this.theme = theme;
-    this.ambient = ambient;
-    this.calm = calm;
-    this.rebuild();
   }
 
-  rebuild() {
-    disposeGroup(this.group);
-    this.group = null;
-    this.records = [];
-    const recipe = holidaySceneFor(this.theme);
-    if (!this.ambient || !recipe.decorations.length) return;
+  /** The little moon comes back, because somebody asked for it. */
+  greet() {
+    if (this.shown) this.greeting.begin();
+  }
 
-    this.group = new THREE.Group();
-    this.group.userData.kidsGalaxyHolidayScene = true;
-    this.group.userData.kidsGalaxyHolidayTheme = this.theme;
-    this.group.userData.kidsGalaxyHolidaySignature = recipe.signature;
-    this.group.userData.kidsGalaxyHolidayKinds = [...recipe.kinds];
-
-    recipe.decorations.forEach((entry) => {
-      if (FIGURE_KINDS.has(entry.kind)) this.addFigures(entry);
-      else this.addInstances(entry);
+  build(theme) {
+    this.material ??= this.paint();
+    const today = new Date();
+    const kit = {
+      clock: this.clock,
+      material: this.material,
+      wings: (beats) => this.paint({ wings: beats }),
+      random: seeded(theme.length),
+      // From the autumn on, the new year is the next one.
+      year: today.getFullYear() + (today.getMonth() > 6 ? 1 : 0),
+    };
+    const { shapes, living = [], sun = 1, sky = [], weather = [], passages = [] } = HOLIDAY_SCENERY[theme](kit);
+    this.clock.uSun.value = sun;
+    shapes.forEach((shape) => {
+      const mesh = new THREE.Mesh(shape, this.material);
+      mesh.frustumCulled = false;
+      this.moon.add(mesh);
     });
-    this.scene.add(this.group);
-  }
-
-  addInstances(entry) {
-    const mesh = new THREE.InstancedMesh(
-      holidayGeometry(entry.kind),
-      holidayMaterial(entry.kind),
-      entry.count,
-    );
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    mesh.frustumCulled = false;
-    mesh.userData.kidsGalaxyHolidayKind = entry.kind;
-    mesh.userData.kidsGalaxyHolidayCount = entry.count;
-    mesh.userData.kidsGalaxyHolidayFlat = FLAT_KINDS.has(entry.kind);
-    const places = [];
-    for (let index = 0; index < entry.count; index += 1) {
-      const spot = place(index, entry.count, entry.band);
-      places.push(spot);
-      this.writeMatrix(spot, entry.scale, 0, 0, FLAT_KINDS.has(entry.kind));
-      mesh.setMatrixAt(index, this.matrix);
-      const color = holidayInstanceColor(entry.kind, index);
-      if (color) mesh.setColorAt(index, color);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    this.group.add(mesh);
-    this.records.push({ mesh, places, motion: entry.motion, scale: entry.scale, figure: false });
-    if (entry.kind === 'poppy') this.addPoppyHearts(entry, places);
-  }
-
-  addPoppyHearts(entry, places) {
-    const mesh = new THREE.InstancedMesh(
-      holidayGeometry('poppy-heart'),
-      holidayMaterial('poppy-heart'),
-      entry.count,
-    );
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    mesh.frustumCulled = false;
-    mesh.userData.kidsGalaxyHolidayKind = 'poppy';
-    mesh.userData.kidsGalaxyHolidayFlat = true;
-    places.forEach((spot, index) => {
-      this.writeMatrix({ ...spot, z: spot.z + 0.06 }, entry.scale * 0.92, 0, 0, true);
-      mesh.setMatrixAt(index, this.matrix);
+    this.living = living.map(({ mesh, at, move }) => {
+      mesh.frustumCulled = false;
+      mesh.applyMatrix4(standAt(at));
+      this.moon.add(mesh);
+      return { mesh, home: mesh.position.clone(), move };
     });
-    mesh.instanceMatrix.needsUpdate = true;
-    this.group.add(mesh);
-    this.records.push({
-      mesh,
-      places: places.map((spot) => ({ ...spot, z: spot.z + 0.06 })),
-      motion: entry.motion,
-      scale: entry.scale * 0.92,
-      figure: false,
+    this.passages = passages;
+    [...sky, ...weather, ...passages.map(({ visitor }) => visitor)].forEach((thing) => this.air.add(thing));
+    this.since = this.time;
+    this.stage.userData.kidsGalaxyHolidayTheme = theme;
+  }
+
+  clear() {
+    this.stage.traverse((thing) => {
+      thing.geometry?.dispose();
+      if (thing.isInstancedMesh) thing.dispose();
+      if (thing.material && thing.material !== this.material) thing.material.dispose();
     });
-  }
-
-  addFigures(entry) {
-    const places = [];
-    for (let index = 0; index < entry.count; index += 1) {
-      const figure = createHolidayFigure(entry.kind);
-      const spot = place(index + 17, entry.count, entry.band);
-      figure.scale.setScalar(entry.scale);
-      figure.position.set(spot.x, spot.y, spot.z);
-      figure.userData.kidsGalaxyHolidayKind = entry.kind;
-      this.group.add(figure);
-      places.push({ figure, spot });
-    }
-    this.records.push({
-      mesh: null,
-      places,
-      motion: entry.motion,
-      scale: entry.scale,
-      figure: true,
-      kind: entry.kind,
-    });
-  }
-
-  writeMatrix(spot, scale, t, extraY, flat = false) {
-    this.position.set(spot.x, spot.y + extraY, spot.z);
-    if (flat) {
-      this.dummy.position.copy(this.position);
-      this.dummy.lookAt(VIEWER);
-      this.dummy.rotateZ(Math.sin(t * 0.4 + spot.phase) * 0.18);
-      this.quaternion.copy(this.dummy.quaternion);
-    } else {
-      this.euler.set(0.15, t * spot.spin, 0.08);
-      this.quaternion.setFromEuler(this.euler);
-    }
-    this.scale.setScalar(scale);
-    this.matrix.compose(this.position, this.quaternion, this.scale);
-  }
-
-  motionOffset(motion, t, phase) {
-    const pace = this.calm ? 0.28 : 1;
-    const time = t * pace;
-    if (motion === 'hop') return Math.abs(Math.sin(time * 1.4 + phase)) * 0.55;
-    if (motion === 'bob') return Math.sin(time * 1.1 + phase) * 0.28;
-    if (motion === 'sway') return Math.sin(time * 0.7 + phase) * 0.22;
-    if (motion === 'fall') return ((time * 0.35 + phase) % 4) * -0.35;
-    if (motion === 'rise') return ((time * 0.28 + phase) % 4) * 0.32;
-    if (motion === 'swoop') return Math.sin(time * 0.9 + phase) * 0.4;
-    if (motion === 'still') return Math.sin(time * 0.18 + phase) * 0.06;
-    return Math.sin(time * 0.55 + phase) * 0.24;
+    this.moon.clear();
+    this.air.clear();
+    this.living = [];
+    this.passages = [];
   }
 
   update(t) {
-    if (!this.group) return;
-    this.records.forEach((record) => {
-      if (record.figure) {
-        record.places.forEach(({ figure, spot }) => {
-          const extraY = this.motionOffset(record.motion, t, spot.phase);
-          figure.position.set(spot.x, spot.y + extraY, spot.z);
-          figure.rotation.y = t * (this.calm ? 0.08 : 0.22) * spot.spin;
-        });
-        return;
-      }
-      record.places.forEach((spot, index) => {
-        const extraY = this.motionOffset(record.motion, t, spot.phase);
-        this.writeMatrix(
-          spot,
-          record.scale,
-          t * (this.calm ? 0.25 : 1),
-          extraY,
-          Boolean(record.mesh.userData.kidsGalaxyHolidayFlat),
-        );
-        record.mesh.setMatrixAt(index, this.matrix);
-      });
-      record.mesh.instanceMatrix.needsUpdate = true;
-    });
+    const seconds = Math.min(LONGEST_STEP_SECONDS, Math.max(0, t - this.last));
+    this.last = t;
+    this.awake += seconds;
+    this.time += seconds * (this.calm ? CALM_PACE : 1);
+    this.clock.uTime.value = this.time;
+    if (!this.shown) return;
+    // Nobody misses the greeting because the camera visits a planet.
+    if (this.away === 0) this.greeting.advance(seconds);
+    const here = this.time - this.since;
+    this.moon.visible = this.lift > 0;
+    if (this.moon.visible) this.living.forEach(({ mesh, home, move }) => move(mesh, here, home));
+    this.passages.forEach((passage) => passage.update(here, this.edge, this.lift));
+  }
+
+  /** How high the little moon stands: it sinks while the camera leaves, and rises when it returns. */
+  get lift() {
+    return this.greeting.lift * (1 - this.away);
+  }
+
+  /**
+   * Keep the place on the wall, whatever its shape and wherever the view looks from.
+   *
+   * @param {any} camera the one of the wide view
+   * @param {any} [viewer] the one that takes this picture
+   */
+  standBefore(camera, viewer = camera) {
+    this.away = Math.min(1, camera.position.distanceTo(viewer.position) / LEFT_BEHIND);
+    if (!this.shown) return;
+    this.stage.position.copy(camera.position);
+    this.stage.quaternion.copy(camera.quaternion);
+    const high = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    this.edge = [high * camera.aspect, high];
+    moonPlace(this.edge, this.moon.position);
+    this.moon.position.y -= (1 - this.lift) * BELOW_THE_EDGE;
   }
 
   dispose() {
-    disposeGroup(this.group);
-    this.group = null;
-    this.records = [];
+    this.clear();
+    this.material?.dispose();
+    this.scene.remove(this.stage);
   }
 }
