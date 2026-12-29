@@ -730,9 +730,10 @@ cd /home/omega/kids-galaxy-projector
    Choose Kids Galaxy.
    Choose Start Houston.
 
-   **What you should see.** The tray says Houston is ready, or the wall opens.
+   **What you should see.** A message says that Houston is ready.
 
    **If not.** Choose Service status and logs.
+   A box says what runs, and offers to open the logs.
    Ask a helper if Houston is not installed.
 
 <!-- step: native-houston-wall -->
@@ -759,18 +760,28 @@ This PC has no Ubuntu app.
 
 <!-- step: native-setup-log -->
 
-1. Open `%ProgramData%\KidsGalaxy\logs\install.log`.
-   Read the last lines.
+1. Read the message of setup. It says what is in the way.
+   The same sentence is in `%ProgramData%\KidsGalaxy\logs\setup-problem.txt`.
 
-   **What you should see.** A line that names the failed step.
+   **What you should see.** One sentence, and what to do.
    On French Windows, a current setup file does not stop at the secret-folder lock.
    If the certs folder says access denied, run the newer setup file as administrator.
 
-   **If not.** Ask a helper and show them that file.
+   **If not.** Show a helper the last lines of `install.log` in the same folder.
+
+<!-- step: native-setup-port -->
+
+2. Does the sentence say that a port is already used?
+   Another program has the door of the room. It is often an older galaxy in Ubuntu or Docker.
+   Stop that room first. The page [A Windows room without Ubuntu](windows.md) tells how.
+
+   **What you should see.** `http://127.0.0.1:8000/` no longer opens a sky.
+
+   **If not.** Restart the PC and do not open Ubuntu or Docker.
 
 <!-- step: native-setup-retry -->
 
-2. Run `KidsGalaxyServer-Setup.exe` again as administrator.
+3. Run `KidsGalaxyServer-Setup.exe` again as administrator.
    A leftover room key does not block this second run.
    A certs folder that nobody can open does not block this second run.
 

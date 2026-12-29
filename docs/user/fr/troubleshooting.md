@@ -730,9 +730,10 @@ cd /home/omega/kids-galaxy-projector
    Choisissez Kids Galaxy.
    Choisissez Démarrer Houston.
 
-   **Ce que vous devez voir.** La barre dit que Houston est prêt, ou le mur s’ouvre.
+   **Ce que vous devez voir.** Un message dit que Houston est prêt.
 
    **Sinon.** Choisissez État du service et journaux.
+   Une boîte dit ce qui fonctionne et propose d’ouvrir les journaux.
    Demandez à une personne-ressource si Houston n’est pas installé.
 
 <!-- step: native-houston-wall -->
@@ -759,18 +760,28 @@ Ce PC n’a pas l’application Ubuntu.
 
 <!-- step: native-setup-log -->
 
-1. Ouvrez `%ProgramData%\KidsGalaxy\logs\install.log`.
-   Lisez les dernières lignes.
+1. Lisez le message de l’installation. Il dit ce qui gêne.
+   La même phrase est dans `%ProgramData%\KidsGalaxy\logs\setup-problem.txt`.
 
-   **Ce que vous devez voir.** Une ligne qui nomme l’étape en échec.
+   **Ce que vous devez voir.** Une phrase, et ce qu’il faut faire.
    Sur un Windows français, un fichier d’installation à jour ne s’arrête pas au verrou des dossiers secrets.
    Si le dossier des certificats dit accès refusé, lancez le fichier d’installation plus récent en administrateur.
 
-   **Sinon.** Demandez à une personne-ressource et montrez-lui ce fichier.
+   **Sinon.** Montrez à une personne-ressource les dernières lignes de `install.log` dans le même dossier.
+
+<!-- step: native-setup-port -->
+
+2. La phrase dit-elle qu’un port est déjà utilisé ?
+   Un autre programme tient la porte de la salle. C’est souvent une ancienne galaxie dans Ubuntu ou Docker.
+   Arrêtez d’abord cette salle. La page [Une salle Windows sans Ubuntu](windows.md) dit comment.
+
+   **Ce que vous devez voir.** `http://127.0.0.1:8000/` n’ouvre plus de ciel.
+
+   **Sinon.** Redémarrez le PC et n’ouvrez ni Ubuntu ni Docker.
 
 <!-- step: native-setup-retry -->
 
-2. Relancez `KidsGalaxyServer-Setup.exe` en administrateur.
+3. Relancez `KidsGalaxyServer-Setup.exe` en administrateur.
    Une clé de salle laissée en place n’empêche pas cette deuxième fois.
    Un dossier de certificats que personne ne peut ouvrir n’empêche pas cette deuxième fois.
 

@@ -8,6 +8,7 @@ Système complet et adapté aux enfants : ils dessinent une planète sur une ta
 
 - [Installer la salle](docs/user/fr/install.md)
 - [Mise en production](docs/user/fr/production-setup.md)
+- [Une salle Windows sans Ubuntu](docs/user/fr/windows.md)
 - [La tablette enfant](docs/user/fr/kid-tablet.md)
 - [Chaque jour](docs/user/fr/daily.md)
 - [Quand quelque chose ne va pas](docs/user/fr/troubleshooting.md)
@@ -217,11 +218,11 @@ INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 
 ### Installateur Windows natif
 
-Un PC de salle Windows peut faire tourner Kids Galaxy Houston sans Docker Desktop ni WSL2. Construisez ou téléchargez `KidsGalaxyServer-Setup.exe`, puis lancez-le en administrateur.
+Un PC de salle Windows peut faire tourner Kids Galaxy Houston sans Docker Desktop ni WSL2. Construisez ou téléchargez `KidsGalaxyServer-Setup.exe`, puis lancez-le en administrateur. [Une salle Windows sans Ubuntu](docs/user/fr/windows.md) donne toutes les étapes à la personne qui prépare la salle.
 
 L’installateur place les fichiers du programme dans `C:\Program Files\Kids Galaxy\Houston\`. Les envois, l’état, les certificats et les journaux restent dans `%ProgramData%\KidsGalaxy\`. Un service Windows démarre Houston après un redémarrage. FastAPI écoute sur `127.0.0.1:8000`. Les tablettes passent par la porte mTLS au port 8443. La règle de pare-feu ouvre cette porte, et la découverte au port 5353, seulement pour le profil Privé. La désinstallation arrête les services et retire ces règles. Les données de la salle restent.
 
-Après l’installation, ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur. L’assistant bilingue demande le nom et le fuseau horaire de la salle, vérifie le réseau, puis aide à joindre la tablette de gestion et les tablettes enfants. La page répond seulement sur l’ordinateur lui-même. Les raccourcis du menu Démarrer et la barre ouvrent l’assistant, le mur du projecteur et la page de gestion. Les mêmes commandes démarrent et arrêtent Houston. Une installation plus tard garde les données de la salle et les cartes mTLS dans `%ProgramData%\KidsGalaxy\`. Houston 0.3.4 apporte sa propre configuration OpenSSL, donc un PC propre n’a pas besoin de Git ni d’une autre installation OpenSSL. L’installation verrouille les cartes de la salle par SID, donc un Windows français n’a pas besoin des noms de groupes anglais. Si une installation précédente a laissé le dossier des certificats verrouillé, la suivante l’ouvre de nouveau. La barre démarre sans fenêtre de console, y compris sur Windows 11 où Windows Terminal est l’hôte par défaut. Si l’installation échoue, elle s’arrête et indique `%ProgramData%\KidsGalaxy\logs\install.log`. Relancez le même fichier d’installation après un échec partiel. Les messages français des raccourcis gardent leurs accents.
+Après l’installation, ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur. L’assistant bilingue demande le nom et le fuseau horaire de la salle, vérifie le réseau, puis aide à joindre la tablette de gestion et les tablettes enfants. La page répond seulement sur l’ordinateur lui-même. Les raccourcis du menu Démarrer et la barre ouvrent l’assistant, le mur du projecteur et la page de gestion. Les mêmes commandes démarrent et arrêtent Houston, et la barre dit quand il est prêt ou arrêté. Le mur s’ouvre sur le projecteur quand Windows y étend le bureau. Une installation plus tard remplace tous les fichiers du programme et garde les données de la salle et les cartes mTLS dans `%ProgramData%\KidsGalaxy\`. Houston 0.3.5 apporte sa propre configuration OpenSSL, donc un PC propre n’a pas besoin de Git ni d’une autre installation OpenSSL. L’installation verrouille les cartes de la salle par SID, donc un Windows français n’a pas besoin des noms de groupes anglais. Si une installation précédente a laissé le dossier des certificats verrouillé, la suivante l’ouvre de nouveau. La barre démarre sans fenêtre de console, y compris sur Windows 11 où Windows Terminal est l’hôte par défaut. Si l’installation échoue, elle s’arrête et dit pourquoi, par exemple quel programme utilise déjà le port 8000. Les détails sont dans `%ProgramData%\KidsGalaxy\logs\install.log`. Relancez le même fichier d’installation après un échec partiel. Les messages français des raccourcis gardent leurs accents.
 
 Pour construire l’installateur sur Windows :
 
@@ -230,7 +231,7 @@ powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-pac
 powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
 ```
 
-Le script de paquet vérifie les empreintes SHA-256 de Python embarqué et de WinSW, puis compile le fichier Inno Setup. Il écrit `KidsGalaxyServer-Setup.exe.sha256` à côté du fichier d’installation. Une publication étiquetée joint les deux fichiers. La construction n’est pas signée, sauf si `KIDS_GALAXY_SIGN_PFX` pointe vers un certificat de signature. SmartScreen de Windows peut avertir pour un fichier non signé. Choisissez Plus d’informations, puis Exécuter quand même, seulement quand l’empreinte correspond. Voir l’[ADR 0008](docs/decisions/0008-windows-native-server.md).
+Le script de paquet vérifie les empreintes SHA-256 de Python embarqué et de WinSW, puis compile le fichier Inno Setup. Il écrit `KidsGalaxyServer-Setup.exe.sha256` à côté du fichier d’installation. Une publication étiquetée joint les deux fichiers. La construction n’est pas signée, sauf si `KIDS_GALAXY_SIGN_PFX` pointe vers un certificat de signature. SmartScreen de Windows peut avertir pour un fichier non signé. Choisissez Informations complémentaires, puis Exécuter quand même, seulement quand l’empreinte correspond. Voir l’[ADR 0008](docs/decisions/0008-windows-native-server.md).
 
 ### Banc Windows natif
 

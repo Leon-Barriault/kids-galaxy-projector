@@ -10,6 +10,7 @@ A morning at a daycare takes about ten minutes after that.
 Do one step at a time.
 Check the screen after each step.
 
+A room on Windows without Ubuntu has [its own page](windows.md).
 This room uses one Windows 11 PC.
 The PC version is 26H2.
 Ubuntu 22.04 runs inside it.

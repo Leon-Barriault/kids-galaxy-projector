@@ -146,6 +146,7 @@ USER_GUIDES = (
     "quick-start.md",
     "production-setup.md",
     "kid-tablet.md",
+    "windows.md",
 )
 REQUIRED_GUIDE_MARKERS = {
     "production-setup.md": (

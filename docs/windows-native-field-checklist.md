@@ -19,11 +19,12 @@ Record the date, the PC name, and the setup checksum.
 - [ ] The installer runs as administrator.
 - [ ] The PC does not need Git or another OpenSSL install.
 - [ ] On French Windows, setup locks the certs folder and does not stop at icacls.
-- [ ] A failed setup does not show the success page.
+- [ ] A failed setup does not show the success page. While another galaxy runs in Ubuntu or Docker, setup stops and names port 8000 or 8443.
 - [ ] Running setup again after a leftover `ca.key` finishes the install.
 - [ ] Running setup again after a locked `certs` folder finishes the install.
 - [ ] If WebView2 is missing, the wizard opens in the default browser with no extra dialog.
-- [ ] After setup, no empty PowerShell window stays open. The tray icon is present.
+- [ ] After setup, no empty PowerShell window stays open. One planet stands beside the clock.
+- [ ] The setup page opens in its own window, for a person who is not an administrator too. The letters are sharp and the window fits the screen.
 - [ ] `install.log` does not show a connection error while Houston is starting.
 - [ ] Program files are in `C:\Program Files\Kids Galaxy\Houston\`.
 - [ ] Room data is in `%ProgramData%\KidsGalaxy\`.
@@ -40,9 +41,13 @@ Record the date, the PC name, and the setup checksum.
 - [ ] On a fresh room, Link the manager tablet on `/setup` opens the three steps. The page never mentions Ubuntu or bash.
 - [ ] After a manager tablet is linked, Start Menu and the tray open Link a tablet, and Windows asks for administrator approval.
 - [ ] A desktop browser on `https://<room>:8443` sees that the door is only for linked tablets.
+- [ ] The box with the setup code stays in front of the page until it is closed.
 - [ ] Start Menu shortcuts open the wizard, the wall, and the manager page.
+- [ ] With the projector connected and Extend chosen, the wall opens on the projector, full screen. The link in the setup window does the same.
+- [ ] While the network is Public, the link in the setup window opens the network settings of Windows.
 - [ ] French shortcut messages keep their accents, such as prêt.
-- [ ] The tray opens those pages and can start and stop Houston.
+- [ ] The tray opens those pages and can start and stop Houston. It says when Houston is ready and when it is stopped, and the planet turns grey.
+- [ ] Service status and logs shows a box that waits for an answer.
 - [ ] Stopping Houston lets the wall reconnect after the next start.
 - [ ] After a reboot, Houston starts and the wall can open.
 
@@ -53,7 +58,7 @@ Record the date, the PC name, and the setup checksum.
 - [ ] With the two app files in `%ProgramData%\KidsGalaxy\apps`, Add a tablet on the manager page shows three codes. An Android phone joins the Wi-Fi, gets the kid app and is linked, without a cable.
 - [ ] After Stop sharing, the same link on the phone shows that it is closed.
 - [ ] After Remove in the manager tools, the next launch on that kid tablet shows This tablet is no longer linked. A code from Link again brings it back, also on a tablet in lock mode.
-- [ ] A second install keeps the planets and the room cards.
+- [ ] A second install keeps the planets and the room cards. One planet stands beside the clock afterwards.
 - [ ] Uninstall removes the services and the Private firewall rules.
 - [ ] Uninstall leaves `%ProgramData%\KidsGalaxy\` in place.
 
