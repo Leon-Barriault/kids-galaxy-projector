@@ -182,8 +182,12 @@ function Repair-KidsGalaxySecretPath {
     }
     Enable-KidsGalaxyPrivilege -Name 'SeTakeOwnershipPrivilege'
     Enable-KidsGalaxyPrivilege -Name 'SeRestorePrivilege'
+    # Take the folder first so its DACL can be rewritten, then the children.
+    # Listing children before that fails when a leftover empty DACL locks them.
     Invoke-KidsGalaxyIcacls -Argument @($Path, '/setowner', '*S-1-5-32-544') -Fail "Could not take ownership of $Path"
-    Grant-KidsGalaxySecretTree -Path $Path
+    foreach ($identity in (Get-KidsGalaxySecretIdentities)) {
+        Grant-KidsGalaxySecretAccess -Path $Path -Identity $identity -Container
+    }
     Invoke-KidsGalaxyIcacls -Argument @($Path, '/setowner', '*S-1-5-32-544', '/T', '/C') -Fail "Could not take ownership of files in $Path"
     Grant-KidsGalaxySecretTree -Path $Path
     Write-Output "Repaired access to $Path."

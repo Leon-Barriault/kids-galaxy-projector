@@ -318,8 +318,10 @@ def main() -> None:
         fail("install must lock secret folders before Houston starts")
     if "-RepairAccess" not in install:
         fail("install must repair a locked secret folder before Test-Path")
-    if install.find("-RepairAccess") > install.find("Create data folder"):
-        fail("install must repair secret folders before creating or probing them")
+    if install.find("Start-Transcript") > install.find("-RepairAccess"):
+        fail("install must start install.log before repairing a locked secret folder")
+    if install.find("-RepairAccess") > install.find("kids-galaxy-houston-certs.ps1"):
+        fail("install must repair secret folders before probing the certs folder")
     if "Wait-KidsGalaxyHealth" not in install:
         fail("install must wait for Houston before the tablet door starts")
     if "sc.exe failure" not in install:
