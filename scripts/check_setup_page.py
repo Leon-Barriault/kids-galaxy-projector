@@ -69,6 +69,23 @@ def walk_to_manager_step(page: Page) -> None:
     )
 
 
+def page_opens_pairing(browser: Browser) -> None:
+    print("\nlink a tablet from the page")
+    room = Room()
+    with room:
+        desk = Desk(browser, room)
+        desk.url = f"{room.base}/setup"
+        page = desk.open()
+        walk_to_manager_step(page)
+        button(page, "Link a tablet").click()
+        expect(page.get_by_role("button", name="Manager tablet")).to_be_visible(timeout=5_000)
+        check(
+            page.get_by_role("button", name="Manager tablet").is_visible(),
+            "Link a tablet opens pairing and offers the manager tablet",
+        )
+        desk.close("page pairing")
+
+
 def first_tablet(browser: Browser, room: Room) -> None:
     print("\nthe first tablet")
     desk = Desk(browser, room)
@@ -231,6 +248,7 @@ def main() -> int:
         browser = playwright.chromium.launch(executable_path=chromium_executable())
         home_wifi_stays_chosen(browser, room)
         wide_layout(browser, room)
+        page_opens_pairing(browser)
         first_tablet(browser, room)
         one_screen(browser, room)
         skip_one_screen(browser, room)

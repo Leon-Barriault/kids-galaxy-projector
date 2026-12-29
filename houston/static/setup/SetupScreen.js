@@ -361,6 +361,10 @@ export class SetupScreen {
     return this.status?.platform === 'windows';
   }
 
+  /**
+   * @param {string[]} roles
+   * @returns {HTMLElement[]}
+   */
   #enroll(roles) {
     const { words, status } = this;
     if (!status.unlocked) {
@@ -383,7 +387,7 @@ export class SetupScreen {
     }
     if (!roles.length) return [];
     if (this.setupCode) {
-      return kindButtons(words, roles, (role) => this.#newCode(role));
+      return [kindButtons(words, roles, (role) => this.#newCode(role))];
     }
     return [
       h('label', { for: 'setup-code' }, words.say(this.#windows() ? 'setupTypeCodeWindows' : 'setupTypeCode')),
