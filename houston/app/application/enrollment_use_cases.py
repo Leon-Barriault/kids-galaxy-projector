@@ -346,9 +346,14 @@ class EnrollmentUseCases:
         return self.mint_token(role.value, cancel_existing_for_role=True)
 
     def manager_already_linked(self) -> bool:
+        return self._is_linked(TabletRole.MANAGER)
+
+    def kid_already_linked(self) -> bool:
+        return self._is_linked(TabletRole.KID)
+
+    def _is_linked(self, role: TabletRole) -> bool:
         return any(
-            tablet.role is TabletRole.MANAGER and tablet.is_in_use
-            for tablet in self._store.load_tablets()
+            tablet.role is role and tablet.is_in_use for tablet in self._store.load_tablets()
         )
 
     def linked_tablet_count(self) -> int:

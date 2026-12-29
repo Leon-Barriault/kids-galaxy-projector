@@ -882,11 +882,11 @@ bash scripts/build_tablets.sh --share
 
 2. Pour la première tablette, ouvrez `http://127.0.0.1:8000/setup` sur l’ordinateur de la galaxie.
    Allez à l’étape Tablette de gestion.
-   Choisissez Jumeler une tablette, puis Tablette de gestion.
+   Choisissez Associer la tablette de gestion.
 
    **Ce que vous devez voir.** Trois étapes côte à côte : Se connecter au Wi-Fi, Obtenir l’application, Associer à la salle.
 
-   **Sinon.** Si une tablette de gestion est déjà associée, il n’y a pas de bouton Jumeler une tablette. L’étape 6 ajoute une tablette depuis celle-ci.
+   **Sinon.** Si une tablette de gestion est déjà associée, ce bouton n’est plus là. L’étape 6 ajoute une tablette depuis celle-ci.
 
 <!-- step: qr-wifi -->
 
@@ -929,7 +929,7 @@ bash scripts/build_tablets.sh --share
 
 Les codes n’apparaissent jamais sur le mur du projecteur.
 
-Sur Windows natif, il n’y a pas Ubuntu. Sur une salle neuve, ouvrez `/setup` et choisissez Jumeler une tablette. Après qu’une tablette de gestion est associée, utilisez Jumeler une tablette dans le menu Démarrer. Windows demande l’accord de l’administrateur. Toute personne à l’ordinateur de la salle peut ouvrir `/setup`. Après qu’un gestionnaire existe, l’association demande cet accord. La porte des tablettes demande encore une carte de la salle.
+Sur Windows natif, il n’y a pas Ubuntu. Sur une salle neuve, ouvrez `/setup` et associez la tablette de gestion. Ensuite, utilisez Jumeler une tablette dans le menu Démarrer. Windows demande l’accord de l’administrateur. Toute personne à l’ordinateur de la salle peut ouvrir `/setup`. Après qu’un gestionnaire existe, l’association demande cet accord. La porte des tablettes demande encore une carte de la salle.
 
 <!-- section: tablets -->
 

@@ -209,7 +209,7 @@ A Windows room PC can run Kids Galaxy Houston without Docker Desktop or WSL2. Bu
 
 The installer places program files in `C:\Program Files\Kids Galaxy\Houston\`. Uploads, state, certificates, and logs stay in `%ProgramData%\KidsGalaxy\`. A Windows service starts Houston after reboot. FastAPI listens on `127.0.0.1:8000`. Tablets use the mTLS door on port 8443. The firewall rule opens that door, and discovery on port 5353, for the Private profile only. Uninstall stops the services and removes those rules. Room data stays.
 
-After setup, open `http://127.0.0.1:8000/setup` on that same computer. The bilingual wizard checks the network, then helps join the manager tablet and the kid tablets. The page answers only on the computer itself. Start Menu shortcuts and the tray open the wizard, the projector wall, and the manager page. The same controls start and stop Houston. A later install keeps the room data and the mTLS cards in `%ProgramData%\KidsGalaxy\`. Houston 0.3.4 carries its own OpenSSL configuration, so a clean PC does not need Git or another OpenSSL install. Setup locks the room cards by SID, so French Windows does not need the English group names. If a previous setup left the certs folder locked, the next run opens it again. The tray starts with no console window, including on Windows 11 where Windows Terminal is the default host. If setup fails, it stops and points to `%ProgramData%\KidsGalaxy\logs\install.log`. Run the same setup file again after a partial failure. The French shortcut text keeps its accents.
+After setup, open `http://127.0.0.1:8000/setup` on that same computer. The bilingual wizard asks for the name and the time zone of the room, checks the network, then helps join the manager tablet and the kid tablets. The page answers only on the computer itself. Start Menu shortcuts and the tray open the wizard, the projector wall, and the manager page. The same controls start and stop Houston. A later install keeps the room data and the mTLS cards in `%ProgramData%\KidsGalaxy\`. Houston 0.3.4 carries its own OpenSSL configuration, so a clean PC does not need Git or another OpenSSL install. Setup locks the room cards by SID, so French Windows does not need the English group names. If a previous setup left the certs folder locked, the next run opens it again. The tray starts with no console window, including on Windows 11 where Windows Terminal is the default host. If setup fails, it stops and points to `%ProgramData%\KidsGalaxy\logs\install.log`. Run the same setup file again after a partial failure. The French shortcut text keeps its accents.
 
 To build the installer on Windows:
 
@@ -233,7 +233,7 @@ $env:INSECURE_DEV="1"
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-OpenSSL must be on `PATH`. Git for Windows provides it. Choosing Home Wi-Fi on the wizard records that choice. It does not turn certificate checks off.
+OpenSSL must be on `PATH`. Git for Windows provides it. The wizard also asks which Wi-Fi the tablets use. Certificate checks stay on with either answer.
 
 Field deployments use the local nginx mTLS gateway in
 [docker-compose.secure.yml](docker-compose.secure.yml). The gateway verifies the

@@ -130,9 +130,3 @@ class FileCertificateInspector:
 
     def room_certificate_status(self) -> CertificateValidity:
         return inspect_room_certificates(self._cert_dir).status
-
-    def room_certificate_expires_at(self) -> str | None:
-        report = inspect_room_certificates(self._cert_dir)
-        if report.not_valid_after_utc is None:
-            return None
-        return report.not_valid_after_utc.date().isoformat()

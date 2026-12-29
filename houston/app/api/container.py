@@ -57,7 +57,7 @@ class ApiContainer:
     repository: PlanetRepository
     export_renderer: PlanetExportRenderer
     publisher: EventPublisher
-    settings_galaxy: Galaxy
+    galaxy: Callable[[], Galaxy]
     authorizer: AuthorizationPolicy
     settings: Settings
     manager_page: ManagerPageAccess

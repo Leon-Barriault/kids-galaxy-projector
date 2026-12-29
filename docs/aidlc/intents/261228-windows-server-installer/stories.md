@@ -61,7 +61,9 @@ so that language, network, and tablets are ready before children arrive.
 
 1. Step 1 sets EN or Québec FR, system name, timezone, and Calm sky.
 2. Step 2 detects LAN IPv4, checks Private firewall and mDNS, and records
-   Home Wi-Fi or Room mTLS with certificate expiry.
+   Home Wi-Fi or Room mTLS with certificate expiry. (Since the
+   [review](../261229-windows-room-review/intent.md): which Wi-Fi the tablets use.
+   Both keep the tablet cards.)
 3. Step 3 shows a manager QR, a typed LAN address, and live join status.
 4. Step 4 shows kid QR codes, a live connected count, and Open Projector Wall.
 5. Step 5 shows health, certificate expiry, and Start Menu / tray controls.
@@ -74,7 +76,8 @@ so that language, network, and tablets are ready before children arrive.
 
 ## Story 4: daily Windows controls
 
-Priority: Phase 4. Status: in construction on `cursor/windows-phase4-controls-1e0c`.
+Priority: Phase 4. Status: merged in pull requests 117 and 119. The checklist on a real
+Windows PC (criterion 3) is still open.
 
 As the adult
 I can start, stop, and open Houston from the Start Menu or the tray

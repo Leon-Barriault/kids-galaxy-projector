@@ -10,17 +10,19 @@ from app.application.behavior_use_cases import (
     GetGalaxyBehaviorUseCase,
     UpdateGalaxyBehaviorUseCase,
 )
+from app.application.room_identity import RoomIdentity
 from app.domain.behavior import GalaxyBehaviorSettings, ProjectorLanguage
 from app.domain.certificate_validity import CertificateValidity
 from app.domain.setup_wizard import (
+    ALLOWED_TIMEZONES,
+    DEFAULT_TIMEZONE,
     CertificateFacts,
     CertificateState,
     LiveRoomFacts,
     SetupChoices,
     WizardLanguage,
-    WizardStep,
     apply_choices,
-    hint_keys,
+    network_problems,
     tablet_join_url,
 )
 from app.ports import (
@@ -55,6 +57,9 @@ class SetupWizard:
         get_behavior: GetGalaxyBehaviorUseCase,
         update_behavior: UpdateGalaxyBehaviorUseCase,
         live_room,
+        *,
+        identity: RoomIdentity,
+        first_timezone: str | None = None,
         certificate_expiry=None,
         room_language: Callable[[], str | None] | None = None,
         save_room_language: Callable[[str], None] | None = None,
@@ -67,13 +72,15 @@ class SetupWizard:
         self._get_behavior = get_behavior
         self._update_behavior = update_behavior
         self._live_room = live_room
+        self._identity = identity
+        self._first_timezone = first_timezone or DEFAULT_TIMEZONE
         self._certificate_expiry = certificate_expiry
         self._room_language = room_language
         self._save_room_language = save_room_language
         self._platform = platform or ("windows" if os.name == "nt" else "linux")
 
     def status(self) -> dict:
-        choices = self._choices_with_behavior()
+        choices = self._choices()
         network = self._network.facts()
         firewall = self._firewall.facts()
         live = self._live_room()
@@ -83,84 +90,63 @@ class SetupWizard:
             "language": choices.language.value,
             "network_mode": choices.network_mode.value,
             "step": choices.step.value,
+            "timezones": list(ALLOWED_TIMEZONES),
             "lan_ipv4": network.lan_ipv4,
             "mdns_advertising": network.mdns_advertising,
             "mdns_names": list(network.mdns_names),
             "tablet_url": tablet_join_url(network),
             "firewall_status": firewall.status.value,
-            "firewall_guidance": firewall.guidance_key,
             "certificate_status": certificates.status.value,
             "certificate_expires_at": certificates.expires_at,
             "unlocked": live.unlocked,
             "manager_linked": live.manager_linked,
+            "kid_linked": live.kid_linked,
             "tablets_linked": live.tablets_linked,
             "kid_tablets_live": live.kid_tablets_live,
             "manager_tablets_live": live.manager_tablets_live,
             "wall_connected": live.wall_connected,
             "health_ok": live.health_ok,
             "certificates_required": live.certificates_required,
-            "hints": list(hint_keys(choices, network, firewall, certificates, live)),
+            "problems": [
+                problem.value for problem in network_problems(network, firewall, certificates)
+            ],
             "platform": self._platform,
         }
         return payload
 
     def save(self, incoming: SetupChoices) -> dict:
-        saved = apply_choices(self._store.load(), incoming)
+        before = self._store.load()
+        saved = apply_choices(before, incoming)
         self._store.save(saved)
-        self._apply_behavior(saved)
+        self._apply_to_the_wall(before, saved)
         if self._save_room_language is not None:
             self._save_room_language(saved.language.value)
         return self.status()
 
-    def _choices_with_behavior(self) -> SetupChoices:
-        stored = self._store.load()
-        behavior = self._get_behavior.execute().settings
-        saved = self._room_language() if self._room_language is not None else None
-        if saved == "fr":
-            language = WizardLanguage.FRENCH
-        elif saved == "en":
-            language = WizardLanguage.ENGLISH
-        else:
-            language = (
-                WizardLanguage.FRENCH
-                if behavior.projector_language is ProjectorLanguage.FRENCH
-                else WizardLanguage.ENGLISH
-            )
-        if stored.finished or stored.step is not WizardStep.LANGUAGE:
-            language = stored.language
-        return replace(
-            stored,
-            language=language if stored.step is WizardStep.LANGUAGE else stored.language,
-            calm_sky=behavior.calm_mode if stored.step is WizardStep.LANGUAGE else stored.calm_sky,
+    def _choices(self) -> SetupChoices:
+        """The saved answers. The name and Calm sky are shown as the room has them now."""
+        wall = self._get_behavior.execute().settings
+        choices = self._store.load() or SetupChoices(
+            language=self._first_language(wall),
+            timezone=self._first_timezone,
         )
+        return replace(choices, system_name=self._identity.galaxy().name, calm_sky=wall.calm_mode)
 
-    def _apply_behavior(self, choices: SetupChoices) -> None:
-        current = self._get_behavior.execute().settings
-        language = (
-            ProjectorLanguage.FRENCH
-            if choices.language is WizardLanguage.FRENCH
-            else ProjectorLanguage.ENGLISH
-        )
-        updated = GalaxyBehaviorSettings(
-            mode=current.mode,
-            manual_theme=current.manual_theme,
-            region=current.region,
-            planet_speed=current.planet_speed,
-            ambient_effects=current.ambient_effects,
-            projector_language=language,
-            asteroid_belt_enabled=current.asteroid_belt_enabled,
-            comets_enabled=current.comets_enabled,
-            comet_frequency=current.comet_frequency,
-            flyby_asteroids_enabled=current.flyby_asteroids_enabled,
-            flyby_frequency=current.flyby_frequency,
-            planet_rendering=current.planet_rendering,
-            calm_mode=choices.calm_sky,
-            clean_wall=current.clean_wall,
-            planet_visits=current.planet_visits,
-            newest_name_seconds=current.newest_name_seconds,
-            enabled_themes=current.enabled_themes,
-        )
-        self._update_behavior.execute(updated)
+    def _first_language(self, wall: GalaxyBehaviorSettings) -> WizardLanguage:
+        """The language of the installer. A room without an installer has the wall's."""
+        installed = self._room_language() if self._room_language is not None else None
+        if installed in tuple(WizardLanguage):
+            return WizardLanguage(installed)
+        return WizardLanguage(wall.projector_language.value)
+
+    def _apply_to_the_wall(self, before: SetupChoices | None, saved: SetupChoices) -> None:
+        """Change what was changed on this page. A manager tablet can have set the rest since."""
+        wall = self._get_behavior.execute().settings
+        wanted = replace(wall, calm_mode=saved.calm_sky)
+        if before is None or before.language is not saved.language:
+            wanted = replace(wanted, projector_language=ProjectorLanguage(saved.language.value))
+        if wanted != wall:
+            self._update_behavior.execute(wanted)
 
     def _certificate_facts(self, required: bool) -> CertificateFacts:
         if not required:
@@ -183,6 +169,7 @@ def live_room_facts(
     snapshot = health.execute() if health is not None else None
     unlocked = bool(enrollment and enrollment.setup_is_unlocked())
     manager_linked = bool(enrollment and enrollment.manager_already_linked())
+    kid_linked = bool(enrollment and enrollment.kid_already_linked())
     tablets_linked = int(enrollment.linked_tablet_count()) if enrollment else 0
     kid_live = int(snapshot.kid_tablets) if snapshot else 0
     manager_live = int(snapshot.manager_tablets) if snapshot else 0
@@ -190,6 +177,7 @@ def live_room_facts(
     return LiveRoomFacts(
         unlocked=unlocked,
         manager_linked=manager_linked,
+        kid_linked=kid_linked,
         tablets_linked=tablets_linked,
         kid_tablets_live=kid_live,
         manager_tablets_live=manager_live,

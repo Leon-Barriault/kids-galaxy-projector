@@ -17,14 +17,16 @@ Four things about the deployment are easy to get wrong and expensive to debug:
   its own loop, and on a thread that is already running one it can only time out
   (``EventLoopBlocked``, ten seconds later, with an empty message). Always go
   through ``keep_advertised``, which uses a worker thread.
-* **The address is not fixed.** Docker can restart the room before Wi-Fi joins,
-  and a router can hand out a new address. ``refresh`` announces the change.
+* **The address and the name are not fixed.** Docker can restart the room before
+  Wi-Fi joins, a router can hand out a new address, and an adult can give the room
+  another name on the setup page. ``refresh`` announces the change.
 """
 
 import asyncio
 import logging
 import socket
 import threading
+from collections.abc import Callable
 from typing import Any
 
 from app.domain.galaxy import (
@@ -40,6 +42,8 @@ logger = logging.getLogger(__name__)
 
 #: How often a running server checks that its announced address is still right.
 REFRESH_SECONDS = 30.0
+#: What mDNS allows for the name of one service.
+_LABEL_BYTES = 63
 
 
 async def keep_advertised(
@@ -51,6 +55,11 @@ async def keep_advertised(
     while True:
         await asyncio.sleep(interval_seconds)
         await asyncio.to_thread(advertiser.refresh)
+
+
+def _service_label(name: str) -> str:
+    """The name as the announcement carries it: 63 bytes at most, and never half a letter."""
+    return name.encode("utf-8")[:_LABEL_BYTES].decode("utf-8", errors="ignore").rstrip()
 
 
 class NullServiceAdvertiser(ServiceAdvertiser):
@@ -66,7 +75,7 @@ class NullServiceAdvertiser(ServiceAdvertiser):
 class ZeroconfServiceAdvertiser(ServiceAdvertiser):
     def __init__(
         self,
-        galaxy: Galaxy,
+        galaxy: Callable[[], Galaxy],
         port: int,
         host_ip: str | None = None,
         scheme: str = "http",
@@ -79,18 +88,23 @@ class ZeroconfServiceAdvertiser(ServiceAdvertiser):
         self._hostname = self._normalize_hostname(hostname)
         self._zeroconf: Any = None
         self._info: Any = None
-        self._address: str | None = None
+        #: The address and the name that tablets see now.
+        self._published: tuple[str, str] | None = None
         self._stopped = False
         self._last_problem = ""
         # A stop can arrive while a worker thread is still registering.
         self._lock = threading.Lock()
+
+    @property
+    def announced(self) -> bool:
+        return self._published is not None
 
     def start(self) -> None:
         self._stopped = False
         self.refresh()
 
     def refresh(self) -> None:
-        """Announce the room again when its address changed or the last try failed."""
+        """Announce the room again when its address or its name changed, or the last try failed."""
         with self._lock:
             if self._stopped:
                 return
@@ -99,34 +113,35 @@ class ZeroconfServiceAdvertiser(ServiceAdvertiser):
             except Exception as e:  # an odd network card must not stop the retries
                 self._report(f"{type(e).__name__}: {e}")
                 return
-            if address == self._address and self._zeroconf is not None:
+            galaxy = self._galaxy()
+            if self._published is not None and self._published == (address, galaxy.name):
                 return
             self._withdraw()
             if address is None:
                 self._report("this computer has no network address yet")
                 return
-            self._publish(address)
+            self._publish(address, galaxy)
 
     def stop(self) -> None:
         with self._lock:
             self._stopped = True
             self._withdraw()
 
-    def _publish(self, address: str) -> None:
+    def _publish(self, address: str, galaxy: Galaxy) -> None:
         try:
             from zeroconf import ServiceInfo, Zeroconf
 
             self._info = ServiceInfo(
                 GALAXY_SERVICE_TYPE,
-                f"{self._galaxy.name}.{GALAXY_SERVICE_TYPE}",
+                f"{_service_label(galaxy.name)}.{GALAXY_SERVICE_TYPE}",
                 addresses=[socket.inet_aton(address)],
                 port=self._port,
                 # Properties travel in the mDNS TXT record, so a tablet can
                 # render the picker from the browse result alone and only make
                 # an HTTP call once the child has chosen.
                 properties={
-                    "name": self._galaxy.name,
-                    "service": self._galaxy.to_payload()["service"],
+                    "name": galaxy.name,
+                    "service": galaxy.to_payload()["service"],
                     "scheme": self._scheme,
                     # Tablets connect by this name so a new DHCP address does
                     # not break hostname verification against the room card.
@@ -136,16 +151,17 @@ class ZeroconfServiceAdvertiser(ServiceAdvertiser):
                 server=f"{self._hostname}.",
             )
             self._zeroconf = Zeroconf()
-            self._zeroconf.register_service(self._info)
+            # Two rooms of one school may have the same name. Both can be found.
+            self._zeroconf.register_service(self._info, allow_name_change=True)
         except Exception as e:  # discovery must never be fatal
             self._report(f"{type(e).__name__}: {e}" if str(e) else type(e).__name__)
             self._withdraw()
             return
-        self._address = address
+        self._published = (address, galaxy.name)
         self._last_problem = ""
         logger.info(
             "Advertising '%s' at %s://%s:%s over mDNS",
-            self._galaxy.name,
+            galaxy.name,
             self._scheme,
             address,
             self._port,
@@ -167,7 +183,7 @@ class ZeroconfServiceAdvertiser(ServiceAdvertiser):
         zeroconf, info = self._zeroconf, self._info
         self._zeroconf = None
         self._info = None
-        self._address = None
+        self._published = None
         if zeroconf is None:
             return
         try:

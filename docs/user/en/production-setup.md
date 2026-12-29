@@ -883,11 +883,11 @@ bash scripts/build_tablets.sh --share
 
 2. For the first tablet, open `http://127.0.0.1:8000/setup` on the galaxy computer.
    Go to the step Manager tablet.
-   Choose Link a tablet, then Manager tablet.
+   Choose Link the manager tablet.
 
    **What you should see.** Three steps side by side: Join the Wi-Fi, Get the app, Link it to the room.
 
-   **If not.** If a manager tablet is linked already, there is no button Link a tablet. Step 6 adds a tablet from that one.
+   **If not.** If a manager tablet is linked already, that button is gone. Step 6 adds a tablet from that one.
 
 <!-- step: qr-wifi -->
 
@@ -930,7 +930,7 @@ bash scripts/build_tablets.sh --share
 
 The codes never appear on the projector wall.
 
-On native Windows there is no Ubuntu. On a fresh room, open `/setup` and choose Link a tablet. After a manager tablet is linked, use Link a tablet in the Start menu. Windows asks for administrator approval. Anyone at the room computer can open `/setup`. After a manager exists, pairing needs that approval. The tablet door still needs a room card.
+On native Windows there is no Ubuntu. On a fresh room, open `/setup` and link the manager tablet. After that, use Link a tablet in the Start menu. Windows asks for administrator approval. Anyone at the room computer can open `/setup`. After a manager exists, pairing needs that approval. The tablet door still needs a room card.
 
 <!-- section: tablets -->
 

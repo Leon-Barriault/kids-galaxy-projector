@@ -22,7 +22,7 @@ function languageButton() {
   );
 }
 
-const setup = new SetupScreen({ words, server, languageButton });
+const setup = new SetupScreen({ words, server, languageButton, onLanguage: translate });
 const notice = new OneScreenNotice({
   words,
   languageButton,
@@ -55,9 +55,10 @@ function arrange() {
 async function look() {
   try {
     const status = await server.setupWizard();
+    const spoken = words.language;
     setup.update(status);
     offline.textContent = '';
-    translate();
+    if (words.language !== spoken) translate();
   } catch {
     offline.textContent = words.say('noAnswer');
   }
@@ -65,6 +66,7 @@ async function look() {
 
 async function start() {
   await look();
+  translate();
   arrange();
 }
 

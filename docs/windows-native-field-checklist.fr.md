@@ -35,7 +35,9 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 ## Assistant et commandes du jour
 
 - [ ] Les cinq étapes de l’assistant marchent en anglais et en français du Québec.
-- [ ] Sur une salle neuve, Jumeler une tablette sur `/setup` ouvre l’association. La page ne parle jamais d’Ubuntu ni de bash.
+- [ ] Le nom tapé à l’étape 1 est celui qu’une tablette affiche en moins d’une minute.
+- [ ] L’étape 2 dit que le réseau est public quand il l’est, et remarque en quelques secondes que Windows est passé en privé.
+- [ ] Sur une salle neuve, Associer la tablette de gestion sur `/setup` ouvre les trois étapes. La page ne parle jamais d’Ubuntu ni de bash.
 - [ ] Après qu’une tablette de gestion est associée, le menu Démarrer et la barre ouvrent Jumeler une tablette, et Windows demande l’accord de l’administrateur.
 - [ ] Un navigateur d’ordinateur sur `https://<salle>:8443` voit que cette porte est seulement pour les tablettes associées.
 - [ ] Les raccourcis du menu Démarrer ouvrent l’assistant, le mur et la page de gestion.

@@ -14,3 +14,5 @@ zeroconf==0.154.1
 pydantic==2.14.4
 # Offline QR codes for the loopback room-setup page. Pure Python, no network.
 segno==1.6.6
+# The time zones of the setup page. Windows brings none that Python can read.
+tzdata==2026.6

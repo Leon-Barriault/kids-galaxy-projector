@@ -1,8 +1,8 @@
 """Rules for the loopback first-run wizard.
 
-The wizard records language, the room name, timezone, Calm sky, and whether
-the adult chose a secure room or home Wi-Fi. It never turns certificate
-checks off. Home Wi-Fi is an explicit choice, not a silent downgrade.
+The wizard records the language, the room name, the time zone, Calm sky, and which
+Wi-Fi the room uses. Every tablet has its own card on either Wi-Fi: nothing here
+turns certificate checks off.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ ALLOWED_TIMEZONES = (
     "America/Halifax",
     "America/Toronto",
     "America/Winnipeg",
+    "America/Regina",
     "America/Edmonton",
     "America/Vancouver",
     "America/Whitehorse",
@@ -32,8 +33,9 @@ class WizardLanguage(StrEnum):
 
 
 class NetworkMode(StrEnum):
-    """How tablets reach the room. Certificates stay on unless home Wi-Fi is chosen."""
+    """Which Wi-Fi the tablets and this computer share. Both keep the tablet cards."""
 
+    #: The travel router or the hotspot of the room.
     ROOM_MTLS = "room_mtls"
     HOME_WIFI = "home_wifi"
 
@@ -52,6 +54,17 @@ class FirewallStatus(StrEnum):
     RULE_MISSING = "rule_missing"
     NOT_WINDOWS = "not_windows"
     UNKNOWN = "unknown"
+
+
+class NetworkProblem(StrEnum):
+    """Why a tablet cannot join yet. The page explains each one in the two languages."""
+
+    NO_NETWORK = "no_network"
+    NOT_ANNOUNCED = "not_announced"
+    PUBLIC_NETWORK = "public_network"
+    FIREWALL_RULE_MISSING = "firewall_rule_missing"
+    CARDS_EXPIRED = "cards_expired"
+    CARDS_MISSING = "cards_missing"
 
 
 class CertificateState(StrEnum):
@@ -99,7 +112,6 @@ class NetworkFacts:
 @dataclass(frozen=True)
 class FirewallFacts:
     status: FirewallStatus
-    guidance_key: str
 
 
 @dataclass(frozen=True)
@@ -112,6 +124,7 @@ class CertificateFacts:
 class LiveRoomFacts:
     unlocked: bool
     manager_linked: bool
+    kid_linked: bool
     tablets_linked: int
     kid_tablets_live: int
     manager_tablets_live: int
@@ -173,9 +186,10 @@ def previous_step(step: WizardStep) -> WizardStep:
     return STEPS[index - 1]
 
 
-def apply_choices(current: SetupChoices, incoming: SetupChoices) -> SetupChoices:
-    """Keep a finished wizard finished unless the adult starts again."""
-    finished = current.finished or incoming.finished or incoming.step is WizardStep.READY
+def apply_choices(current: SetupChoices | None, incoming: SetupChoices) -> SetupChoices:
+    """A room that was ready once stays ready while somebody looks at an earlier step."""
+    was_finished = current is not None and current.finished
+    finished = was_finished or incoming.finished or incoming.step is WizardStep.READY
     return replace(incoming, finished=finished)
 
 
@@ -184,36 +198,23 @@ def tablet_join_url(facts: NetworkFacts) -> str:
     return f"{facts.tablet_scheme}://{host}:{facts.tablet_port}"
 
 
-def hint_keys(
-    choices: SetupChoices,
+def network_problems(
     network: NetworkFacts,
     firewall: FirewallFacts,
     certificates: CertificateFacts,
-    live: LiveRoomFacts,
-) -> tuple[str, ...]:
-    """Stable keys the page turns into English or French sentences."""
-    hints: list[str] = []
+) -> tuple[NetworkProblem, ...]:
+    """Everything on this computer that keeps a tablet out, the first thing to repair first."""
+    problems: list[NetworkProblem] = []
     if not network.lan_ipv4:
-        hints.append("setupHintNoLan")
-    if not network.mdns_advertising:
-        hints.append("setupHintMdnsOff")
+        problems.append(NetworkProblem.NO_NETWORK)
+    elif not network.mdns_advertising:
+        problems.append(NetworkProblem.NOT_ANNOUNCED)
     if firewall.status is FirewallStatus.PUBLIC_NETWORK:
-        hints.append("setupHintFirewallPublic")
+        problems.append(NetworkProblem.PUBLIC_NETWORK)
     elif firewall.status is FirewallStatus.RULE_MISSING:
-        hints.append("setupHintFirewallMissing")
-    if live.certificates_required and certificates.status is CertificateState.EXPIRED:
-        hints.append("setupHintCertExpired")
-    elif live.certificates_required and certificates.status in {
-        CertificateState.MISSING,
-        CertificateState.INVALID,
-    }:
-        hints.append("setupHintCertMissing")
-    if choices.network_mode is NetworkMode.HOME_WIFI and live.certificates_required:
-        hints.append("setupHintHomeWifiKeptSecure")
-    if choices.step in {WizardStep.MANAGER, WizardStep.KIDS} and not live.unlocked:
-        hints.append("setupHintUnlock")
-    if choices.step is WizardStep.KIDS and not live.manager_linked:
-        hints.append("setupHintNeedManager")
-    if choices.step is WizardStep.READY and not live.wall_connected:
-        hints.append("setupHintOpenWall")
-    return tuple(hints)
+        problems.append(NetworkProblem.FIREWALL_RULE_MISSING)
+    if certificates.status is CertificateState.EXPIRED:
+        problems.append(NetworkProblem.CARDS_EXPIRED)
+    elif certificates.status in {CertificateState.MISSING, CertificateState.INVALID}:
+        problems.append(NetworkProblem.CARDS_MISSING)
+    return tuple(problems)

@@ -54,15 +54,6 @@ button.skip-link {
   text-decoration: underline;
   text-underline-offset: .2em;
 }
-.hint a, .setup-card a.settings-link {
-  min-height: 0;
-  padding: 0;
-  background: none;
-  color: var(--gold);
-  font: inherit;
-  text-decoration: underline;
-  display: inline;
-}
 button.danger { background: none; color: var(--rose); box-shadow: inset 0 0 0 1.5px rgb(255 140 140 / .5); }
 button.main { background: var(--gold); color: #2a1700; font-size: 1.2rem; font-weight: 800; min-height: 3.75rem; }
 
@@ -105,41 +96,48 @@ button.main { background: var(--gold); color: #2a1700; font-size: 1.2rem; font-w
 
 /* -------------------------------------------------------- the setup page */
 
-@media (min-width: 64rem) {
-  main.pin-screen.setup {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 1.5rem;
-  }
-  main.pin-screen.setup .pin-words,
-  main.pin-screen.setup .setup-card,
-  main.pin-screen.setup .setup-code {
-    flex: none;
-    width: min(42rem, calc(100% - 2rem));
-    max-width: 42rem;
-  }
-  main.pin-screen.setup .pin-words h1 { font-size: clamp(2.2rem, 3.2vw, 3.4rem); }
-  /* The three steps for a new tablet stand side by side. */
-  main.pin-screen.setup .adding { width: 100%; max-width: 84rem; }
-}
+main.pin-screen.setup { align-items: flex-start; justify-content: center; align-content: flex-start; }
+.setup-side { flex: 0 1 19rem; padding-top: .5rem; display: grid; gap: 1rem; justify-items: start; }
+.setup-side h1 { font-size: 2.3rem; }
+.setup-side .why { color: #d5e0ff; }
+.setup-steps { width: 100%; margin: .5rem 0; padding: 0; list-style: none; display: grid; gap: .35rem; }
+.setup-steps li > * { width: 100%; min-height: 3rem; padding: .35rem .8rem .35rem .4rem; border-radius: 1.6rem; background: none; color: var(--soft); font-weight: 600; display: flex; align-items: center; justify-content: flex-start; gap: .75rem; text-align: left; }
+.setup-steps .number { width: 2.2rem; height: 2.2rem; background: #24306c; color: var(--text); font: 700 1.1rem/1 'Baloo 2', Nunito, sans-serif; }
+.setup-steps button { color: var(--text); }
+.setup-steps .done .number { background: #1f6b52; }
+.setup-steps .on > * { background: rgb(255 194 71 / .16); color: var(--text); font-weight: 800; }
+.setup-steps .on .number { background: var(--gold); color: #2a1700; }
 
-.setup-card { flex: 0 1 34rem; min-width: min(18rem, 100%); padding: 2rem; border-radius: 2.5rem; background: rgb(15 23 64 / .94); display: grid; gap: 1.1rem; font-size: 1.125rem; }
+.setup-card { flex: 1 1 27rem; max-width: 40rem; padding: 1.75rem 2rem 2rem; border-radius: 2.25rem; background: rgb(15 23 64 / .94); display: grid; gap: 1rem; font-size: 1.0625rem; }
+.setup-card h2:focus { outline: none; }
+.setup-card h3 { margin: .4rem 0 0; font: 700 1.0625rem/1.3 Nunito, 'Segoe UI', sans-serif; }
+.setup-card .good:empty { display: none; }
+.setup-card .hint { margin-top: -.45rem; font-size: 1rem; }
+.setup-card label { font-weight: 700; }
+.setup-card label:not(:first-of-type) { margin-top: .35rem; }
+.setup-card input[type='text'], .setup-card select { width: 100%; min-height: 3rem; margin-top: -.4rem; padding: 0 1rem; border: 2px solid #3a4a94; border-radius: 1.1rem; background: #131b45; color: inherit; font: 700 1.125rem/1.2 Nunito, 'Segoe UI', sans-serif; }
+.setup-card #setup-code { font: 700 1.5rem/1 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+.setup-card :is(a, input, select):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .setup-card code { padding: .9rem 1.1rem; border-radius: 1rem; background: #0a1030; font: 600 1rem/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
-.setup-card a { min-height: 3.75rem; padding: .5rem 1.25rem; border-radius: 1.9rem; background: var(--gold); color: #2a1700; font-weight: 800; font-size: 1.2rem; text-decoration: none; display: grid; place-items: center; text-align: center; }
-.setup-card a:focus-visible, .setup-card input:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.setup-card input { width: 100%; min-height: 3.75rem; padding: 0 1.25rem; border: 2px solid #3a4a94; border-radius: 1.4rem; background: #131b45; color: inherit; font: 700 1.6rem/1 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
-.setup-card .kind { flex-basis: 12rem; }
-.setup-code { width: 100%; padding: 2rem; border-radius: 2.5rem; background: rgb(15 23 64 / .94); display: grid; gap: 1.1rem; justify-items: start; }
-.setup-steps { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: 0; list-style: none; }
-.setup-steps li { padding: .35rem .8rem; border-radius: 1rem; background: #131b45; color: var(--soft); font-size: .95rem; }
-.setup-steps li.on { background: var(--gold); color: #2a1700; font-weight: 800; }
-.setup-card select, .setup-card input[type='text'], .setup-card #setup-system-name { width: 100%; min-height: 3.25rem; padding: 0 1rem; border: 2px solid #3a4a94; border-radius: 1.2rem; background: #131b45; color: inherit; font: 700 1.15rem/1.2 Nunito, sans-serif; }
-.setup-check { display: flex; align-items: center; gap: .7rem; }
-.setup-check input { width: 1.4rem; height: 1.4rem; }
-.setup-nav { display: flex; flex-wrap: wrap; gap: .7rem; }
+.setup-card .kinds { gap: .75rem; }
+.setup-card .kind { flex-basis: 13rem; padding: 1rem 1.2rem; }
 .setup-card .kind[aria-pressed='true'] { box-shadow: inset 0 0 0 3px #ffc861; }
+.setup-card a.main, .setup-card a.later { min-height: 3.25rem; padding: .5rem 1.25rem; border-radius: 1.75rem; font-weight: 800; text-decoration: none; display: grid; place-items: center; text-align: center; }
+.setup-card a.main { background: var(--gold); color: #2a1700; font-size: 1.125rem; }
+.setup-card a.later { color: var(--text); box-shadow: inset 0 0 0 1.5px #8fa3d8; }
+.setup-card .inline { min-height: 0; padding: 0; background: none; color: var(--gold); font: inherit; text-decoration: underline; display: inline; }
+.setup-check { display: flex; align-items: center; gap: .7rem; }
+.setup-check input { width: 1.5rem; height: 1.5rem; accent-color: var(--gold); }
+.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: .7rem; overflow-wrap: anywhere; }
+.facts li { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .75rem; }
+.facts .icon { width: 1.6rem; height: 1.6rem; padding: .2rem; border-radius: 50%; stroke-width: 3.2; }
+.facts .in-order .icon { background: #1f6b52; }
+.facts .to-check .icon { background: var(--gold); color: #2a1700; }
+/* The way on stays in sight in a low window. */
+.setup-nav { position: sticky; bottom: 0; margin-bottom: -.75rem; padding: 1.25rem 0 .75rem; background: linear-gradient(transparent, #0f1740 1rem); display: flex; flex-wrap: wrap; gap: .7rem; }
+.setup-nav .main { min-height: 3.25rem; padding-inline: 2rem; }
+.setup-code .language { position: absolute; top: 1.25rem; right: 1.5rem; }
+.setup-code { position: relative; width: min(84rem, 100%); padding: 1.75rem 2rem; border-radius: 2.25rem; background: rgb(15 23 64 / .94); display: grid; gap: 1rem; justify-items: start; }
 
 /* ------------------------------------------------------------- the tools */
 

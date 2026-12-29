@@ -49,8 +49,9 @@ class FakeZeroconf:
         self.closed = False
         FakeZeroconf.instances.append(self)
 
-    def register_service(self, info):
+    def register_service(self, info, *, allow_name_change=False):
         refuse_inside_an_event_loop()
+        assert allow_name_change, "a second room with the same name would stay invisible"
         self.registered.append(info)
 
     def unregister_service(self, info):
@@ -90,7 +91,7 @@ def fake_zeroconf(monkeypatch):
 
 class TestAdvertising:
     def test_registers_under_the_galaxy_name(self, fake_zeroconf):
-        advertiser = ZeroconfServiceAdvertiser(Galaxy(name="Playroom"), 8000, "10.0.0.5")
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(name="Playroom"), 8000, "10.0.0.5")
         advertiser.start()
 
         info = FakeZeroconf.instances[0].registered[0]
@@ -101,7 +102,7 @@ class TestAdvertising:
     def test_carries_connection_metadata_in_the_txt_record(self, fake_zeroconf):
         """A tablet can build the picker without probing every discovered Pi."""
         ZeroconfServiceAdvertiser(
-            Galaxy(name="Attic"),
+            lambda: Galaxy(name="Attic"),
             8443,
             "10.0.0.5",
             scheme="https",
@@ -115,7 +116,7 @@ class TestAdvertising:
         assert properties["alias"] == "galaxy.local"
 
     def test_advertises_the_stable_local_hostname(self, fake_zeroconf):
-        ZeroconfServiceAdvertiser(Galaxy(), 8443, "10.0.0.5", scheme="https").start()
+        ZeroconfServiceAdvertiser(lambda: Galaxy(), 8443, "10.0.0.5", scheme="https").start()
 
         info = FakeZeroconf.instances[0].registered[0]
         assert info.server == "kids-galaxy.local."
@@ -123,7 +124,7 @@ class TestAdvertising:
 
     def test_custom_advertise_host_is_kept_when_it_is_a_local_name(self, fake_zeroconf):
         ZeroconfServiceAdvertiser(
-            Galaxy(),
+            lambda: Galaxy(),
             8443,
             "10.0.0.5",
             scheme="https",
@@ -136,7 +137,7 @@ class TestAdvertising:
 
     def test_unsafe_advertise_host_falls_back_to_the_room_name(self, fake_zeroconf):
         ZeroconfServiceAdvertiser(
-            Galaxy(),
+            lambda: Galaxy(),
             8443,
             "10.0.0.5",
             hostname="evil.example",
@@ -145,18 +146,18 @@ class TestAdvertising:
         assert FakeZeroconf.instances[0].registered[0].properties["host"] == "kids-galaxy.local"
 
     def test_unknown_scheme_falls_back_to_http(self, fake_zeroconf):
-        ZeroconfServiceAdvertiser(Galaxy(), 8000, "10.0.0.5", scheme="gopher").start()
+        ZeroconfServiceAdvertiser(lambda: Galaxy(), 8000, "10.0.0.5", scheme="gopher").start()
 
         properties = FakeZeroconf.instances[0].registered[0].properties
         assert properties["scheme"] == "http"
 
     def test_uses_the_address_it_was_given(self, fake_zeroconf):
-        ZeroconfServiceAdvertiser(Galaxy(), 8000, "192.168.1.40").start()
+        ZeroconfServiceAdvertiser(lambda: Galaxy(), 8000, "192.168.1.40").start()
         addresses = FakeZeroconf.instances[0].registered[0].addresses
         assert addresses == [socket.inet_aton("192.168.1.40")]
 
     def test_withdraws_on_stop(self, fake_zeroconf):
-        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8000, "10.0.0.5")
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(), 8000, "10.0.0.5")
         advertiser.start()
         advertiser.stop()
 
@@ -208,7 +209,7 @@ class TestInsideTheRunningServer:
         monkeypatch.setattr(
             ZeroconfServiceAdvertiser, "_local_ip", staticmethod(lambda: address[0])
         )
-        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443, scheme="https")
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(), 8443, scheme="https")
         task = asyncio.create_task(keep_advertised(advertiser, interval_seconds=0.01))
         try:
             for wanted in ("192.168.0.52", "192.168.0.77"):
@@ -230,7 +231,7 @@ class TestFollowingTheNetwork:
         return current
 
     def test_a_new_router_address_is_announced(self, fake_zeroconf, address):
-        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(), 8443)
         advertiser.start()
         address[0] = "192.168.0.77"
         advertiser.refresh()
@@ -239,15 +240,49 @@ class TestFollowingTheNetwork:
         assert FakeZeroconf.instances[0].unregistered, "the old address was not withdrawn"
 
     def test_an_unchanged_address_is_left_alone(self, fake_zeroconf, address):
-        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(), 8443)
         advertiser.start()
         advertiser.refresh()
         assert len(FakeZeroconf.instances) == 1
 
+    def test_a_new_name_is_announced(self, fake_zeroconf, address):
+        """The adult types the name of the room on the setup page, while the room is open."""
+        name = ["Kids Galaxy"]
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(name=name[0]), 8443)
+        advertiser.start()
+        name[0] = "Salle Nord"
+        advertiser.refresh()
+
+        standing = [instance for instance in FakeZeroconf.instances if not instance.closed]
+        assert [info.properties["name"] for i in standing for info in i.registered] == [
+            "Salle Nord"
+        ]
+        assert FakeZeroconf.instances[0].unregistered, "the old name was not withdrawn"
+
+    def test_it_knows_whether_the_room_can_be_found(self, fake_zeroconf, address):
+        address[0] = None
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(), 8443)
+        advertiser.start()
+        assert advertiser.announced is False
+        address[0] = "192.168.0.52"
+        advertiser.refresh()
+        assert advertiser.announced is True
+        advertiser.stop()
+        assert advertiser.announced is False
+
+    def test_a_long_name_with_accents_fits_in_the_announcement(self, fake_zeroconf, address):
+        """The limit counts bytes, and an accented letter takes two."""
+        name = "É" * 63
+        ZeroconfServiceAdvertiser(lambda: Galaxy(name=name), 8443).start()
+        info = FakeZeroconf.instances[0].registered[0]
+        label = info.name.removesuffix(f".{GALAXY_SERVICE_TYPE}")
+        assert label == "É" * 31
+        assert info.properties["name"] == name
+
     def test_nothing_is_announced_until_the_network_is_up(self, fake_zeroconf, address):
         """Docker restarts the room before Wi-Fi joins. 127.0.0.1 is the tablet itself."""
         address[0] = None
-        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(), 8443)
         advertiser.start()
         assert advertised_addresses() == []
         address[0] = "192.168.0.52"
@@ -263,7 +298,7 @@ class TestFollowingTheNetwork:
             raise OSError("multicast blocked")
 
         fake_zeroconf.Zeroconf = blocked
-        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(), 8443)
         with caplog.at_level(logging.WARNING):
             advertiser.start()
             advertiser.refresh()
@@ -275,7 +310,7 @@ class TestFollowingTheNetwork:
         assert advertised_addresses() == ["192.168.0.52"]
 
     def test_a_late_refresh_does_not_undo_a_stop(self, fake_zeroconf, address):
-        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8443)
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(), 8443)
         advertiser.start()
         advertiser.stop()
         advertiser.refresh()
@@ -357,17 +392,17 @@ class TestFailureIsNotFatal:
         broken.ServiceInfo = explode
         monkeypatch.setitem(sys.modules, "zeroconf", broken)
 
-        ZeroconfServiceAdvertiser(Galaxy(), 8000, "10.0.0.5").start()  # no raise
+        ZeroconfServiceAdvertiser(lambda: Galaxy(), 8000, "10.0.0.5").start()  # no raise
 
     def test_a_missing_library_does_not_raise(self, monkeypatch):
         monkeypatch.setitem(sys.modules, "zeroconf", None)
-        ZeroconfServiceAdvertiser(Galaxy(), 8000, "10.0.0.5").start()  # no raise
+        ZeroconfServiceAdvertiser(lambda: Galaxy(), 8000, "10.0.0.5").start()  # no raise
 
     def test_stopping_something_that_never_started_does_not_raise(self):
-        ZeroconfServiceAdvertiser(Galaxy(), 8000).stop()  # no raise
+        ZeroconfServiceAdvertiser(lambda: Galaxy(), 8000).stop()  # no raise
 
     def test_a_failure_during_withdrawal_does_not_raise(self, fake_zeroconf):
-        advertiser = ZeroconfServiceAdvertiser(Galaxy(), 8000, "10.0.0.5")
+        advertiser = ZeroconfServiceAdvertiser(lambda: Galaxy(), 8000, "10.0.0.5")
         advertiser.start()
 
         def explode(_info):
@@ -381,4 +416,5 @@ class TestNullAdvertiser:
     def test_does_nothing_quietly(self):
         advertiser = NullServiceAdvertiser()
         advertiser.start()
+        assert advertiser.announced is False
         advertiser.stop()

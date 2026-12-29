@@ -8,14 +8,14 @@ from app.domain.setup_wizard import (
     CertificateState,
     FirewallFacts,
     FirewallStatus,
-    LiveRoomFacts,
     NetworkFacts,
     NetworkMode,
+    NetworkProblem,
     SetupChoices,
     WizardLanguage,
     WizardStep,
     clean_system_name,
-    hint_keys,
+    network_problems,
     next_step,
     parse_timezone,
     previous_step,
@@ -37,6 +37,11 @@ def test_timezone_must_be_on_the_list():
         parse_timezone("Mars/Olympus")
 
 
+def test_every_province_finds_its_time_zone():
+    """Saskatchewan does not change its clocks, so no neighbour can stand in for it."""
+    assert parse_timezone("America/Regina") == "America/Regina"
+
+
 def test_steps_move_forward_and_back():
     assert next_step(WizardStep.LANGUAGE) is WizardStep.NETWORK
     assert previous_step(WizardStep.NETWORK) is WizardStep.LANGUAGE
@@ -54,16 +59,39 @@ def test_tablet_url_prefers_the_lan_address():
     assert tablet_join_url(facts) == "https://192.168.0.52:8443"
 
 
-def test_home_wifi_on_a_secure_room_keeps_a_hint():
-    choices = SetupChoices(network_mode=NetworkMode.HOME_WIFI, step=WizardStep.NETWORK)
-    hints = hint_keys(
-        choices,
-        NetworkFacts("192.168.0.52", True, ("kids-galaxy.local",), 8443, "https"),
-        FirewallFacts(FirewallStatus.PRIVATE_READY, "setupFirewallReady"),
-        CertificateFacts(CertificateState.VALID, "2027-01-01"),
-        LiveRoomFacts(True, False, 0, 0, 0, False, True, True),
+def _problems(
+    *,
+    address="192.168.0.52",
+    announced=True,
+    firewall=FirewallStatus.PRIVATE_READY,
+    cards=CertificateState.VALID,
+):
+    return network_problems(
+        NetworkFacts(address, announced, ("kids-galaxy.local",), 8443, "https"),
+        FirewallFacts(firewall),
+        CertificateFacts(cards, "2027-01-01"),
     )
-    assert "setupHintHomeWifiKeptSecure" in hints
+
+
+def test_a_room_that_is_in_order_has_nothing_to_report():
+    assert _problems() == ()
+    assert _problems(firewall=FirewallStatus.NOT_WINDOWS) == ()
+    assert _problems(cards=CertificateState.NOT_NEEDED) == ()
+
+
+@pytest.mark.parametrize(
+    ("facts", "problem"),
+    [
+        ({"address": None, "announced": False}, NetworkProblem.NO_NETWORK),
+        ({"announced": False}, NetworkProblem.NOT_ANNOUNCED),
+        ({"firewall": FirewallStatus.PUBLIC_NETWORK}, NetworkProblem.PUBLIC_NETWORK),
+        ({"firewall": FirewallStatus.RULE_MISSING}, NetworkProblem.FIREWALL_RULE_MISSING),
+        ({"cards": CertificateState.EXPIRED}, NetworkProblem.CARDS_EXPIRED),
+        ({"cards": CertificateState.INVALID}, NetworkProblem.CARDS_MISSING),
+    ],
+)
+def test_one_cause_is_reported_once(facts, problem):
+    assert _problems(**facts) == (problem,)
 
 
 def test_choices_reject_unknown_language():

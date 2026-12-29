@@ -28,6 +28,7 @@ from app.application.behavior_use_cases import (
 from app.application.enrollment_use_cases import EnrollmentUseCases
 from app.application.manager_page_access import ManagerPageAccess
 from app.application.room_health import GetRoomHealthUseCase
+from app.application.room_identity import RoomIdentity
 from app.application.setup_wizard import SetupWizard, live_room_facts
 from app.application.use_cases import (
     ClearPlanetNamesUseCase,
@@ -42,6 +43,7 @@ from app.application.use_cases import (
 from app.config import Settings
 from app.domain.behavior import SeasonalThemeResolver
 from app.domain.galaxy import Galaxy
+from app.domain.setup_wizard import ALLOWED_TIMEZONES
 from app.infrastructure.app_shelf import FolderAppShelf
 from app.infrastructure.behavior_repository import JsonBehaviorRepository
 from app.infrastructure.certificate_signer import (
@@ -50,7 +52,7 @@ from app.infrastructure.certificate_signer import (
     UnixSocketCertificateSigner,
 )
 from app.infrastructure.certificate_validity import FileCertificateInspector
-from app.infrastructure.clock import SystemClock
+from app.infrastructure.clock import SystemClock, timezone_of_this_computer
 from app.infrastructure.enrollment_store import JsonEnrollmentStore
 from app.infrastructure.event_publisher import InMemoryEventPublisher
 from app.infrastructure.filesystem_repository import FileSystemPlanetRepository
@@ -65,7 +67,12 @@ from app.infrastructure.service_advertiser import (
     ZeroconfServiceAdvertiser,
     keep_advertised,
 )
-from app.infrastructure.setup_probes import LocalFirewallProbe, LocalNetworkProbe
+from app.infrastructure.setup_probes import (
+    LocalFirewallProbe,
+    LocalNetworkProbe,
+    RememberedCards,
+    RememberedFirewall,
+)
 from app.infrastructure.setup_wizard_store import JsonSetupWizardStore
 from app.infrastructure.ui_language import page_language, read_ui_language, write_ui_language
 from app.infrastructure.webgl_planet_export_renderer import WebglPlanetExportRenderer
@@ -145,7 +152,9 @@ def create_app(
             and manager_page.is_unlocked(request.cookies.get(MANAGER_PAGE_COOKIE))
         ),
     )
-    clock = SystemClock()
+    wizard_store = JsonSetupWizardStore(settings.state_dir)
+    identity = RoomIdentity(wizard_store, Galaxy(name=settings.galaxy_name))
+    clock = SystemClock(timezone=identity.timezone)
     seasonal_resolver = SeasonalThemeResolver()
 
     submit_planet = SubmitPlanetUseCase(
@@ -187,9 +196,18 @@ def create_app(
         publisher,
         time.time,
     )
-    certificate_inspector = FileCertificateInspector(settings.cert_dir)
+    advertiser = (
+        ZeroconfServiceAdvertiser(
+            identity.galaxy,
+            settings.port,
+            scheme=settings.advertise_scheme,
+            hostname=settings.advertise_host,
+        )
+        if settings.advertise
+        else NullServiceAdvertiser()
+    )
     network = LocalNetworkProbe(
-        advertise=settings.advertise,
+        announced=lambda: advertiser.announced,
         authorization_enabled=settings.authorization_enabled,
         port=settings.port,
         lan_ip=lambda: settings.room_address or lan_address(),
@@ -200,11 +218,12 @@ def create_app(
         folder=settings.apps_folder_name or str(settings.apps_dir.resolve()),
         on_the_bench=not settings.authorization_enabled,
     )
+    room_cards = RememberedCards(settings.cert_dir)
     setup_wizard = SetupWizard(
-        JsonSetupWizardStore(settings.state_dir),
+        wizard_store,
         network,
-        LocalFirewallProbe(),
-        certificate_inspector,
+        RememberedFirewall(LocalFirewallProbe()),
+        room_cards,
         get_behavior,
         update_behavior,
         lambda: live_room_facts(
@@ -212,7 +231,9 @@ def create_app(
             health=get_room_health,
             certificates_required=settings.authorization_enabled,
         ),
-        certificate_expiry=certificate_inspector.room_certificate_expires_at,
+        identity=identity,
+        first_timezone=timezone_of_this_computer(ALLOWED_TIMEZONES),
+        certificate_expiry=room_cards.room_certificate_expires_at,
         room_language=lambda: read_ui_language(settings.room_config_dir),
         save_room_language=lambda language: write_ui_language(settings.room_config_dir, language),
     )
@@ -221,18 +242,6 @@ def create_app(
         saved = read_ui_language(settings.room_config_dir)
         projector = get_behavior.execute().settings.projector_language.value
         return page_language(saved, projector)
-
-    galaxy = Galaxy(name=settings.galaxy_name)
-    advertiser = (
-        ZeroconfServiceAdvertiser(
-            galaxy,
-            settings.port,
-            scheme=settings.advertise_scheme,
-            hostname=settings.advertise_host,
-        )
-        if settings.advertise
-        else NullServiceAdvertiser()
-    )
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -308,7 +317,7 @@ def create_app(
                 repository=repository,
                 export_renderer=export_renderer,
                 publisher=publisher,
-                settings_galaxy=galaxy,
+                galaxy=identity.galaxy,
                 authorizer=authorizer,
                 settings=settings,
                 manager_page=manager_page,
@@ -329,7 +338,6 @@ def create_app(
     app.state.behavior_repository = behavior_repository
     app.state.publisher = publisher
     app.state.rate_limiter = rate_limiter
-    app.state.galaxy = galaxy
     app.state.advertiser = advertiser
     app.state.authorizer = authorizer
     app.state.export_renderer = export_renderer
