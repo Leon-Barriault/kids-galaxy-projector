@@ -4,6 +4,7 @@ import { enableShadows } from './PlanetShadows.js';
 import {
   createChristmasTree,
   createGiftSatellite,
+  createLeprechaun,
   createSantaAstronaut,
   createWhiteBunny,
   createWitchOnBroom,
@@ -312,6 +313,7 @@ function companionKind(object) {
   if (object?.userData?.kidsGalaxyWitchOnBroom) return 'witch';
   if (object?.userData?.kidsGalaxyWhiteBunny) return 'bunny';
   if (object?.userData?.kidsGalaxySanta) return 'santa';
+  if (object?.userData?.kidsGalaxyLeprechaun) return 'leprechaun';
   return 'astronaut';
 }
 
@@ -324,6 +326,7 @@ function holidayAstronautKind(theme, seed) {
   if (theme === 'halloween') return 'witch';
   if (theme === 'easter' && seed % 2 === 0) return 'bunny';
   if (theme === 'christmas') return 'santa';
+  if (theme === 'saint-patrick') return 'leprechaun';
   return 'astronaut';
 }
 
@@ -335,6 +338,7 @@ function astronautReplacement(kind) {
   if (kind === 'witch') return createWitchOnBroom();
   if (kind === 'bunny') return createWhiteBunny();
   if (kind === 'santa') return createSantaAstronaut();
+  if (kind === 'leprechaun') return createLeprechaun();
   return null;
 }
 

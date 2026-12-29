@@ -5,6 +5,14 @@ import { fitPlanetName } from './WallPresentation.js';
 
 const FIREWORK_THEMES = new Set(['canada-day', 'fete-nationale', 'new-year']);
 
+/** A clover, drawn from its middle: three leaves, and a notch in each. */
+const CLOVER_OUTLINE = `polygon(${Array.from({ length: 54 }, (_, step) => {
+  const angle = (step / 54) * Math.PI * 2;
+  const leaf = Math.abs(Math.cos(angle * 1.5));
+  const reach = 8 + 42 * leaf ** 0.55 - 110 * Math.max(0, leaf - 0.93);
+  return `${(50 + Math.sin(angle) * reach).toFixed(1)}% ${(50 - Math.cos(angle) * reach).toFixed(1)}%`;
+}).join(', ')})`;
+
 /** Owns the projector's DOM feedback for arrivals, localization and empty state. */
 export class CelebrationEffect {
   constructor({ captionEl, kickerEl, planetNameEl, statusEl, celebrationEl, sparklesEl, badgeLabelEl }) {
@@ -198,6 +206,14 @@ export class CelebrationEffect {
       el.style.height = `${8 + Math.random() * 5}px`;
       el.style.borderRadius = '50% 50% 50% 50% / 60% 60% 40% 40%';
       el.style.transform = 'rotate(-45deg)';
+      return;
+    }
+    if (shape === 'clover') {
+      const size = 15 + Math.random() * 11;
+      el.style.width = `${size}px`;
+      el.style.height = `${size}px`;
+      el.style.clipPath = CLOVER_OUTLINE;
+      el.style.transform = `rotate(${index * 41}deg)`;
       return;
     }
     if (shape === 'star' || shape === 'fleur') {

@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+import { flyingLeprechaun } from './holidays/Leprechaun.js';
+import { join, put } from './holidays/ToyKit.js';
+
 const EASTER_EGG_PALETTE = [
   0xf7a8cf,
   0xb8a5ff,
@@ -588,6 +591,24 @@ export function createSantaAstronaut() {
   group.userData.kidsGalaxySanta = true;
   enableHolidayShadows(group);
   return group;
+}
+
+let leprechaunShape = null;
+
+/** St. Patrick's Day companion: he flies on a lucky clover, as tall as an astronaut. */
+export function createLeprechaun() {
+  if (!leprechaunShape) {
+    leprechaunShape = join(put(flyingLeprechaun(), { at: [0, -0.3, 0], size: 0.25 }));
+    // Every planet shows the same one, so none of them may free it: see PlanetEntity.js.
+    leprechaunShape.userData.kidsGalaxyShared = true;
+  }
+  const friend = new THREE.Mesh(
+    leprechaunShape,
+    physicalMaterial(0xffffff, 0.5, 0.12, { vertexColors: true }),
+  );
+  friend.userData.kidsGalaxyLeprechaun = true;
+  enableHolidayShadows(friend);
+  return friend;
 }
 
 function giftPart(group, geometry, material, x, y, z, role, rotation = null) {

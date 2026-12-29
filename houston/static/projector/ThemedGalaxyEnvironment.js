@@ -26,6 +26,7 @@ const SYMBOLIC_STYLES = new Set([
   'maple-leaf',
   'fleur-de-lis',
   'heart',
+  'clover',
 ]);
 
 function randomBetween(minimum, maximum) {

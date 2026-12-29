@@ -319,6 +319,7 @@ def theme_state(page, planet_id: str) -> dict:
             bunny: Boolean(santa?.userData?.kidsGalaxyWhiteBunny),
             witch: Boolean(santa?.userData?.kidsGalaxyWitchOnBroom),
             santa: Boolean(santa?.userData?.kidsGalaxySanta),
+            leprechaun: Boolean(santa?.userData?.kidsGalaxyLeprechaun),
             santaSuit: roleMatches(santa, 'kidsGalaxySantaPart', 'suit', red),
             santaFur: roleMatches(santa, 'kidsGalaxySantaPart', 'fur', white),
             santaBeard: roleMatches(santa, 'kidsGalaxySantaPart', 'beard', white),
@@ -526,6 +527,11 @@ def main() -> int:
                     check(state["witch"] is True, "Halloween still replaces astronaut with witch")
 
                 check(
+                    state["leprechaun"] is (theme == "saint-patrick"),
+                    f"{theme}: a leprechaun flies in the place of the astronaut only on St. Patrick's Day",
+                )
+
+                check(
                     state["holidayName"] == NAMES[theme],
                     f"{theme}: the wall names the holiday ('{state['holidayName']}')",
                 )
@@ -644,6 +650,7 @@ def main() -> int:
             check(restored["bunny"] is False, "Easter bunny returns to the normal astronaut")
             check(restored["witch"] is False, "Halloween witch returns to the normal astronaut")
             check(restored["santa"] is False, "Christmas Santa returns to the normal astronaut")
+            check(restored["leprechaun"] is False, "the leprechaun returns to the normal astronaut")
             check(restored["gift"] is False, "Christmas gift returns to the normal satellite")
             check(restored["ornamentCapMeshes"] == 0, "Christmas ornament caps leave with the theme")
 

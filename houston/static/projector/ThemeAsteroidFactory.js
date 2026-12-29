@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { cloverShape } from './holidays/PartyToys.js';
 import {
   createAsteroidGeometry,
   createAsteroidMaterial,
@@ -66,6 +67,12 @@ function createHeartGeometry(radius) {
   return geometry;
 }
 
+function createCloverGeometry(radius) {
+  const geometry = extrudedShapeGeometry(cloverShape(radius * 1.25), radius, 0.24);
+  geometry.userData.kidsGalaxyClover = true;
+  return geometry;
+}
+
 function createFleurDeLisGeometry(radius) {
   const s = radius * 0.9;
   const shape = new THREE.Shape();
@@ -120,6 +127,7 @@ export function createThemeBodyGeometry(style, radius = 0.16) {
   } else if (style === 'maple-leaf') geometry = createMapleLeafGeometry(radius);
   else if (style === 'fleur-de-lis') geometry = createFleurDeLisGeometry(radius);
   else if (style === 'heart') geometry = createHeartGeometry(radius);
+  else if (style === 'clover') geometry = createCloverGeometry(radius);
   else if (style === 'ornament') {
     geometry = new THREE.SphereGeometry(radius, 24, 18);
     geometry.userData.kidsGalaxyGlassOrnament = true;
@@ -155,6 +163,7 @@ export function createThemeBodyMaterial(style) {
   if (style === 'maple-leaf') return physicalMaterial(0xd82333, { roughness: 0.52 });
   if (style === 'fleur-de-lis') return physicalMaterial(0xf8fbff, { roughness: 0.44 });
   if (style === 'heart') return physicalMaterial(0xff8db7, { roughness: 0.46 });
+  if (style === 'clover') return physicalMaterial(0x4fc765, { roughness: 0.5 });
   if (style === 'ornament') return createOrnamentMaterial();
   if (style === 'gold-orb') return physicalMaterial(0xffcf55, { roughness: 0.28, metalness: 0.2 });
   if (style === 'silver-orb') return physicalMaterial(0xe4e9f2, { roughness: 0.25, metalness: 0.24 });
