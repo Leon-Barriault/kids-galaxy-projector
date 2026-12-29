@@ -58,6 +58,9 @@ houston/uploads/*
 !houston/uploads/.gitkeep
 houston/state/*
 !houston/state/.gitkeep
+# The two app files that a tablet gets by QR code. See scripts/build_tablets.sh.
+houston/apps/*
+!houston/apps/.gitkeep
 
 # Native Windows installer staging. The build script downloads pinned
 # binaries and writes the setup executable here. None of that is committed.

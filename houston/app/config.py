@@ -5,6 +5,7 @@ All environment reading happens here, once, so the rest of the code takes
 explicit values instead of consulting os.environ at import time.
 """
 
+import ipaddress
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -52,6 +53,8 @@ class Settings:
     apps_dir: Path = Path("apps")
     #: The same folder as the adult knows it. In a container the path is another one.
     apps_folder_name: str = ""
+    #: Where tablets find this computer, when it cannot see that itself.
+    room_address: str | None = None
     enroll_signer_socket: Path | None = None
     insecure_dev: bool = False
 
@@ -112,6 +115,14 @@ class Settings:
                 return host
             return DEFAULT_ADVERTISE_HOST
 
+        def _address(key: str) -> str | None:
+            """An IPv4 address. Anything else would only end in a dead QR code."""
+            raw = (source.get(key) or "").strip()
+            try:
+                return str(ipaddress.IPv4Address(raw))
+            except ValueError:
+                return None
+
         def _csv(key: str, default: tuple[str, ...]) -> tuple[str, ...]:
             raw = source.get(key)
             if raw is None or not raw.strip():
@@ -165,6 +176,7 @@ class Settings:
             cert_dir=Path(source.get("CERT_DIR") or "certs"),
             apps_dir=Path(source.get("APPS_DIR") or "apps"),
             apps_folder_name=(source.get("APPS_FOLDER_NAME") or "").strip(),
+            room_address=_address("ROOM_ADDRESS"),
             enroll_signer_socket=(
                 Path(source["ENROLL_SIGNER_SOCKET"])
                 if (source.get("ENROLL_SIGNER_SOCKET") or "").strip()

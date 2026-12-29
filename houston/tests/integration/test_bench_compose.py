@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -40,6 +41,16 @@ def test_secure_compose_keeps_fastapi_on_loopback():
     assert "127.0.0.1" in text
     assert "0.0.0.0:8000" not in text
     assert "HOUSTON_BIND" not in text
+
+
+def test_every_docker_room_reads_the_app_files_and_never_writes_them():
+    for compose in (COMPOSE, SECURE_COMPOSE):
+        text = compose.read_text(encoding="utf-8")
+        assert "- ./houston/apps:/app/apps:ro" in text
+        assert re.search(r"APPS_DIR[:=] ?/app/apps", text)
+        assert "ROOM_ADDRESS" in text
+    # The published image is the same for every room, so no app may be inside.
+    assert "apps/" in (ROOT / "houston" / ".dockerignore").read_text(encoding="utf-8").split()
 
 
 def test_insecure_dev_bench_answers_the_manager_probe(tmp_path):

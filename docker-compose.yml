@@ -27,6 +27,7 @@ services:
     volumes:
       - ./houston/uploads:/app/uploads
       - ./houston/state:/app/state
+      - ./houston/apps:/app/apps:ro
       - ./houston/static:/app/static:ro
     environment:
       - ENVIRONMENT=development
@@ -36,6 +37,10 @@ services:
       - UPLOAD_DIR=/app/uploads
       - STATE_DIR=/app/state
       - CERT_DIR=/app/certs
+      - APPS_DIR=/app/apps
+      - APPS_FOLDER_NAME=houston/apps
+      # This computer on the Wi-Fi, for a phone that scans a code on the bench.
+      - ROOM_ADDRESS=${ROOM_ADDRESS:-}
       - MAX_FILE_SIZE=5242880
       - MAX_STORED_PLANETS=${MAX_STORED_PLANETS:-30}
       - RATE_LIMIT_SECONDS=${RATE_LIMIT_SECONDS:-3}

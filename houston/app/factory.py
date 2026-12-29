@@ -55,6 +55,7 @@ from app.infrastructure.enrollment_store import JsonEnrollmentStore
 from app.infrastructure.event_publisher import InMemoryEventPublisher
 from app.infrastructure.filesystem_repository import FileSystemPlanetRepository
 from app.infrastructure.image_processor import PillowImageProcessor
+from app.infrastructure.lan_address import lan_address
 from app.infrastructure.local_dev_certs import ensure_local_dev_certificates
 from app.infrastructure.manager_pin_store import JsonPinStore, ScryptPinHasher
 from app.infrastructure.rate_limiter import InMemoryRateLimiter
@@ -190,6 +191,7 @@ def create_app(
         advertise=settings.advertise,
         authorization_enabled=settings.authorization_enabled,
         port=settings.port,
+        lan_ip=lambda: settings.room_address or lan_address(),
     )
     app_sharing = AppSharing(
         FolderAppShelf(settings.apps_dir),

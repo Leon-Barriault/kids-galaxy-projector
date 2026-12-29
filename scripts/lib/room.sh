@@ -8,6 +8,8 @@ fi
 ROOM_LIB_LOADED=1
 
 : "${ROOT:?ROOT is not set}"
+# shellcheck source=SCRIPTDIR/wsl.sh
+source "$ROOT/scripts/lib/wsl.sh"
 
 # Git moves tracked files. Uploads, state, and generated certificates stay in
 # the former folder until a room script copies them into houston/.
@@ -95,15 +97,21 @@ need_cmd() {
   fi
 }
 
-compose() {
-  docker compose -f "$COMPOSE_FILE" "$@"
-}
-
 # Read KEY=value without truncating values that themselves contain '='.
 card_value() {
   local file="$1"
   local key="$2"
   sed -n "s/^${key}=//p" "$file" | head -n1
+}
+
+compose() {
+  # Ubuntu inside Windows has an address that no tablet reaches. The room card has
+  # the right one, and the code that gives a tablet its app needs it.
+  if is_wsl && [[ -f "$STATE_DIR/room-card.txt" ]]; then
+    ROOM_ADDRESS="$(card_value "$STATE_DIR/room-card.txt" ADDRESS)"
+    export ROOM_ADDRESS
+  fi
+  docker compose -f "$COMPOSE_FILE" "$@"
 }
 
 have_docker() {

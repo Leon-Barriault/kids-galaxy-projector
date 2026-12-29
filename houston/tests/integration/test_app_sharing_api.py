@@ -4,16 +4,14 @@ import base64
 import hashlib
 import logging
 import re
-from functools import partial
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import factory
 from app.config import Settings
+from app.factory import create_app
 from app.i18n.catalog import render
 from app.infrastructure.enrollment_store import JsonEnrollmentStore
-from app.infrastructure.setup_probes import LocalNetworkProbe
 from tests.helpers_apk import write_apk
 
 GATEWAY = {"X-Kids-Galaxy-Proxy": "mtls-gateway"}
@@ -33,17 +31,15 @@ def settings(tmp_path) -> Settings:
         cert_dir=tmp_path / "certs",
         apps_dir=tmp_path / "apps",
         apps_folder_name="houston/apps",
+        room_address="192.168.0.52",
         advertise=False,
         port=8443,
     )
 
 
 @pytest.fixture
-def room(settings, monkeypatch):
-    monkeypatch.setattr(
-        factory, "LocalNetworkProbe", partial(LocalNetworkProbe, lan_ip=lambda: "192.168.0.52")
-    )
-    return factory.create_app(settings)
+def room(settings):
+    return create_app(settings)
 
 
 def client(room, headers=None) -> TestClient:
@@ -135,7 +131,7 @@ def test_a_closed_door_shows_a_page_and_no_file(room, settings, what):
 
 def test_no_link_survives_a_restart(room, settings):
     path = share(room)
-    assert client(factory.create_app(settings), GATEWAY).get(path).status_code == 404
+    assert client(create_app(settings), GATEWAY).get(path).status_code == 404
 
 
 def test_a_browser_may_fetch_the_file_in_pieces(room, settings):
@@ -201,7 +197,7 @@ def test_the_wifi_is_typed_once(room, settings):
     assert saved.status_code == 200
     assert saved.headers["cache-control"] == "no-store"
     assert saved.json()["qr_payload"] == "WIFI:T:WPA;S:KidsGalaxy;P:planets4ever;;"
-    again = client(factory.create_app(settings), MANAGER)
+    again = client(create_app(settings), MANAGER)
     assert again.get("/api/admin/wifi").json() == saved.json()
     overview = again.get("/api/admin/apps")
     assert overview.json()["wifi_name"] == "KidsGalaxy"

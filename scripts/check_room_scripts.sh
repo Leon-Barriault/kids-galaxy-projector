@@ -41,7 +41,7 @@ stand_in() {
 stand_in "$tmp/bin/docker" <<'EOF'
 #!/usr/bin/env bash
 # "internet" lets it build. "image" is the installed program. "running" is the room.
-printf 'docker %s | uid=%s tz=%s\n' "$*" "${ROOM_UID:-}" "${ROOM_TZ:-}" >>"$FAKE/calls"
+printf 'docker %s | uid=%s tz=%s address=%s\n' "$*" "${ROOM_UID:-}" "${ROOM_TZ:-}" "${ROOM_ADDRESS:-}" >>"$FAKE/calls"
 build() {
   if [[ ! -e "$FAKE/internet" ]]; then
     echo "failed to solve: registry-1.docker.io: no such host" >&2
@@ -198,6 +198,25 @@ windows_sign_in_does_not_build() {
   if grep -q 'build' <(grep -v -- '--no-build' "$FAKE/calls"); then
     fail "Signing in to Windows built the program again."
   fi
+}
+
+inside_windows_the_server_learns_the_address() {
+  fresh_room
+  touch "$FAKE/image"
+  WSL_DISTRO_NAME=Ubuntu setup
+  local address
+  address="$(sed -n 's/^ADDRESS=//p' "$room/houston/state/room-card.txt")"
+  [[ -n "$address" ]] || fail "The room card has no address."
+  grep -q "docker .* up .* address=${address}$" "$FAKE/calls" \
+    || fail "The program was not told the address that tablets use."
+  # shellcheck disable=SC2016 # The dollar sign belongs to Compose.
+  grep -qF 'ROOM_ADDRESS: ${ROOM_ADDRESS:-}' "$room/docker-compose.secure.yml" \
+    || fail "The program does not get the address."
+  fresh_room
+  touch "$FAKE/image"
+  setup
+  grep -q 'docker .* up .* address=$' "$FAKE/calls" \
+    || fail "On Linux the program finds its own address, also after the router changed it."
 }
 
 runs_as_the_owner_of_the_room_files() {
@@ -559,6 +578,7 @@ scenario() {
 scenario "the room starts without internet" starts_without_internet
 scenario "a first install says it needs the internet" first_install_says_it_needs_the_internet
 scenario "a Windows sign-in starts the installed program" windows_sign_in_does_not_build
+scenario "inside Windows, the program learns the address of the room" inside_windows_the_server_learns_the_address
 scenario "the program runs as the owner of the room files" runs_as_the_owner_of_the_room_files
 scenario "setup refuses sudo" refuses_sudo
 scenario "setup explains files of another account" explains_files_of_another_account
