@@ -335,11 +335,15 @@ jobs:
           Wait-KidsGalaxyHealth
 
           $certDir = Join-Path $data 'certs'
-          icacls $certDir /deny '*S-1-1-0:(OI)(CI)(W)' | Out-Null
+          $logDir = Join-Path $data 'logs'
+          icacls $logDir /deny '*S-1-1-0:(OI)(CI)(W)' | Out-Null
           $failedLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-failed-install.log'
           $failed = Invoke-KidsGalaxySetupAllowFailure -Setup $setup -Log $failedLog
-          icacls $certDir /remove:d '*S-1-1-0' | Out-Null
+          icacls $logDir /remove:d '*S-1-1-0' | Out-Null
           if ($failed.ExitCode -eq 0) {
+            if (Test-Path -LiteralPath $failedLog) { Get-Content -LiteralPath $failedLog }
+            $installLog = Join-Path $logDir 'install.log'
+            if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog }
             throw 'A failed install returned success'
           }
           if ((Test-Path -LiteralPath $failedLog) -and (Select-String -LiteralPath $failedLog -Pattern 'Kids Galaxy Houston is installed|Kids Galaxy Houston est installé' -Quiet)) {
