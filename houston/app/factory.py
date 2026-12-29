@@ -14,11 +14,13 @@ from app.api.auth import AuthorizationPolicy
 from app.api.container import ApiContainer
 from app.api.http_errors import install_domain_error_handler
 from app.api.http_security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
+from app.api.link_privacy import hide_link_codes
 from app.api.local_page import MANAGER_PAGE_COOKIE, sent_by_own_page
 from app.api.projector_assets import BuildFingerprint, ProjectorStaticFiles
 from app.api.room_health_middleware import RoomHealthMiddleware
 from app.api.routes import build_router
 from app.api.sse import install_graceful_stream_shutdown
+from app.application.app_sharing import AppSharing
 from app.application.behavior_use_cases import (
     GetGalaxyBehaviorUseCase,
     UpdateGalaxyBehaviorUseCase,
@@ -40,6 +42,7 @@ from app.application.use_cases import (
 from app.config import Settings
 from app.domain.behavior import SeasonalThemeResolver
 from app.domain.galaxy import Galaxy
+from app.infrastructure.app_shelf import FolderAppShelf
 from app.infrastructure.behavior_repository import JsonBehaviorRepository
 from app.infrastructure.certificate_signer import (
     LocalEnrollmentSigner,
@@ -64,6 +67,7 @@ from app.infrastructure.service_advertiser import (
 from app.infrastructure.setup_probes import LocalFirewallProbe, LocalNetworkProbe
 from app.infrastructure.setup_wizard_store import JsonSetupWizardStore
 from app.infrastructure.webgl_planet_export_renderer import WebglPlanetExportRenderer
+from app.infrastructure.wifi_store import JsonWifiStore
 from app.ports import CertificateSigner
 
 logger = logging.getLogger("kids-galaxy")
@@ -75,6 +79,7 @@ def create_app(
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     logging.basicConfig(level=logging.INFO)
+    hide_link_codes(logging.getLogger("uvicorn.access"))
 
     room_health = InMemoryRoomHealth()
     behavior_repository = JsonBehaviorRepository(settings.state_dir)
@@ -181,13 +186,20 @@ def create_app(
         time.time,
     )
     certificate_inspector = FileCertificateInspector(settings.cert_dir)
+    network = LocalNetworkProbe(
+        advertise=settings.advertise,
+        authorization_enabled=settings.authorization_enabled,
+        port=settings.port,
+    )
+    app_sharing = AppSharing(
+        FolderAppShelf(settings.apps_dir),
+        network,
+        folder=settings.apps_folder_name or str(settings.apps_dir.resolve()),
+        on_the_bench=not settings.authorization_enabled,
+    )
     setup_wizard = SetupWizard(
         JsonSetupWizardStore(settings.state_dir),
-        LocalNetworkProbe(
-            advertise=settings.advertise,
-            authorization_enabled=settings.authorization_enabled,
-            port=settings.port,
-        ),
+        network,
         LocalFirewallProbe(),
         certificate_inspector,
         get_behavior,
@@ -295,6 +307,8 @@ def create_app(
                 enrollment_store=enrollment_store,
                 certificate_signer=certificate_signer,
                 setup_wizard=setup_wizard,
+                app_sharing=app_sharing,
+                wifi_store=JsonWifiStore(settings.state_dir),
             )
         )
     )

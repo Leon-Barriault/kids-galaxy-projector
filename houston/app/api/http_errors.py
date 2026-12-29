@@ -10,6 +10,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.domain.app_sharing import AppSharingError
 from app.domain.enrollment_errors import (
     EnrollmentCertificatesUnavailableError,
     LastManagerError,
@@ -46,6 +47,7 @@ def status_for(error: DomainError) -> int:
     if isinstance(
         error,
         (
+            AppSharingError,
             LastManagerError,
             ManagerAlreadyLinkedError,
             NoPinYetError,

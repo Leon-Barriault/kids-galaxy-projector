@@ -49,6 +49,9 @@ class Settings:
     allowed_origins: tuple[str, ...] = DEFAULT_ALLOWED_ORIGINS
     environment: str = "production"
     cert_dir: Path = Path("certs")
+    apps_dir: Path = Path("apps")
+    #: The same folder as the adult knows it. In a container the path is another one.
+    apps_folder_name: str = ""
     enroll_signer_socket: Path | None = None
     insecure_dev: bool = False
 
@@ -160,6 +163,8 @@ class Settings:
             allowed_origins=origins,
             environment=source.get("ENVIRONMENT") or "production",
             cert_dir=Path(source.get("CERT_DIR") or "certs"),
+            apps_dir=Path(source.get("APPS_DIR") or "apps"),
+            apps_folder_name=(source.get("APPS_FOLDER_NAME") or "").strip(),
             enroll_signer_socket=(
                 Path(source["ENROLL_SIGNER_SOCKET"])
                 if (source.get("ENROLL_SIGNER_SOCKET") or "").strip()
