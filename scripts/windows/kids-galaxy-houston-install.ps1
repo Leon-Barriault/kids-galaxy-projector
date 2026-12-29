@@ -1,4 +1,4 @@
-# Finish a native Houston install: data folders, certificates, services, firewall.
+﻿# Finish a native Houston install: data folders, certificates, services, firewall.
 # Upgrade keeps %ProgramData%\KidsGalaxy. Uninstall is a separate script.
 #Requires -Version 5.1
 
@@ -122,7 +122,7 @@ if (-not (Test-KidsGalaxyAdministrator)) {
     throw 'The native Houston installer needs an administrator window.'
 }
 
-foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $appsDir, $logDir, $configDir)) {
+foreach ($folder in @($DataRoot, $logDir)) {
     if ($PSCmdlet.ShouldProcess($folder, 'Create data folder')) {
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
     }
@@ -131,16 +131,35 @@ foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $appsDir, $log
 $installLog = Join-Path $logDir 'install.log'
 Start-Transcript -LiteralPath $installLog -Force | Out-Null
 try {
+    $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
+    & $acl -DataRoot $DataRoot -RepairAccess
+
+    foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $appsDir, $logDir, $configDir)) {
+        if ($PSCmdlet.ShouldProcess($folder, 'Create data folder')) {
+            New-Item -ItemType Directory -Force -Path $folder | Out-Null
+        }
+    }
+
     Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyGateway'
     Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyHouston'
 
     $certs = Join-Path $PSScriptRoot 'kids-galaxy-houston-certs.ps1'
     & $certs -CertDir $certDir -OpenSsl $opensslExe
-    if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
-        throw 'Room certificates were not created.'
+    foreach ($name in @(
+            'ca.crt',
+            'ca.key',
+            'enrollment-ca.crt',
+            'enrollment-ca.key',
+            'server.crt',
+            'server.key',
+            'server-fullchain.crt',
+            'ca.crl'
+        )) {
+        if (-not (Test-Path -LiteralPath (Join-Path $certDir $name))) {
+            throw "Room certificates were not created. Missing $name."
+        }
     }
 
-    $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
     & $acl -DataRoot $DataRoot
 
     Write-KidsGalaxyNginxConf
@@ -171,7 +190,8 @@ try {
     }
 
     Start-Service -Name 'KidsGalaxyHouston'
-    if (-not (Wait-KidsGalaxyHealth)) {
+    $houstonReady = Wait-KidsGalaxyHealth
+    if (-not $houstonReady) {
         throw 'Houston did not become healthy on this computer.'
     }
 

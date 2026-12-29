@@ -90,6 +90,7 @@ if ($WhatIfPreference) {
     Write-Output ("OpenSSL {0} {1}" -f $pins.openssl.version, $pins.openssl.sha256)
     Write-Output ("Inno Setup {0} {1}" -f $pins.innoSetup.version, $pins.innoSetup.sha256)
     Write-Output ("WebView2 {0}" -f $pins.webView2.version)
+    Write-Output 'Would build the windowless KidsGalaxyHidden.exe launcher.'
     Write-Output "Would stage files in $stageDir"
     Write-Output "Would write KidsGalaxyServer-Setup.exe to $OutputDir"
     Write-Output 'Would write a SHA-256 checksum beside the setup file.'
@@ -185,6 +186,11 @@ Copy-Item -LiteralPath $opensslExe.FullName -Destination (Join-Path $opensslDir 
 Get-ChildItem -LiteralPath $opensslExe.DirectoryName -Filter '*.dll' | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $opensslDir $_.Name) -Force
 }
+$opensslCnf = Join-Path $packaging 'openssl.cnf'
+if (-not (Test-Path -LiteralPath $opensslCnf)) {
+    throw 'The reviewed Houston openssl.cnf is missing from packaging/windows.'
+}
+Copy-Item -LiteralPath $opensslCnf -Destination (Join-Path $opensslDir 'openssl.cnf') -Force
 
 Copy-Item -LiteralPath $winsw -Destination (Join-Path $serviceDir 'KidsGalaxyHouston.exe') -Force
 Copy-Item -LiteralPath $winsw -Destination (Join-Path $serviceDir 'KidsGalaxyGateway.exe') -Force
@@ -200,6 +206,7 @@ $windowsScripts = Join-Path $RepoRoot 'scripts\windows'
     'kids-galaxy-houston-install.ps1',
     'kids-galaxy-houston-uninstall.ps1',
     'kids-galaxy-houston-open-setup.ps1',
+    'kids-galaxy-houston-enroll.ps1',
     'kids-galaxy-houston-open-wall.ps1',
     'kids-galaxy-houston-open-manager.ps1',
     'kids-galaxy-houston-status.ps1',
@@ -211,13 +218,55 @@ $windowsScripts = Join-Path $RepoRoot 'scripts\windows'
     Copy-Item -LiteralPath (Join-Path $windowsScripts $_) -Destination (Join-Path $scriptDir $_) -Force
 }
 
+Get-ChildItem -LiteralPath $scriptDir -Filter '*.ps1' -File | ForEach-Object {
+    $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+    $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+    $offset = if ($hasBom) { 3 } else { 0 }
+    $text = [System.Text.Encoding]::UTF8.GetString($bytes, $offset, $bytes.Length - $offset)
+    $nonAscii = $false
+    foreach ($ch in $text.ToCharArray()) {
+        if ([int]$ch -gt 127) {
+            $nonAscii = $true
+            break
+        }
+    }
+    if ($nonAscii -and -not $hasBom) {
+        throw "$($_.Name) has French text and no UTF-8 BOM. Windows PowerShell 5.1 would misread the accents."
+    }
+}
+
 $hostProject = Join-Path $packaging 'setup-host\KidsGalaxySetupHost.csproj'
+$hiddenProject = Join-Path $packaging 'hidden-host\KidsGalaxyHidden.csproj'
 $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
-if ($dotnet -and (Test-Path -LiteralPath $hostProject)) {
-    & $dotnet.Source publish $hostProject -c Release -o $hostDir --nologo
+if (-not $dotnet) {
+    throw 'dotnet is required to build the windowless KidsGalaxyHidden.exe launcher.'
+}
+if (-not (Test-Path -LiteralPath $hiddenProject)) {
+    throw 'The windowless KidsGalaxyHidden project is missing.'
+}
+$hiddenPublish = Join-Path $downloadDir 'hidden-publish'
+if (Test-Path -LiteralPath $hiddenPublish) {
+    Remove-Item -LiteralPath $hiddenPublish -Recurse -Force
+}
+& $dotnet.Source publish $hiddenProject -c Release -o $hiddenPublish --nologo
+if ($LASTEXITCODE -ne 0) {
+    throw 'The windowless KidsGalaxyHidden.exe launcher did not build.'
+}
+$hiddenExe = Join-Path $hiddenPublish 'KidsGalaxyHidden.exe'
+if (-not (Test-Path -LiteralPath $hiddenExe)) {
+    throw 'KidsGalaxyHidden.exe was not produced.'
+}
+Copy-Item -LiteralPath $hiddenExe -Destination (Join-Path $hostDir 'KidsGalaxyHidden.exe') -Force
+if (Test-Path -LiteralPath $hostProject) {
+    $setupPublish = Join-Path $downloadDir 'setup-host-publish'
+    if (Test-Path -LiteralPath $setupPublish) {
+        Remove-Item -LiteralPath $setupPublish -Recurse -Force
+    }
+    & $dotnet.Source publish $hostProject -c Release -o $setupPublish --nologo
     if ($LASTEXITCODE -ne 0) {
         throw 'The WebView2 setup window did not build.'
     }
+    Copy-Item -Path (Join-Path $setupPublish '*') -Destination $hostDir -Recurse -Force
 }
 else {
     Write-Output 'The WebView2 setup window was skipped. The wizard still opens in a browser.'

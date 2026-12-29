@@ -45,6 +45,15 @@ export class SetupScreen {
     this.news = '';
     this.newsIsBad = false;
     this.busy = false;
+    this.setupCode = '';
+    this.edited = {
+      language: false,
+      system_name: false,
+      timezone: false,
+      calm_sky: false,
+      network_mode: false,
+    };
+    this.calmChecked = true;
     this.field = /** @type {HTMLInputElement} */ (
       h('input', {
         id: 'setup-code',
@@ -55,9 +64,22 @@ export class SetupScreen {
       })
     );
     this.nameField = /** @type {HTMLInputElement} */ (
-      h('input', { id: 'setup-system-name', maxlength: 63 })
+      h('input', {
+        id: 'setup-system-name',
+        maxlength: 63,
+        oninput: () => {
+          this.edited.system_name = true;
+        },
+      })
     );
-    this.zoneField = /** @type {HTMLSelectElement} */ (h('select', { id: 'setup-timezone' }));
+    this.zoneField = /** @type {HTMLSelectElement} */ (
+      h('select', {
+        id: 'setup-timezone',
+        onchange: () => {
+          this.edited.timezone = true;
+        },
+      })
+    );
     this.element = h('main', { class: 'pin-screen setup' });
     this.timer = setInterval(() => this.adding?.tick(), 500);
     this.translate();
@@ -67,21 +89,43 @@ export class SetupScreen {
     clearInterval(this.timer);
   }
 
-  /** News from the server. The page is drawn again only when something changed. */
+  /** News from the server. Unsaved choices stay until they are saved. */
   update(status) {
     const before = this.status;
-    this.status = status;
-    if (status?.language && status.language !== this.words.language) {
-      this.words.language = status.language;
-    }
+    this.status = this.#keepDraft(status);
+    if (!this.edited.language) this.words.applyRoomLanguage(status?.language);
     const arrived = this.adding && status.tablets_linked > (before?.tablets_linked ?? 0);
     if (arrived) {
       this.#stopAdding();
       this.#tell('setupDone');
     }
     void this.#lookAgain();
-    if (JSON.stringify(before) === JSON.stringify(status)) return;
+    if (JSON.stringify(before) === JSON.stringify(this.status)) return;
     this.translate();
+  }
+
+  #keepDraft(status) {
+    if (!this.status) {
+      this.calmChecked = Boolean(status?.calm_sky);
+      return status;
+    }
+    const kept = { ...status };
+    if (this.edited.language) kept.language = this.words.language;
+    if (this.edited.system_name) kept.system_name = this.nameField.value;
+    if (this.edited.timezone) kept.timezone = this.zoneField.value;
+    if (this.edited.calm_sky) kept.calm_sky = this.calmChecked;
+    if (this.edited.network_mode) kept.network_mode = this.status.network_mode;
+    return kept;
+  }
+
+  #clearDraft() {
+    this.edited = {
+      language: false,
+      system_name: false,
+      timezone: false,
+      calm_sky: false,
+      network_mode: false,
+    };
   }
 
   #tell(news, isBad = false) {
@@ -122,7 +166,20 @@ export class SetupScreen {
 
   #hints() {
     const hints = this.status?.hints ?? [];
-    return hints.map((key) => h('p', { class: 'hint' }, this.words.say(key)));
+    return hints.map((key) => this.#hint(key));
+  }
+
+  #hint(key) {
+    if (key === 'setupHintFirewallPublic') {
+      return h(
+        'p',
+        { class: 'hint' },
+        this.words.say(key),
+        ' ',
+        h('a', { class: 'settings-link', href: 'ms-settings:network-status' }, this.words.say('setupOpenNetworkSettings')),
+      );
+    }
+    return h('p', { class: 'hint' }, this.words.say(key));
   }
 
   #card() {
@@ -136,10 +193,13 @@ export class SetupScreen {
 
   #language() {
     const { words, status } = this;
-    this.nameField.value = status.system_name ?? '';
+    if (!this.edited.system_name) this.nameField.value = status.system_name ?? '';
     this.zoneField.replaceChildren(
-      ...TIMEZONES.map((zone) => h('option', { value: zone, selected: zone === status.timezone }, zone)),
+      ...TIMEZONES.map((zone) =>
+        h('option', { value: zone, selected: zone === (this.edited.timezone ? this.zoneField.value : status.timezone) }, zone),
+      ),
     );
+    const calm = this.edited.calm_sky ? this.calmChecked : Boolean(status.calm_sky);
     return [
       h('p', {}, words.say('setupLanguageWhy')),
       h('div', { class: 'choice' }, this.#choice('en', 'English'), this.#choice('fr', 'Français')),
@@ -153,7 +213,11 @@ export class SetupScreen {
         h('input', {
           id: 'setup-calm',
           type: 'checkbox',
-          checked: status.calm_sky ? true : undefined,
+          checked: calm ? true : undefined,
+          onchange: (event) => {
+            this.edited.calm_sky = true;
+            this.calmChecked = event.target.checked;
+          },
         }),
         words.say('setupCalmSky'),
       ),
@@ -169,6 +233,7 @@ export class SetupScreen {
         type: 'button',
         'aria-pressed': this.words.language === language ? 'true' : 'false',
         onclick: () => {
+          this.edited.language = true;
           this.words.language = language;
           this.translate();
         },
@@ -185,11 +250,20 @@ export class SetupScreen {
     const mdns = status.mdns_advertising
       ? words.say('setupMdnsOn', { names: (status.mdns_names ?? []).join(', ') })
       : words.say('setupMdnsOff');
+    const firewall = words.say(this.#firewallKey(status.firewall_status));
     return [
       h('p', {}, words.say('setupNetworkWhy')),
       h('p', {}, lan),
       h('p', {}, mdns),
-      h('p', {}, words.say(this.#firewallKey(status.firewall_status))),
+      status.firewall_status === 'public_network'
+        ? h(
+            'p',
+            {},
+            firewall,
+            ' ',
+            h('a', { class: 'settings-link', href: 'ms-settings:network-status' }, words.say('setupOpenNetworkSettings')),
+          )
+        : h('p', {}, firewall),
       h('p', {}, words.say(this.#certKey(status.certificate_status))),
       status.certificate_expires_at &&
         h('p', {}, words.say('setupCertExpires', { date: status.certificate_expires_at })),
@@ -207,6 +281,7 @@ export class SetupScreen {
         class: 'kind',
         'aria-pressed': pressed ? 'true' : 'false',
         onclick: () => {
+          this.edited.network_mode = true;
           this.status = { ...this.status, network_mode: mode };
           this.translate();
         },
@@ -285,17 +360,59 @@ export class SetupScreen {
     return [h('p', {}, words.say('setupLinked')), h('a', { href: '/manager' }, words.say('openManagerPage'))];
   }
 
+  #windows() {
+    return this.status?.platform === 'windows';
+  }
+
+  /**
+   * @param {string[]} roles
+   * @returns {HTMLElement[]}
+   */
   #enroll(roles) {
     const { words, status } = this;
     if (!status.unlocked) {
-      return [h('p', {}, words.say('setupClosed')), h('code', {}, COMMAND)];
+      if (this.#windows()) {
+        if (!status.manager_linked) {
+          return [
+            h('p', {}, words.say('setupClosedWindows')),
+            h('button', { type: 'button', class: 'main', onclick: () => this.#unlockFromPage() }, words.say('setupLinkTablet')),
+          ];
+        }
+        return [h('p', {}, words.say('setupClosedWindows'))];
+      }
+      const closed = [h('p', {}, words.say('setupClosed')), h('code', {}, COMMAND)];
+      if (!status.manager_linked) {
+        closed.push(
+          h('button', { type: 'button', class: 'main', onclick: () => this.#unlockFromPage() }, words.say('setupLinkTablet')),
+        );
+      }
+      return closed;
     }
     if (!roles.length) return [];
+    if (this.setupCode) {
+      return [kindButtons(words, roles, (role) => this.#add(role))];
+    }
     return [
-      h('label', { for: 'setup-code' }, words.say('setupTypeCode')),
+      h('label', { for: 'setup-code' }, words.say(this.#windows() ? 'setupTypeCodeWindows' : 'setupTypeCode')),
       this.field,
       kindButtons(words, roles, (role) => this.#add(role)),
     ];
+  }
+
+  async #unlockFromPage() {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      const opened = await this.server.unlockSetup();
+      this.setupCode = opened.setup_code || '';
+      this.#tell('');
+      this.update(await this.server.setupWizard());
+    } catch {
+      this.#tell('setupSaveFailed', true);
+      this.translate();
+    } finally {
+      this.busy = false;
+    }
   }
 
   #nav(showBack, onward) {
@@ -338,6 +455,7 @@ export class SetupScreen {
     if (this.busy) return;
     this.busy = true;
     try {
+      this.#clearDraft();
       this.update(await this.server.saveSetupWizard(this.#draft(extra)));
       this.#tell('');
     } catch {
@@ -352,7 +470,7 @@ export class SetupScreen {
   async #add(role) {
     if (this.busy) return;
     this.busy = true;
-    const { linkCode, sharing } = this.server.withSetupCode(this.field.value);
+    const { linkCode, sharing } = this.server.withSetupCode(this.setupCode || this.field.value);
     const adding = new AddTablet({
       words: this.words,
       sharing,
@@ -398,7 +516,8 @@ export class SetupScreen {
 
   #reason(error) {
     if (!(error instanceof Refused)) return 'noAnswer';
-    return error.status === 403 ? 'setupWrongCode' : error.detail || 'qrFailed';
+    if (error.status === 403) return this.#windows() ? 'setupWrongCodeWindows' : 'setupWrongCode';
+    return error.detail || 'qrFailed';
   }
 
   #addView() {

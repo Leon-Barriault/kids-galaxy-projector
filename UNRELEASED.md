@@ -236,6 +236,37 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
+- **The native Windows installer works on a clean PC.** Houston 0.3.3 ships a
+  reviewed `openssl.cnf` and points every OpenSSL call at that file. A PC
+  without Git or a system OpenSSL config can create the room cards. A failed
+  setup no longer shows the success page. The finish page names the Houston
+  tray instead of `powershell.exe`. If WebView2 is missing, the wizard opens
+  in the default browser with no dialog. If Houston is not ready, the shortcut
+  says so in English or French and points to `install.log`. Running setup again
+  after a leftover `ca.key` finishes the install.
+- **French Windows can lock the room cards and read the French messages.**
+  Setup grants secret folders by SID, so `Administrateurs` and `Système` are
+  not looked up by their English names. Shipped PowerShell scripts and the
+  Inno Setup file are UTF-8 with BOM, so Windows PowerShell 5.1 shows
+  `prêt` instead of broken letters.
+- **A leftover locked certs folder no longer blocks setup.** Houston 0.3.3
+  takes ownership by SID, grants SYSTEM, Administrators, and the installing
+  account, then removes inheritance. A folder left with no usable ACEs after
+  the 0.3.1 failure is opened again, and setup finishes.
+- **The Houston tray no longer leaves an empty PowerShell window.** Houston
+  0.3.4 starts the tray, and the other hidden setup steps, through a
+  windowless launcher. Windows 11 with Windows Terminal as the default
+  console host no longer opens a visible tab that would kill the tray if
+  closed. While setup waits for Houston, `install.log` says that it is
+  waiting instead of recording the expected connection error.
+- **Native Windows setup can link the first tablet.** On a fresh room,
+  `/setup` opens pairing with Link a tablet. After a manager exists, the
+  Start menu and the tray run an elevated pairing script. The page never
+  asks a Windows room for Ubuntu or bash.
+- **The setup wizard stays in one column on a wide screen.** The title,
+  steps, and card sit together in the centre. A browser on the tablet door
+  sees a short page instead of raw JSON. Home Wi-Fi stays chosen while the
+  page polls. The Windows firewall probe reads Public and Private correctly.
 - A room on its own hotspot had "no local network address yet" on the setup page while
   its tablets were connected. The page now finds the address as the announcement does,
   and a room inside Windows shows the address of Windows.

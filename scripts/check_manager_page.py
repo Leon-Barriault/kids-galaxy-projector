@@ -702,6 +702,13 @@ def one_picture_on_both_screens(browser: Browser, room: Room) -> None:
     check(shows(page, "Pois-Pois"), "without a projector the page can be used on one screen")
     desk.close("one picture")
 
+    skip = Desk(browser, room, two_screens=False)
+    page = skip.open()
+    check(shows(page, warning), "the notice is there for Skip as well")
+    button(page, "Skip").click()
+    check(shows(page, "Type your PIN"), "Skip opens the manager page on one screen")
+    skip.close("skip")
+
 
 def locking(browser: Browser, room: Room) -> None:
     print("\nlock")

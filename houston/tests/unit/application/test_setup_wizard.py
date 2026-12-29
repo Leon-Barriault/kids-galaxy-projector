@@ -95,6 +95,13 @@ def test_status_includes_lan_and_tablet_url():
     assert status["firewall_status"] == "not_windows"
 
 
+def test_first_step_uses_the_installer_language():
+    wizard, _, _ = _wizard()
+    wizard._room_language = lambda: "fr"
+    assert wizard.status()["language"] == "fr"
+    assert wizard.status()["platform"] in {"linux", "windows"}
+
+
 def test_save_writes_language_and_calm_sky():
     wizard, store, repo = _wizard()
     wizard.save(

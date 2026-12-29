@@ -31,6 +31,11 @@ export class OneScreenNotice {
           { type: 'button', class: 'quiet', onclick: this.onNoProjector },
           words.say('noProjector'),
         ),
+        h(
+          'button',
+          { type: 'button', class: 'skip-link', onclick: this.onNoProjector },
+          words.say('skip'),
+        ),
       ),
     );
   }

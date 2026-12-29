@@ -14,6 +14,7 @@ from pathlib import Path
 from app.domain.certificate_validity import CertificateValidity
 from app.infrastructure.certificate_validity import inspect_room_certificates
 from app.infrastructure.enrollment_ca import ensure_enrollment_db
+from app.infrastructure.openssl_runtime import run_openssl
 from app.infrastructure.os_compat import (
     exclusive_file_lock,
     private_creation_mask,
@@ -61,7 +62,7 @@ def _ensure_locked(cert_dir: Path) -> None:
 
 def _is_local_dev_ca(ca_crt: Path) -> bool:
     try:
-        subject = subprocess.run(
+        subject = run_openssl(
             ["openssl", "x509", "-in", str(ca_crt), "-noout", "-subject"],
             check=False,
             capture_output=True,
@@ -77,7 +78,7 @@ def _is_local_dev_ca(ca_crt: Path) -> bool:
 
 
 def _openssl(args: list[str]) -> None:
-    result = subprocess.run(
+    result = run_openssl(
         args,
         check=False,
         capture_output=True,

@@ -929,6 +929,8 @@ bash scripts/build_tablets.sh --share
 
 Les codes n’apparaissent jamais sur le mur du projecteur.
 
+Sur Windows natif, il n’y a pas Ubuntu. Sur une salle neuve, ouvrez `/setup` et choisissez Jumeler une tablette. Après qu’une tablette de gestion est associée, utilisez Jumeler une tablette dans le menu Démarrer. Windows demande l’accord de l’administrateur. Toute personne à l’ordinateur de la salle peut ouvrir `/setup`. Après qu’un gestionnaire existe, l’association demande cet accord. La porte des tablettes demande encore une carte de la salle.
+
 <!-- section: tablets -->
 
 ## Signer et installer les applications

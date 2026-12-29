@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -16,6 +17,15 @@ namespace KidsGalaxySetupHost
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new SetupWindow());
+        }
+
+        internal static void OpenSetupInDefaultBrowser()
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = SetupUrl,
+                UseShellExecute = true,
+            });
         }
     }
 
@@ -43,15 +53,8 @@ namespace KidsGalaxySetupHost
             }
             catch (Exception)
             {
-                MessageBox.Show(
-                    this,
-                    "The setup window needs Microsoft Edge WebView2. The wizard will open in a browser instead.",
-                    "Kids Galaxy",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-                DialogResult = DialogResult.Cancel;
+                Program.OpenSetupInDefaultBrowser();
                 Close();
-                Environment.Exit(2);
                 return;
             }
 

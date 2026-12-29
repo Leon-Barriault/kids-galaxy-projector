@@ -1,13 +1,24 @@
-# Open the projector wall on this computer.
+﻿# Open the projector wall on this computer.
 #Requires -Version 5.1
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'kids-galaxy-houston-common.ps1')
 $url = 'http://127.0.0.1:8000/'
+$logHint = Join-Path (Get-KidsGalaxyDataRoot) 'logs\install.log'
+
+$houstonReady = Wait-KidsGalaxyHealth -Seconds 8
+if (-not $houstonReady) {
+    Show-KidsGalaxyMessage `
+        -English "Houston is not ready on this computer. See $logHint, then run KidsGalaxyServer-Setup.exe again." `
+        -French "Houston n'est pas prêt sur cet ordinateur. Consultez $logHint, puis relancez KidsGalaxyServer-Setup.exe."
+    exit 1
+}
+
 $browser = Get-KidsGalaxyBrowser
 if (-not $browser) {
-    Write-Output "Open a browser and go to $url"
-    exit 1
+    Open-KidsGalaxyDefaultBrowser -Url $url
+    Write-Output (Get-KidsGalaxyText -English 'The projector wall is opening.' -French 'Le mur du projecteur s''ouvre.')
+    exit 0
 }
 $wallProfile = Join-Path $env:LOCALAPPDATA 'KidsGalaxyWall'
 New-Item -ItemType Directory -Force -Path $wallProfile | Out-Null
@@ -22,4 +33,4 @@ $switches = @(
     $url
 )
 Start-Process -FilePath $browser -ArgumentList $switches
-Write-Output 'The projector wall is opening.'
+Write-Output (Get-KidsGalaxyText -English 'The projector wall is opening.' -French 'Le mur du projecteur s''ouvre.')

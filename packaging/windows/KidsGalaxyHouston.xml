@@ -28,5 +28,7 @@
   <env name="ENVIRONMENT" value="production"/>
   <env name="KIDS_GALAXY_NGINX" value="@@NGINX_EXE@@"/>
   <env name="KIDS_GALAXY_NGINX_PREFIX" value="@@NGINX_PREFIX@@"/>
+  <env name="OPENSSL_CONF" value="@@OPENSSL_DIR@@\openssl.cnf"/>
+  <env name="KIDS_GALAXY_OPENSSL_CONF" value="@@OPENSSL_DIR@@\openssl.cnf"/>
   <env name="PATH" value="@@OPENSSL_DIR@@;@@PYTHON_DIR@@;%PATH%"/>
 </service>

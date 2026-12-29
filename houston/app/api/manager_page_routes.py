@@ -44,7 +44,10 @@ def build_manager_page_router(container: ApiContainer) -> APIRouter:
             raise HTTPException(status_code=403, detail=localized(request, "not_allowed"))
 
     def state(token: str | None) -> JSONResponse:
-        return JSONResponse(asdict(access.status(token)), headers=NO_STORE)
+        payload = asdict(access.status(token))
+        if container.page_language is not None:
+            payload["language"] = container.page_language()
+        return JSONResponse(payload, headers=NO_STORE)
 
     def opened(token: str) -> JSONResponse:
         answer = state(token)
