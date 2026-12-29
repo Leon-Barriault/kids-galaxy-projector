@@ -363,10 +363,14 @@ def main() -> None:
         fail("secret files must receive a file ACE, not only a folder inherit flag")
     if "Get-Acl" in acl or "Set-Acl" in acl:
         fail("secret folders must not depend on the PowerShell Security module")
-    if "/setowner" not in acl or "*S-1-5-32-544" not in acl:
+    if "SetNamedSecurityInfo" not in acl or "S-1-5-32-544" not in acl:
         fail("a locked secret folder must take ownership for Administrators by SID")
+    if "/setowner" not in acl or "*S-1-5-32-544" not in acl:
+        fail("a locked secret folder must keep an icacls ownership fallback by SID")
     if "SeTakeOwnershipPrivilege" not in acl or "SeRestorePrivilege" not in acl:
         fail("ownership repair must enable SeTakeOwnershipPrivilege and SeRestorePrivilege")
+    if "SeBackupPrivilege" not in acl:
+        fail("ownership repair must enable SeBackupPrivilege before reading a locked folder")
     if "takeown.exe" in acl.lower() or "takeown " in acl.lower():
         fail("ownership repair must not use takeown or its localized prompt")
     grant_at = acl.find("Grant-KidsGalaxySecretTree -Path $Path")

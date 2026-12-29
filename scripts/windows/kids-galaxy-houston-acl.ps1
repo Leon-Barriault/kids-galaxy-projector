@@ -58,57 +58,101 @@ function Get-KidsGalaxySecretIdentities {
     return $identities
 }
 
-function Enable-KidsGalaxyPrivilege {
-    param([string]$Name)
-    if (-not ('KidsGalaxyTokenPrivilege' -as [type])) {
-        Add-Type -TypeDefinition @'
+function Initialize-KidsGalaxySecurityApi {
+    if ('KidsGalaxySecurityApi' -as [type]) {
+        return
+    }
+    Add-Type -TypeDefinition @'
 using System;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
-public static class KidsGalaxyTokenPrivilege {
+public static class KidsGalaxySecurityApi {
     [DllImport("advapi32.dll", SetLastError = true)]
     public static extern bool OpenProcessToken(IntPtr ProcessHandle, uint DesiredAccess, out IntPtr TokenHandle);
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    public static extern bool LookupPrivilegeValue(string lpSystemName, string lpName, out LUID lpLuid);
+    public static extern bool LookupPrivilegeValue(string lpSystemName, string lpName, out long lpLuid);
     [DllImport("advapi32.dll", SetLastError = true)]
     public static extern bool AdjustTokenPrivileges(IntPtr TokenHandle, bool DisableAllPrivileges, ref TOKEN_PRIVILEGES NewState, uint BufferLength, IntPtr PreviousState, IntPtr ReturnLength);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern bool ConvertStringSidToSid(string StringSid, out IntPtr Sid);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+    public static extern uint SetNamedSecurityInfo(string pObjectName, int ObjectType, uint SecurityInfo, IntPtr psidOwner, IntPtr psidGroup, IntPtr pDacl, IntPtr pSacl);
     [DllImport("kernel32.dll")]
     public static extern IntPtr GetCurrentProcess();
     [DllImport("kernel32.dll", SetLastError = true)]
     public static extern bool CloseHandle(IntPtr Handle);
     [DllImport("kernel32.dll")]
-    public static extern uint GetLastError();
+    public static extern IntPtr LocalFree(IntPtr Handle);
     [StructLayout(LayoutKind.Sequential)]
-    public struct LUID { public uint LowPart; public int HighPart; }
-    [StructLayout(LayoutKind.Sequential)]
-    public struct TOKEN_PRIVILEGES { public uint PrivilegeCount; public LUID Luid; public uint Attributes; }
-    public static bool Enable(string name) {
+    public struct TOKEN_PRIVILEGES {
+        public uint PrivilegeCount;
+        public long Luid;
+        public uint Attributes;
+    }
+    public static void Enable(string name) {
         IntPtr token;
         if (!OpenProcessToken(GetCurrentProcess(), 0x0020 | 0x0008, out token)) {
-            return false;
+            throw new Win32Exception(Marshal.GetLastWin32Error());
         }
         try {
-            LUID luid;
+            long luid;
             if (!LookupPrivilegeValue(null, name, out luid)) {
-                return false;
+                throw new Win32Exception(Marshal.GetLastWin32Error());
             }
             TOKEN_PRIVILEGES privileges = new TOKEN_PRIVILEGES();
             privileges.PrivilegeCount = 1;
             privileges.Luid = luid;
             privileges.Attributes = 0x00000002;
             if (!AdjustTokenPrivileges(token, false, ref privileges, 0, IntPtr.Zero, IntPtr.Zero)) {
-                return false;
+                throw new Win32Exception(Marshal.GetLastWin32Error());
             }
-            return GetLastError() == 0;
+            int error = Marshal.GetLastWin32Error();
+            if (error != 0) {
+                throw new Win32Exception(error);
+            }
         }
         finally {
             CloseHandle(token);
         }
     }
+    public static void SetOwner(string path, string sid) {
+        IntPtr psid;
+        if (!ConvertStringSidToSid(sid, out psid)) {
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+        try {
+            uint error = SetNamedSecurityInfo(path, 1, 0x00000001, psid, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if (error != 0) {
+                throw new Win32Exception((int)error);
+            }
+        }
+        finally {
+            LocalFree(psid);
+        }
+    }
 }
 '@
+}
+
+function Enable-KidsGalaxyPrivilege {
+    param([string]$Name)
+    Initialize-KidsGalaxySecurityApi
+    try {
+        [KidsGalaxySecurityApi]::Enable($Name)
     }
-    if (-not [KidsGalaxyTokenPrivilege]::Enable($Name)) {
+    catch {
         throw "Could not enable $Name"
+    }
+}
+
+function Set-KidsGalaxyOwner {
+    param([string]$Path)
+    Initialize-KidsGalaxySecurityApi
+    try {
+        [KidsGalaxySecurityApi]::SetOwner($Path, 'S-1-5-32-544')
+    }
+    catch {
+        Invoke-KidsGalaxyIcacls -Argument @($Path, '/setowner', '*S-1-5-32-544') -Fail "Could not take ownership of $Path"
     }
 }
 
@@ -182,13 +226,16 @@ function Repair-KidsGalaxySecretPath {
     }
     Enable-KidsGalaxyPrivilege -Name 'SeTakeOwnershipPrivilege'
     Enable-KidsGalaxyPrivilege -Name 'SeRestorePrivilege'
+    Enable-KidsGalaxyPrivilege -Name 'SeBackupPrivilege'
     # Take the folder first so its DACL can be rewritten, then the children.
     # Listing children before that fails when a leftover empty DACL locks them.
-    Invoke-KidsGalaxyIcacls -Argument @($Path, '/setowner', '*S-1-5-32-544') -Fail "Could not take ownership of $Path"
+    Set-KidsGalaxyOwner -Path $Path
     foreach ($identity in (Get-KidsGalaxySecretIdentities)) {
         Grant-KidsGalaxySecretAccess -Path $Path -Identity $identity -Container
     }
-    Invoke-KidsGalaxyIcacls -Argument @($Path, '/setowner', '*S-1-5-32-544', '/T', '/C') -Fail "Could not take ownership of files in $Path"
+    Get-ChildItem -LiteralPath $Path -Force -Recurse | ForEach-Object {
+        Set-KidsGalaxyOwner -Path $_.FullName
+    }
     Grant-KidsGalaxySecretTree -Path $Path
     Write-Output "Repaired access to $Path."
 }
