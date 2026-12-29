@@ -4,6 +4,10 @@ import android.Manifest
 import android.app.Application
 import android.graphics.Bitmap
 import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -46,6 +50,7 @@ class LinkingPicturesTest {
         val pictures = mutableListOf<Pair<String, Bitmap>>()
         lateinit var view: View
         var readCode: (String) -> Unit = {}
+        var tablet by mutableStateOf(NEW)
 
         fun keep(screen: String) {
             composeRule.waitForIdle()
@@ -54,22 +59,40 @@ class LinkingPicturesTest {
         composeRule.setContent {
             view = LocalView.current
             GalaxyTheme {
-                TabletEnrollmentFlow(
-                    expectedRole = "kid",
-                    onLinked = {},
-                    scanner = { onCancel, onCode ->
-                        readCode = onCode
-                        ScanFrame(isSlow = false, onLamp = {}, onCancel = onCancel)
-                    },
-                )
+                key(tablet) {
+                    TabletEnrollmentFlow(
+                        expectedRole = "kid",
+                        removed = tablet == REMOVED,
+                        onKeep = if (tablet == LINKED) ({}) else null,
+                        onLinked = {},
+                        scanner = { onCancel, onCode ->
+                            readCode = onCode
+                            ScanFrame(isSlow = false, onLamp = {}, onCancel = onCancel)
+                        },
+                    )
+                }
             }
         }
         keep("a new tablet")
         composeRule.onNodeWithTag(EnrollmentTestTags.PRIMARY_BUTTON).performClick()
         keep("the frame for the code, without a camera")
-        readCode("KG1|kids-galaxy.local|8443|${"ab".repeat(32)}|manager|token-value-123456")
+        readCode(codeFor("manager"))
         keep("a code for the other tablet")
+        tablet = REMOVED
+        keep("a tablet that was removed")
+        tablet = LINKED
+        composeRule.waitForIdle()
+        readCode(codeFor("kid"))
+        keep("a linked tablet reads the code of another room")
 
         PictureBook(page = "linking", title = "Linking a tablet").add(device, pictures)
+    }
+
+    private fun codeFor(role: String) = "KG1|kids-galaxy.local|8443|${"ab".repeat(32)}|$role|token-value-123456"
+
+    private companion object {
+        const val NEW = "new"
+        const val REMOVED = "removed"
+        const val LINKED = "linked"
     }
 }
