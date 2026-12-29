@@ -364,11 +364,13 @@ jobs:
           Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'kg-everyday'
           $everyday = [pscredential]::new('kg-everyday', $secret)
           $seenFile = Join-Path $env:PUBLIC 'kg-everyday.txt'
+          # It has a temporary folder of its own, as after a real sign-in.
+          $ask = "`$env:TEMP = `$env:TMP = '$env:PUBLIC'; try { & '$status' *> '$seenFile' } catch { `$_ | Out-String | Add-Content -LiteralPath '$seenFile' }"
           Start-Process -FilePath 'powershell.exe' -Credential $everyday -WorkingDirectory $env:PUBLIC -Wait `
-            -ArgumentList "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command `"& '$status' *> '$seenFile'`""
-          $seen = [string](Get-Content -LiteralPath $seenFile -Raw)
+            -ArgumentList "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command `"$ask`""
+          $seen = "$(Get-Content -LiteralPath $seenFile -Raw)"
           if (-not $seen.Contains('Houston: running')) {
-            throw "The everyday account of the room cannot read the status: $seen"
+            throw "The everyday account of the room cannot read the status: '$seen'"
           }
 
           # The setup window: it shows the page, and keeps no files in Program Files.
