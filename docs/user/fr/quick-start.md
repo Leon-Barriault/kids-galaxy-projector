@@ -126,7 +126,7 @@ Ces vérifications ne sont pas faites. Personne ne les a encore faites sur le vr
 
 <!-- step: check-scripts -->
 
-- [ ] Dans Windows PowerShell, lancez le script d’installation, le script de mise à jour et le script d’arrêt. Vous ne devriez voir aucune erreur en rouge. Ces scripts sont `setup_room.sh`, `update_room.sh` et `stop_room.sh`.
+- [ ] Dans Ubuntu, lancez le script d’installation, le script de mise à jour et le script d’arrêt. Vous ne devriez voir aucune erreur en rouge. Ces scripts sont `setup_room.sh`, `update_room.sh` et `stop_room.sh`.
 
 <!-- step: check-planet -->
 

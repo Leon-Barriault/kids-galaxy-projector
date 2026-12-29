@@ -72,7 +72,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   3.12, so nobody would have seen a program that works on one of them only.
 - **The printed day card is easy to read from the table.** The steps have numbers, what one
   should see stands under each step, and the checks have boxes to tick. The help for a wall
-  that does not open is on the card now. The PC is turned on before it joins the Wi-Fi.
+  that does not open is on the card now. The PC is turned on before it joins the Wi-Fi,
+  and the room scripts run in Ubuntu, not in PowerShell.
 - **The wall writes in the room's own letters.** The newest planet is named at the
   bottom left, like a caption, with one sentence at a time under it and no emoji. The
   words leave after 30 seconds. The manager can choose another time, or **Always**.
