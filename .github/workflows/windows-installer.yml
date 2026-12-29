@@ -72,9 +72,24 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
 
+          function Wait-KidsGalaxySetupProcess {
+            param([string]$Setup, [string]$Log)
+            $proc = Start-Process -FilePath $Setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Log") -PassThru
+            if (-not $proc.WaitForExit(180000)) {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+              Get-Process -Name 'KidsGalaxyServer-Setup','powershell' -ErrorAction SilentlyContinue |
+                Stop-Process -Force -ErrorAction SilentlyContinue
+              if (Test-Path -LiteralPath $Log) { Get-Content -LiteralPath $Log }
+              $installLog = Join-Path $env:ProgramData 'KidsGalaxy\logs\install.log'
+              if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog }
+              throw 'Silent setup did not finish within 3 minutes'
+            }
+            return $proc
+          }
+
           function Invoke-KidsGalaxySetup {
             param([string]$Setup, [string]$Log)
-            $proc = Start-Process -FilePath $Setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Log") -Wait -PassThru
+            $proc = Wait-KidsGalaxySetupProcess -Setup $Setup -Log $Log
             $setupFailed = ($proc.ExitCode -ne 0)
             if ((Test-Path -LiteralPath $Log) -and (Select-String -LiteralPath $Log -Pattern 'Runtime error|setup failed|SetupFailed|installation de Kids Galaxy Houston a échoué' -Quiet)) {
               $setupFailed = $true
@@ -92,7 +107,7 @@ jobs:
 
           function Invoke-KidsGalaxySetupAllowFailure {
             param([string]$Setup, [string]$Log)
-            return (Start-Process -FilePath $Setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Log") -Wait -PassThru)
+            return (Wait-KidsGalaxySetupProcess -Setup $Setup -Log $Log)
           }
 
           function Wait-KidsGalaxyHealth {
@@ -335,14 +350,24 @@ jobs:
           Wait-KidsGalaxyHealth
 
           $certDir = Join-Path $data 'certs'
-          $logDir = Join-Path $data 'logs'
-          icacls $logDir /deny '*S-1-1-0:(OI)(CI)(W)' | Out-Null
+          foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+            $service = Get-Service -Name $name -ErrorAction SilentlyContinue
+            if ($service -and $service.Status -ne 'Stopped') {
+              Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+            }
+          }
+          $holdHealth = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 8000)
+          $holdHealth.Start()
           $failedLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-failed-install.log'
-          $failed = Invoke-KidsGalaxySetupAllowFailure -Setup $setup -Log $failedLog
-          icacls $logDir /remove:d '*S-1-1-0' | Out-Null
+          try {
+            $failed = Invoke-KidsGalaxySetupAllowFailure -Setup $setup -Log $failedLog
+          }
+          finally {
+            $holdHealth.Stop()
+          }
           if ($failed.ExitCode -eq 0) {
             if (Test-Path -LiteralPath $failedLog) { Get-Content -LiteralPath $failedLog }
-            $installLog = Join-Path $logDir 'install.log'
+            $installLog = Join-Path $data 'logs\install.log'
             if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog }
             throw 'A failed install returned success'
           }

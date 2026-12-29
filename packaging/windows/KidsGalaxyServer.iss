@@ -90,7 +90,7 @@ begin
   StopScript := ExpandConstant('{autopf}\Kids Galaxy\Houston\scripts\kids-galaxy-houston-stop.ps1');
   if FileExists(StopScript) then
   begin
-    Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end
   else
   begin
@@ -126,7 +126,7 @@ begin
   if CurStep = ssPostInstall then
   begin
     SaveKidsGalaxyLanguage;
-    Script := ExpandConstant('-NoProfile -ExecutionPolicy Bypass -File "{app}\scripts\kids-galaxy-houston-install.ps1" -ProgramRoot "{app}"');
+    Script := ExpandConstant('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{app}\scripts\kids-galaxy-houston-install.ps1" -ProgramRoot "{app}"');
     if not Exec('powershell.exe', Script, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     begin
       FailPostInstall(ExpandConstant('{cm:SetupCouldNotStart}'));

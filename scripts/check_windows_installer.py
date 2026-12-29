@@ -425,8 +425,10 @@ def main() -> None:
         fail("Windows installer CI must recover from a leftover ca.key")
     if "failed install" not in workflow.lower():
         fail("Windows installer CI must assert a failed post-install aborts setup")
-    if "*S-1-1-0" not in workflow:
+    if "*S-1-5-18" not in workflow or "*S-1-5-32-544" not in workflow:
         fail("Windows installer CI must pass SIDs to icacls")
+    if "did not finish within 3 minutes" not in workflow:
+        fail("Windows installer CI must time out a hung setup")
     if "Everyone" in workflow:
         fail("Windows installer CI must not pass English account names to icacls")
     if "prêt" not in workflow:
