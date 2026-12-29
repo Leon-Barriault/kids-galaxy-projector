@@ -13,7 +13,7 @@ Times are America/Toronto.
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | #123, `fix/removed-tablet-links-again` | | | | Checked with real cards and the real gateway files, and on the computer of GitHub for the apps. Not yet with a real tablet |
+| B1 | #123, `fix/removed-tablet-links-again` | 2026-12-29 13:37 | Approved. "please do the merges please" | 2026-12-29 13:59 | Checked with real cards and the real gateway files, and on the computer of GitHub for the apps. Not yet with a real tablet |
 
 ## Release
 

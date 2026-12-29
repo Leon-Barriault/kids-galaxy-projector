@@ -16,6 +16,7 @@ Times are America/Toronto.
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
 | B1 | None: merged with git at Léon's request | 2026-12-26 | Approved: "push these to main" | 2026-12-26 08:35 | Every check that can run outside GitHub passed on the merged result. On `main`, GitHub's first run found a path in one new test that was too long for its folder. Corrected in `d8d6b65` |
+| After B1 | #122, `fix/day-card-and-guides` | 2026-12-29 13:06 | Approved: "please do the merges please" | 2026-12-29 13:59 | Smaller findings of the same review: the printed day card, the guides, and the Python of the integration tests |
 
 ## Release
 
