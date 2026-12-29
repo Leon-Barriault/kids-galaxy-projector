@@ -238,7 +238,33 @@ bash scripts/prepare_kid_tablet.sh
 > 2. Erase the kid tablet and do not sign in.
 > 3. Join `KidsGalaxy`, then run the command again.
 > 4. If the line says no tablet is ready, do the USB share steps in the install guide.
-> 4. On a Fire tablet, stop if lock mode will not turn on.
+> 5. On a Fire tablet, stop if lock mode will not turn on.
+
+<!-- section: no-lock -->
+
+## A tablet or phone without lock mode
+
+An Android tablet or phone that is already in use can draw too.
+It gets the drawing app by QR code, without a cable and without erasing anything.
+
+<!-- step: no-lock-codes -->
+
+1. On the galaxy computer, open the manager page.
+   Choose Tablets, then Add a tablet, then Kid tablet or phone.
+   Scan the three codes in order. The production page explains each one.
+
+   **What you should see.** The drawing app opens on the device, and its planets reach the wall.
+
+   **If not.** If the page says that the app file is missing, it also says where to put it.
+
+<!-- step: no-lock-limits -->
+
+2. Stay near the children who use it.
+   Home leaves the drawing app, and the other apps are still there.
+
+   **What you should see.** An adult is beside this device.
+
+   **If not.** Use a tablet with lock mode.
 
 <!-- section: block -->
 

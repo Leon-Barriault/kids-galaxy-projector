@@ -854,22 +854,80 @@ bash scripts/production_certs.sh revoke-tablet --name kid-1
 
 <!-- section: qr-pair -->
 
-## Associer une tablette avec un code QR
+## Ajouter une tablette avec des codes QR
 
-Un code QR associe une tablette à la salle. Aucun câble USB n’est nécessaire pour cette association.
+Une tablette ou un téléphone Android reçoit tout de trois codes : le Wi-Fi, l’application et l’association à la salle.
+Aucun câble USB et aucun Internet ne sont nécessaires.
 
 Le mode verrouillé de la tablette enfant est différent. `provision_kid_tablet.sh` demande encore un effacement d’usine et un câble USB.
 
-1. Sur l’ordinateur de la galaxie, lancez `bash scripts/enroll_tablet.sh --role manager`.
-   La ligne affiche un code de préparation.
-2. Ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur.
-   Tapez le code de préparation et choisissez Tablette de gestion.
-3. Sur la nouvelle tablette de gestion, installez l’app Gestionnaire standard et scannez le code.
-   La page dit quand la tablette est associée.
-4. Ajoutez les tablettes suivantes depuis l’onglet Tablettes de la tablette de gestion.
-   La page de gestion sur l’ordinateur a le même onglet.
+<!-- step: qr-files -->
 
-Le code QR n’apparaît jamais sur le mur du projecteur.
+1. Mettez les deux fichiers d’application sur l’ordinateur de la galaxie. Faites-le une fois, puis à chaque nouvelle version.
+   Collez cette ligne.
+
+```bash
+bash scripts/build_tablets.sh --share
+```
+
+   Les deux fichiers ne contiennent aucune carte d’identité. Ils vont dans le dossier `houston/apps`.
+   Avec l’installateur Windows, copiez-les de là vers `C:\ProgramData\KidsGalaxy\apps`.
+
+   **Ce que vous devez voir.** Les mots `Both apps are in houston/apps.`
+
+   **Sinon.** Si les outils Android manquent, une personne-ressource doit installer Android Studio.
+
+<!-- step: qr-setup -->
+
+2. Pour la première tablette, lancez `bash scripts/enroll_tablet.sh --role manager` sur l’ordinateur de la galaxie.
+   La ligne affiche un code de préparation.
+   Ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur et allez à l’étape Tablette de gestion.
+   Tapez le code de préparation et choisissez Tablette de gestion.
+
+   **Ce que vous devez voir.** Trois étapes côte à côte : Se connecter au Wi-Fi, Obtenir l’application, Associer à la salle.
+
+   **Sinon.** Le code de préparation sert pendant 15 minutes. Lancez la ligne de nouveau.
+
+<!-- step: qr-wifi -->
+
+3. Tapez le nom et le mot de passe du Wi-Fi, puis choisissez Afficher le code.
+   L’ordinateur s’en souvient pour la prochaine tablette.
+   Scannez le premier code avec l’appareil photo de la tablette.
+
+   **Ce que vous devez voir.** La tablette se connecte au Wi-Fi de la salle.
+
+   **Sinon.** Connectez le Wi-Fi à la main. Si la tablette dit qu’il n’y a pas Internet, restez connecté.
+
+<!-- step: qr-app -->
+
+4. Choisissez Partager l’application et scannez le deuxième code avec l’appareil photo.
+   Une page s’ouvre sur la tablette. Appuyez sur Télécharger l’application et suivez ses trois étapes.
+   Android demande une fois si le navigateur peut installer des applications. Autorisez-le.
+
+   **Ce que vous devez voir.** Gestionnaire Kids Galaxy est dans la liste des applications.
+
+   **Sinon.** Le lien ferme après 10 minutes. Choisissez de nouveau Partager l’application.
+   Si l’ordinateur dit qu’un fichier manque, refaites la première étape.
+
+<!-- step: qr-link -->
+
+5. Choisissez Afficher le code à la troisième étape.
+   Ouvrez l’application sur la tablette, touchez Scanner le code QR, et scannez le troisième code.
+
+   **Ce que vous devez voir.** La page dit que la tablette est associée.
+
+   **Sinon.** Ce code ne sert qu’une fois, pendant quelques minutes. Affichez-en un nouveau.
+
+<!-- step: qr-later -->
+
+6. Ajoutez les tablettes suivantes depuis la page de gestion de l’ordinateur.
+   Choisissez Tablettes, puis Ajouter une tablette. Les trois étapes sont les mêmes.
+
+   **Ce que vous devez voir.** La nouvelle tablette est dans la liste.
+
+   **Sinon.** Une tablette de gestion peut aussi associer une tablette qui a déjà son application. Utilisez son onglet Tablettes.
+
+Les codes n’apparaissent jamais sur le mur du projecteur.
 
 <!-- section: tablets -->
 

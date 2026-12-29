@@ -70,7 +70,7 @@ function Copy-KidsGalaxyHoustonSource {
         Remove-Item -LiteralPath $Destination -Recurse -Force
     }
     New-Item -ItemType Directory -Force -Path $Destination | Out-Null
-    $exclude = @('tests', 'uploads', 'state', 'certs', '__pycache__', '.pytest_cache', '.ruff_cache')
+    $exclude = @('tests', 'uploads', 'state', 'certs', 'apps', '__pycache__', '.pytest_cache', '.ruff_cache')
     Get-ChildItem -LiteralPath $Source -Force | ForEach-Object {
         if ($exclude -contains $_.Name) {
             return

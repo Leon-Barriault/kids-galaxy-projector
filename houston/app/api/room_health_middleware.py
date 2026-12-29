@@ -10,6 +10,7 @@ from starlette.responses import Response
 
 from app.api.auth import AuthorizationPolicy, ClientRole
 from app.api.client_identity import client_key
+from app.api.link_privacy import without_code
 from app.api.local_page import MANAGER_PAGE_COOKIE
 from app.ports import RoomHealthRecorder
 
@@ -56,5 +57,7 @@ class RoomHealthMiddleware(BaseHTTPMiddleware):
         role = _role_for_presence(request, self._authorizer)
         if role is not None:
             self._recorder.note_client(role, client_key(request, self._authorizer), now)
-        if status_code >= 400:
-            self._recorder.note_error(status_code, request.url.path, now)
+        path = without_code(request.url.path)
+        # An old download link is not a fault of the room.
+        if status_code >= (400 if path == request.url.path else 500):
+            self._recorder.note_error(status_code, path, now)

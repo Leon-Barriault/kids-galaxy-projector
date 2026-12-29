@@ -17,6 +17,7 @@ uploads/*
 !uploads/.gitkeep
 state/
 certs/
+apps/
 **/*.key
 **/*.p12
 **/p12-password

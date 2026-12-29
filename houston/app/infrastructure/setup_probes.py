@@ -12,8 +12,8 @@ import subprocess
 from collections.abc import Callable
 
 from app.domain.galaxy import GALAXY_MDNS_ALIAS, GALAXY_MDNS_HOSTNAME
-from app.domain.room_host import detect_lan_ip
 from app.domain.setup_wizard import FirewallFacts, FirewallStatus, NetworkFacts
+from app.infrastructure.lan_address import lan_address
 from app.ports import FirewallProbe, NetworkProbe
 
 FIREWALL_RULE_NAMES = ("KidsGalaxy-TabletDoor", "KidsGalaxy-FindRoom")
@@ -27,7 +27,7 @@ class LocalNetworkProbe(NetworkProbe):
         advertise: bool,
         authorization_enabled: bool,
         port: int,
-        lan_ip: Callable[[], str | None] = detect_lan_ip,
+        lan_ip: Callable[[], str | None] = lan_address,
     ):
         self._advertise = advertise
         self._authorization_enabled = authorization_enabled

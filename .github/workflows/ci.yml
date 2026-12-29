@@ -396,14 +396,20 @@ jobs:
           EOF
           chmod 600 keystore.properties "$KEYSTORE"
 
-      - name: Assemble release APKs (R8 + signing)
+      # A tablet gets these two by QR code, so they must hold no ID card, also on a
+      # computer where the room scripts have put one into each app.
+      - name: Assemble release APKs without a card (R8 + signing)
         working-directory: android
-        env:
-          KIDS_GALAXY_CERT_PASSWORD: ci-ephemeral-cert-password
         run: |
-          ./gradlew assembleRelease -PkidsGalaxyServerHost=127.0.0.1 --build-cache --parallel --no-daemon --stacktrace
-          test -f app/build/outputs/apk/release/app-release.apk
-          test -f manager/build/outputs/apk/release/manager-release.apk
+          mkdir -p app/src/main/assets manager/src/main/assets
+          echo "stands for an ID card" | tee app/src/main/assets/client.p12 > manager/src/main/assets/manager.p12
+          ./gradlew assembleRelease -PkidsGalaxyWithoutCard=true --build-cache --parallel --no-daemon --stacktrace
+
+      - name: Check that a room can share them
+        run: |
+          python3 scripts/check_app_files.py \
+            android/app/build/outputs/apk/release/app-release.apk \
+            android/manager/build/outputs/apk/release/manager-release.apk
 
       - name: Upload test report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

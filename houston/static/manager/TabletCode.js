@@ -1,4 +1,5 @@
-import { clockTime, h, icon } from './dom.js';
+import { h, icon } from './dom.js';
+import { TimedSquare } from './TimedSquare.js';
 
 const KINDS = {
   kid: { name: 'kidTablet', why: 'kidTabletWhy', add: 'addKidTablet', steps: 'qrStepsKid' },
@@ -32,7 +33,7 @@ export function kindButtons(words, roles, choose) {
   );
 }
 
-/** The QR code that links one tablet, what to do with it, and the time it has left. */
+/** The code that links a tablet again. That tablet has its app and its Wi-Fi already. */
 export class TabletCode {
   /**
    * @param {{ words: import('./messages.js').Words, role: 'kid' | 'manager',
@@ -41,40 +42,40 @@ export class TabletCode {
   constructor({ words, role, minted, buttons }) {
     this.words = words;
     this.role = role;
-    this.picture = `data:image/png;base64,${minted.qr_png_base64}`;
-    this.ends = Date.now() + minted.ttl_seconds * 1000;
+    this.square = new TimedSquare({ words, name: 'qrCode', left: 'qrExpiresIn', minted });
     this.buttons = buttons;
+    this.wasOver = false;
   }
 
-  /** @returns {HTMLElement[]} */
+  /** @returns {(HTMLElement | false)[]} */
   draw() {
-    const { words } = this;
+    const { words, square } = this;
     const kind = KINDS[this.role];
-    this.square = h('img', { src: this.picture, alt: words.say('qrCode') });
-    this.countdown = h('p', { class: 'countdown' });
-    this.once = h('p', { class: 'hint' });
-    this.tick();
+    const over = square.isOver;
     return [
       h('h1', {}, words.say(kind.add)),
       h('p', { class: 'hint' }, words.say(kind.steps)),
       h(
         'div',
         { class: 'code' },
-        this.square,
-        h('div', {}, this.countdown, this.once, h('div', { class: 'answers' }, ...this.buttons())),
+        !over && square.draw(),
+        h(
+          'div',
+          {},
+          over ? h('p', { class: 'countdown' }, words.say('qrExpired')) : square.countdown,
+          h('p', { class: 'hint' }, over ? words.say('qrExpiredWhy') : `${words.say('qrOnce')} ${words.say('qrWaiting')}`),
+          h('div', { class: 'answers' }, ...this.buttons()),
+        ),
       ),
     ];
   }
 
+  /** True once, when the time is over. */
   tick() {
-    if (!this.square) return;
-    const { words } = this;
-    const left = (this.ends - Date.now()) / 1000;
-    const say = (line, sentence) => {
-      if (line.textContent !== sentence) line.textContent = sentence;
-    };
-    if (left <= 0) this.square.remove();
-    say(this.countdown, left > 0 ? words.say('qrExpiresIn', { time: clockTime(left) }) : words.say('qrExpired'));
-    say(this.once, left > 0 ? `${words.say('qrOnce')} ${words.say('qrWaiting')}` : words.say('qrExpiredWhy'));
+    const over = this.square.isOver;
+    if (!over) this.square.tick();
+    const news = over && !this.wasOver;
+    this.wasOver = over;
+    return news;
   }
 }

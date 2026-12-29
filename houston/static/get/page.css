@@ -1,0 +1,22 @@
+@font-face { font-family: 'Baloo 2'; src: url($baloo) format('woff2'); font-weight: 400 800; }
+@font-face { font-family: Nunito; src: url($nunito) format('woff2'); font-weight: 200 1000; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: dark; }
+body { margin: 0; background: #070b22; color: #f4f7ff; font: 500 1.125rem/1.4 Nunito, sans-serif; }
+main { min-height: 100vh; min-height: 100svh; max-width: 34rem; margin: 0 auto; padding: 2.5rem 1.5rem 1.5rem; display: flex; flex-direction: column; text-align: center; }
+body { background-image: linear-gradient(rgb(7 11 34 / .1), #070b22 32rem), url($sky); background-position: 50% 0; background-repeat: no-repeat; background-size: auto, max(100%, 42rem) auto; }
+img { align-self: center; max-width: 100%; }
+#open img { filter: drop-shadow(0 0 30px rgb(255 140 190 / .45)); }
+h1 { margin: 1rem 0 0; font: 700 2.375rem/1.04 'Baloo 2', Nunito, sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+p { margin: 0; }
+.download { margin-top: 1.4rem; min-height: 4.25rem; padding: .5rem 1.5rem; border-radius: 2.125rem; display: grid; place-items: center; background: linear-gradient(#ffd065, #ffb43c); color: #2a1700; box-shadow: 0 10px 34px rgb(255 170 60 / .32), inset 0 2px 0 rgb(255 255 255 / .5); font: 700 1.6rem/1.15 'Baloo 2', Nunito, sans-serif; text-decoration: none; }
+.download:focus-visible { outline: 3px solid #7cc8ff; outline-offset: 4px; }
+.facts { margin-top: .7rem; color: #c5d4f0; font-size: 1rem; text-wrap: balance; }
+ol { margin: 1.5rem 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: .9rem; text-align: left; }
+li { counter-increment: step; display: grid; grid-template-columns: 2.125rem 1fr; gap: .9rem; align-items: center; }
+li::before { content: counter(step); width: 2.125rem; height: 2.125rem; border-radius: 50%; background: #2a3877; display: grid; place-items: center; font: 700 1.125rem/1 'Baloo 2', Nunito, sans-serif; }
+.closing { margin-top: auto; color: #ffd68a; font-weight: 700; }
+.note { justify-content: center; gap: .9rem; }
+.note h1 { margin: 0; font-size: 2.5rem; }
+.note p { font-size: 1.25rem; color: #d5e0ff; text-wrap: pretty; }

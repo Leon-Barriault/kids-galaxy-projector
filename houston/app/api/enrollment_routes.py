@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -13,6 +12,7 @@ from app.api.auth import ClientRole
 from app.api.blocking import run_blocking
 from app.api.container import ApiContainer
 from app.api.local_page import PAGE_POLICY, require_this_computer
+from app.api.qr_code import qr_png_base64
 from app.domain.room_host import tablet_facing_host
 from app.i18n.catalog import negotiate, render
 
@@ -54,7 +54,8 @@ def _setup_csrf_ok(request: Request) -> bool:
     return origin in LOOPBACK_ORIGINS
 
 
-def _require_setup_auth(request: Request, container: ApiContainer) -> None:
+def require_setup_code(request: Request, container: ApiContainer) -> None:
+    """For the setup page of this computer, once an adult typed the code of the setup command."""
     _loopback_only(request, container)
     if not _setup_csrf_ok(request):
         raise HTTPException(status_code=403, detail="Not found")
@@ -71,22 +72,6 @@ def _require_setup_auth(request: Request, container: ApiContainer) -> None:
         reset()
 
 
-def _qr_png(payload: str) -> bytes:
-    try:
-        import segno
-    except ImportError as error:
-        raise HTTPException(status_code=500, detail="QR encoder missing") from error
-    buffer = io.BytesIO()
-    segno.make(payload, error="m").save(buffer, kind="png", scale=8, border=2)
-    return buffer.getvalue()
-
-
-def _qr_png_b64(payload: str) -> str:
-    import base64
-
-    return base64.b64encode(_qr_png(payload)).decode("ascii")
-
-
 def _mint_payload(container: ApiContainer, minted: dict) -> dict:
     minted["host"] = tablet_facing_host(container.settings.advertise_host)
     minted["port"] = 8443
@@ -94,7 +79,7 @@ def _mint_payload(container: ApiContainer, minted: dict) -> dict:
         f"KG1|{minted['host']}|{minted['port']}|{minted['ca_fingerprint']}|"
         f"{minted['role']}|{minted['token']}"
     )
-    minted["qr_png_base64"] = _qr_png_b64(minted["qr_payload"])
+    minted["qr_png_base64"] = qr_png_base64(minted["qr_payload"])
     return minted
 
 
@@ -192,7 +177,7 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
 
     @router.post("/api/setup/enroll-tokens")
     async def setup_mint(body: MintTokenRequest, request: Request):
-        _require_setup_auth(request, container)
+        require_setup_code(request, container)
         minted = await run_blocking(enrollment.mint_setup_token, body.role)
         return _no_store(_mint_payload(container, minted))
 

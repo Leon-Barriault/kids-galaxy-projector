@@ -6,9 +6,10 @@ Times are America/Toronto.
 ## Gate 1: Inception
 
 - Ready for Léon: 2026-12-26
-- Decision:
-- Decided at:
-- Notes: three open questions in intent.md
+- Decision: Approved. "yes, please proceed with all 3 plans"
+- Decided at: 2026-12-26 09:07
+- Notes: The plan is built on the plain link of question 3. Questions 1 (the Google
+  account) and 2 (a tablet to test with) are still open.
 
 Approved artifacts:
 
@@ -21,6 +22,7 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | | | | | |
-| B2 | | | | | |
+| B2, room computer | #120, `feat/app-download-links` | 2026-12-29 | | | Built before B1, see bolt-plan.md. Checked with a phone played by a browser, not yet with a real one |
+| B2, manager tablet | | | | | |
+| B1 | | | | | Waits for a tablet that may be wiped |
 | B3 | | | | | |

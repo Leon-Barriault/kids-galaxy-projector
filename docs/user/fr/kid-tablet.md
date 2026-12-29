@@ -238,7 +238,33 @@ bash scripts/prepare_kid_tablet.sh
 > 2. Effacez la tablette enfant et ne vous connectez pas.
 > 3. Joignez `KidsGalaxy`, puis relancez la commande.
 > 4. Si la ligne dit qu’aucune tablette n’est prête, faites les étapes de partage USB du guide d’installation.
-> 4. Sur une tablette Fire, arrêtez-vous si le mode verrouillé ne s’active pas.
+> 5. Sur une tablette Fire, arrêtez-vous si le mode verrouillé ne s’active pas.
+
+<!-- section: no-lock -->
+
+## Une tablette ou un téléphone sans mode verrouillé
+
+Une tablette ou un téléphone Android déjà en service peut aussi dessiner.
+L’appareil reçoit l’application de dessin par code QR, sans câble et sans rien effacer.
+
+<!-- step: no-lock-codes -->
+
+1. Sur l’ordinateur de la galaxie, ouvrez la page de gestion.
+   Choisissez Tablettes, puis Ajouter une tablette, puis Tablette ou téléphone d’enfant.
+   Scannez les trois codes dans l’ordre. La page de production explique chacun.
+
+   **Ce que vous devez voir.** L’application de dessin s’ouvre sur l’appareil, et ses planètes arrivent sur le mur.
+
+   **Sinon.** Si la page dit que le fichier de l’application manque, elle dit aussi où le mettre.
+
+<!-- step: no-lock-limits -->
+
+2. Restez près des enfants qui s’en servent.
+   Accueil quitte l’application de dessin, et les autres applications sont encore là.
+
+   **Ce que vous devez voir.** Un adulte est à côté de cet appareil.
+
+   **Sinon.** Prenez une tablette avec le mode verrouillé.
 
 <!-- section: block -->
 

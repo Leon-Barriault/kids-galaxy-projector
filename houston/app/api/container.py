@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from app.api.auth import AuthorizationPolicy
 from app.api.projector_assets import BuildFingerprint
+from app.application.app_sharing import AppSharing
 from app.application.behavior_use_cases import (
     GetGalaxyBehaviorUseCase,
     UpdateGalaxyBehaviorUseCase,
@@ -35,6 +36,7 @@ from app.ports import (
     EventPublisher,
     PlanetExportRenderer,
     PlanetRepository,
+    WifiStore,
 )
 
 
@@ -63,3 +65,5 @@ class ApiContainer:
     enrollment_store: EnrollmentStore | None = None
     certificate_signer: CertificateSigner | None = None
     setup_wizard: object | None = None
+    app_sharing: AppSharing | None = None
+    wifi_store: WifiStore | None = None

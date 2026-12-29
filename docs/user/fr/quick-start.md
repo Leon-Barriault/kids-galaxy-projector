@@ -94,6 +94,10 @@ Gardez cette page à la garderie. Le guide de tous les jours a les étapes compl
 
 4. Si la tablette ne trouve pas la salle, joignez aussi `KidsGalaxy` sur la tablette. Vous devriez voir le même nom Wi-Fi que le PC.
 
+<!-- step: stuck-new -->
+
+5. Si une tablette manque ou est brisée, ajoutez-en une autre. Sur le PC, ouvrez la page de gestion, choisissez Tablettes, puis Ajouter une tablette, et scannez les trois codes. Vous devriez voir la nouvelle tablette dans la liste.
+
 <!-- fix: stuck -->
 
 > **Si cela ne fonctionne pas**

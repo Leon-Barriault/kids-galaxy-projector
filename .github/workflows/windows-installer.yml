@@ -145,6 +145,7 @@ jobs:
               (Join-Path $program 'scripts\kids-galaxy-houston-tray.ps1'),
               (Join-Path $program 'scripts\kids-galaxy-houston-open-manager.ps1'),
               (Join-Path $data 'uploads'),
+              (Join-Path $data 'apps'),
               (Join-Path $data 'certs\ca.crt'),
               (Join-Path $data 'certs\server.key')
             )) {
@@ -190,6 +191,20 @@ jobs:
           $secretAcl = icacls (Join-Path $data 'certs')
           if ($secretAcl -match 'Everyone|BUILTIN\\Users') {
             throw "Certificate folder is readable too widely: $secretAcl"
+          }
+          $appsAcl = icacls (Join-Path $data 'apps')
+          if ($appsAcl -match 'Everyone|BUILTIN\\Users') {
+            throw "Anybody on this computer could hand an app to a tablet: $appsAcl"
+          }
+
+          # A new phone has no card. It reaches one page over a plain link, and nothing else.
+          $closed = & curl.exe --silent --max-time 10 --write-out ' %{http_code}' 'http://127.0.0.1:8443/get/no-such-link'
+          if (($closed -join ' ') -notmatch 'This link is closed.* 404$') {
+            throw "The tablet door did not show the page of a closed link: $(@($closed)[-1])"
+          }
+          $rest = & curl.exe --silent --max-time 10 --output NUL --write-out '%{http_code}' 'http://127.0.0.1:8443/api/planets'
+          if ($rest -ne '404') {
+            throw "The tablet door answered a plain request with $rest"
           }
 
           $marker = Join-Path $data 'uploads\keep-after-upgrade.txt'
