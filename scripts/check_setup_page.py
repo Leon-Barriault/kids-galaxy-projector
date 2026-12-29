@@ -79,6 +79,7 @@ def first_tablet(browser: Browser, room: Room) -> None:
         shows(page, "bash scripts/enroll_tablet.sh --role manager"),
         "a closed page shows the line to run",
     )
+    check(button(page, "Link a tablet").count() == 1, "the first tablet can also be linked from this page")
     check(page.get_by_role("textbox").count() == 0, "and offers nothing else")
 
     code = run_the_setup_command(room)
@@ -118,6 +119,98 @@ def first_tablet(browser: Browser, room: Room) -> None:
     desk.close("the first tablet")
 
 
+def home_wifi_stays_chosen(browser: Browser, room: Room) -> None:
+    print("\nhome Wi-Fi stays chosen")
+    desk = Desk(browser, room)
+    desk.url = f"{room.base}/setup"
+    page = desk.open()
+    page.get_by_role("button", name="Français").click()
+    expect(page.locator("html")).to_have_attribute("lang", "fr")
+    page.wait_for_timeout(2_500)
+    check(
+        page.locator("html").get_attribute("lang") == "fr",
+        "an unsaved French choice stays after the page asks the server again",
+    )
+    page.get_by_role("button", name="English").click()
+    expect(page.locator("html")).to_have_attribute("lang", "en")
+    button(page, "Continue").click()
+    expect(
+        page.get_by_text("Check that tablets can find this computer on the room network.")
+    ).to_be_visible(timeout=5_000)
+    page.locator("button.kind", has_text="Home Wi-Fi").click()
+    expect(page.locator("button.kind", has_text="Home Wi-Fi")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    page.wait_for_timeout(2_500)
+    check(
+        page.locator("button.kind", has_text="Home Wi-Fi").get_attribute("aria-pressed") == "true",
+        "Home Wi-Fi stays chosen after the page asks the server again",
+    )
+    button(page, "Back").click()
+    expect(page.get_by_text("Name of the system", exact=True)).to_be_visible(timeout=5_000)
+    desk.close("home Wi-Fi")
+
+
+def wide_layout(browser: Browser, room: Room) -> None:
+    print("\nwide setup layout")
+    artifacts = REPO_ROOT / "artifacts"
+    artifacts.mkdir(exist_ok=True)
+    for width in (1366, 1920, 2560):
+        context = browser.new_context(
+            viewport={"width": width, "height": 900}, locale="en-CA"
+        )
+        context.add_init_script(
+            """
+            Object.defineProperty(Object.getPrototypeOf(window.screen), 'isExtended', {
+              configurable: true, get: () => true });
+            """
+        )
+        page = context.new_page()
+        page.goto(f"{room.base}/setup")
+        expect(page.get_by_text(TITLE, exact=True)).to_be_visible(timeout=8_000)
+        title = page.locator("h1").bounding_box()
+        card = page.locator(".setup-card").bounding_box()
+        check(title is not None and card is not None, f"{width}: the title and the card are on the page")
+        if title and card:
+            check(
+                abs(title["x"] - card["x"]) < 48,
+                f"{width}: the title and the card share one column ({title['x']:.0f} vs {card['x']:.0f})",
+            )
+            middle = abs((card["x"] + card["width"] / 2) - width / 2)
+            check(middle < width * 0.12, f"{width}: the wizard column is centred ({middle:.0f}px off)")
+        page.screenshot(path=str(artifacts / f"setup-after-{width}.png"), full_page=True)
+        context.close()
+    print("wrote setup layout screenshots")
+
+
+def french_room(browser: Browser) -> None:
+    print("\nfrench room language")
+    room = Room()
+    config = room.root / "config"
+    config.mkdir()
+    (config / "ui-language.txt").write_text("french", encoding="utf-8")
+    with room:
+        desk = Desk(browser, room)
+        desk.url = f"{room.base}/setup"
+        page = desk.open()
+        check(
+            shows(page, "Préparer cette salle Kids Galaxy"),
+            "a French room opens the wizard in French even when the browser is English",
+        )
+        desk.close("french room")
+
+
+def skip_one_screen(browser: Browser, room: Room) -> None:
+    print("\nskip the one-screen notice")
+    desk = Desk(browser, room, two_screens=False)
+    desk.url = f"{room.base}/setup"
+    page = desk.open()
+    check(shows(page, "The wall may be showing this screen too"), "the notice is there")
+    button(page, "Skip").click()
+    check(shows(page, TITLE), "Skip opens the setup page")
+    desk.close("skip")
+
+
 def one_screen(browser: Browser, room: Room) -> None:
     print("\none screen for everything")
     desk = Desk(browser, room, two_screens=False)
@@ -136,8 +229,12 @@ def one_screen(browser: Browser, room: Room) -> None:
 def main() -> int:
     with Room() as room, sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=chromium_executable())
+        home_wifi_stays_chosen(browser, room)
+        wide_layout(browser, room)
         first_tablet(browser, room)
         one_screen(browser, room)
+        skip_one_screen(browser, room)
+        french_room(browser)
         browser.close()
 
     if FAILURES:

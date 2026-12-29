@@ -57,6 +57,11 @@ class Settings:
         return self.environment.lower() in {"development", "dev", "local"}
 
     @property
+    def room_config_dir(self) -> Path:
+        """Installer settings sit beside the room state, not inside it."""
+        return self.state_dir.parent / "config"
+
+    @property
     def max_request_bytes(self) -> int:
         """Hard cap for any request body, including multipart framing."""
         return self.max_file_size + MAX_MANIFEST_BYTES + MULTIPART_OVERHEAD_BYTES

@@ -872,6 +872,8 @@ a factory reset and a USB cable.
 
 The QR code never appears on the projector wall.
 
+On native Windows there is no Ubuntu. On a fresh room, open `/setup` and choose Link a tablet. After a manager tablet is linked, use Link a tablet in the Start menu. Windows asks for administrator approval. Anyone at the room computer can open `/setup`. After a manager exists, pairing needs that approval. The tablet door still needs a room card.
+
 <!-- section: tablets -->
 
 ## Sign and install the apps

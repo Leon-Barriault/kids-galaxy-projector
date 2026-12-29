@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+from collections.abc import Callable
 from dataclasses import asdict, replace
 
 from app.application.behavior_use_cases import (
@@ -54,6 +56,9 @@ class SetupWizard:
         update_behavior: UpdateGalaxyBehaviorUseCase,
         live_room,
         certificate_expiry=None,
+        room_language: Callable[[], str | None] | None = None,
+        save_room_language: Callable[[str], None] | None = None,
+        platform: str | None = None,
     ):
         self._store = store
         self._network = network
@@ -63,6 +68,9 @@ class SetupWizard:
         self._update_behavior = update_behavior
         self._live_room = live_room
         self._certificate_expiry = certificate_expiry
+        self._room_language = room_language
+        self._save_room_language = save_room_language
+        self._platform = platform or ("windows" if os.name == "nt" else "linux")
 
     def status(self) -> dict:
         choices = self._choices_with_behavior()
@@ -92,6 +100,7 @@ class SetupWizard:
             "health_ok": live.health_ok,
             "certificates_required": live.certificates_required,
             "hints": list(hint_keys(choices, network, firewall, certificates, live)),
+            "platform": self._platform,
         }
         return payload
 
@@ -99,16 +108,24 @@ class SetupWizard:
         saved = apply_choices(self._store.load(), incoming)
         self._store.save(saved)
         self._apply_behavior(saved)
+        if self._save_room_language is not None:
+            self._save_room_language(saved.language.value)
         return self.status()
 
     def _choices_with_behavior(self) -> SetupChoices:
         stored = self._store.load()
         behavior = self._get_behavior.execute().settings
-        language = (
-            WizardLanguage.FRENCH
-            if behavior.projector_language is ProjectorLanguage.FRENCH
-            else WizardLanguage.ENGLISH
-        )
+        saved = self._room_language() if self._room_language is not None else None
+        if saved == "fr":
+            language = WizardLanguage.FRENCH
+        elif saved == "en":
+            language = WizardLanguage.ENGLISH
+        else:
+            language = (
+                WizardLanguage.FRENCH
+                if behavior.projector_language is ProjectorLanguage.FRENCH
+                else WizardLanguage.ENGLISH
+            )
         if stored.finished or stored.step is not WizardStep.LANGUAGE:
             language = stored.language
         return replace(

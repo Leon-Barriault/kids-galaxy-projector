@@ -190,6 +190,24 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
             }
         )
 
+    @router.post("/api/setup/unlock")
+    async def setup_unlock(request: Request):
+        """Open the first pairing window from the loopback setup page.
+
+        Only a fresh room with no manager tablet may do this. After a manager
+        exists, pairing is reopened by the elevated Windows script or the Linux
+        enroll command, which write the same unlock the service already trusts.
+        """
+        _loopback_only(request, container)
+        if not _setup_csrf_ok(request):
+            raise HTTPException(status_code=403, detail="Not found")
+        if enrollment.manager_already_linked():
+            raise HTTPException(status_code=409, detail="Not found")
+        await run_blocking(enrollment.unlock_setup)
+        store = container.enrollment_store
+        code = store.setup_code() if store is not None else ""
+        return _no_store({"unlocked": True, "setup_code": code})
+
     @router.post("/api/setup/enroll-tokens")
     async def setup_mint(body: MintTokenRequest, request: Request):
         _require_setup_auth(request, container)

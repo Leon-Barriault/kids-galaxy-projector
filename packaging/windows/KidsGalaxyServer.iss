@@ -3,7 +3,7 @@
 ; Room data: %ProgramData%\KidsGalaxy\
 
 #define MyAppName "Kids Galaxy Houston"
-#define MyAppVersion "0.3.3"
+#define MyAppVersion "0.3.4"
 #define MyAppPublisher "Kids Galaxy"
 #define MyAppExeName "KidsGalaxyServer-Setup.exe"
 
@@ -37,6 +37,8 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 [CustomMessages]
 english.OpenSetup=Open the setup wizard
 french.OpenSetup=Ouvrir l'assistant d'installation
+english.LinkTablet=Link a tablet
+french.LinkTablet=Jumeler une tablette
 english.OpenWall=Open the projector wall
 french.OpenWall=Ouvrir le mur du projecteur
 english.OpenManager=Open the manager page
@@ -63,19 +65,20 @@ Source: "stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createa
 
 [Icons]
 Name: "{group}\{cm:OpenSetup}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; WorkingDir: "{app}"
+Name: "{group}\{cm:LinkTablet}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-enroll.ps1"""; WorkingDir: "{app}"
 Name: "{group}\{cm:OpenWall}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-wall.ps1"""; WorkingDir: "{app}"
 Name: "{group}\{cm:OpenManager}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-manager.ps1"""; WorkingDir: "{app}"
 Name: "{group}\{cm:StartHouston}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-start.ps1"""; WorkingDir: "{app}"
 Name: "{group}\{cm:StopHouston}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-stop.ps1"""; WorkingDir: "{app}"
 Name: "{group}\{cm:ServiceStatus}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-status.ps1"""; WorkingDir: "{app}"
-Name: "{commonstartup}\Kids Galaxy Houston"; Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; WorkingDir: "{app}"
+Name: "{commonstartup}\Kids Galaxy Houston"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-STA -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; WorkingDir: "{app}"
 
 [Run]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; Description: "{cm:LaunchSetup}"; Flags: postinstall nowait skipifsilent
-Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; Description: "{cm:StartTray}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-STA -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; Description: "{cm:StartTray}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-uninstall.ps1"" -ProgramRoot ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveHoustonServices"
+Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-Wait -NonInteractive -File ""{app}\scripts\kids-galaxy-houston-uninstall.ps1"" -ProgramRoot ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveHoustonServices"
 
 [Code]
 var
@@ -85,10 +88,16 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
   StopScript: String;
+  HiddenHost: String;
 begin
   Result := '';
   StopScript := ExpandConstant('{autopf}\Kids Galaxy\Houston\scripts\kids-galaxy-houston-stop.ps1');
-  if FileExists(StopScript) then
+  HiddenHost := ExpandConstant('{autopf}\Kids Galaxy\Houston\host\KidsGalaxyHidden.exe');
+  if FileExists(HiddenHost) and FileExists(StopScript) then
+  begin
+    Exec(HiddenHost, '-Wait -NonInteractive -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end
+  else if FileExists(StopScript) then
   begin
     Exec('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end
@@ -126,8 +135,8 @@ begin
   if CurStep = ssPostInstall then
   begin
     SaveKidsGalaxyLanguage;
-    Script := ExpandConstant('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{app}\scripts\kids-galaxy-houston-install.ps1" -ProgramRoot "{app}"');
-    if not Exec('powershell.exe', Script, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Script := ExpandConstant('-Wait -NonInteractive -File "{app}\scripts\kids-galaxy-houston-install.ps1" -ProgramRoot "{app}"');
+    if not Exec(ExpandConstant('{app}\host\KidsGalaxyHidden.exe'), Script, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     begin
       FailPostInstall(ExpandConstant('{cm:SetupCouldNotStart}'));
       Exit;

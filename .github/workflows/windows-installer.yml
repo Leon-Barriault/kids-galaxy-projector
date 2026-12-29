@@ -218,6 +218,7 @@ jobs:
               (Join-Path $program 'openssl\openssl.cnf'),
               (Join-Path $program 'scripts\kids-galaxy-houston-tray.ps1'),
               (Join-Path $program 'scripts\kids-galaxy-houston-open-manager.ps1'),
+              (Join-Path $program 'host\KidsGalaxyHidden.exe'),
               (Join-Path $data 'uploads'),
               (Join-Path $data 'certs\ca.crt'),
               (Join-Path $data 'certs\server.key')
@@ -228,6 +229,47 @@ jobs:
           }
 
           Wait-KidsGalaxyHealth
+
+          $installLog = Join-Path $data 'logs\install.log'
+          if (-not (Test-Path -LiteralPath $installLog)) {
+            throw 'install.log was not written'
+          }
+          $installText = Get-Content -LiteralPath $installLog -Raw
+          if ($installText -match 'Impossible de se connecter au serveur distant|Unable to connect to the remote server|TerminatingError\(Invoke-WebRequest\)') {
+            throw 'install.log still records the expected health-wait connection error'
+          }
+
+          $hidden = Join-Path $program 'host\KidsGalaxyHidden.exe'
+          $probe = Join-Path $env:RUNNER_TEMP 'kids-galaxy-hidden-probe.ps1'
+          Set-Content -LiteralPath $probe -Value 'Start-Sleep -Seconds 4' -Encoding ascii
+          $hiddenProc = Start-Process -FilePath $hidden -ArgumentList @('-NonInteractive', '-File', $probe) -PassThru
+          Start-Sleep -Seconds 1
+          $child = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
+            Where-Object { $_.CommandLine -and $_.CommandLine -like '*kids-galaxy-hidden-probe.ps1*' } |
+            Select-Object -First 1
+          if (-not $child) {
+            throw 'The windowless launcher did not start PowerShell'
+          }
+          $childProcess = Get-Process -Id $child.ProcessId
+          if ($childProcess.MainWindowHandle -ne 0) {
+            throw 'Hidden PowerShell opened a console window'
+          }
+          if (-not $hiddenProc.WaitForExit(15000)) {
+            Stop-Process -Id $hiddenProc.Id -Force -ErrorAction SilentlyContinue
+            throw 'The windowless launcher did not finish'
+          }
+
+          $startup = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Startup\Kids Galaxy Houston.lnk'
+          if (-not (Test-Path -LiteralPath $startup)) {
+            throw 'The Houston tray Startup shortcut is missing'
+          }
+          $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($startup)
+          if ($shortcut.TargetPath -notmatch 'KidsGalaxyHidden\.exe$') {
+            throw "The tray Startup shortcut still starts $($shortcut.TargetPath)"
+          }
+          if ($shortcut.Arguments -match 'WindowStyle Hidden') {
+            throw 'The tray Startup shortcut still uses -WindowStyle Hidden'
+          }
 
           $setupPage = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/setup' -UseBasicParsing -TimeoutSec 5
           if ($setupPage.StatusCode -ne 200) {

@@ -44,7 +44,7 @@ if ((Test-Path -LiteralPath $houstonSvc) -and $PSCmdlet.ShouldProcess('KidsGalax
 $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
 & $firewall -Remove
 
-Get-Process -Name 'KidsGalaxySetupHost' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name 'KidsGalaxySetupHost', 'KidsGalaxyHidden' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -and $_.CommandLine -like '*kids-galaxy-houston-tray.ps1*' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

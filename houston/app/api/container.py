@@ -6,6 +6,7 @@ here keeps the composition root explicit without changing any route contract.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.api.auth import AuthorizationPolicy
@@ -63,3 +64,4 @@ class ApiContainer:
     enrollment_store: EnrollmentStore | None = None
     certificate_signer: CertificateSigner | None = None
     setup_wizard: object | None = None
+    page_language: Callable[[], str] | None = None

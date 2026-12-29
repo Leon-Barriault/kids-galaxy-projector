@@ -23,6 +23,8 @@ Record the date, the PC name, and the setup checksum.
 - [ ] Running setup again after a leftover `ca.key` finishes the install.
 - [ ] Running setup again after a locked `certs` folder finishes the install.
 - [ ] If WebView2 is missing, the wizard opens in the default browser with no extra dialog.
+- [ ] After setup, no empty PowerShell window stays open. The tray icon is present.
+- [ ] `install.log` does not show a connection error while Houston is starting.
 - [ ] Program files are in `C:\Program Files\Kids Galaxy\Houston\`.
 - [ ] Room data is in `%ProgramData%\KidsGalaxy\`.
 - [ ] `http://127.0.0.1:8000/health` answers on that PC.
@@ -33,6 +35,9 @@ Record the date, the PC name, and the setup checksum.
 ## Wizard and daily controls
 
 - [ ] The five wizard steps work in English and in Québec French.
+- [ ] On a fresh room, Link a tablet on `/setup` opens pairing. The page never mentions Ubuntu or bash.
+- [ ] After a manager tablet is linked, Start Menu and the tray open Link a tablet, and Windows asks for administrator approval.
+- [ ] A desktop browser on `https://<room>:8443` sees that the door is only for linked tablets.
 - [ ] Start Menu shortcuts open the wizard, the wall, and the manager page.
 - [ ] French shortcut messages keep their accents, such as prêt.
 - [ ] The tray opens those pages and can start and stop Houston.

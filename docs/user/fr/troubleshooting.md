@@ -408,7 +408,7 @@ bash scripts/reset_manager_pin.sh
 
 2. Si la page vous avertit au sujet du mur, maintenez la touche Windows et appuyez sur P.
    Choisissez Étendre.
-   Sans projecteur, cliquez sur Aucun projecteur n’est branché.
+   Sans projecteur, cliquez sur Aucun projecteur n’est branché, ou sur Passer.
 
    **Ce que vous devez voir.** La page demande le NIP.
 
@@ -730,6 +730,8 @@ Ce PC n’a pas l’application Ubuntu.
    Un dossier de certificats que personne ne peut ouvrir n’empêche pas cette deuxième fois.
 
    **Ce que vous devez voir.** L’installation se termine, et `http://127.0.0.1:8000/setup` s’ouvre.
+   Aucune fenêtre PowerShell vide ne reste ouverte après l’installation.
+   Pendant que Houston démarre, `install.log` peut dire qu’il attend. Cette ligne est normale.
 
    **Sinon.** Gardez `install.log` et demandez à une personne-ressource.
 
@@ -740,3 +742,50 @@ Ce PC n’a pas l’application Ubuntu.
 > N’installez pas Git seulement pour terminer Houston.
 > Le fichier d’installation apporte déjà OpenSSL.
 > Si un message français montre des lettres brisées, lancez le fichier d’installation plus récent.
+
+<!-- problem: native-link -->
+
+## Une tablette ne peut pas être associée sur Windows natif
+
+**Vous voyez.** La page de préparation demande Ubuntu, ou l’association ne s’ouvre pas.
+
+<!-- step: native-link-fresh -->
+
+1. Ouvrez `http://127.0.0.1:8000/setup` sur ce PC.
+   Choisissez Jumeler une tablette.
+   Choisissez ensuite Tablette de gestion et scannez le carré.
+
+   **Ce que vous devez voir.** Le carré reste sur cet ordinateur.
+   La page ne demande jamais Ubuntu ni bash.
+
+   **Sinon.** Restez sur ce PC. Une tablette ne peut pas ouvrir `/setup`.
+
+<!-- step: native-link-later -->
+
+2. Après qu’une tablette de gestion est associée, ouvrez le menu Démarrer.
+   Choisissez Kids Galaxy.
+   Choisissez Jumeler une tablette.
+   Windows demande l’accord de l’administrateur.
+   Tapez le code de préparation sur la page de préparation.
+
+   **Ce que vous devez voir.** L’association reste ouverte pendant 15 minutes.
+
+   **Sinon.** Demandez à une personne-ressource qui peut accepter la demande Windows.
+
+<!-- step: native-link-door -->
+
+3. Si un navigateur d’ordinateur ouvre `https://` et l’adresse de la salle, lisez la page.
+   Cette porte est seulement pour les tablettes associées.
+   Associez une tablette depuis la préparation sur ce PC.
+
+   **Ce que vous devez voir.** Une courte page, pas une ligne de JSON.
+
+   **Sinon.** Vérifiez que la tablette a sa carte de la salle.
+
+<!-- fix: native-link -->
+
+> **Si cela ne fonctionne pas**
+>
+> Toute personne à ce PC peut ouvrir `/setup`.
+> Après qu’un gestionnaire existe, l’association demande l’accord de l’administrateur.
+> La porte des tablettes demande encore une carte de la salle.

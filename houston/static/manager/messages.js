@@ -25,6 +25,7 @@ export const MANAGER_MESSAGES = {
     oneScreenTitle: 'The wall may be showing this screen too',
     oneScreenWhy: 'If a projector is on, everyone would see this page. Hold the Windows key, press P, and choose “Extend”.',
     noProjector: 'No projector is connected',
+    skip: 'Skip',
     planetOnWall: 'One planet on the wall',
     planetsOnWall: '{count} planets on the wall',
     noPlanets: 'No planets yet — kids can start drawing!',
@@ -167,9 +168,14 @@ export const MANAGER_MESSAGES = {
     setupTitle: 'Prepare the Kids Galaxy room',
     setupWhy: 'This page stays on the galaxy computer. Its codes never appear on the wall.',
     setupClosed: 'To link the first tablet, run this line in Ubuntu on this computer. It shows a setup code.',
+    setupClosedWindows: 'To link the first tablet, choose Link a tablet. After a manager tablet is linked, use Link a tablet in the Start menu. Windows will ask for administrator approval.',
+    setupLinkTablet: 'Link a tablet',
     setupTypeCode: 'Type the setup code that Ubuntu shows, then choose the tablet.',
+    setupTypeCodeWindows: 'Type the setup code that Windows shows, then choose the tablet.',
     setupCode: 'Setup code',
     setupWrongCode: 'This is not the setup code. Look at the last lines in Ubuntu.',
+    setupWrongCodeWindows: 'This is not the setup code. Look at the code Windows showed.',
+    setupOpenNetworkSettings: 'Open Windows network settings',
     setupDone: 'The tablet is linked.',
     setupLinked: 'A manager tablet is linked. Add the other tablets from that tablet, or from the manager page.',
     openManagerPage: 'Open the manager page',
@@ -192,7 +198,7 @@ export const MANAGER_MESSAGES = {
     setupMdnsOn: 'Tablets can find the room as {names}.',
     setupMdnsOff: 'Room discovery is off. Type the address on the tablet.',
     setupFirewallReady: 'The Windows firewall lets tablets in on a Private network.',
-    setupFirewallPublic: 'This network is Public. Set the room Wi-Fi to Private, then check again.',
+    setupFirewallPublic: 'This network is Public. Open Windows Settings, go to Network and internet, and set this Wi-Fi to Private. Then check again.',
     setupFirewallMissing: 'The Private firewall rule is missing. Run the room firewall script as administrator.',
     setupFirewallLinux: 'On this computer the room scripts open the tablet door.',
     setupFirewallUnknown: 'The firewall could not be read. Check that the room network is Private.',
@@ -219,7 +225,7 @@ export const MANAGER_MESSAGES = {
     setupStartMenu: 'Use the Start Menu or the tray to open the wall, the manager page, or this wizard.',
     setupHintNoLan: 'Connect this computer to the room Wi-Fi or the travel router.',
     setupHintMdnsOff: 'Turn room discovery on, or type the address on each tablet.',
-    setupHintFirewallPublic: 'Windows treats this network as Public. Choose Private for the room Wi-Fi.',
+    setupHintFirewallPublic: 'Windows treats this network as Public. Open Windows Settings, go to Network and internet, and set this Wi-Fi to Private.',
     setupHintFirewallMissing: 'Add the Private firewall rule for ports 8443 and 5353.',
     setupHintCertExpired: 'Renew the room cards before tablets join.',
     setupHintCertMissing: 'Create the room cards, then open this page again.',
@@ -254,6 +260,7 @@ export const MANAGER_MESSAGES = {
     oneScreenTitle: 'Le mur montre peut-être aussi cet écran',
     oneScreenWhy: 'Si un projecteur est allumé, tout le monde verrait cette page. Maintenez la touche Windows, appuyez sur P et choisissez « Étendre ».',
     noProjector: 'Aucun projecteur n’est branché',
+    skip: 'Passer',
     planetOnWall: 'Une planète sur le mur',
     planetsOnWall: '{count} planètes sur le mur',
     noPlanets: 'Aucune planète pour le moment — les enfants peuvent commencer à dessiner\u00a0!',
@@ -396,9 +403,14 @@ export const MANAGER_MESSAGES = {
     setupTitle: 'Préparer la salle Kids Galaxy',
     setupWhy: 'Cette page reste sur l’ordinateur de la galaxie. Ses codes n’apparaissent jamais sur le mur.',
     setupClosed: 'Pour associer la première tablette, lancez cette ligne dans Ubuntu sur cet ordinateur. Elle affiche un code de préparation.',
+    setupClosedWindows: 'Pour associer la première tablette, choisissez Jumeler une tablette. Après qu’une tablette de gestion est associée, utilisez Jumeler une tablette dans le menu Démarrer. Windows demandera l’accord de l’administrateur.',
+    setupLinkTablet: 'Jumeler une tablette',
     setupTypeCode: 'Tapez le code de préparation affiché dans Ubuntu, puis choisissez la tablette.',
+    setupTypeCodeWindows: 'Tapez le code de préparation affiché par Windows, puis choisissez la tablette.',
     setupCode: 'Code de préparation',
     setupWrongCode: 'Ce n’est pas le code de préparation. Regardez les dernières lignes dans Ubuntu.',
+    setupWrongCodeWindows: 'Ce n’est pas le code de préparation. Regardez le code affiché par Windows.',
+    setupOpenNetworkSettings: 'Ouvrir les paramètres réseau de Windows',
     setupDone: 'La tablette est associée.',
     setupLinked: 'Une tablette de gestion est associée. Ajoutez les autres tablettes depuis celle-ci, ou depuis la page de gestion.',
     openManagerPage: 'Ouvrir la page de gestion',
@@ -421,7 +433,7 @@ export const MANAGER_MESSAGES = {
     setupMdnsOn: 'Les tablettes peuvent trouver la salle sous {names}.',
     setupMdnsOff: 'La découverte de la salle est fermée. Tapez l’adresse sur la tablette.',
     setupFirewallReady: 'Le pare-feu Windows laisse entrer les tablettes sur un réseau privé.',
-    setupFirewallPublic: 'Ce réseau est public. Mettez le Wi-Fi de la salle en privé, puis vérifiez encore.',
+    setupFirewallPublic: 'Ce réseau est public. Ouvrez les paramètres Windows, allez dans Réseau et Internet, et mettez ce Wi-Fi en privé. Vérifiez encore.',
     setupFirewallMissing: 'La règle du pare-feu privé manque. Lancez le script du pare-feu en administrateur.',
     setupFirewallLinux: 'Sur cet ordinateur, les scripts de la salle ouvrent la porte des tablettes.',
     setupFirewallUnknown: 'Le pare-feu n’a pas pu être lu. Vérifiez que le réseau de la salle est privé.',
@@ -448,7 +460,7 @@ export const MANAGER_MESSAGES = {
     setupStartMenu: 'Utilisez le menu Démarrer ou la barre pour ouvrir le mur, la page de gestion ou cet assistant.',
     setupHintNoLan: 'Branchez cet ordinateur au Wi-Fi de la salle ou au routeur de voyage.',
     setupHintMdnsOff: 'Ouvrez la découverte de la salle, ou tapez l’adresse sur chaque tablette.',
-    setupHintFirewallPublic: 'Windows voit ce réseau comme public. Choisissez privé pour le Wi-Fi de la salle.',
+    setupHintFirewallPublic: 'Windows voit ce réseau comme public. Ouvrez les paramètres Windows, allez dans Réseau et Internet, et mettez ce Wi-Fi en privé.',
     setupHintFirewallMissing: 'Ajoutez la règle du pare-feu privé pour les ports 8443 et 5353.',
     setupHintCertExpired: 'Renouvelez les cartes de la salle avant que les tablettes se joignent.',
     setupHintCertMissing: 'Créez les cartes de la salle, puis ouvrez cette page encore.',
@@ -462,10 +474,16 @@ export const MANAGER_MESSAGES = {
 
 const REMEMBERED = 'kids-galaxy-manager-language';
 
-/** The page's language: the last choice on this computer, else the browser's. */
+/** The page's language: the last choice on this computer, else the room, else the browser. */
 export class Words {
   constructor() {
     this.language = remembered() ?? (navigator.language?.toLowerCase().startsWith('fr') ? 'fr' : 'en');
+  }
+
+  /** Use the room language on first load. A remembered toggle still wins. */
+  applyRoomLanguage(language) {
+    if (remembered()) return;
+    if (language === 'fr' || language === 'en') this.language = language;
   }
 
   /**

@@ -241,6 +241,20 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   takes ownership by SID, grants SYSTEM, Administrators, and the installing
   account, then removes inheritance. A folder left with no usable ACEs after
   the 0.3.1 failure is opened again, and setup finishes.
+- **The Houston tray no longer leaves an empty PowerShell window.** Houston
+  0.3.4 starts the tray, and the other hidden setup steps, through a
+  windowless launcher. Windows 11 with Windows Terminal as the default
+  console host no longer opens a visible tab that would kill the tray if
+  closed. While setup waits for Houston, `install.log` says that it is
+  waiting instead of recording the expected connection error.
+- **Native Windows setup can link the first tablet.** On a fresh room,
+  `/setup` opens pairing with Link a tablet. After a manager exists, the
+  Start menu and the tray run an elevated pairing script. The page never
+  asks a Windows room for Ubuntu or bash.
+- **The setup wizard stays in one column on a wide screen.** The title,
+  steps, and card sit together in the centre. A browser on the tablet door
+  sees a short page instead of raw JSON. Home Wi-Fi stays chosen while the
+  page polls. The Windows firewall probe reads Public and Private correctly.
 - The local Docker bench stays on loopback by default. Set
   `HOUSTON_BIND=0.0.0.0` to publish port 8000 for a real tablet on Wi-Fi.
   The emulator still uses `10.0.2.2:8000`. Field rooms keep FastAPI on

@@ -90,6 +90,7 @@ if ($WhatIfPreference) {
     Write-Output ("OpenSSL {0} {1}" -f $pins.openssl.version, $pins.openssl.sha256)
     Write-Output ("Inno Setup {0} {1}" -f $pins.innoSetup.version, $pins.innoSetup.sha256)
     Write-Output ("WebView2 {0}" -f $pins.webView2.version)
+    Write-Output 'Would build the windowless KidsGalaxyHidden.exe launcher.'
     Write-Output "Would stage files in $stageDir"
     Write-Output "Would write KidsGalaxyServer-Setup.exe to $OutputDir"
     Write-Output 'Would write a SHA-256 checksum beside the setup file.'
@@ -205,6 +206,7 @@ $windowsScripts = Join-Path $RepoRoot 'scripts\windows'
     'kids-galaxy-houston-install.ps1',
     'kids-galaxy-houston-uninstall.ps1',
     'kids-galaxy-houston-open-setup.ps1',
+    'kids-galaxy-houston-enroll.ps1',
     'kids-galaxy-houston-open-wall.ps1',
     'kids-galaxy-houston-open-manager.ps1',
     'kids-galaxy-houston-status.ps1',
@@ -234,12 +236,37 @@ Get-ChildItem -LiteralPath $scriptDir -Filter '*.ps1' -File | ForEach-Object {
 }
 
 $hostProject = Join-Path $packaging 'setup-host\KidsGalaxySetupHost.csproj'
+$hiddenProject = Join-Path $packaging 'hidden-host\KidsGalaxyHidden.csproj'
 $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
-if ($dotnet -and (Test-Path -LiteralPath $hostProject)) {
-    & $dotnet.Source publish $hostProject -c Release -o $hostDir --nologo
+if (-not $dotnet) {
+    throw 'dotnet is required to build the windowless KidsGalaxyHidden.exe launcher.'
+}
+if (-not (Test-Path -LiteralPath $hiddenProject)) {
+    throw 'The windowless KidsGalaxyHidden project is missing.'
+}
+$hiddenPublish = Join-Path $downloadDir 'hidden-publish'
+if (Test-Path -LiteralPath $hiddenPublish) {
+    Remove-Item -LiteralPath $hiddenPublish -Recurse -Force
+}
+& $dotnet.Source publish $hiddenProject -c Release -o $hiddenPublish --nologo
+if ($LASTEXITCODE -ne 0) {
+    throw 'The windowless KidsGalaxyHidden.exe launcher did not build.'
+}
+$hiddenExe = Join-Path $hiddenPublish 'KidsGalaxyHidden.exe'
+if (-not (Test-Path -LiteralPath $hiddenExe)) {
+    throw 'KidsGalaxyHidden.exe was not produced.'
+}
+Copy-Item -LiteralPath $hiddenExe -Destination (Join-Path $hostDir 'KidsGalaxyHidden.exe') -Force
+if (Test-Path -LiteralPath $hostProject) {
+    $setupPublish = Join-Path $downloadDir 'setup-host-publish'
+    if (Test-Path -LiteralPath $setupPublish) {
+        Remove-Item -LiteralPath $setupPublish -Recurse -Force
+    }
+    & $dotnet.Source publish $hostProject -c Release -o $setupPublish --nologo
     if ($LASTEXITCODE -ne 0) {
         throw 'The WebView2 setup window did not build.'
     }
+    Copy-Item -Path (Join-Path $setupPublish '*') -Destination $hostDir -Recurse -Force
 }
 else {
     Write-Output 'The WebView2 setup window was skipped. The wizard still opens in a browser.'

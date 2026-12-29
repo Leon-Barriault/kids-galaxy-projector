@@ -129,18 +129,117 @@ function Test-KidsGalaxyWebView2 {
     return $false
 }
 
+function Get-KidsGalaxyHiddenLauncher {
+    $launcher = Join-Path (Get-KidsGalaxyProgramRoot) 'host\KidsGalaxyHidden.exe'
+    if (Test-Path -LiteralPath $launcher) {
+        return $launcher
+    }
+    return $null
+}
+
+function Start-KidsGalaxyHiddenScript {
+    param(
+        [string]$ScriptPath,
+        [string[]]$ArgumentList = @(),
+        [switch]$Sta,
+        [switch]$Wait,
+        [switch]$NonInteractive
+    )
+    $launcher = Get-KidsGalaxyHiddenLauncher
+    $arguments = @()
+    if ($Wait) {
+        $arguments += '-Wait'
+    }
+    if ($Sta) {
+        $arguments += '-STA'
+    }
+    if ($NonInteractive) {
+        $arguments += '-NonInteractive'
+    }
+    $arguments += @('-File', $ScriptPath)
+    if ($ArgumentList) {
+        $arguments += $ArgumentList
+    }
+    if ($launcher) {
+        if ($Wait) {
+            $process = Start-Process -FilePath $launcher -ArgumentList $arguments -Wait -PassThru
+            return $process.ExitCode
+        }
+        Start-Process -FilePath $launcher -ArgumentList $arguments | Out-Null
+        return 0
+    }
+    $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $fallback = @('-NoProfile', '-ExecutionPolicy', 'Bypass')
+    if ($Sta) {
+        $fallback += '-STA'
+    }
+    if ($NonInteractive) {
+        $fallback += '-NonInteractive'
+    }
+    $fallback += @('-File', $ScriptPath)
+    if ($ArgumentList) {
+        $fallback += $ArgumentList
+    }
+    if ($Wait) {
+        $process = Start-Process -FilePath $powershell -ArgumentList $fallback -Wait -PassThru -WindowStyle Hidden
+        return $process.ExitCode
+    }
+    Start-Process -FilePath $powershell -ArgumentList $fallback -WindowStyle Hidden | Out-Null
+    return 0
+}
+
+function Initialize-KidsGalaxyHealthProbe {
+    if ('KidsGalaxyHealthProbe' -as [type]) {
+        return
+    }
+    Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Net;
+using System.Text.RegularExpressions;
+public static class KidsGalaxyHealthProbe {
+    public static bool IsOk() {
+        string body;
+        if (!TryRead(3000, out body)) {
+            return false;
+        }
+        return Regex.IsMatch(body, "\"status\"\\s*:\\s*\"ok\"");
+    }
+    public static bool IsOpen() {
+        string body;
+        return TryRead(2000, out body);
+    }
+    private static bool TryRead(int timeoutMs, out string body) {
+        body = "";
+        try {
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:8000/health");
+            request.Timeout = timeoutMs;
+            request.ReadWriteTimeout = timeoutMs;
+            request.Method = "GET";
+            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            using (StreamReader reader = new StreamReader(response.GetResponseStream())) {
+                body = reader.ReadToEnd();
+                return true;
+            }
+        }
+        catch {
+            return false;
+        }
+    }
+}
+'@
+}
+
 function Test-KidsGalaxyHealth {
-    try {
-        $answer = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 3
-        return ($answer.Content -match '"status"\s*:\s*"ok"')
-    }
-    catch {
-        return $false
-    }
+    Initialize-KidsGalaxyHealthProbe
+    return [KidsGalaxyHealthProbe]::IsOk()
 }
 
 function Wait-KidsGalaxyHealth {
     param([int]$Seconds = 40)
+    if (-not (Test-KidsGalaxyHealth)) {
+        Write-Output (Get-KidsGalaxyText -English 'Waiting for Houston...' -French 'En attente de Houston...')
+    }
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) {
         if (Test-KidsGalaxyHealth) {
@@ -153,15 +252,13 @@ function Wait-KidsGalaxyHealth {
 
 function Wait-KidsGalaxyStopped {
     param([int]$Seconds = 20)
+    Initialize-KidsGalaxyHealthProbe
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) {
-        try {
-            Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 2 | Out-Null
-            Start-Sleep -Seconds 1
-        }
-        catch {
+        if (-not [KidsGalaxyHealthProbe]::IsOpen()) {
             return $true
         }
+        Start-Sleep -Seconds 1
     }
     return $false
 }

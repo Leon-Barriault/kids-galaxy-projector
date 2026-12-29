@@ -114,19 +114,21 @@ async function look() {
     offline.textContent = '';
     if (started !== turn) return;
     if (next.unlocked && !presence.open) presence.start(next.locks_in_seconds);
+    words.applyRoomLanguage(next.language);
     status = next;
+    translate();
     arrange();
     if (screen instanceof Tools) await screen.update();
   } catch (error) {
     // Refused means the page was locked in between. The next look shows the PIN.
     if (!(error instanceof Refused)) offline.textContent = words.say('noAnswer');
+    if (!status) arrange();
   } finally {
     looking = false;
   }
 }
 
 translate();
-arrange();
 server.galaxyName().then(
   (name) => {
     galaxy = name;

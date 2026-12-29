@@ -20,6 +20,8 @@ GATEWAY_XML = PACKAGING / "KidsGalaxyGateway.xml"
 NGINX = PACKAGING / "nginx-kids-galaxy.conf"
 HOST_PROJECT = PACKAGING / "setup-host" / "KidsGalaxySetupHost.csproj"
 HOST_CODE = PACKAGING / "setup-host" / "Program.cs"
+HIDDEN_PROJECT = PACKAGING / "hidden-host" / "KidsGalaxyHidden.csproj"
+HIDDEN_CODE = PACKAGING / "hidden-host" / "Program.cs"
 FIREWALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-firewall.ps1"
 PACKAGE = ROOT / "scripts" / "windows" / "kids-galaxy-houston-package.ps1"
 INSTALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-install.ps1"
@@ -55,6 +57,7 @@ SHIPPED_SCRIPTS = (
     "kids-galaxy-houston-install.ps1",
     "kids-galaxy-houston-uninstall.ps1",
     "kids-galaxy-houston-open-setup.ps1",
+    "kids-galaxy-houston-enroll.ps1",
     "kids-galaxy-houston-open-wall.ps1",
     "kids-galaxy-houston-open-manager.ps1",
     "kids-galaxy-houston-status.ps1",
@@ -204,6 +207,7 @@ def main() -> None:
         "kids-galaxy-houston-install.ps1",
         "kids-galaxy-houston-uninstall.ps1",
         "kids-galaxy-houston-open-manager.ps1",
+        "kids-galaxy-houston-enroll.ps1",
         "kids-galaxy-houston-start.ps1",
         "kids-galaxy-houston-stop.ps1",
         "kids-galaxy-houston-tray.ps1",
@@ -220,8 +224,14 @@ def main() -> None:
             fail(f"KidsGalaxyServer.iss is missing {needle}")
     if "INSECURE_DEV" in iss:
         fail("the installer must not turn on INSECURE_DEV")
-    if '#define MyAppVersion "0.3.3"' not in iss:
-        fail("the installer patch version must be 0.3.3")
+    if '#define MyAppVersion "0.3.4"' not in iss:
+        fail("the installer patch version must be 0.3.4")
+    if "KidsGalaxyHidden.exe" not in iss:
+        fail("the tray and hidden PowerShell steps must start through KidsGalaxyHidden.exe")
+    if "WindowStyle Hidden" in iss:
+        fail("the installer must not hide PowerShell with -WindowStyle Hidden")
+    if iss.count("kids-galaxy-houston-tray.ps1") < 2:
+        fail("the Startup shortcut and the finish page must both start the tray")
     if "RaiseException" in iss:
         fail("a failed post-install step must not use RaiseException")
     for needle in (
@@ -294,6 +304,8 @@ def main() -> None:
         fail("the package script must write a SHA-256 checksum file")
     if "KidsGalaxySetupHost.csproj" not in package:
         fail("the package script must build the optional WebView2 host")
+    if "KidsGalaxyHidden.csproj" not in package:
+        fail("the package script must build the windowless KidsGalaxyHidden.exe launcher")
     if "openssl.cnf" not in package:
         fail("the package script must ship openssl.cnf beside openssl.exe")
     if "UTF-8 BOM" not in package:
@@ -347,6 +359,19 @@ def main() -> None:
         fail("the tray must be able to stop Houston")
     if "kids-galaxy-houston-open-manager.ps1" not in tray:
         fail("the tray must open the manager page")
+    if "kids-galaxy-houston-enroll.ps1" not in tray:
+        fail("the tray must be able to open pairing")
+    enroll = read(ROOT / "scripts" / "windows" / "kids-galaxy-houston-enroll.ps1")
+    if "Request-KidsGalaxyAdministrator" not in enroll:
+        fail("pairing after install must ask for administrator approval")
+    if "unlock_setup" not in enroll:
+        fail("the Windows pairing script must use the same unlock as the service")
+    if "bash" in enroll or "enroll_tablet.sh" in enroll:
+        fail("the Windows pairing script must not mention bash or Ubuntu")
+    if "Start-KidsGalaxyHiddenScript" not in tray:
+        fail("the tray must relaunch itself without a console window")
+    if "WindowStyle Hidden" in tray:
+        fail("the tray must not hide PowerShell with -WindowStyle Hidden")
 
     acl = read(ACL)
     if "*S-1-5-18" not in acl or "*S-1-5-32-544" not in acl:
@@ -397,6 +422,14 @@ def main() -> None:
         fail("WebView2 detection must not treat the host EXE as the runtime")
     if "Open-KidsGalaxyDefaultBrowser" not in common:
         fail("common helpers must open the OS default browser")
+    if "KidsGalaxyHealthProbe" not in common:
+        fail("health polling must not raise a PowerShell terminating error")
+    if "Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health'" in common:
+        fail("health polling must not use Invoke-WebRequest")
+    if "Waiting for Houston..." not in common or "En attente de Houston..." not in common:
+        fail("health polling must log a clean waiting line in English and French")
+    if "KidsGalaxyHidden.exe" not in common:
+        fail("common helpers must start hidden scripts through KidsGalaxyHidden.exe")
 
     manager = read(OPEN_MANAGER)
     if "127.0.0.1:8000/manager" not in manager:
@@ -417,6 +450,15 @@ def main() -> None:
         fail("the WebView2 host must not show a dialog when the runtime is missing")
     if "OpenSetupInDefaultBrowser" not in host_code:
         fail("the WebView2 host must open the default browser when the runtime is missing")
+
+    hidden_project = read(HIDDEN_PROJECT)
+    if "<OutputType>WinExe</OutputType>" not in hidden_project:
+        fail("KidsGalaxyHidden.exe must be a windowless WinExe")
+    hidden_code = read(HIDDEN_CODE)
+    if "CreateNoWindow = true" not in hidden_code:
+        fail("KidsGalaxyHidden.exe must start PowerShell with CreateNoWindow")
+    if "powershell.exe" not in hidden_code:
+        fail("KidsGalaxyHidden.exe must start Windows PowerShell")
 
     workflow = read(WORKFLOW)
     if "keep-after-upgrade" not in workflow:
@@ -441,6 +483,10 @@ def main() -> None:
         fail("Windows installer CI must check that French PowerShell text survived the BOM")
     if "inheritance:r" not in workflow or "locked certs" not in workflow.lower():
         fail("Windows installer CI must repair a certs folder with no usable ACEs")
+    if "KidsGalaxyHidden.exe" not in workflow:
+        fail("Windows installer CI must check the windowless launcher")
+    if "Waiting for Houston" not in workflow and "health-wait" not in workflow:
+        fail("Windows installer CI must check that install.log stays quiet while Houston starts")
 
     check_windows_account_sids()
     check_windows_powershell_bom()

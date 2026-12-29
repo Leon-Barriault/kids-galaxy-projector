@@ -63,6 +63,7 @@ from app.infrastructure.service_advertiser import (
 )
 from app.infrastructure.setup_probes import LocalFirewallProbe, LocalNetworkProbe
 from app.infrastructure.setup_wizard_store import JsonSetupWizardStore
+from app.infrastructure.ui_language import page_language, read_ui_language, write_ui_language
 from app.infrastructure.webgl_planet_export_renderer import WebglPlanetExportRenderer
 from app.ports import CertificateSigner
 
@@ -198,7 +199,14 @@ def create_app(
             certificates_required=settings.authorization_enabled,
         ),
         certificate_expiry=certificate_inspector.room_certificate_expires_at,
+        room_language=lambda: read_ui_language(settings.room_config_dir),
+        save_room_language=lambda language: write_ui_language(settings.room_config_dir, language),
     )
+
+    def current_page_language() -> str:
+        saved = read_ui_language(settings.room_config_dir)
+        projector = get_behavior.execute().settings.projector_language.value
+        return page_language(saved, projector)
 
     galaxy = Galaxy(name=settings.galaxy_name)
     advertiser = (
@@ -295,6 +303,7 @@ def create_app(
                 enrollment_store=enrollment_store,
                 certificate_signer=certificate_signer,
                 setup_wizard=setup_wizard,
+                page_language=current_page_language,
             )
         )
     )

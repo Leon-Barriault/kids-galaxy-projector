@@ -408,7 +408,7 @@ bash scripts/reset_manager_pin.sh
 
 2. If the page warns you about the wall, hold the Windows key and press P.
    Choose Extend.
-   With no projector, click No projector is connected.
+   With no projector, click No projector is connected, or Skip.
 
    **What you should see.** The page asks for the PIN.
 
@@ -730,6 +730,8 @@ This PC has no Ubuntu app.
    A certs folder that nobody can open does not block this second run.
 
    **What you should see.** Setup finishes, and `http://127.0.0.1:8000/setup` opens.
+   No empty PowerShell window stays open after setup.
+   While Houston starts, `install.log` may say it is waiting. That line is normal.
 
    **If not.** Keep `install.log` and ask a helper.
 
@@ -740,3 +742,50 @@ This PC has no Ubuntu app.
 > Do not install Git just to finish Houston.
 > The setup file already carries OpenSSL.
 > If a French message shows broken letters, run the newer setup file.
+
+<!-- problem: native-link -->
+
+## A tablet cannot be linked on native Windows
+
+**You see:** the setup page asks for Ubuntu, or pairing never opens.
+
+<!-- step: native-link-fresh -->
+
+1. Open `http://127.0.0.1:8000/setup` on this PC.
+   Choose Link a tablet.
+   Then choose Manager tablet and scan the square.
+
+   **What you should see.** The square stays on this computer.
+   The page never asks for Ubuntu or bash.
+
+   **If not.** Stay on this PC. A tablet cannot open `/setup`.
+
+<!-- step: native-link-later -->
+
+2. After a manager tablet is linked, open the Start Menu.
+   Choose Kids Galaxy.
+   Choose Link a tablet.
+   Windows asks for administrator approval.
+   Type the setup code on the setup page.
+
+   **What you should see.** Pairing stays open for 15 minutes.
+
+   **If not.** Ask a helper who can approve the Windows prompt.
+
+<!-- step: native-link-door -->
+
+3. If a desktop browser opens `https://` and the room address, read the page.
+   That door is only for linked tablets.
+   Link a tablet from setup on this PC.
+
+   **What you should see.** A short page, not a line of JSON.
+
+   **If not.** Check that the tablet has its room card.
+
+<!-- fix: native-link -->
+
+> **If this does not work**
+>
+> Anyone at this PC can open `/setup`.
+> After a manager exists, pairing needs administrator approval.
+> The tablet door still needs a room card.
