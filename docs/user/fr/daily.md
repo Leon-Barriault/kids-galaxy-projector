@@ -78,6 +78,8 @@ bash scripts/open_projector.sh
 
    **Ce que vous devez voir.** Le ciel sombre et les mots d’attente.
    Chrome s’ouvre dans Windows.
+   Un jour de fête, une petite lune salue pendant une demi-minute.
+   Cliquez sur le nom de la fête, en haut, pour la revoir.
 
    **Sinon.** Dans Windows, ouvrez `http://127.0.0.1:8000/` et appuyez sur F11.
 
