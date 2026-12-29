@@ -212,6 +212,51 @@ bash scripts/setup_room.sh
 > Do not use the daycare Wi-Fi.
 > The Windows hotspot is only a spare, and its address is `192.168.137.1`.
 
+<!-- problem: not-linked -->
+
+## A tablet is no longer linked, or comes from another room
+
+**You see:** `This tablet is no longer linked`, or a tablet that another room used before.
+
+<!-- step: not-linked-code -->
+
+1. Make a code for the tablet.
+   On a manager tablet, or on the manager page of the PC, choose Tablets.
+   Choose Link again beside the name of the tablet.
+   If there is no such button, choose Add a tablet and use only the third step.
+   Do the same for a tablet from another room.
+
+   **What you should see.** A QR code, and the time that is left.
+
+   **If not.** If no manager tablet is linked, open `http://127.0.0.1:8000/setup` on the PC and choose Link a tablet.
+
+<!-- step: not-linked-scan -->
+
+2. On the tablet that is no longer linked, tap Link again (adult), then scan the code.
+   On a manager tablet the button is Scan the QR code.
+
+   **What you should see.** The words `Tablet linked!`
+
+   **If not.** Each code works once, and only for a few minutes. Make a new one.
+
+<!-- step: not-linked-other-room -->
+
+3. On a tablet from another room, open the list of systems.
+   In the drawing app, press and hold the galaxy name. Answer the number question, then tap Change the galaxy.
+   In the manager app, tap the name of the system.
+   Tap Scan the QR code of the room, scan the code, then tap Replace.
+
+   **What you should see.** The words `Tablet linked!` The tablet now belongs to this room only.
+
+   **If not.** If there is no such button, the tablet has an older app. Install the new one first.
+
+<!-- fix: not-linked -->
+
+> **If this does not work**
+>
+> Check the date and the time of the PC and of the tablet.
+> Run `bash scripts/check_room.sh`. It says when the cancel list is too old.
+
 <!-- problem: stuck-lock -->
 
 ## The kid tablet is stuck in lock mode

@@ -1,0 +1,25 @@
+# Gate log
+
+Intent: 261229-removed-tablets
+Times are America/Toronto.
+
+## Gate 1: Inception
+
+- Not needed. The bugfix profile goes from the problem statement to Construction.
+- Notes: On 2026-12-29 Léon was told what was found and that it would be a pull
+  request of its own.
+
+## Gate 2: merge
+
+| Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
+|---|---|---|---|---|---|
+| B1 | `fix/removed-tablet-links-again` | | | | Checked with real cards and the real gateway files, and on the computer of GitHub for the apps. Not yet with a real tablet |
+
+## Release
+
+- Tag:
+- Ready for Léon:
+- Decision:
+- Decided at:
+- Physical checklist:
+- Notes:

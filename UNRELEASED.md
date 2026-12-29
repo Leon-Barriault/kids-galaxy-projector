@@ -243,6 +243,16 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
+- **A tablet that was removed finds its way back.** It says "This tablet is no longer
+  linked" at its start or at the next planet, and one QR code links it again. Before, a
+  child read that the planet was wrong, and an adult that the server did not answer. The
+  same happens when a card ends: after one year for a manager tablet that was linked with
+  a code. A kid tablet in lock mode can read the code too.
+- **A linked tablet can go to another room**, or to a room that was installed again. Hold
+  the galaxy name, answer the question, choose Change the galaxy, and scan the QR code of
+  the room.
+- After an update, an Ubuntu room uses the new rules of the tablet door at once, and not
+  only after a restart of the computer.
 - **The native Windows installer works on a clean PC.** Houston 0.3.3 ships a
   reviewed `openssl.cnf` and points every OpenSSL call at that file. A PC
   without Git or a system OpenSSL config can create the room cards. A failed

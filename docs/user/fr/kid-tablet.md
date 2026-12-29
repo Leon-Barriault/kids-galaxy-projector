@@ -225,6 +225,7 @@ bash scripts/prepare_kid_tablet.sh
    La commande ne peut pas activer l’allumage au branchement.
    Android 8 peut épingler l’application.
    Android 9 et plus récent verrouillent aussi le volet des notifications plus fermement.
+   L’application de dessin peut utiliser la caméra, seulement pour lire un code QR quand un adulte associe la tablette de nouveau.
 
    **Ce que vous devez voir.** Accueil reste dans l’application de dessin.
 

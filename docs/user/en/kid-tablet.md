@@ -225,6 +225,7 @@ bash scripts/prepare_kid_tablet.sh
    The script cannot turn on start-when-plugged-in.
    Android 8 can pin the app.
    Android 9 and newer also lock the notification shade more tightly.
+   The drawing app may use the camera, only to read a QR code when an adult links the tablet again.
 
    **What you should see.** Home stays in the drawing app.
 

@@ -772,6 +772,7 @@ bash scripts/production_certs.sh list
    La vérification dit aussi quand la carte d’une tablette va expirer.
    Une tablette de gestion liée avec un code QR a un an. Une tablette d’enfant en a deux.
    Liez cette tablette de nouveau avant la date.
+   Après la date, la tablette dit elle-même qu’elle n’est plus associée.
 
    **Ce que vous devez voir.** La vérification dit que la carte d’adresse est à jour.
 
