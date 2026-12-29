@@ -21,6 +21,7 @@ Record the date, the PC name, and the setup checksum.
 - [ ] On French Windows, setup locks the certs folder and does not stop at icacls.
 - [ ] A failed setup does not show the success page.
 - [ ] Running setup again after a leftover `ca.key` finishes the install.
+- [ ] Running setup again after a locked `certs` folder finishes the install.
 - [ ] If WebView2 is missing, the wizard opens in the default browser with no extra dialog.
 - [ ] Program files are in `C:\Program Files\Kids Galaxy\Houston\`.
 - [ ] Room data is in `%ProgramData%\KidsGalaxy\`.

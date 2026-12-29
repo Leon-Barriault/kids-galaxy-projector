@@ -372,6 +372,50 @@ jobs:
             throw 'Recovery after leftover ca.key did not recreate the room card'
           }
 
+          foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+            $service = Get-Service -Name $name -ErrorAction SilentlyContinue
+            if ($service -and $service.Status -ne 'Stopped') {
+              Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+            }
+          }
+          $ownerSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          icacls $certDir /setowner '*S-1-5-18' /T /C | Out-Null
+          icacls $certDir /inheritance:r /T /C | Out-Null
+          foreach ($identity in @('*S-1-5-18', '*S-1-5-32-544', "*$ownerSid")) {
+            icacls $certDir /remove:g $identity /T /C | Out-Null
+          }
+          $locked = $false
+          try {
+            Get-ChildItem -LiteralPath $certDir -Force -ErrorAction Stop | Out-Null
+          }
+          catch {
+            $locked = $true
+          }
+          if (-not $locked) {
+            throw 'The locked certs folder is still readable before repair'
+          }
+          $repairLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-repair-acl.log'
+          Invoke-KidsGalaxySetup -Setup $setup -Log $repairLog
+          Wait-KidsGalaxyHealth
+          $repaired = $false
+          try {
+            Get-ChildItem -LiteralPath $certDir -Force -ErrorAction Stop | Out-Null
+            $repaired = $true
+          }
+          catch {
+            $repaired = $false
+          }
+          if (-not $repaired) {
+            throw 'Setup did not repair the locked certs folder'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
+            throw 'Repair of the locked certs folder lost the room card'
+          }
+          $repairedSids = Get-KidsGalaxyPathSids -Path $certDir
+          if ($repairedSids -notcontains 'S-1-5-18' -or $repairedSids -notcontains 'S-1-5-32-544') {
+            throw "Repaired certs folder is missing SYSTEM or Administrators SIDs: $($repairedSids -join ', ')"
+          }
+
           $uninstallMarker = Join-Path $data 'uploads\keep-after-uninstall.txt'
           Set-Content -LiteralPath $uninstallMarker -Value 'keep' -Encoding ascii
 

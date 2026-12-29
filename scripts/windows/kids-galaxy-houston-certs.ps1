@@ -20,6 +20,11 @@ if (-not $ServerIp) {
     $ServerIp = Get-KidsGalaxyLanIPv4
 }
 
+$dataRootForRepair = Split-Path -Parent $CertDir
+if ($dataRootForRepair) {
+    & (Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1') -DataRoot $dataRootForRepair -RepairAccess
+}
+
 function Get-KidsGalaxyOpenSsl {
     param([string]$Requested)
     if ($Requested -and (Test-Path -LiteralPath $Requested)) {

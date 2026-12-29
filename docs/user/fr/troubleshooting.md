@@ -719,6 +719,7 @@ Ce PC n’a pas l’application Ubuntu.
 
    **Ce que vous devez voir.** Une ligne qui nomme l’étape en échec.
    Sur un Windows français, un fichier d’installation à jour ne s’arrête pas au verrou des dossiers secrets.
+   Si le dossier des certificats dit accès refusé, lancez le fichier d’installation plus récent en administrateur.
 
    **Sinon.** Demandez à une personne-ressource et montrez-lui ce fichier.
 
@@ -726,6 +727,7 @@ Ce PC n’a pas l’application Ubuntu.
 
 2. Relancez `KidsGalaxyServer-Setup.exe` en administrateur.
    Une clé de salle laissée en place n’empêche pas cette deuxième fois.
+   Un dossier de certificats que personne ne peut ouvrir n’empêche pas cette deuxième fois.
 
    **Ce que vous devez voir.** L’installation se termine, et `http://127.0.0.1:8000/setup` s’ouvre.
 

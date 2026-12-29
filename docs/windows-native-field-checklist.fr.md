@@ -21,6 +21,7 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 - [ ] Sur un Windows français, l’installation verrouille le dossier des certificats et ne s’arrête pas à icacls.
 - [ ] Une installation ratée n’affiche pas la page de succès.
 - [ ] Relancer l’installation après une `ca.key` laissée en place termine l’installation.
+- [ ] Relancer l’installation après un dossier `certs` verrouillé termine l’installation.
 - [ ] Si WebView2 manque, l’assistant s’ouvre dans le navigateur par défaut, sans autre boîte.
 - [ ] Les fichiers du programme sont dans `C:\Program Files\Kids Galaxy\Houston\`.
 - [ ] Les données de la salle sont dans `%ProgramData%\KidsGalaxy\`.

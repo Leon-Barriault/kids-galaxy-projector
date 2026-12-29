@@ -719,6 +719,7 @@ This PC has no Ubuntu app.
 
    **What you should see.** A line that names the failed step.
    On French Windows, a current setup file does not stop at the secret-folder lock.
+   If the certs folder says access denied, run the newer setup file as administrator.
 
    **If not.** Ask a helper and show them that file.
 
@@ -726,6 +727,7 @@ This PC has no Ubuntu app.
 
 2. Run `KidsGalaxyServer-Setup.exe` again as administrator.
    A leftover room key does not block this second run.
+   A certs folder that nobody can open does not block this second run.
 
    **What you should see.** Setup finishes, and `http://127.0.0.1:8000/setup` opens.
 

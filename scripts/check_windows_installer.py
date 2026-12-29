@@ -220,8 +220,8 @@ def main() -> None:
             fail(f"KidsGalaxyServer.iss is missing {needle}")
     if "INSECURE_DEV" in iss:
         fail("the installer must not turn on INSECURE_DEV")
-    if '#define MyAppVersion "0.3.2"' not in iss:
-        fail("the installer patch version must be 0.3.2")
+    if '#define MyAppVersion "0.3.3"' not in iss:
+        fail("the installer patch version must be 0.3.3")
     if "RaiseException" in iss:
         fail("a failed post-install step must not use RaiseException")
     for needle in (
@@ -316,6 +316,10 @@ def main() -> None:
         fail("install must restrict secret folders")
     if install.find("kids-galaxy-houston-acl.ps1") > install.find("Start-Service"):
         fail("install must lock secret folders before Houston starts")
+    if "-RepairAccess" not in install:
+        fail("install must repair a locked secret folder before Test-Path")
+    if install.find("-RepairAccess") > install.find("Create data folder"):
+        fail("install must repair secret folders before creating or probing them")
     if "Wait-KidsGalaxyHealth" not in install:
         fail("install must wait for Houston before the tablet door starts")
     if "sc.exe failure" not in install:
@@ -357,6 +361,18 @@ def main() -> None:
         fail("secret files must receive a file ACE, not only a folder inherit flag")
     if "Get-Acl" in acl or "Set-Acl" in acl:
         fail("secret folders must not depend on the PowerShell Security module")
+    if "/setowner" not in acl or "*S-1-5-32-544" not in acl:
+        fail("a locked secret folder must take ownership for Administrators by SID")
+    if "SeTakeOwnershipPrivilege" not in acl or "SeRestorePrivilege" not in acl:
+        fail("ownership repair must enable SeTakeOwnershipPrivilege and SeRestorePrivilege")
+    if "takeown.exe" in acl.lower() or "takeown " in acl.lower():
+        fail("ownership repair must not use takeown or its localized prompt")
+    grant_at = acl.find("Grant-KidsGalaxySecretTree -Path $Path")
+    inherit_at = acl.find("/inheritance:r")
+    if grant_at < 0 or inherit_at < 0 or grant_at > inherit_at:
+        fail("secret folders must grant SIDs before inheritance is removed")
+    if "RepairAccess" not in acl:
+        fail("the ACL script must repair a secret folder that administrators cannot open")
 
     setup = read(OPEN_SETUP)
     if "KidsGalaxySetupHost.exe" not in setup:
@@ -415,6 +431,8 @@ def main() -> None:
         fail("Windows installer CI must not pass English account names to icacls")
     if "prêt" not in workflow:
         fail("Windows installer CI must check that French PowerShell text survived the BOM")
+    if "inheritance:r" not in workflow or "locked certs" not in workflow.lower():
+        fail("Windows installer CI must repair a certs folder with no usable ACEs")
 
     check_windows_account_sids()
     check_windows_powershell_bom()

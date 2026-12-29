@@ -120,6 +120,9 @@ if (-not (Test-KidsGalaxyAdministrator)) {
     throw 'The native Houston installer needs an administrator window.'
 }
 
+$acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
+& $acl -DataRoot $DataRoot -RepairAccess
+
 foreach ($folder in @($DataRoot, $uploadDir, $stateDir, $certDir, $logDir, $configDir)) {
     if ($PSCmdlet.ShouldProcess($folder, 'Create data folder')) {
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
@@ -149,7 +152,6 @@ try {
         }
     }
 
-    $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
     & $acl -DataRoot $DataRoot
 
     Write-KidsGalaxyNginxConf
