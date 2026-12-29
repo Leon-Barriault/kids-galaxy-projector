@@ -7,6 +7,7 @@ import socket
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -102,11 +103,19 @@ class _YesServer(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def real_gateway(folder: Path, gateway: Path = LINUX_GATEWAY):
-    """Yield the tablet door's port. Everything it lets through answers 200."""
+def real_gateway(
+    folder: Path,
+    gateway: Path = LINUX_GATEWAY,
+    prepare: Callable[[Path], None] = lambda certs: None,
+):
+    """Yield the tablet door's port. Everything it lets through answers 200.
+
+    `prepare` gets the folder of the room's certificates before the door opens.
+    """
     certs = folder / "certs"
     write_enrollment_pki(certs)
     issue_server_card(certs)
+    prepare(certs)
     write_nginx_crl(certs)
     port = free_port()
     server = ThreadingHTTPServer(("127.0.0.1", 0), _YesServer)

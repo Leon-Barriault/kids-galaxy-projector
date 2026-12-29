@@ -186,6 +186,26 @@ def _openssl(args: list[str]) -> None:
     subprocess.run(args, check=True, capture_output=True)
 
 
+def let_the_cancel_list_expire(cert_dir: Path) -> None:
+    """Write the list of cancelled tablets as it is after nobody renewed it."""
+    _openssl(
+        [
+            "openssl",
+            "ca",
+            "-batch",
+            "-gencrl",
+            "-config",
+            str(cert_dir / "enrollment-ca-db" / "openssl.cnf"),
+            "-crl_lastupdate",
+            "20240101000000Z",
+            "-crl_nextupdate",
+            "20250101000000Z",
+            "-out",
+            str(cert_dir / "enrollment-ca.crl"),
+        ]
+    )
+
+
 def _write_ca_db(cert_dir: Path, ca_cert: Path, ca_key: Path) -> Path:
     db = cert_dir / "dated-ca-db"
     db.mkdir(parents=True, exist_ok=True)
