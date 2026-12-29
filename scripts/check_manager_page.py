@@ -474,6 +474,8 @@ def new_tablet(browser: Browser, room: Room) -> None:
         == ["Join the Wi-Fi", "Get the app", "Link it to the room"],
         "the three steps for a new tablet are shown",
     )
+    golden = page.locator(".steps .main")
+    check(golden.inner_text() == "Show the code", "only the first step has a golden button")
     missing = page.get_by_text(re.compile(r"The app file is not on this computer yet\..*apps"))
     expect(missing).to_be_visible(timeout=SOON_MS)
     check(missing.is_visible(), "a missing app file is explained, with its folder")
@@ -493,12 +495,14 @@ def new_tablet(browser: Browser, room: Room) -> None:
     wifi = page.get_by_alt_text("QR code that joins the Wi-Fi")
     expect(wifi).to_be_visible(timeout=SOON_MS)
     check("planets4ever" not in page.content(), "the password is only in the code")
+    check(golden.inner_text() == "Share the app", "then the golden button is the one of the app")
 
     with page.expect_response("**/api/admin/apps/kid/link") as shared:
         button(page, "Share the app").click()
     square = page.get_by_alt_text("QR code that gets the app")
     expect(square).to_be_visible(timeout=SOON_MS)
     check(square.bounding_box()["width"] >= 230, "the code is large enough to scan")
+    check(golden.inner_text() == "Show the code", "and then the one that links the tablet")
     check(page.get_by_text(re.compile(r"Closes in (10:00|9:5\d)")).count() == 1, "it counts down")
 
     phone = Phone(browser, room, shared.value.json()["url"])

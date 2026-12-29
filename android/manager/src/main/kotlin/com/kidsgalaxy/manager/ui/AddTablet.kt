@@ -1,26 +1,22 @@
 package com.kidsgalaxy.manager.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,10 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,7 +69,8 @@ private const val USUAL_WIFI = "KidsGalaxy"
 
 private const val MEGABYTE = 1_000_000.0
 
-private val CardShape = RoundedCornerShape(26.dp)
+/** A quiet button has nearly the colour of a card. */
+private val OnCard = BorderStroke(1.5.dp, GalaxyColors.line)
 
 /**
  * Everything for a new tablet or phone: the Wi-Fi, the app, and the link to the room. The screen
@@ -97,14 +98,19 @@ internal fun AddTablet(
             chosen = role,
             onChoose = viewModel::addTabletFor,
         )
-        // An older room cannot share an app, but it links a tablet that has one.
-        val steps = if (sharing.app == null) listOf(AddStep.LINK) else AddStep.entries
         if (sharing.hasLooked) {
-            StepCards(layout, steps) { step, number, modifier ->
+            StepCards(layout, sharing.steps) { step, place ->
                 when (step) {
-                    AddStep.WIFI -> WifiStep(number, sharing, viewModel.sharing, modifier)
-                    AddStep.APP -> AppStep(number, sharing, viewModel.sharing, modifier)
-                    AddStep.LINK -> LinkStep(number, state, viewModel::secondsLeft, { viewModel.mint(role) }, modifier)
+                    AddStep.WIFI -> WifiStep(place, sharing, viewModel.sharing)
+                    AddStep.APP -> AppStep(place, sharing, viewModel.sharing)
+                    AddStep.LINK ->
+                        LinkStep(
+                            place = place,
+                            state = state,
+                            isNext = sharing.next == AddStep.LINK,
+                            secondsLeft = viewModel::secondsLeft,
+                            onShow = { viewModel.mint(role) },
+                        )
                 }
             }
         } else {
@@ -114,21 +120,29 @@ internal fun AddTablet(
     }
 }
 
-/** The cards of a row are as tall as the tallest one. */
+/** Where a card stands: its number, its width, and the height of the tallest card beside it. */
+private class CardPlace(
+    val number: Int,
+    val width: Modifier,
+    val tallest: () -> Int,
+)
+
+/** The steps in their order, side by side where there is room. */
 @Composable
 private fun StepCards(
     layout: ManagerLayout,
     steps: List<AddStep>,
-    card: @Composable (step: AddStep, number: Int, modifier: Modifier) -> Unit,
+    card: @Composable (step: AddStep, place: CardPlace) -> Unit,
 ) {
     val perRow = layout.stepsInARow
     steps.chunked(perRow).forEachIndexed { index, row ->
+        var tallest by remember { mutableIntStateOf(0) }
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            modifier = Modifier.fillMaxWidth().onSizeChanged { tallest = it.height },
         ) {
-            row.forEachIndexed { place, step ->
-                card(step, index * perRow + place + 1, Modifier.weight(1f).fillMaxHeight())
+            row.forEachIndexed { column, step ->
+                card(step, CardPlace(index * perRow + column + 1, Modifier.weight(1f)) { tallest })
             }
             repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
         }
@@ -137,26 +151,26 @@ private fun StepCards(
 
 @Composable
 private fun StepCard(
-    number: Int,
+    place: CardPlace,
     title: String,
     isOn: Boolean,
-    modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier =
-            modifier
-                .background(if (isOn) GalaxyColors.raised else GalaxyColors.panel, CardShape)
-                .then(if (isOn) Modifier.border(2.dp, GalaxyColors.gold, CardShape) else Modifier)
+            place.width
+                .drawBehind { drawCard(isOn, place.tallest()) }
                 .padding(18.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            // Room for two lines, so the codes stand at the same height in every card.
+            modifier = Modifier.heightIn(min = 52.dp),
         ) {
             Text(
-                text = number.toString(),
+                text = place.number.toString(),
                 style = MaterialTheme.typography.titleMedium,
                 color = GalaxyColors.onGold,
                 textAlign = TextAlign.Center,
@@ -173,14 +187,24 @@ private fun StepCard(
     }
 }
 
+/** Every card is drawn as tall as the [tallest] one of its row, whatever stands in it. */
+private fun DrawScope.drawCard(
+    isOn: Boolean,
+    tallest: Int,
+) {
+    val card = Size(size.width, maxOf(size.height, tallest.toFloat()))
+    val corner = CornerRadius(26.dp.toPx())
+    drawRoundRect(if (isOn) GalaxyColors.raised else GalaxyColors.panel, size = card, cornerRadius = corner)
+    if (isOn) drawRoundRect(GalaxyColors.gold, size = card, cornerRadius = corner, style = Stroke(2.dp.toPx()))
+}
+
 @Composable
 private fun WifiStep(
-    number: Int,
+    place: CardPlace,
     state: SharingState,
     sharing: Sharing,
-    modifier: Modifier,
 ) {
-    StepCard(number, stringResource(R.string.step_wifi), isOn = false, modifier) {
+    StepCard(place, stringResource(R.string.step_wifi), isOn = false) {
         val wifi = state.wifi
         if (wifi == null || state.isTypingWifi) {
             WifiForm(wifi?.name ?: USUAL_WIFI, state.isBusy, onRemember = sharing::rememberWifi)
@@ -219,12 +243,13 @@ private fun WifiForm(
     )
     WifiField(
         words = stringResource(R.string.wifi_password),
+        hint = stringResource(R.string.wifi_password_none),
         value = password,
         onChange = { password = it },
         imeAction = ImeAction.Done,
         onDone = send,
     )
-    MainButton(stringResource(R.string.show_code), isBusy, onClick = send)
+    StepButton(stringResource(R.string.show_code), isNext = true, isBusy, onClick = send)
 }
 
 /** Nothing corrects what is typed here, and the adult sees it. */
@@ -234,12 +259,14 @@ private fun WifiField(
     value: String,
     onChange: (String) -> Unit,
     imeAction: ImeAction,
+    hint: String? = null,
     onDone: () -> Unit = {},
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(words) },
+        supportingText = hint?.let { { Text(it) } },
         singleLine = true,
         keyboardOptions =
             KeyboardOptions(
@@ -254,19 +281,25 @@ private fun WifiField(
 
 @Composable
 private fun AppStep(
-    number: Int,
+    place: CardPlace,
     state: SharingState,
     sharing: Sharing,
-    modifier: Modifier,
 ) {
     val app = state.app ?: return
     val link = state.link
-    StepCard(number, stringResource(R.string.step_app), isOn = link != null, modifier) {
+    StepCard(place, stringResource(R.string.step_app), isOn = link != null) {
         when {
             app.problem != null -> Sentence(app.problem, GalaxyColors.warning)
             link != null -> OpenLink(link, state.downloads, sharing)
             else -> {
-                EmptyCode(stringResource(R.string.app_share), state.isBusy, onClick = sharing::shareApp)
+                EmptyCode {
+                    StepButton(
+                        words = stringResource(R.string.app_share),
+                        isNext = state.next == AddStep.APP,
+                        isBusy = state.isBusy,
+                        onClick = sharing::shareApp,
+                    )
+                }
                 Hint(stringResource(R.string.step_app_why))
                 Hint(appFacts(app))
                 if (state.wasClosed) GoodNews(stringResource(R.string.app_closed))
@@ -296,7 +329,7 @@ private fun ColumnScope.OpenLink(
     if (downloads > 0) GoodNews(stringResource(R.string.app_downloads, downloads))
     Foot {
         Sentence(stringResource(R.string.app_closes_in, clockTime(left)), GalaxyColors.gold)
-        SmallButton(stringResource(R.string.app_stop), onClick = sharing::stopSharing)
+        SmallButton(stringResource(R.string.app_stop), OnCard, onClick = sharing::stopSharing)
     }
 }
 
@@ -308,15 +341,15 @@ private fun appFacts(app: SharedAppDto): String {
 
 @Composable
 private fun LinkStep(
-    number: Int,
+    place: CardPlace,
     state: TabletsUiState,
+    isNext: Boolean,
     secondsLeft: () -> Int,
     onShow: () -> Unit,
-    modifier: Modifier,
 ) {
     val minted = state.minted
     val left = if (minted == null) 0 else rememberSecondsLeft(minted, secondsLeft)
-    StepCard(number, stringResource(R.string.step_link), isOn = left > 0, modifier) {
+    StepCard(place, stringResource(R.string.step_link), isOn = left > 0) {
         if (minted != null && left > 0) {
             CodePicture(
                 pngBase64 = minted.qrPngBase64,
@@ -327,7 +360,9 @@ private fun LinkStep(
             GoodNews(stringResource(R.string.qr_waiting))
             Sentence(stringResource(R.string.qr_expires_in, clockTime(left)), GalaxyColors.gold)
         } else {
-            EmptyCode(stringResource(R.string.show_code), state.minting, onClick = onShow)
+            EmptyCode {
+                StepButton(stringResource(R.string.show_code), isNext, isBusy = state.minting, onClick = onShow)
+            }
             Hint(stringResource(R.string.step_link_why))
             if (minted != null) Sentence(stringResource(R.string.qr_expired_short), GalaxyColors.rose)
             state.mintError?.let { Sentence(mintErrorText(it), GalaxyColors.rose) }
@@ -337,11 +372,7 @@ private fun LinkStep(
 
 /** The place of a code that is not there yet, with the button that shows it. */
 @Composable
-private fun ColumnScope.EmptyCode(
-    words: String,
-    isBusy: Boolean,
-    onClick: () -> Unit,
-) {
+private fun ColumnScope.EmptyCode(button: @Composable () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
@@ -362,32 +393,37 @@ private fun ColumnScope.EmptyCode(
                     )
                 }.padding(12.dp),
     ) {
-        MainButton(words, isBusy, onClick)
+        button()
     }
 }
 
+/** The next step has the golden one. The others can be pressed too: some tablets need only one step. */
 @Composable
-private fun MainButton(
+private fun StepButton(
     words: String,
+    isNext: Boolean,
     isBusy: Boolean,
     onClick: () -> Unit,
 ) {
-    GoldButton(
-        onClick = onClick,
-        enabled = !isBusy,
-        minHeight = 54.dp,
-        textStyle = MaterialTheme.typography.titleMedium,
-    ) {
-        Text(text = words, textAlign = TextAlign.Center)
+    val style = MaterialTheme.typography.titleMedium
+    if (isNext) {
+        GoldButton(onClick, enabled = !isBusy, minHeight = 54.dp, textStyle = style) {
+            Text(text = words, textAlign = TextAlign.Center)
+        }
+    } else {
+        QuietButton(onClick, enabled = !isBusy, minHeight = 54.dp, border = OnCard, textStyle = style) {
+            Text(text = words, textAlign = TextAlign.Center)
+        }
     }
 }
 
 @Composable
 private fun SmallButton(
     words: String,
+    border: BorderStroke? = null,
     onClick: () -> Unit,
 ) {
-    QuietButton(onClick = onClick, textStyle = MaterialTheme.typography.titleSmall) { Text(words) }
+    QuietButton(onClick, border = border, textStyle = MaterialTheme.typography.titleSmall) { Text(words) }
 }
 
 /** What is said and what can be pressed under a code. */

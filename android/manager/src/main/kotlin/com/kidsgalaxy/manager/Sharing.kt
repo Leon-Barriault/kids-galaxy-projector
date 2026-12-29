@@ -45,6 +45,21 @@ data class SharingState(
 ) {
     val app: SharedAppDto? get() = role?.let { apps?.get(it) }
     val downloads: Int get() = app?.link?.downloads ?: 0
+
+    /** An older room cannot share an app, but it links a tablet that has one. */
+    val steps: List<AddStep> get() = if (app == null) listOf(AddStep.LINK) else AddStep.entries
+
+    /** The first step that does not show its code yet. */
+    val next: AddStep
+        get() {
+            val app = app
+            return when {
+                app == null -> AddStep.LINK
+                wifi == null || isTypingWifi -> AddStep.WIFI
+                app.problem == null && link == null -> AddStep.APP
+                else -> AddStep.LINK
+            }
+        }
 }
 
 /** What a new tablet gets from the room: the Wi-Fi, and its app over a link that closes by itself. */

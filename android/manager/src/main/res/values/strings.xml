@@ -164,7 +164,8 @@
     <string name="step_wifi_type">Type the Wi-Fi of the room once. This tablet then shows a code for it.</string>
     <string name="step_wifi_scan">Scan the code with the camera of the new tablet. If it says that there is no Internet, stay connected.</string>
     <string name="wifi_name">Wi-Fi name</string>
-    <string name="wifi_password">Wi-Fi password, if it has one</string>
+    <string name="wifi_password">Wi-Fi password</string>
+    <string name="wifi_password_none">Leave it empty if there is none.</string>
     <string name="wifi_code">QR code that joins the Wi-Fi</string>
     <string name="wifi_change">Change</string>
     <string name="step_app">Get the app</string>

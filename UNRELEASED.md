@@ -132,10 +132,10 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 - **A new tablet gets its app by QR code.** On the room computer and on the manager
   tablet, **Add a tablet** shows three steps side by side: join the Wi-Fi, get the app,
-  link it to the room. Each has its own code, and no cable or Internet is needed. A page
-  in the language of the phone gives the app and shows the next taps. An iPhone is told
-  that it needs Android. The Wi-Fi is typed once. The screen of the manager tablet stays
-  on while a code works.
+  link it to the room. Each has its own code, the golden button is always the next one, and
+  no cable or Internet is needed. A page in the language of the phone gives the app and
+  shows the next taps. An iPhone is told that it needs Android. The Wi-Fi is typed once.
+  The screen of the manager tablet stays on while a code works.
 - `bash scripts/build_tablets.sh --share` builds both apps without an ID card and puts
   them in `houston/apps`. The Windows room reads `%ProgramData%\KidsGalaxy\apps`. When a
   file is missing, the page says where to put it.

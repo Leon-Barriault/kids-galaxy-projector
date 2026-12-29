@@ -28,6 +28,10 @@ export class WifiStep {
     this.password = this.#field({ id: 'wifi-password', autocapitalize: 'none' });
   }
 
+  get isDone() {
+    return Boolean(this.known) && !this.typing;
+  }
+
   update({ wifi_name: name }, askedAt) {
     if (name === this.known || askedAt < this.savedAt) return false;
     this.known = name;

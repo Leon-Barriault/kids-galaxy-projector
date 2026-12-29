@@ -213,7 +213,8 @@ select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .square { align-self: center; width: min(18rem, 100%); aspect-ratio: 1; border-radius: 1.5rem; }
 img.square { padding: .9rem; background: #fff; image-rendering: pixelated; }
 .square.empty { display: grid; place-items: center; padding: 1rem; border: 2px dashed #8fa3d8; }
-.step .main { min-height: 3.25rem; font-size: 1.125rem; }
+.step .main, .step .later { min-height: 3.25rem; font-size: 1.125rem; font-weight: 800; }
+.step .later { box-shadow: inset 0 0 0 1.5px #8fa3d8; }
 .step .bad { overflow-wrap: anywhere; }
 .foot { margin-top: auto; padding-top: .3rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; overflow-wrap: anywhere; }
 .foot .countdown { font-size: 1.25rem; }

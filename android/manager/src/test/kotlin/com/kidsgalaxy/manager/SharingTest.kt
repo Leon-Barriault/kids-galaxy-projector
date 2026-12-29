@@ -1,5 +1,6 @@
 package com.kidsgalaxy.manager
 
+import com.kidsgalaxy.manager.data.SharedAppDto
 import com.kidsgalaxy.manager.data.WifiDto
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -47,7 +48,8 @@ class SharingTest {
         room.isOlder = true
         withNewTablet { sharing ->
             assertTrue(sharing.shown.hasLooked)
-            assertNull(sharing.shown.app)
+            assertEquals(listOf(AddStep.LINK), sharing.shown.steps)
+            assertEquals(AddStep.LINK, sharing.shown.next)
         }
     }
 
@@ -78,6 +80,25 @@ class SharingTest {
             sharing.open()
             advanceUntilIdle()
             assertEquals("Room 12", sharing.shown.wifi?.name)
+        }
+
+    @Test
+    fun `one step after the other is the next one`() =
+        withNewTablet { sharing ->
+            assertEquals(AddStep.WIFI, sharing.shown.next)
+            sharing.rememberWifi("KidsGalaxy", "")
+            advanceUntilIdle()
+            assertEquals(AddStep.APP, sharing.shown.next)
+            sharing.shareApp()
+            advanceUntilIdle()
+            assertEquals(AddStep.LINK, sharing.shown.next)
+
+            // An app that cannot be shared does not stop a tablet that has it.
+            room.apps += "manager" to SharedAppDto(problem = "The file is missing.")
+            sharing.choose("manager")
+            sharing.look()
+            assertEquals(AddStep.entries, sharing.shown.steps)
+            assertEquals(AddStep.LINK, sharing.shown.next)
         }
 
     @Test

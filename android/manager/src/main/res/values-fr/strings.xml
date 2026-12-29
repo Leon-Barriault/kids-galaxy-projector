@@ -164,7 +164,8 @@
     <string name="step_wifi_type">Tapez le Wi-Fi de la salle une seule fois. Cette tablette affiche ensuite un code.</string>
     <string name="step_wifi_scan">Scannez le code avec l’appareil photo de la nouvelle tablette. Si elle dit qu’il n’y a pas Internet, restez connecté.</string>
     <string name="wifi_name">Nom du Wi-Fi</string>
-    <string name="wifi_password">Mot de passe du Wi-Fi, s’il en a un</string>
+    <string name="wifi_password">Mot de passe du Wi-Fi</string>
+    <string name="wifi_password_none">Laissez vide s’il n’y en a pas.</string>
     <string name="wifi_code">Code QR qui connecte au Wi-Fi</string>
     <string name="wifi_change">Changer</string>
     <string name="step_app">Obtenir l’application</string>

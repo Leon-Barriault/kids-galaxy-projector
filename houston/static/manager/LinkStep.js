@@ -27,6 +27,10 @@ export class LinkStep {
     return this.square !== null;
   }
 
+  get isDone() {
+    return this.isOn;
+  }
+
   tick() {
     this.square?.tick();
     if (!this.square?.isOver) return false;
@@ -42,7 +46,8 @@ export class LinkStep {
     this.dropLinkCode?.(this.role());
   }
 
-  draw() {
+  /** @param {string} look of the button that shows the code */
+  draw(look) {
     const { words, square } = this;
     const why = h('p', {}, words.say('stepLinkWhy'));
     if (square) {
@@ -57,7 +62,7 @@ export class LinkStep {
       h(
         'div',
         { class: 'square empty' },
-        h('button', { type: 'button', class: 'main', onclick: () => this.#show() }, words.say('showCode')),
+        h('button', { type: 'button', class: look, onclick: () => this.#show() }, words.say('showCode')),
       ),
       why,
       this.expired && h('p', { class: 'bad', role: 'status' }, words.say('qrExpired')),

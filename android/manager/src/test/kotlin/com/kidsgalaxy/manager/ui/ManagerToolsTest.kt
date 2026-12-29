@@ -191,7 +191,7 @@ class ManagerToolsTest {
     fun `a new tablet gets the Wi-Fi, its app and a code that links it`() {
         tablet.open(ManagerTab.TABLETS)
         press("Add a tablet")
-        tablet.reach("Wi-Fi password, if it has one").performTextInput("planets for all")
+        tablet.reach("Wi-Fi password").performTextInput("planets for all")
         press("Show the code")
         assertEquals(WifiDto("KidsGalaxy", "planets for all"), room.wifi)
         composeRule.onNodeWithContentDescription("QR code that joins the Wi-Fi").assertIsDisplayed()
