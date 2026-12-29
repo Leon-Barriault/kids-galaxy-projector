@@ -147,6 +147,7 @@ class CompactKidLayoutTest {
                                 language = language,
                                 onConfigureGalaxy = {},
                                 onToggleLanguage = {},
+                                onNotLinked = {},
                                 viewModel = viewModel,
                             )
                         }

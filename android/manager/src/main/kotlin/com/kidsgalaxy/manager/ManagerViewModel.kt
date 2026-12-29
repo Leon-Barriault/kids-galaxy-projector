@@ -138,7 +138,12 @@ data class ManagerUiState(
 
     /** The wall shows the newest planets. The computer keeps more of them. */
     val olderPlanets: List<PlanetDto> get() = planets.filter { it.id !in idsOnWall }
+
+    /** The room does not know this tablet any more: it was removed, or its card is too old. */
+    val isRefused: Boolean get() = lookError == ManagerError.LoadFailed(NOT_LINKED)
 }
+
+private const val NOT_LINKED = 403
 
 class ManagerViewModel(
     private val api: ManagerApi,

@@ -6,6 +6,8 @@
     <string name="galaxy_checking">Checking…</string>
     <string name="galaxy_reachable">✓ Reachable</string>
     <string name="galaxy_unreachable_retry">⚠ Unreachable — tap to retry</string>
+    <string name="other_room">Another room, or a room that was installed again?</string>
+    <string name="other_room_scan">Scan the QR code of the room</string>
     <string name="or_enter_address">Or enter an address</string>
     <string name="invalid_galaxy_address">Invalid system address</string>
     <string name="galaxy_could_not_be_reached">System could not be reached</string>

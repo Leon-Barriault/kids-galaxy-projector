@@ -251,6 +251,18 @@ class DrawingViewModelTest {
         }
 
     @Test
+    fun `a tablet that the room refuses is not linked any more, and keeps its drawing`() =
+        runTest {
+            repository.outcome = Result.failure(UploadRejectedException(403))
+            drawOneStroke()
+            viewModel.sendPlanet("Lost")
+            advanceUntilIdle()
+
+            assertEquals(SendFailure.NotLinked, viewModel.uiState.value.error)
+            assertFalse(viewModel.uiState.value.drawing.isEmpty)
+        }
+
+    @Test
     fun `unknown status code still surfaces the number`() =
         runTest {
             repository.outcome = Result.failure(UploadRejectedException(418))

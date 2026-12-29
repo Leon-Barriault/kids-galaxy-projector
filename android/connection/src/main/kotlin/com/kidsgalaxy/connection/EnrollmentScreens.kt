@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -86,6 +87,8 @@ private sealed class EnrollUi {
 /**
  * Links this tablet to the room with the code on the manager tablet or on the computer.
  *
+ * [removed] is a tablet that the room refuses. A tablet that is linked and works has [onKeep]: it
+ * looks for the new code at once, and goes back to its room when nobody wants to replace the link.
  * [scanner] looks for the code. The tests use one that needs no camera.
  */
 @Composable
@@ -93,6 +96,7 @@ fun TabletEnrollmentFlow(
     expectedRole: String,
     wifiName: String = "KidsGalaxy",
     removed: Boolean = false,
+    onKeep: (() -> Unit)? = null,
     onLinked: () -> Unit,
     scanner: @Composable (onCancel: () -> Unit, onCode: (String) -> Unit) -> Unit = { onCancel, onCode ->
         QrScanPane(onCancel, onCode)
@@ -103,8 +107,15 @@ fun TabletEnrollmentFlow(
         (context as? ComponentActivity)?.keepScreenSecure(true)
         onDispose { (context as? ComponentActivity)?.keepScreenSecure(false) }
     }
-    var ui by remember { mutableStateOf<EnrollUi>(EnrollUi.Welcome) }
+    var ui by remember {
+        mutableStateOf<EnrollUi>(if (onKeep == null) EnrollUi.Welcome else context.lookForCode())
+    }
     var lastPayload by remember { mutableStateOf<QrPayload?>(null) }
+    val leave: () -> Unit = onKeep ?: { ui = EnrollUi.Welcome }
+    val keepButton: @Composable () -> Unit = {
+        if (onKeep != null) SecondaryButton(stringResource(R.string.cancel), onKeep)
+    }
+    if (onKeep != null) BackHandler(onBack = onKeep)
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             ui = if (granted) EnrollUi.Scan else EnrollUi.CameraSettings
@@ -135,7 +146,7 @@ fun TabletEnrollmentFlow(
                     PrimaryButton(
                         stringResource(if (removed && isKid) R.string.removed_relink_adult else R.string.scan_qr),
                     ) {
-                        ui = if (context.mayUseCamera()) EnrollUi.Scan else EnrollUi.CameraNeeded
+                        ui = context.lookForCode()
                     }
                 }
             EnrollUi.CameraNeeded ->
@@ -146,6 +157,7 @@ fun TabletEnrollmentFlow(
                     PrimaryButton(stringResource(R.string.camera_allow)) {
                         permission.launch(Manifest.permission.CAMERA)
                     }
+                    keepButton()
                 }
             EnrollUi.CameraSettings ->
                 LinkingCard(
@@ -159,17 +171,18 @@ fun TabletEnrollmentFlow(
                             },
                         )
                     }
+                    keepButton()
                 }
             EnrollUi.Scan ->
                 scanner(
-                    { ui = EnrollUi.Welcome },
+                    leave,
                     { raw ->
                         val payload = QrPayload.parse(raw)
                         if (payload == null) {
                             ui = EnrollUi.Message(titleRes = R.string.qr_unknown_title)
                         } else if (payload.role != expectedRole) {
                             ui = codeFor(payload.role)
-                        } else if (EnrollmentStore(context).isEnrolled()) {
+                        } else if (onKeep != null) {
                             ui = EnrollUi.ConfirmReplace(payload)
                         } else {
                             lastPayload = payload
@@ -186,7 +199,7 @@ fun TabletEnrollmentFlow(
                         lastPayload = state.payload
                         ui = EnrollUi.Linking
                     }
-                    SecondaryButton(stringResource(R.string.already_linked_keep)) { ui = EnrollUi.Welcome }
+                    SecondaryButton(stringResource(R.string.already_linked_keep), leave)
                 }
             EnrollUi.Linking -> {
                 LinkingCard(
@@ -245,6 +258,7 @@ fun TabletEnrollmentFlow(
                     if (state.secondaryRes != 0) {
                         SecondaryButton(stringResource(state.secondaryRes)) { ui = EnrollUi.Scan }
                     }
+                    keepButton()
                 }
         }
     }
@@ -252,6 +266,8 @@ fun TabletEnrollmentFlow(
 
 private fun Context.mayUseCamera(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+private fun Context.lookForCode(): EnrollUi = if (mayUseCamera()) EnrollUi.Scan else EnrollUi.CameraNeeded
 
 /** The code is a good one, but it belongs to the other kind of tablet. */
 private fun codeFor(role: String): EnrollUi.Message =

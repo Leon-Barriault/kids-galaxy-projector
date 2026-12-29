@@ -199,6 +199,7 @@ class DrawingViewModel(
                 when (cause.statusCode) {
                     429 -> SendFailure.RateLimited
                     400 -> SendFailure.InvalidPlanet
+                    403 -> SendFailure.NotLinked
                     in 500..599 -> SendFailure.Server
                     else -> SendFailure.Rejected(cause.statusCode)
                 }

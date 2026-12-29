@@ -6,6 +6,8 @@
     <string name="galaxy_checking">Vérification…</string>
     <string name="galaxy_reachable">✓ Accessible</string>
     <string name="galaxy_unreachable_retry">⚠ Inaccessible — touche pour réessayer</string>
+    <string name="other_room">Une autre salle, ou une salle réinstallée\u00A0?</string>
+    <string name="other_room_scan">Scanner le code QR de la salle</string>
     <string name="or_enter_address">Ou entrer une adresse</string>
     <string name="invalid_galaxy_address">Adresse de système invalide</string>
     <string name="galaxy_could_not_be_reached">Impossible de joindre le système</string>

@@ -42,6 +42,9 @@ private enum class GalaxyHealth {
  * [title] and [confirmAddressLabel] stay with each app so volunteer and child
  * copy can differ. Discovery, health probes, and manual-address checks are
  * identical and use the caller's OkHttp client so mTLS matches real traffic.
+ *
+ * A room accepts only its own tablets. [onLinkAgain] leads to the code of another
+ * room, and is null when this tablet needs no card.
  */
 @Composable
 fun GalaxyPickerDialog(
@@ -52,6 +55,7 @@ fun GalaxyPickerDialog(
     confirmAddressLabel: String,
     onSelect: (GalaxyTarget) -> Unit,
     onDismiss: () -> Unit,
+    onLinkAgain: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -167,6 +171,13 @@ fun GalaxyPickerDialog(
                         }
                     }
                     discoveryError?.let { Text(it) }
+                }
+
+                if (onLinkAgain != null) {
+                    Text(stringResource(R.string.other_room))
+                    OutlinedButton(onClick = onLinkAgain, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.other_room_scan))
+                    }
                 }
 
                 Text(stringResource(R.string.or_enter_address))
