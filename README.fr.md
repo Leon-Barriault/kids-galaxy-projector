@@ -4,6 +4,18 @@ Système complet et adapté aux enfants : ils dessinent une planète sur une ta
 
 **English** : [README.md](README.md)
 
+## Téléchargement
+
+### [⬇ KidsGalaxyServer-Setup.exe](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe)
+
+Tout ce qu’il faut à l’ordinateur de la salle, sur Windows 10 ou 11. Sans Docker, sans Ubuntu.
+
+- C’est la plus récente version de `main`, essayée sur Windows par GitHub. Son [empreinte](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe.sha256) est à côté.
+- Le fichier n’est pas signé. Quand Windows dit qu’il a protégé votre ordinateur, choisissez **Informations complémentaires**, puis **Exécuter quand même**.
+- [Une salle Windows sans Ubuntu](docs/user/fr/windows.md) donne toutes les étapes à la personne qui prépare la salle.
+
+## Par où commencer
+
 **Parents, personnel enseignant et personnel de la garderie, commencez ici.** Ces pages utilisent des étapes courtes et des mots simples. Les notes des programmeurs restent dans ce fichier et dans [DEVELOPMENT.md](DEVELOPMENT.md).
 
 - [Installer la salle](docs/user/fr/install.md)
@@ -38,7 +50,7 @@ Les chaînes françaises utilisent une espace insécable avant `:` `?` `!`. `mak
 
 ---
 
-## Obtenir le code (téléchargement)
+## Obtenir le code (pour les programmeurs)
 
 ### Option A — Cloner avec Git (recommandé)
 
@@ -218,7 +230,7 @@ INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 
 ### Installateur Windows natif
 
-Un PC de salle Windows peut faire tourner Kids Galaxy Houston sans Docker Desktop ni WSL2. Construisez ou téléchargez `KidsGalaxyServer-Setup.exe`, puis lancez-le en administrateur. [Une salle Windows sans Ubuntu](docs/user/fr/windows.md) donne toutes les étapes à la personne qui prépare la salle.
+Un PC de salle Windows peut faire tourner Kids Galaxy Houston sans Docker Desktop ni WSL2. [Téléchargez `KidsGalaxyServer-Setup.exe`](#téléchargement), ou construisez-le, puis lancez-le en administrateur. [Une salle Windows sans Ubuntu](docs/user/fr/windows.md) donne toutes les étapes à la personne qui prépare la salle.
 
 L’installateur place les fichiers du programme dans `C:\Program Files\Kids Galaxy\Houston\`. Les envois, l’état, les certificats et les journaux restent dans `%ProgramData%\KidsGalaxy\`. Un service Windows démarre Houston après un redémarrage. FastAPI écoute sur `127.0.0.1:8000`. Les tablettes passent par la porte mTLS au port 8443. La règle de pare-feu ouvre cette porte, et la découverte au port 5353, seulement pour le profil Privé. La désinstallation arrête les services et retire ces règles. Les données de la salle restent.
 
@@ -371,7 +383,7 @@ Chaque poussée et chaque pull request vers `main` lance les portes applicables�
 - **Docker** – l’image se construit, le contrôle de santé passe, Three.js fourni est servi
 - **Installateur Windows** – `KidsGalaxyServer-Setup.exe` se construit sur `windows-latest`, répond à `/health`, garde `/setup` en boucle locale, survit à une mise à jour et relance le service Houston
 - **Image publiée** : les poussées vers `main` publient `ghcr.io/leon-barriault/kids-galaxy-projector`, y compris `latest`. Les pull requests ne publient pas.
-- **Publication de l’installateur Windows** : une étiquette `vX.Y.Z` publie `KidsGalaxyServer-Setup.exe` et son empreinte SHA-256. Les pull requests ne publient pas.
+- **Téléchargement de l’installateur Windows** : une fusion dans `main` publie le `KidsGalaxyServer-Setup.exe` essayé et son empreinte SHA-256 à l’adresse du [téléchargement](#téléchargement). Une étiquette `vX.Y.Z` garde sa propre copie sur la page des versions. Les demandes de fusion ne publient rien.
 
 Une pipeline rouge bloque la fusion.
 

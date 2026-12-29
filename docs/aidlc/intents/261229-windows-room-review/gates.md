@@ -13,8 +13,9 @@ Times are America/Toronto.
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | `fix/setup-wizard-answers` | | | | |
-| B2 | `fix/windows-installer-gaps` | | | | |
+| B1 | #125, `fix/setup-wizard-answers` | 2026-12-29 | Approved: "merge #125 and 126 and make sure to produce a .exe installer" | 2026-12-29 17:35 | Home Wi-Fi only says which Wi-Fi the tablets use. Both keep their cards |
+| B2 | #126, `fix/windows-installer-gaps` | 2026-12-29 | Approved with B1 | 2026-12-29 17:35 | GitHub built and tested the installer from `main`, run 54. It is not signed. Not yet tried on the computer of a real room |
+| B3, after his look at the README | `fix/find-the-installer` | | | | At 17:54: "it's hard in the read me to find the installer .exe files". The release page had none: the last version is older than the installer |
 
 ## Release
 

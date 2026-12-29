@@ -52,6 +52,8 @@ French. The review below is what was missing for a room to use both without help
     open. Under the everyday account of a daycare, the tray and the shortcuts could stop
     with an error.
 17. While Houston was stopped, the shortcuts said to run setup again.
+18. Nobody could find the installer. The README names it deep in the text, and the release
+    page had no setup file: the last version is older than the installer.
 
 ## Users
 
@@ -67,6 +69,7 @@ The adult who prepares a room on a Windows computer without Ubuntu.
 
 - Bolt 1: the setup page and what its answers change (1 to 8)
 - Bolt 2: the installer, its window, its tray and the guide (9 to 17)
+- Bolt 3: a download link at the top of the README, and an installer behind it (18)
 
 ## Out of scope, and worth a decision later
 

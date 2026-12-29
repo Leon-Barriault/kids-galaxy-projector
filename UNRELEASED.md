@@ -136,6 +136,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- **One link for the Windows installer.** It is the first thing in the README, in both
+  languages, and needs no GitHub account. Every merge to `main` puts the newest installer
+  that passed its test behind it.
 - **A new tablet gets its app by QR code.** On the room computer and on the manager
   tablet, **Add a tablet** shows three steps side by side: join the Wi-Fi, get the app,
   link it to the room. Each has its own code, the golden button is always the next one, and

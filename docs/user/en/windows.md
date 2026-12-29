@@ -56,8 +56,8 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\kids-galaxy-portproxy.p
 
 <!-- step: win-file -->
 
-2. Get `KidsGalaxyServer-Setup.exe` from the release page of the project, or from a helper.
-   Get the file `KidsGalaxyServer-Setup.exe.sha256` too.
+2. Download [`KidsGalaxyServer-Setup.exe`](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe), or get it from a helper.
+   Get the file [`KidsGalaxyServer-Setup.exe.sha256`](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe.sha256) too.
    Open PowerShell in that folder and paste this line.
 
 ```powershell

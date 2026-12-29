@@ -8,8 +8,8 @@ Record the date, the PC name, and the setup checksum.
 
 ## Before the visit
 
-- [ ] `KidsGalaxyServer-Setup.exe` comes from the tagged release, or from a
-      known CI artifact.
+- [ ] `KidsGalaxyServer-Setup.exe` comes from the download link of the README, or
+      from a tagged release.
 - [ ] The SHA-256 matches `KidsGalaxyServer-Setup.exe.sha256`.
 - [ ] If SmartScreen warns, the checksum still matches before anyone runs
       the file.

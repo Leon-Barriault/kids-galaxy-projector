@@ -4,6 +4,18 @@ A complete, kid-friendly system where children draw a planet on an Android table
 
 **Français (Canada)** : [README.fr.md](README.fr.md)
 
+## Download
+
+### [⬇ KidsGalaxyServer-Setup.exe](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe)
+
+Everything the room computer needs, on Windows 10 or 11. No Docker, no Ubuntu.
+
+- This is the newest build of `main`, tested on Windows by GitHub. Its [checksum](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe.sha256) stands beside it.
+- The file is not signed. When Windows says that it protected your PC, choose **More info**, then **Run anyway**.
+- [A Windows room without Ubuntu](docs/user/en/windows.md) has every step, for the person who prepares the room.
+
+## Start here
+
 **Parents, teachers, and daycare staff start here.** These pages use short steps and plain words. Programmer notes stay in this file and in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 - [Install the room](docs/user/en/install.md)
@@ -25,7 +37,7 @@ The server side is platform-neutral, and the projector renderer is designed for 
 
 ---
 
-## Getting the code (download)
+## Getting the code (for programmers)
 
 ### Option A — Clone with Git (recommended)
 
@@ -206,7 +218,7 @@ INSECURE_DEV=1 uvicorn main:app --host 127.0.0.1 --port 8000
 
 ### Native Windows installer
 
-A Windows room PC can run Kids Galaxy Houston without Docker Desktop or WSL2. Build or download `KidsGalaxyServer-Setup.exe`, then run it as administrator. [A Windows room without Ubuntu](docs/user/en/windows.md) has every step, for the person who prepares the room.
+A Windows room PC can run Kids Galaxy Houston without Docker Desktop or WSL2. [Download `KidsGalaxyServer-Setup.exe`](#download), or build it, then run it as administrator. [A Windows room without Ubuntu](docs/user/en/windows.md) has every step, for the person who prepares the room.
 
 The installer places program files in `C:\Program Files\Kids Galaxy\Houston\`. Uploads, state, certificates, and logs stay in `%ProgramData%\KidsGalaxy\`. A Windows service starts Houston after reboot. FastAPI listens on `127.0.0.1:8000`. Tablets use the mTLS door on port 8443. The firewall rule opens that door, and discovery on port 5353, for the Private profile only. Uninstall stops the services and removes those rules. Room data stays.
 
@@ -356,7 +368,7 @@ Every push and pull request to `main` runs the applicable gates:
 - **Docker** – image builds, health check passes, vendored Three.js is served
 - **Windows installer** – `KidsGalaxyServer-Setup.exe` builds on `windows-latest`, answers `/health`, keeps `/setup` on loopback, survives an upgrade, and recovers the Houston service
 - **Published image**: pushes to `main` publish `ghcr.io/leon-barriault/kids-galaxy-projector`, including `latest`. Pull requests do not publish.
-- **Windows installer release**: a `vX.Y.Z` tag publishes `KidsGalaxyServer-Setup.exe` and its SHA-256 checksum. Pull requests do not publish.
+- **Windows installer download**: a merge to `main` publishes the tested `KidsGalaxyServer-Setup.exe` and its SHA-256 checksum at the address of the [download](#download). A `vX.Y.Z` tag keeps its own copy on the release page. Pull requests do not publish.
 
 A red pipeline blocks the merge.
 

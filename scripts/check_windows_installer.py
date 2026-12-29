@@ -40,6 +40,13 @@ ACL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-acl.ps1"
 OPEN_MANAGER = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-manager.ps1"
 WORKFLOW = ROOT / ".github" / "workflows" / "windows-installer.yml"
 RELEASE = ROOT / ".github" / "workflows" / "publish-windows-installer.yml"
+# The one address of the newest installer. The pages below send people there.
+ADDRESS = "windows-installer"
+DOWNLOAD = (
+    "https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/"
+    f"{ADDRESS}/KidsGalaxyServer-Setup.exe"
+)
+DOWNLOAD_PAGES = ("README.md", "README.fr.md", "docs/user/en/windows.md", "docs/user/fr/windows.md")
 
 
 def fail(message: str) -> None:
@@ -184,6 +191,27 @@ def check_inno_unicode() -> None:
         opener = read(ROOT / "scripts" / "windows" / f"kids-galaxy-houston-open-{page}.ps1")
         if "Wait-KidsGalaxyReady" not in opener:
             fail(f"the shortcut for the {page} page must say why it cannot open")
+
+
+def check_download_link(workflow: str) -> None:
+    """Whoever opens the project finds the installer at once, and gets a tested one."""
+    for page in DOWNLOAD_PAGES:
+        text = read(ROOT / page)
+        if DOWNLOAD not in text or f"{DOWNLOAD}.sha256" not in text:
+            fail(f"{page} must link to the installer and to its checksum")
+    for page in ("README.md", "README.fr.md"):
+        if DOWNLOAD not in "\n".join(read(ROOT / page).splitlines()[:15]):
+            fail(f"{page} must offer the installer at its top")
+
+    _, _, publish = workflow.partition("\n  publish:\n")
+    if f"ADDRESS: {ADDRESS}\n" not in publish:
+        fail("the installer of main must be published at the address in the README")
+    if "needs: installer\n" not in publish:
+        fail("only an installer that passed its test may be published")
+    if "github.event_name == 'push' && github.ref == 'refs/heads/main'" not in publish:
+        fail("only main may publish the installer")
+    if "contents: write" in workflow.partition("\n  publish:\n")[0]:
+        fail("the job that builds a pull request must not be able to publish")
 
 
 def main() -> None:
@@ -569,6 +597,8 @@ def main() -> None:
         fail("the release workflow must publish the checksum")
     if "contents: write" not in release:
         fail("the release workflow needs contents: write to attach assets")
+
+    check_download_link(workflow)
 
     print("Native Windows installer contract holds.")
 

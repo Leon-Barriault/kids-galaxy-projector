@@ -1,5 +1,7 @@
 # Build the native Windows Houston installer, smoke-test it, and keep the .exe.
 # Pull requests take this path. The long wall checks stay on their own night job.
+# After a merge to main, the installer that passed is published at a fixed address, which
+# the README links to. A tagged version gets its own copy in publish-windows-installer.yml.
 
 name: Windows installer
 
@@ -678,3 +680,52 @@ jobs:
             packaging/windows/output/KidsGalaxyServer-Setup.exe
             packaging/windows/output/KidsGalaxyServer-Setup.exe.sha256
           if-no-files-found: error
+
+  publish:
+    name: Publish the tested installer of main
+    needs: installer
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Take the installer that has just been tested
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: KidsGalaxyServer-Setup
+          path: installer
+
+      - name: Put it at its fixed address
+        working-directory: installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ADDRESS: windows-installer
+        run: |
+          set -euo pipefail
+          expected="$(cut -d ' ' -f 1 KidsGalaxyServer-Setup.exe.sha256 | tr -d '\r\n' | tr 'A-F' 'a-f')"
+          actual="$(sha256sum KidsGalaxyServer-Setup.exe | cut -d ' ' -f 1)"
+          if [ "${expected}" != "${actual}" ]; then
+            echo "The checksum does not belong to this setup file" >&2
+            exit 1
+          fi
+
+          title="Windows installer: the newest build of main"
+          cat > notes.md <<EOF
+          **KidsGalaxyServer-Setup.exe** installs a whole Kids Galaxy room on one Windows 10 or 11 computer.
+          GitHub built and tested it from commit ${GITHUB_SHA}. It is not signed.
+          [Every step](https://github.com/${GH_REPO}/blob/main/docs/user/en/windows.md)
+
+          **KidsGalaxyServer-Setup.exe** installe toute une salle Kids Galaxy sur un ordinateur Windows 10 ou 11.
+          GitHub l'a construit et essayé à partir du commit ${GITHUB_SHA}. Il n'est pas signé.
+          [Toutes les étapes](https://github.com/${GH_REPO}/blob/main/docs/user/fr/windows.md)
+          EOF
+
+          if gh release view "${ADDRESS}" > /dev/null 2>&1; then
+            gh api --method PATCH "repos/${GH_REPO}/git/refs/tags/${ADDRESS}" -f sha="${GITHUB_SHA}" -F force=true > /dev/null
+            gh release edit "${ADDRESS}" --prerelease --title "${title}" --notes-file notes.md
+          else
+            gh release create "${ADDRESS}" --prerelease --target "${GITHUB_SHA}" --title "${title}" --notes-file notes.md
+          fi
+          gh release upload "${ADDRESS}" KidsGalaxyServer-Setup.exe KidsGalaxyServer-Setup.exe.sha256 --clobber

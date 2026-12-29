@@ -8,8 +8,8 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 
 ## Avant la visite
 
-- [ ] `KidsGalaxyServer-Setup.exe` vient de la publication étiquetée, ou d’un
-      artefact CI connu.
+- [ ] `KidsGalaxyServer-Setup.exe` vient du lien de téléchargement du README, ou
+      d’une publication étiquetée.
 - [ ] L’empreinte SHA-256 correspond à `KidsGalaxyServer-Setup.exe.sha256`.
 - [ ] Si SmartScreen avertit, l’empreinte correspond encore avant d’ouvrir
       le fichier.
