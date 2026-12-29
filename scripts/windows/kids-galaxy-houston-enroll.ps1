@@ -3,7 +3,10 @@
 #Requires -Version 5.1
 
 [CmdletBinding(SupportsShouldProcess = $true)]
-param()
+param(
+    # Given when Windows starts this script again as administrator. It always shows a box.
+    [switch]$Show
+)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'kids-galaxy-houston-common.ps1')
@@ -14,7 +17,7 @@ if ($WhatIfPreference) {
     exit 0
 }
 
-if (-not (Request-KidsGalaxyAdministrator -ScriptPath $PSCommandPath)) {
+if (-not (Request-KidsGalaxyAdministrator -ScriptPath $PSCommandPath -Show)) {
     exit 0
 }
 
@@ -45,8 +48,10 @@ if ($LASTEXITCODE -ne 0 -or -not $code) {
     exit 1
 }
 
-$shown = ($code | Select-Object -Last 1).ToString().Trim()
-Show-KidsGalaxyMessage `
-    -English "The setup page is unlocked for 15 minutes.`nEnter this setup code on that page: $shown" `
-    -French "La page de préparation est ouverte pendant 15 minutes.`nTapez ce code de préparation sur cette page : $shown"
+# The page opens first. The box stays in front of it, so nobody has to remember the code.
 & (Join-Path $PSScriptRoot 'kids-galaxy-houston-open-setup.ps1')
+$shown = ($code | Select-Object -Last 1).ToString().Trim()
+$nbsp = [char]0x00A0
+Show-KidsGalaxyMessage `
+    -English "The setup page is unlocked for 15 minutes.`nEnter this setup code on that page:`n`n$shown" `
+    -French "La page de préparation est ouverte pendant 15 minutes.`nTapez ce code de préparation sur cette page${nbsp}:`n`n$shown"

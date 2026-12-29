@@ -7,6 +7,8 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>KidsGalaxySetupHost</AssemblyName>
     <RootNamespace>KidsGalaxySetupHost</RootNamespace>
+    <ApplicationIcon>..\kids-galaxy.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Deterministic>true</Deterministic>
   </PropertyGroup>

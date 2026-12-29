@@ -289,6 +289,8 @@ if (-not $iscc) {
     throw 'ISCC.exe was not found after installing Inno Setup.'
 }
 
+Copy-Item -LiteralPath (Join-Path $packaging 'kids-galaxy.ico') -Destination (Join-Path $hostDir 'kids-galaxy.ico') -Force
+
 $iss = Join-Path $packaging 'KidsGalaxyServer.iss'
 & $iscc "/O$OutputDir" $iss
 if ($LASTEXITCODE -ne 0) {

@@ -19,11 +19,12 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 - [ ] L’installateur s’exécute en administrateur.
 - [ ] Le PC n’a pas besoin de Git ni d’une autre installation OpenSSL.
 - [ ] Sur un Windows français, l’installation verrouille le dossier des certificats et ne s’arrête pas à icacls.
-- [ ] Une installation ratée n’affiche pas la page de succès.
+- [ ] Une installation ratée n’affiche pas la page de succès. Pendant qu’une autre galaxie tourne dans Ubuntu ou Docker, l’installation s’arrête et nomme le port 8000 ou 8443.
 - [ ] Relancer l’installation après une `ca.key` laissée en place termine l’installation.
 - [ ] Relancer l’installation après un dossier `certs` verrouillé termine l’installation.
 - [ ] Si WebView2 manque, l’assistant s’ouvre dans le navigateur par défaut, sans autre boîte.
-- [ ] Après l’installation, aucune fenêtre PowerShell vide ne reste ouverte. L’icône de la barre est présente.
+- [ ] Après l’installation, aucune fenêtre PowerShell vide ne reste ouverte. Une planète est à côté de l’horloge.
+- [ ] La page de préparation s’ouvre dans sa propre fenêtre, aussi pour une personne qui n’est pas administrateur. Les lettres sont nettes et la fenêtre tient dans l’écran.
 - [ ] `install.log` ne montre pas d’erreur de connexion pendant que Houston démarre.
 - [ ] Les fichiers du programme sont dans `C:\Program Files\Kids Galaxy\Houston\`.
 - [ ] Les données de la salle sont dans `%ProgramData%\KidsGalaxy\`.
@@ -40,9 +41,13 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 - [ ] Sur une salle neuve, Associer la tablette de gestion sur `/setup` ouvre les trois étapes. La page ne parle jamais d’Ubuntu ni de bash.
 - [ ] Après qu’une tablette de gestion est associée, le menu Démarrer et la barre ouvrent Jumeler une tablette, et Windows demande l’accord de l’administrateur.
 - [ ] Un navigateur d’ordinateur sur `https://<salle>:8443` voit que cette porte est seulement pour les tablettes associées.
+- [ ] La boîte avec le code de préparation reste devant la page jusqu’à ce qu’on la ferme.
 - [ ] Les raccourcis du menu Démarrer ouvrent l’assistant, le mur et la page de gestion.
+- [ ] Avec le projecteur branché et Étendre choisi, le mur s’ouvre sur le projecteur, en plein écran. Le lien de la fenêtre de préparation fait pareil.
+- [ ] Pendant que le réseau est public, le lien de la fenêtre de préparation ouvre les paramètres réseau de Windows.
 - [ ] Les messages français des raccourcis gardent leurs accents, comme prêt.
-- [ ] La barre ouvre ces pages et peut démarrer et arrêter Houston.
+- [ ] La barre ouvre ces pages et peut démarrer et arrêter Houston. Elle dit quand Houston est prêt et quand il est arrêté, et la planète devient grise.
+- [ ] État du service et journaux montre une boîte qui attend une réponse.
 - [ ] Arrêter Houston laisse le mur se reconnecter au prochain démarrage.
 - [ ] Après un redémarrage, Houston démarre et le mur peut s’ouvrir.
 
@@ -53,7 +58,7 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 - [ ] Avec les deux fichiers d’application dans `%ProgramData%\KidsGalaxy\apps`, Ajouter une tablette sur la page de gestion affiche trois codes. Un téléphone Android se connecte au Wi-Fi, reçoit l’application enfant et est associé, sans câble.
 - [ ] Après Arrêter le partage, le même lien sur le téléphone montre qu’il est fermé.
 - [ ] Après Retirer dans les outils de gestion, le prochain lancement sur cette tablette enfant affiche Cette tablette n’est plus associée. Un code de Réassocier la ramène, aussi sur une tablette verrouillée.
-- [ ] Une deuxième installation garde les planètes et les cartes de la salle.
+- [ ] Une deuxième installation garde les planètes et les cartes de la salle. Une seule planète est à côté de l’horloge ensuite.
 - [ ] La désinstallation retire les services et les règles du pare-feu Privé.
 - [ ] La désinstallation laisse `%ProgramData%\KidsGalaxy\` en place.
 

@@ -145,6 +145,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - `bash scripts/build_tablets.sh --share` builds both apps without an ID card and puts
   them in `houston/apps`. The Windows room reads `%ProgramData%\KidsGalaxy\apps`. When a
   file is missing, the page says where to put it.
+- **A guide for a Windows room without Ubuntu**, in
+  [English](docs/user/en/windows.md) and in [French](docs/user/fr/windows.md): install,
+  each day, update, safety copy and removal.
 - **Daily Windows controls for Houston (Phase 4).** Start Menu shortcuts and a
   tray icon open the wizard, the wall, and the manager page, and they start or
   stop Houston without leaving a stale projector stream. An optional WebView2
@@ -258,6 +261,22 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   announced on the network, and no longer names `galaxy.local`, which answers nowhere.
 - Two rooms with the same name on one network can both be found. So can a room with a long
   name with accents.
+- **The setup window of Windows opens.** It kept its files in Program Files, where a
+  person may not write, so the browser opened instead. Now it is sharp on an enlarged
+  screen and fits a small one. From there the wall opens on the projector, and the
+  settings of the network open in Windows. The wall also goes to the projector from the
+  Start menu and from the tray.
+- **The Windows room says what happens.** The tray tells when Houston is ready and when it
+  is stopped, with a planet that turns grey. **Service status and logs** is a box that
+  waits, instead of a window that closed at once. Start and Stop say when something went
+  wrong. The setup code stays in front of the page that asks for it. All of it also works
+  under an everyday Windows account that did not install the room.
+- **Setup never takes another galaxy for its own.** While a room in Ubuntu or Docker holds
+  port 8000 or 8443 on the same computer, setup stops and names the port and the program.
+  A failed setup shows its reason, and not only the name of a log.
+- Setup removes every program file of the version before, and an uninstall leaves only the
+  room data. When the old Houston does not stop, setup changes nothing and says so. After
+  an update there is one planet beside the clock, and no longer two.
 - **A tablet that was removed finds its way back.** It says "This tablet is no longer
   linked" at its start or at the next planet, and one QR code links it again. Before, a
   child read that the planet was wrong, and an adult that the server did not answer. The

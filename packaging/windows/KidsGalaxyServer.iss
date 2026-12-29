@@ -3,7 +3,7 @@
 ; Room data: %ProgramData%\KidsGalaxy\
 
 #define MyAppName "Kids Galaxy Houston"
-#define MyAppVersion "0.3.4"
+#define MyAppVersion "0.3.5"
 #define MyAppPublisher "Kids Galaxy"
 #define MyAppExeName "KidsGalaxyServer-Setup.exe"
 
@@ -18,12 +18,18 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+; Windows 10 1903 is the first with the .NET that the small windows need.
+MinVersion=10.0.18362
 OutputDir=output
 OutputBaseFilename=KidsGalaxyServer-Setup
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#MyAppName}
+UninstallDisplayIcon={app}\host\kids-galaxy.ico
+SetupIconFile=kids-galaxy.ico
+; The files of the old version are gone at that moment. A second run repairs, half a one does not.
+AllowCancelDuringInstall=no
 CloseApplications=no
 UsePreviousAppDir=yes
 DirExistsWarning=no
@@ -57,24 +63,50 @@ english.FinishedHint=Houston is ready. The setup page answers only on this compu
 french.FinishedHint=Houston est prêt. La page d'installation répond seulement sur cet ordinateur.
 english.SetupCouldNotStart=Kids Galaxy Houston setup could not start.
 french.SetupCouldNotStart=L'installation de Kids Galaxy Houston n'a pas pu démarrer.
+english.CouldNotStop=The old Kids Galaxy Houston could not be stopped, so nothing was changed. Restart this computer, then run setup again.
+french.CouldNotStop=L'ancien Kids Galaxy Houston n'a pas pu être arrêté, donc rien n'a changé. Redémarrez cet ordinateur, puis relancez l'installation.
 english.SetupFailed=Kids Galaxy Houston setup failed. See ProgramData\KidsGalaxy\logs\install.log.
 french.SetupFailed=L'installation de Kids Galaxy Houston a échoué. Consultez ProgramData\KidsGalaxy\logs\install.log.
 
 [Files]
+; Setup stops the old Houston with its own script: an older one may not know every window.
+Source: "stage\scripts\kids-galaxy-houston-common.ps1"; Flags: dontcopy
+Source: "stage\scripts\kids-galaxy-houston-stop.ps1"; Flags: dontcopy
 Source: "stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; Room data is in ProgramData and is never touched here. These folders hold only the program:
+; without this, an upgrade mixes the libraries of two versions, and an uninstall leaves files.
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\houston"
+Type: filesandordirs; Name: "{app}\nginx"
+Type: filesandordirs; Name: "{app}\openssl"
+Type: filesandordirs; Name: "{app}\scripts"
+Type: filesandordirs; Name: "{app}\host"
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\houston"
+Type: filesandordirs; Name: "{app}\nginx"
+Type: filesandordirs; Name: "{app}\openssl"
+Type: filesandordirs; Name: "{app}\service"
+Type: filesandordirs; Name: "{app}\scripts"
+Type: filesandordirs; Name: "{app}\host"
+Type: dirifempty; Name: "{app}"
+Type: dirifempty; Name: "{autopf}\Kids Galaxy"
+
 [Icons]
-Name: "{group}\{cm:OpenSetup}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; WorkingDir: "{app}"
-Name: "{group}\{cm:LinkTablet}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-enroll.ps1"""; WorkingDir: "{app}"
-Name: "{group}\{cm:OpenWall}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-wall.ps1"""; WorkingDir: "{app}"
-Name: "{group}\{cm:OpenManager}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-manager.ps1"""; WorkingDir: "{app}"
-Name: "{group}\{cm:StartHouston}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-start.ps1"""; WorkingDir: "{app}"
-Name: "{group}\{cm:StopHouston}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-stop.ps1"""; WorkingDir: "{app}"
-Name: "{group}\{cm:ServiceStatus}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-status.ps1"""; WorkingDir: "{app}"
-Name: "{commonstartup}\Kids Galaxy Houston"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-STA -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; WorkingDir: "{app}"
+Name: "{group}\{cm:OpenSetup}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
+Name: "{group}\{cm:LinkTablet}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-enroll.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
+Name: "{group}\{cm:OpenWall}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-open-wall.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
+Name: "{group}\{cm:OpenManager}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-open-manager.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
+Name: "{group}\{cm:StartHouston}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-start.ps1"" -Show"; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
+Name: "{group}\{cm:StopHouston}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-stop.ps1"" -Show"; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
+Name: "{group}\{cm:ServiceStatus}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-status.ps1"" -Show"; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
+Name: "{commonstartup}\Kids Galaxy Houston"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-STA -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
 
 [Run]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; Description: "{cm:LaunchSetup}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; Description: "{cm:LaunchSetup}"; Flags: postinstall nowait skipifsilent
 Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-STA -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; Description: "{cm:StartTray}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
@@ -87,25 +119,12 @@ var
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
-  StopScript: String;
-  HiddenHost: String;
 begin
   Result := '';
-  StopScript := ExpandConstant('{autopf}\Kids Galaxy\Houston\scripts\kids-galaxy-houston-stop.ps1');
-  HiddenHost := ExpandConstant('{autopf}\Kids Galaxy\Houston\host\KidsGalaxyHidden.exe');
-  if FileExists(HiddenHost) and FileExists(StopScript) then
-  begin
-    Exec(HiddenHost, '-Wait -NonInteractive -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  end
-  else if FileExists(StopScript) then
-  begin
-    Exec('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  end
-  else
-  begin
-    Exec('sc.exe', 'stop KidsGalaxyGateway', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Exec('sc.exe', 'stop KidsGalaxyHouston', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  end;
+  ExtractTemporaryFile('kids-galaxy-houston-common.ps1');
+  ExtractTemporaryFile('kids-galaxy-houston-stop.ps1');
+  if not Exec('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\kids-galaxy-houston-stop.ps1') + '" -CloseWindows', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+    Result := ExpandConstant('{cm:CouldNotStop}');
 end;
 
 procedure SaveKidsGalaxyLanguage;
@@ -117,6 +136,20 @@ begin
   ForceDirectories(ConfigDir);
   LanguageFile := ConfigDir + '\ui-language.txt';
   SaveStringToFile(LanguageFile, ActiveLanguage, False);
+end;
+
+{ The setup script writes one sentence about what went wrong, in the language of this setup. }
+function WhatWentWrong: String;
+var
+  Lines: TArrayOfString;
+  I: Integer;
+begin
+  Result := '';
+  if LoadStringsFromFile(ExpandConstant('{commonappdata}\KidsGalaxy\logs\setup-problem.txt'), Lines) then
+    for I := 0 to GetArrayLength(Lines) - 1 do
+      Result := Result + Lines[I] + #13#10;
+  if Result <> '' then
+    Result := Result + #13#10;
 end;
 
 procedure FailPostInstall(const Msg: String);
@@ -142,7 +175,7 @@ begin
       Exit;
     end;
     if ResultCode <> 0 then
-      FailPostInstall(ExpandConstant('{cm:SetupFailed}'));
+      FailPostInstall(WhatWentWrong + ExpandConstant('{cm:SetupFailed}'));
   end;
 end;
 

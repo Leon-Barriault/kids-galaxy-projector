@@ -320,14 +320,14 @@ jobs:
           if ($installedAcl -match "'NT AUTHORITY|`"NT AUTHORITY|'BUILTIN\\|`"BUILTIN\\") {
             throw 'Installed ACL script still grants English account names'
           }
-          $setupScript = Join-Path $program 'scripts\kids-galaxy-houston-open-setup.ps1'
+          $setupScript = Join-Path $program 'scripts\kids-galaxy-houston-common.ps1'
           $setupBytes = [System.IO.File]::ReadAllBytes($setupScript)
           if ($setupBytes.Length -lt 3 -or $setupBytes[0] -ne 0xEF -or $setupBytes[1] -ne 0xBB -or $setupBytes[2] -ne 0xBF) {
-            throw 'Installed wizard launcher has no UTF-8 BOM'
+            throw 'The installed scripts have no UTF-8 BOM'
           }
           $setupText = [System.IO.File]::ReadAllText($setupScript, [System.Text.UTF8Encoding]::new($true))
           if ($setupText -notmatch "Houston n'est pas prêt sur cet ordinateur") {
-            throw 'Installed wizard launcher lost the French ready string'
+            throw 'The installed scripts lost the French ready string'
           }
           $appsSids = Get-KidsGalaxyPathSids -Path (Join-Path $data 'apps')
           if ($appsSids -contains 'S-1-1-0' -or $appsSids -contains 'S-1-5-32-545') {
@@ -344,29 +344,108 @@ jobs:
             throw "The tablet door answered a plain request with $rest"
           }
 
+          # A name with an accent, saved as the setup page does it, comes back whole.
+          $room = 'Salle des ' + [char]0x00C9 + 'toiles'
+          $answers = @{ language = 'en'; system_name = $room; timezone = 'America/Halifax'; calm_sky = $true; network_mode = 'room_mtls'; step = 'network'; finished = $false }
+          Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/setup/wizard' -ContentType 'application/json; charset=utf-8' `
+            -Headers @{ 'Sec-Fetch-Site' = 'same-origin' } -Body ($answers | ConvertTo-Json) | Out-Null
+          $status = Join-Path $program 'scripts\kids-galaxy-houston-status.ps1'
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $told = (& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; & '$status'") -join "`n"
+          foreach ($line in @('Houston: running', 'Tablet door: running', "Name of the room: $room")) {
+            if (-not $told.Contains($line)) {
+              throw "The status does not say '$line': $told"
+            }
+          }
+
+          # The everyday account of a daycare: no administrator, and not the one that installed.
+          $secret = ConvertTo-SecureString ([guid]::NewGuid().ToString() + 'aA1!') -AsPlainText -Force
+          New-LocalUser -Name 'kg-everyday' -Password $secret | Out-Null
+          Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'kg-everyday'
+          $everyday = [pscredential]::new('kg-everyday', $secret)
+          $seenFile = Join-Path $env:PUBLIC 'kg-everyday.txt'
+          # It has a temporary folder of its own, as after a real sign-in.
+          $ask = "`$env:TEMP = `$env:TMP = '$env:PUBLIC'; try { & '$status' *> '$seenFile' } catch { `$_ | Out-String | Add-Content -LiteralPath '$seenFile' }"
+          Start-Process -FilePath 'powershell.exe' -Credential $everyday -WorkingDirectory $env:PUBLIC -Wait `
+            -ArgumentList "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command `"$ask`""
+          $seen = "$(Get-Content -LiteralPath $seenFile -Raw)"
+          if (-not $seen.Contains('Houston: running')) {
+            throw "The everyday account of the room cannot read the status: '$seen'"
+          }
+
+          # The setup window: it shows the page, and keeps no files in Program Files.
+          Add-Type -Path (Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\setup-host\RoomLink.cs') -IgnoreWarnings -WarningAction SilentlyContinue
+          $links = [System.AppDomain]::CurrentDomain.GetAssemblies() | ForEach-Object { $_.GetType('KidsGalaxySetupHost.RoomLinks') } | Where-Object { $_ }
+          foreach ($pair in @(
+              @('http://127.0.0.1:8000/setup', 'SetupPage'),
+              @('http://127.0.0.1:8000/', 'Wall'),
+              @('http://127.0.0.1:8000/manager', 'ManagerPage'),
+              @('ms-settings:network-status', 'NetworkSettings'),
+              @('ms-settings:privacy', 'Refused'),
+              @('https://example.com/setup', 'Refused'),
+              @('http://127.0.0.1:9000/setup', 'Refused')
+            )) {
+            $opens = [string]$links.GetMethod('Of').Invoke($null, @([string]$pair[0]))
+            if ($opens -ne $pair[1]) {
+              throw "The setup window takes $($pair[0]) for $opens"
+            }
+          }
+          $setupWindow = Join-Path $program 'host\KidsGalaxySetupHost.exe'
+          if (Test-KidsGalaxyWebView2) {
+            $window = Start-Process -FilePath $setupWindow -PassThru
+            $title = ''
+            for ($i = 0; $i -lt 60 -and $title -notmatch 'Set up this Kids Galaxy room'; $i++) {
+              Start-Sleep -Seconds 1
+              $window.Refresh()
+              $title = if ($window.HasExited) { 'closed' } else { [string]$window.MainWindowTitle }
+            }
+            if ($title -notmatch 'Set up this Kids Galaxy room') {
+              throw "The setup window does not show the wizard: '$title'"
+            }
+            if (-not (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'KidsGalaxySetup'))) {
+              throw 'The setup window keeps its files somewhere else'
+            }
+            if (Test-Path -LiteralPath "$setupWindow.WebView2") {
+              throw 'The setup window keeps files in Program Files, where nobody may write'
+            }
+            $second = Start-Process -FilePath $setupWindow -PassThru
+            if (-not $second.WaitForExit(15000)) {
+              throw 'A second start opens a second setup window'
+            }
+            if ($window.HasExited) {
+              throw 'The setup window closed itself'
+            }
+            Write-Output "The setup window shows: $title"
+          }
+          else {
+            Write-Output '::notice title=Setup window not opened::This runner has no WebView2 runtime.'
+          }
+
+          # Two starts, one icon. Setup closes it, and the window, before it replaces files.
+          $trayScript = Join-Path $program 'scripts\kids-galaxy-houston-tray.ps1'
+          function Get-KidsGalaxyTrayProcess {
+            return @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
+                Where-Object { $_.CommandLine -and $_.CommandLine -like '*kids-galaxy-houston-tray.ps1*' })
+          }
+          foreach ($start in 1..2) {
+            Start-Process -FilePath $hidden -ArgumentList @('-STA', '-File', "`"$trayScript`"")
+            Start-Sleep -Seconds 8
+          }
+          $trays = Get-KidsGalaxyTrayProcess
+          if ($trays.Count -ne 1) {
+            throw "Two starts of the tray leave $($trays.Count) of them"
+          }
+
+          $leftOver = @(
+            (Join-Path $program 'houston\app\left-over.py'),
+            (Join-Path $program 'python\Lib\site-packages\left-over.txt')
+          )
+          $leftOver | ForEach-Object { Set-Content -LiteralPath $_ -Value 'from an older version' -Encoding ascii }
+
           $marker = Join-Path $data 'uploads\keep-after-upgrade.txt'
           Set-Content -LiteralPath $marker -Value 'keep-after-upgrade' -Encoding ascii
           $caCert = Join-Path $data 'certs\ca.crt'
           $certHash = (Get-FileHash -LiteralPath $caCert -Algorithm SHA256).Hash
-
-          $upgradeLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-upgrade.log'
-          Invoke-KidsGalaxySetup -Setup $setup -Log $upgradeLog
-          Wait-KidsGalaxyHealth
-          Assert-KidsGalaxyPrivateFirewall
-          if (-not (Test-Path -LiteralPath $marker)) {
-            throw 'Upgrade removed room data that should stay'
-          }
-          if (-not (Test-Path -LiteralPath $caCert)) {
-            throw 'Upgrade removed the room card'
-          }
-          $caSids = Get-KidsGalaxyPathSids -Path $caCert
-          if (-not ($caSids -contains 'S-1-5-18' -and $caSids -contains 'S-1-5-32-544')) {
-            throw "Room card ACL is empty after upgrade: $($caSids -join ', ')"
-          }
-          $certHashAfter = (Get-FileHash -LiteralPath $caCert -Algorithm SHA256).Hash
-          if ($certHashAfter -ne $certHash) {
-            throw 'Upgrade replaced the room card'
-          }
 
           $stop = Join-Path $program 'scripts\kids-galaxy-houston-stop.ps1'
           $start = Join-Path $program 'scripts\kids-galaxy-houston-start.ps1'
@@ -385,11 +464,51 @@ jobs:
             throw 'Houston still answered after stop'
           }
 
+          # The safety copy of the guide, put back as on a new computer: only the files, no locks.
+          $safetyCopy = Join-Path $env:RUNNER_TEMP 'KidsGalaxy'
+          Copy-Item -LiteralPath $data -Destination $safetyCopy -Recurse
+          Remove-Item -LiteralPath $data -Recurse -Force
+          Copy-Item -LiteralPath $safetyCopy -Destination $data -Recurse
+          Remove-Item -LiteralPath $safetyCopy -Recurse -Force
+
           & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $start
           if ($LASTEXITCODE -ne 0) {
             throw "Start script failed with exit code $LASTEXITCODE"
           }
           Wait-KidsGalaxyHealth
+
+          $upgradeLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-upgrade.log'
+          Invoke-KidsGalaxySetup -Setup $setup -Log $upgradeLog
+          Wait-KidsGalaxyHealth
+          Assert-KidsGalaxyPrivateFirewall
+          if (-not (Test-Path -LiteralPath $marker)) {
+            throw 'Upgrade removed room data that should stay'
+          }
+          foreach ($path in $leftOver) {
+            if (Test-Path -LiteralPath $path) {
+              throw "Upgrade kept a file of the old version: $path"
+            }
+          }
+          if (Get-KidsGalaxyTrayProcess) {
+            throw 'Setup left the tray of the old version open'
+          }
+          if (Get-Process -Name 'KidsGalaxySetupHost' -ErrorAction SilentlyContinue) {
+            throw 'Setup left the setup window of the old version open'
+          }
+          if (-not (Test-Path -LiteralPath $caCert)) {
+            throw 'Upgrade removed the room card'
+          }
+          if ((Get-KidsGalaxyPathSids -Path $secretDir) -contains 'S-1-5-32-545') {
+            throw 'Everybody on this computer can read the certificates of a room that came from a copy'
+          }
+          $caSids = Get-KidsGalaxyPathSids -Path $caCert
+          if (-not ($caSids -contains 'S-1-5-18' -and $caSids -contains 'S-1-5-32-544')) {
+            throw "Room card ACL is empty after upgrade: $($caSids -join ', ')"
+          }
+          $certHashAfter = (Get-FileHash -LiteralPath $caCert -Algorithm SHA256).Hash
+          if ($certHashAfter -ne $certHash) {
+            throw 'Upgrade replaced the room card'
+          }
 
           $houston = Get-CimInstance Win32_Service -Filter "Name = 'KidsGalaxyHouston'"
           if (-not $houston.ProcessId) {
@@ -431,6 +550,13 @@ jobs:
           }
           if ((Test-Path -LiteralPath $failedLog) -and (Select-String -LiteralPath $failedLog -Pattern 'Kids Galaxy Houston is installed|Kids Galaxy Houston est installé' -Quiet)) {
             throw 'A failed install still wrote the success page text'
+          }
+          $problem = Get-Content -LiteralPath (Join-Path $data 'logs\setup-problem.txt') -Raw
+          if ($problem -notmatch 'Port 8000 of this computer is already used by pwsh') {
+            throw "A failed install does not say which program is in the way: $problem"
+          }
+          if (-not (Select-String -LiteralPath $failedLog -Pattern 'already used by pwsh' -Quiet)) {
+            throw 'Setup does not show the reason of its failure'
           }
 
           foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
@@ -530,6 +656,14 @@ jobs:
           }
           if (-not (Test-Path -LiteralPath $uninstallMarker)) {
             throw 'Uninstall removed room data that should stay'
+          }
+          # The uninstaller removes itself a moment after it has ended.
+          for ($i = 0; $i -lt 20 -and (Test-Path -LiteralPath $program); $i++) {
+            Start-Sleep -Seconds 1
+          }
+          if (Test-Path -LiteralPath $program) {
+            Get-ChildItem -LiteralPath $program -Recurse -Force | Select-Object -First 20 | ForEach-Object { Write-Output $_.FullName }
+            throw 'Uninstall left files of the program behind'
           }
           if (-not (Test-Path -LiteralPath (Join-Path $data 'certs\ca.crt'))) {
             throw 'Uninstall removed the room card'

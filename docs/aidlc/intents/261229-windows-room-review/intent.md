@@ -48,6 +48,10 @@ French. The review below is what was missing for a room to use both without help
 14. An upgrade left the files of the old version, and an uninstall left files behind.
     After an upgrade the tray showed two icons.
 15. No guide told how to install a Windows room. Only the README did.
+16. The language of the room is in a folder that only the person who installed it may
+    open. Under the everyday account of a daycare, the tray and the shortcuts could stop
+    with an error.
+17. While Houston was stopped, the shortcuts said to run setup again.
 
 ## Users
 
@@ -62,13 +66,14 @@ The adult who prepares a room on a Windows computer without Ubuntu.
 ## In scope
 
 - Bolt 1: the setup page and what its answers change (1 to 8)
-- Bolt 2: the installer, its window, its tray and the guide (9 to 15)
+- Bolt 2: the installer, its window, its tray and the guide (9 to 17)
 
 ## Out of scope, and worth a decision later
 
 - The two tablet apps are not published anywhere, so a room without Ubuntu needs a
   helper who builds them once.
-- A safety copy (backup and restore) for a Windows room without Ubuntu.
+- A button for the safety copy of a Windows room. The new guide tells how to copy the
+  folder by hand, and GitHub tests that setup accepts such a copy.
 - Opening the wall by itself when Windows starts.
 - Moving a room from Ubuntu to the Windows installer without linking its tablets again.
 - Running the two services as a smaller account than SYSTEM.
@@ -97,9 +102,17 @@ Home Wi-Fi was described as a room without tablet cards. That was never built, a
 is not needed any more: since the cards come by QR code, a home gets the same
 protection without any work. The two choices now only say which Wi-Fi the tablets use.
 
+The setup window opens four things and refuses the rest: the page itself, the wall, the
+manager page, and the network settings of Windows. Setup stops when another program holds
+the port of the room, and checks that the server that answers is its own.
+
 ### Architecture and code quality
 
 `RoomIdentity` is the one place that knows the name and the time zone of the room. The
 announcement, `/api/galaxy` and the calendar ask it each time, so nothing has to be
 restarted. Slow questions to Windows are remembered, and asked again sooner while
 something is wrong.
+
+`Get-KidsGalaxyRoomState` is the one place that knows whether the room runs. The tray,
+the status box and the start and stop entries ask it. `RoomLinks` is the one list of what
+the setup window may open, and GitHub runs it as it is.

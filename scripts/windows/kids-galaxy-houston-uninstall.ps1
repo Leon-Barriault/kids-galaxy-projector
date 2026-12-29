@@ -21,6 +21,9 @@ if ($WhatIfPreference) {
     exit 0
 }
 
+# Their files go away, and the tray would try to start what is not there any more.
+Close-KidsGalaxyWindows
+
 $serviceDir = Join-Path $ProgramRoot 'service'
 $gatewaySvc = Join-Path $serviceDir 'KidsGalaxyGateway.exe'
 $houstonSvc = Join-Path $serviceDir 'KidsGalaxyHouston.exe'
@@ -48,11 +51,6 @@ foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
 
 $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
 & $firewall -Remove
-
-Get-Process -Name 'KidsGalaxySetupHost', 'KidsGalaxyHidden' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -and $_.CommandLine -like '*kids-galaxy-houston-tray.ps1*' } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 Write-Output 'The Houston services and Private firewall rules are gone.'
 Write-Output 'Room data is still in ProgramData\KidsGalaxy.'

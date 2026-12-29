@@ -129,6 +129,9 @@ foreach ($folder in @($DataRoot, $logDir)) {
 }
 
 $installLog = Join-Path $logDir 'install.log'
+# Setup shows this sentence when it stops. The log keeps everything else.
+$problemFile = Join-Path $logDir 'setup-problem.txt'
+Remove-Item -LiteralPath $problemFile -Force -ErrorAction SilentlyContinue
 Start-Transcript -LiteralPath $installLog -Force | Out-Null
 try {
     $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'
@@ -156,7 +159,9 @@ try {
             'ca.crl'
         )) {
         if (-not (Test-Path -LiteralPath (Join-Path $certDir $name))) {
-            throw "Room certificates were not created. Missing $name."
+            throw (Get-KidsGalaxyText `
+                    -English "The room cards were not created. Missing $name." `
+                    -French "Les cartes de la salle n'ont pas été créées. Il manque $name.")
         }
     }
 
@@ -182,7 +187,9 @@ try {
         }
         foreach ($name in @('KidsGalaxyHouston', 'KidsGalaxyGateway')) {
             if (-not (Wait-KidsGalaxyServiceGone -Name $name)) {
-                throw "Windows still holds the old service $name. Restart this computer, then run setup again."
+                throw (Get-KidsGalaxyText `
+                        -English "Windows still holds the old service $name. Restart this computer, then run setup again." `
+                        -French "Windows retient encore l'ancien service $name. Redémarrez cet ordinateur, puis relancez l'installation.")
             }
         }
 
@@ -194,10 +201,21 @@ try {
         Pop-Location
     }
 
+    $holder = Get-KidsGalaxyPortHolder
+    if ($holder) {
+        throw (Get-KidsGalaxyPortText -Holder $holder)
+    }
+
     Start-Service -Name 'KidsGalaxyHouston'
     $houstonReady = Wait-KidsGalaxyHealth
     if (-not $houstonReady) {
-        throw 'Houston did not become healthy on this computer.'
+        throw (Get-KidsGalaxyText `
+                -English 'Houston did not become healthy on this computer.' `
+                -French 'Houston n''est pas devenu prêt sur cet ordinateur.')
+    }
+    # Ubuntu on this computer can hold the port without a word to Windows.
+    if (-not (Test-KidsGalaxyOwnServer -ProgramRoot $ProgramRoot)) {
+        throw (Get-KidsGalaxyPortText -Holder ([pscustomobject]@{ Port = 8000; Program = 'Ubuntu' }))
     }
 
     $gatewayStarted = $false
@@ -217,7 +235,7 @@ try {
         if (Test-Path -LiteralPath $nginxError) {
             Get-Content -LiteralPath $nginxError -Tail 40 | ForEach-Object { Write-Output $_ }
         }
-        throw 'The tablet door did not start.'
+        throw (Get-KidsGalaxyText -English 'The tablet door did not start.' -French 'La porte des tablettes n''a pas démarré.')
     }
 
     $firewall = Join-Path $PSScriptRoot 'kids-galaxy-houston-firewall.ps1'
@@ -231,7 +249,9 @@ try {
     Write-Output 'Open http://127.0.0.1:8000/setup on this computer to finish the room.'
 }
 catch {
-    Write-Output $_.Exception.Message
+    $reason = $_.Exception.Message
+    Write-Output $reason
+    [System.IO.File]::WriteAllText($problemFile, $reason, (New-Object System.Text.UTF8Encoding $false))
     throw
 }
 finally {

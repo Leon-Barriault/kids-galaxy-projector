@@ -4,13 +4,8 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'kids-galaxy-houston-common.ps1')
 $url = 'http://127.0.0.1:8000/'
-$logHint = Join-Path (Get-KidsGalaxyDataRoot) 'logs\install.log'
 
-$houstonReady = Wait-KidsGalaxyHealth -Seconds 8
-if (-not $houstonReady) {
-    Show-KidsGalaxyMessage `
-        -English "Houston is not ready on this computer. See $logHint, then run KidsGalaxyServer-Setup.exe again." `
-        -French "Houston n'est pas prêt sur cet ordinateur. Consultez $logHint, puis relancez KidsGalaxyServer-Setup.exe."
+if (-not (Wait-KidsGalaxyReady)) {
     exit 1
 }
 
@@ -29,8 +24,14 @@ $switches = @(
     '--autoplay-policy=no-user-gesture-required',
     "--user-data-dir=`"$wallProfile`"",
     '--new-window',
-    '--start-fullscreen',
-    $url
+    '--start-fullscreen'
 )
+# With a projector that extends the desktop, the wall opens there.
+Add-Type -AssemblyName System.Windows.Forms
+$projector = [System.Windows.Forms.Screen]::AllScreens | Where-Object { -not $_.Primary } | Select-Object -First 1
+if ($projector) {
+    $switches += "--window-position=$($projector.Bounds.X),$($projector.Bounds.Y)"
+}
+$switches += $url
 Start-Process -FilePath $browser -ArgumentList $switches
 Write-Output (Get-KidsGalaxyText -English 'The projector wall is opening.' -French 'Le mur du projecteur s''ouvre.')

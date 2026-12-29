@@ -10,6 +10,7 @@ Un matin à la garderie prend environ dix minutes ensuite.
 Faites une étape à la fois.
 Vérifiez l’écran après chaque étape.
 
+Une salle Windows sans Ubuntu a [sa propre page](windows.md).
 Cette salle utilise un PC Windows 11.
 La version du PC est 26H2.
 Ubuntu 22.04 tourne à l’intérieur.

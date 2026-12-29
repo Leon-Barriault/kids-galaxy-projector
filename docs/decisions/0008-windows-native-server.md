@@ -35,6 +35,10 @@ itself. The wizard can grow from `/setup` without opening a new public door.
    French) on the existing loopback page `http://127.0.0.1:8000/setup`.
    An optional WebView2 window hosts that same page. If WebView2 is missing,
    the shortcut opens a browser. The page stays loopback-only.
+   The window keeps its files in `%LOCALAPPDATA%\KidsGalaxySetup`, because nobody
+   may write beside a program in Program Files. It opens four things and refuses the
+   rest: the page itself, the wall and the manager page through the scripts of the
+   Start menu, and the network settings of Windows. (Added on 2026-12-29.)
 7. The wizard steps are:
    1. Language and system basics (EN/FR, system name, timezone, Calm sky).
    2. Network and security check (LAN IPv4, Private firewall, mDNS, Home
@@ -72,6 +76,9 @@ itself. The wizard can grow from `/setup` without opening a new public door.
   derives `kid` / `manager` from the verified client certificate.
 - Uninstall removes the service and the Private firewall rule. It does not
   silently leave a listener on a public profile.
+- Setup refuses to go on while another program holds port 8000 or 8443, and checks
+  that the server that answers is the one it installed. An older room in Ubuntu or
+  Docker can otherwise answer in its place. (Added on 2026-12-29.)
 
 ## Alternatives
 
