@@ -48,6 +48,8 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 
 - [ ] Une tablette enfant se joint par la porte mTLS au port 8443.
 - [ ] Une tablette de gestion peut ouvrir les outils de gestion.
+- [ ] Avec les deux fichiers d’application dans `%ProgramData%\KidsGalaxy\apps`, Ajouter une tablette sur la page de gestion affiche trois codes. Un téléphone Android se connecte au Wi-Fi, reçoit l’application enfant et est associé, sans câble.
+- [ ] Après Arrêter le partage, le même lien sur le téléphone montre qu’il est fermé.
 - [ ] Une deuxième installation garde les planètes et les cartes de la salle.
 - [ ] La désinstallation retire les services et les règles du pare-feu Privé.
 - [ ] La désinstallation laisse `%ProgramData%\KidsGalaxy\` en place.
