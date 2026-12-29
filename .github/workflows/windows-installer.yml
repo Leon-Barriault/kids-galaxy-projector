@@ -396,6 +396,7 @@ jobs:
             $window = Start-Process -FilePath $setupWindow -PassThru
             Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
             $title = ''
+            $pages = $null
             for ($i = 0; $i -lt 40 -and $title -notmatch 'Set up this Kids Galaxy room'; $i++) {
               Start-Sleep -Seconds 1
               try {
@@ -407,6 +408,12 @@ jobs:
               }
             }
             if ($title -notmatch 'Set up this Kids Galaxy room') {
+              Write-Output "The window has closed: $($window.HasExited). Its pages: $($pages | ConvertTo-Json -Depth 3 -Compress)"
+              Get-ChildItem -LiteralPath (Split-Path -Parent $setupWindow) -Recurse -File | ForEach-Object { Write-Output $_.FullName }
+              Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | ForEach-Object { Write-Output $_.CommandLine }
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-4) } -ErrorAction SilentlyContinue |
+                Where-Object { $_.ProviderName -in @('.NET Runtime', 'Application Error') } |
+                ForEach-Object { Write-Output $_.Message }
               throw "The setup window does not show the wizard: '$title'"
             }
             if (-not (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'KidsGalaxySetup'))) {
