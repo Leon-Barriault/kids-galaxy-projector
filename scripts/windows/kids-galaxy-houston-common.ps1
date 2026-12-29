@@ -63,14 +63,19 @@ function Test-KidsGalaxyFrenchUi {
 
 function Get-KidsGalaxyUiLanguage {
     $saved = Join-Path (Get-KidsGalaxyDataRoot) 'config\ui-language.txt'
-    if (Test-Path -LiteralPath $saved) {
-        $value = ((Get-Content -LiteralPath $saved -Raw) + '').Trim().ToLowerInvariant()
-        if ($value -like 'fr*') {
-            return 'fr'
-        }
-        if ($value -like 'en*') {
-            return 'en'
-        }
+    $value = ''
+    try {
+        $value = [System.IO.File]::ReadAllText($saved).Trim().ToLowerInvariant()
+    }
+    catch {
+        # The everyday account of the room may not open that folder. Its Windows has a language too.
+        Write-Verbose $_.Exception.Message
+    }
+    if ($value -like 'fr*') {
+        return 'fr'
+    }
+    if ($value -like 'en*') {
+        return 'en'
     }
     if (Test-KidsGalaxyFrenchUi) {
         return 'fr'
@@ -89,30 +94,73 @@ function Get-KidsGalaxyText {
     return $English
 }
 
+# In front of every other window: it often tells something that is typed elsewhere.
+function Show-KidsGalaxyBox {
+    param(
+        [string]$Text,
+        [string]$Buttons = 'OK'
+    )
+    Add-Type -AssemblyName System.Windows.Forms | Out-Null
+    $front = New-Object System.Windows.Forms.Form
+    $front.TopMost = $true
+    try {
+        return [string][System.Windows.Forms.MessageBox]::Show($front, $Text, 'Kids Galaxy Houston', $Buttons)
+    }
+    finally {
+        $front.Dispose()
+    }
+}
+
 function Show-KidsGalaxyMessage {
     param(
         [string]$English,
         [string]$French
     )
-    $text = Get-KidsGalaxyText -English $English -French $French
-    Add-Type -AssemblyName System.Windows.Forms | Out-Null
-    [void][System.Windows.Forms.MessageBox]::Show($text, 'Kids Galaxy Houston')
+    [void](Show-KidsGalaxyBox -Text (Get-KidsGalaxyText -English $English -French $French))
 }
 
 function Open-KidsGalaxyDefaultBrowser {
     param([string]$Url)
-    Start-Process -FilePath $Url
+    Start-KidsGalaxyAsPerson -Target $Url
 }
 
+# With -Show the script that is started again tells its result in a box, because it has
+# no window of its own.
 function Request-KidsGalaxyAdministrator {
-    param([string]$ScriptPath)
+    param(
+        [string]$ScriptPath,
+        [switch]$Show
+    )
     if (Test-KidsGalaxyAdministrator) {
         return $true
     }
     $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`""
-    Start-Process -FilePath $powershell -Verb RunAs -ArgumentList $arguments | Out-Null
+    if (-not $Show) {
+        Start-Process -FilePath $powershell -Verb RunAs -ArgumentList $arguments | Out-Null
+        return $false
+    }
+    try {
+        Start-Process -FilePath $powershell -Verb RunAs -WindowStyle Hidden -ArgumentList "$arguments -Show" | Out-Null
+    }
+    catch {
+        # Somebody chose No when Windows asked.
+        Show-KidsGalaxyMessage `
+            -English 'This needs an administrator of this computer. Nothing was changed.' `
+            -French 'Il faut un administrateur de cet ordinateur. Rien n''a été changé.'
+    }
     return $false
+}
+
+# A program started from an administrator window would run as administrator too.
+# The desktop starts it as the person who sits here.
+function Start-KidsGalaxyAsPerson {
+    param([string]$Target)
+    if (Test-KidsGalaxyAdministrator) {
+        Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList "`"$Target`"" | Out-Null
+        return
+    }
+    Start-Process -FilePath $Target | Out-Null
 }
 
 function Test-KidsGalaxyWebView2 {
@@ -255,6 +303,62 @@ function Wait-KidsGalaxyHealth {
     return $false
 }
 
+# For the entries that open a page of the room. Says why when there is none.
+function Wait-KidsGalaxyReady {
+    if ((Get-KidsGalaxyRoomState) -eq 'stopped') {
+        Show-KidsGalaxyMessage `
+            -English 'Houston is stopped. Choose Start Houston in the Start menu first.' `
+            -French 'Houston est arrêté. Choisissez d''abord Démarrer Houston dans le menu Démarrer.'
+        return $false
+    }
+    if (Wait-KidsGalaxyHealth -Seconds 30) {
+        return $true
+    }
+    $log = Join-Path (Get-KidsGalaxyDataRoot) 'logs\install.log'
+    Show-KidsGalaxyMessage `
+        -English "Houston is not ready on this computer. See $log, then run KidsGalaxyServer-Setup.exe again." `
+        -French "Houston n'est pas prêt sur cet ordinateur. Consultez $log, puis relancez KidsGalaxyServer-Setup.exe."
+    return $false
+}
+
+# The two ports of the room. A room in Ubuntu or Docker on the same computer uses them too.
+$KidsGalaxyPorts = @(8000, 8443)
+
+function Get-KidsGalaxyListener {
+    param([int]$Port)
+    return @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
+}
+
+function Get-KidsGalaxyPortHolder {
+    foreach ($port in $KidsGalaxyPorts) {
+        foreach ($listener in (Get-KidsGalaxyListener -Port $port)) {
+            $holder = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+            $name = if ($holder) { $holder.ProcessName } else { 'Windows' }
+            return [pscustomobject]@{ Port = $port; Program = $name }
+        }
+    }
+    return $null
+}
+
+# Another server can answer the health check while ours waits for its port.
+function Test-KidsGalaxyOwnServer {
+    param([string]$ProgramRoot = (Get-KidsGalaxyProgramRoot))
+    foreach ($listener in (Get-KidsGalaxyListener -Port 8000)) {
+        $holder = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+        if ($holder -and $holder.Path -and $holder.Path.StartsWith($ProgramRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+            return $true
+        }
+    }
+    return $false
+}
+
+function Get-KidsGalaxyPortText {
+    param($Holder)
+    $english = 'Port {0} of this computer is already used by {1}. If this computer ran the room with Ubuntu or Docker, stop that room first. Then run setup again.'
+    $french = 'Le port {0} de cet ordinateur est déjà utilisé par {1}. Si cet ordinateur faisait marcher la salle avec Ubuntu ou Docker, arrêtez d''abord cette salle. Relancez ensuite l''installation.'
+    return ((Get-KidsGalaxyText -English $english -French $french) -f $Holder.Port, $Holder.Program)
+}
+
 function Wait-KidsGalaxyStopped {
     param([int]$Seconds = 20)
     Initialize-KidsGalaxyHealthProbe
@@ -264,6 +368,29 @@ function Wait-KidsGalaxyStopped {
             return $true
         }
         Start-Sleep -Seconds 1
+    }
+    return $false
+}
+
+# A service that is just starting refuses to stop, so one attempt is not enough.
+function Stop-KidsGalaxyService {
+    param(
+        [string]$Name,
+        [int]$Seconds = 30
+    )
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        $service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+        if (-not $service -or $service.Status -eq 'Stopped') {
+            return $true
+        }
+        try {
+            Stop-Service -Name $Name -Force -ErrorAction Stop
+        }
+        catch {
+            Write-Verbose $_.Exception.Message
+            Start-Sleep -Seconds 1
+        }
     }
     return $false
 }
@@ -336,4 +463,45 @@ function Stop-KidsGalaxyProgramProcesses {
     Get-Process -Name @('python', 'nginx', 'KidsGalaxyHouston', 'KidsGalaxyGateway') -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and $_.Path.StartsWith($ProgramRoot, [System.StringComparison]::OrdinalIgnoreCase) } |
         ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+}
+
+$KidsGalaxyTrayName = 'Local\KidsGalaxyHoustonTray'
+
+function Test-KidsGalaxyTray {
+    $found = $null
+    try {
+        if (-not [System.Threading.Mutex]::TryOpenExisting($KidsGalaxyTrayName, [ref]$found)) {
+            return $false
+        }
+    }
+    catch [System.UnauthorizedAccessException] {
+        # It belongs to the person who sits here, and this script runs for an administrator.
+        return $true
+    }
+    $found.Dispose()
+    return $true
+}
+
+# The tray and the setup window keep files of the program open.
+function Close-KidsGalaxyWindows {
+    Get-Process -Name 'KidsGalaxySetupHost' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -and $_.CommandLine -like '*kids-galaxy-houston-tray.ps1*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
+# 'running', 'starting', 'stopped' or 'missing'. Asks the service first: on Windows a
+# question to a closed port takes two seconds, and the tray asks often.
+function Get-KidsGalaxyRoomState {
+    $service = Get-Service -Name 'KidsGalaxyHouston' -ErrorAction SilentlyContinue
+    if (-not $service) {
+        return 'missing'
+    }
+    if ($service.Status -eq 'Stopped') {
+        return 'stopped'
+    }
+    if ($service.Status -eq 'Running' -and (Test-KidsGalaxyHealth)) {
+        return 'running'
+    }
+    return 'starting'
 }
