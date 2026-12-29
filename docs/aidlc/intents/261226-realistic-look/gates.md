@@ -28,4 +28,4 @@ Approved artifacts:
 | B4 | #104, `feat/kid-tablet-look` | 2026-12-26 | Approved: "please do my good sir, you are a gent and a scholar" | 2026-12-26 17:50 | The hints and headings that the approved screens do not show left the tablet. A screen reader still names every control. Seen in pictures of four devices, not yet on a real tablet |
 | B5, setup page | #101, `feat/setup-page-look` | 2026-12-26 | Approved: "yes for #100 and #101" | 2026-12-26 15:27 | |
 | B5, a repair for its pictures | #108, `fix/planet-photo-in-the-middle` | 2026-12-26 | Approved: "yes sir i doo" | 2026-12-26 18:04 | The wall's photo of a planet was small or cut off on some computers. The printed card and the manager page show it too |
-| B5, manager tablet | #109, `feat/manager-tablet-look` | 2026-12-26 | | | The words are those of the manager page. Seen in pictures of four devices, not yet on a real tablet |
+| B5, manager tablet | #109, `feat/manager-tablet-look` | 2026-12-26 | Merged by Léon himself | 2026-12-26 22:09 | The words are those of the manager page. Seen in pictures of four devices, not yet on a real tablet |

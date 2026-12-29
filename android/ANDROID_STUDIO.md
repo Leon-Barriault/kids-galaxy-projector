@@ -415,6 +415,10 @@ export KIDS_GALAXY_CERT_PASSWORD=<install-time password>
 ./gradlew assembleRelease -PkidsGalaxyServerHost=10.42.0.1
 ```
 
+For the apps that a tablet gets by QR code, leave the card out:
+`./gradlew assembleRelease -PkidsGalaxyWithoutCard=true`. Only the keystore is
+needed. See [DEVELOPMENT.md](../DEVELOPMENT.md).
+
 Production tablets use a per-tablet card from `scripts/production_certs.sh`
 rather than this shared lab identity. The APK still embeds that PKCS#12 today.
 A later Device Owner / Android Keystore enrollment path is recorded in

@@ -94,6 +94,10 @@ Keep this page at the daycare. The daily guide has the full steps.
 
 4. If the tablet cannot find the room, join `KidsGalaxy` on the tablet too. You should see the same Wi-Fi name as the PC.
 
+<!-- step: stuck-new -->
+
+5. If a tablet is missing or broken, add another one. On the PC, open the manager page, choose Tablets, then Add a tablet, and scan the three codes. You should see the new tablet in the list.
+
 <!-- fix: stuck -->
 
 > **If this does not work**
