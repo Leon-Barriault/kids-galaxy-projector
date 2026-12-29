@@ -70,7 +70,7 @@ public static class KidsGalaxySecurityApi {
     [DllImport("advapi32.dll", SetLastError = true)]
     public static extern bool OpenProcessToken(IntPtr ProcessHandle, uint DesiredAccess, out IntPtr TokenHandle);
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    public static extern bool LookupPrivilegeValue(string lpSystemName, string lpName, out long lpLuid);
+    public static extern bool LookupPrivilegeValue(string lpSystemName, string lpName, out LUID lpLuid);
     [DllImport("advapi32.dll", SetLastError = true)]
     public static extern bool AdjustTokenPrivileges(IntPtr TokenHandle, bool DisableAllPrivileges, ref TOKEN_PRIVILEGES NewState, uint BufferLength, IntPtr PreviousState, IntPtr ReturnLength);
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -83,10 +83,15 @@ public static class KidsGalaxySecurityApi {
     public static extern bool CloseHandle(IntPtr Handle);
     [DllImport("kernel32.dll")]
     public static extern IntPtr LocalFree(IntPtr Handle);
-    [StructLayout(LayoutKind.Sequential)]
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    public struct LUID {
+        public uint LowPart;
+        public int HighPart;
+    }
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
     public struct TOKEN_PRIVILEGES {
         public uint PrivilegeCount;
-        public long Luid;
+        public LUID Luid;
         public uint Attributes;
     }
     public static void Enable(string name) {
@@ -95,7 +100,7 @@ public static class KidsGalaxySecurityApi {
             throw new Win32Exception(Marshal.GetLastWin32Error());
         }
         try {
-            long luid;
+            LUID luid;
             if (!LookupPrivilegeValue(null, name, out luid)) {
                 throw new Win32Exception(Marshal.GetLastWin32Error());
             }
@@ -141,7 +146,11 @@ function Enable-KidsGalaxyPrivilege {
         [KidsGalaxySecurityApi]::Enable($Name)
     }
     catch {
-        throw "Could not enable $Name"
+        $detail = $_.Exception.Message
+        if ($_.Exception.InnerException) {
+            $detail = $_.Exception.InnerException.Message
+        }
+        throw "Could not enable $Name ($detail)"
     }
 }
 
@@ -152,7 +161,7 @@ function Set-KidsGalaxyOwner {
         [KidsGalaxySecurityApi]::SetOwner($Path, 'S-1-5-32-544')
     }
     catch {
-        Invoke-KidsGalaxyIcacls -Argument @($Path, '/setowner', '*S-1-5-32-544') -Fail "Could not take ownership of $Path"
+        Invoke-KidsGalaxyIcacls -Argument @($Path, '/setowner', '*S-1-5-32-544') -Fail "Could not take ownership of $Path ($($_.Exception.Message))"
     }
 }
 
