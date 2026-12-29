@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kidsgalaxy.look.GalaxyColors
 import com.kidsgalaxy.look.GoldButton
@@ -120,10 +121,11 @@ internal fun AddTablet(
     }
 }
 
-/** Where a card stands: its number, its width, and the height of the tallest card beside it. */
+/** Where a card stands: its number, its width, and how tall it and its title are beside the others. */
 private class CardPlace(
     val number: Int,
     val width: Modifier,
+    val title: Dp,
     val tallest: () -> Int,
 )
 
@@ -142,7 +144,7 @@ private fun StepCards(
             modifier = Modifier.fillMaxWidth().onSizeChanged { tallest = it.height },
         ) {
             row.forEachIndexed { column, step ->
-                card(step, CardPlace(index * perRow + column + 1, Modifier.weight(1f)) { tallest })
+                card(step, CardPlace(index * perRow + column + 1, Modifier.weight(1f), layout.stepTitle) { tallest })
             }
             repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
         }
@@ -166,8 +168,7 @@ private fun StepCard(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            // Room for two lines, so the codes stand at the same height in every card.
-            modifier = Modifier.heightIn(min = 52.dp),
+            modifier = Modifier.heightIn(min = place.title),
         ) {
             Text(
                 text = place.number.toString(),

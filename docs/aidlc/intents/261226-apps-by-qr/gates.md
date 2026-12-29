@@ -22,7 +22,7 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B2, room computer | #120, `feat/app-download-links` | 2026-12-29 | | | Built before B1, see bolt-plan.md. Checked with a phone played by a browser, not yet with a real one |
-| B2, manager tablet | `feat/app-links-manager-tablet` | | | | The same three steps in the manager app |
+| B2, room computer | #120, `feat/app-download-links` | 2026-12-29 12:12 | Approved. "yes" | 2026-12-29 12:18 | Built before B1, see bolt-plan.md. Checked with a phone played by a browser, not yet with a real one |
+| B2, manager tablet | #121, `feat/app-links-manager-tablet` | | | | The same three steps in the manager app |
 | B1 | | | | | Waits for a tablet that may be wiped |
 | B3 | | | | | |
