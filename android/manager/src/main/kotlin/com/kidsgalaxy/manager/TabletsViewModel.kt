@@ -10,7 +10,7 @@ import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.MintTokenDto
 import com.kidsgalaxy.manager.data.MintedTokenDto
 import com.kidsgalaxy.manager.data.TabletDto
-import kotlinx.coroutines.CancellationException
+import com.kidsgalaxy.manager.data.answerOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,21 +69,26 @@ class TabletsViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TabletsUiState())
     val uiState: StateFlow<TabletsUiState> = _uiState.asStateFlow()
+
+    /** The Wi-Fi and the app for a new tablet. */
+    val sharing = Sharing(api, viewModelScope, now)
     private var lastAction: LastQrAction? = null
+
+    /** Somebody waits for the code that was asked for last. */
+    private var isCodeWanted = false
 
     /** The certificates that were in the room before the code was made. */
     private var serialsBefore: Set<String> = emptySet()
 
     /** Look at the tablets of the room once. What is known stays when the room does not answer. */
     suspend fun look() {
+        sharing.look()
         val tablets = answerOrNull { api.tablets() }?.tablets ?: return
-        _uiState.update { state ->
-            val arrived = if (state.minted == null) null else tablets.firstOrNull(::isTheNewOne)
-            if (arrived == null) {
-                state.copy(tablets = tablets)
-            } else {
-                state.copy(tablets = tablets, minted = null, news = TabletNews.Linked(arrived.name))
-            }
+        val arrived = if (_uiState.value.minted == null) null else tablets.firstOrNull(::isTheNewOne)
+        _uiState.update { it.copy(tablets = tablets) }
+        if (arrived != null) {
+            _uiState.update { it.copy(minted = null, news = TabletNews.Linked(arrived.name)) }
+            sharing.close()
         }
     }
 
@@ -109,8 +114,21 @@ class TabletsViewModel(
     /** Another code for the same tablet: a new one, or the one that is linked again. */
     fun renewCode() = retry()
 
+    /** Another kind of tablet gets another app and another code. */
+    fun addTabletFor(role: String) {
+        cancelCode()
+        sharing.choose(role)
+    }
+
+    fun backToList() {
+        cancelCode()
+        sharing.close()
+    }
+
     /** A code nobody looks at any more must not link a tablet. */
     fun cancelCode() {
+        isCodeWanted = false
+        clearError()
         val role = _uiState.value.minted?.role ?: return
         _uiState.update { it.copy(minted = null) }
         viewModelScope.launch { answerOrNull { api.cancelEnrollTokens(role) } }
@@ -120,21 +138,12 @@ class TabletsViewModel(
         _uiState.update { it.copy(news = null) }
     }
 
-    /** @return what the room answered, or null when it refused or said nothing */
-    private suspend fun <T> answerOrNull(request: suspend () -> Response<T>): T? =
-        try {
-            request().takeIf { it.isSuccessful }?.body()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
-        }
-
     fun mint(role: String) {
         if (_uiState.value.minting) {
             return
         }
         lastAction = LastQrAction.Mint(role)
+        isCodeWanted = true
         viewModelScope.launch {
             _uiState.update { it.copy(minting = true, lastRole = role, mintError = null) }
             applyMintResult(role) { api.mintEnrollToken(MintTokenDto(role)) }
@@ -149,6 +158,7 @@ class TabletsViewModel(
             return
         }
         lastAction = LastQrAction.Relink(tabletId, role)
+        isCodeWanted = true
         viewModelScope.launch {
             _uiState.update { it.copy(minting = true, lastRole = role, mintError = null) }
             applyMintResult(role) { api.relinkTablet(tabletId) }
@@ -166,7 +176,7 @@ class TabletsViewModel(
         }
     }
 
-    fun clearError() {
+    private fun clearError() {
         _uiState.update { it.copy(mintError = null) }
     }
 
@@ -222,6 +232,8 @@ class TabletsViewModel(
                 it.copy(minted = null, lastRole = role, mintError = QrMintError.Server(0), minting = false)
             }
         }
+        // The person went back before the room answered.
+        if (!isCodeWanted) cancelCode()
     }
 
     private fun errorFrom(

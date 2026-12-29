@@ -131,6 +131,14 @@ internal class ManagerTablet(
         }
     }
 
+    /** A new tablet can scan the Wi-Fi, its app and its link. */
+    fun showAllCodes() {
+        tabletsViewModel.sharing.rememberWifi("KidsGalaxy", "")
+        tabletsViewModel.sharing.shareApp()
+        tabletsViewModel.mint("kid")
+        composeRule.waitForIdle()
+    }
+
     fun open(tab: ManagerTab) {
         composeRule.onNodeWithText(say(tab.title)).performClick()
         composeRule.waitForIdle()

@@ -3,7 +3,6 @@ package com.kidsgalaxy.manager.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,20 +19,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -54,47 +49,38 @@ internal fun TabletsTab(
     viewModel: TabletsViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
-    var isChoosing by rememberSaveable { mutableStateOf(false) }
+    val sharing by viewModel.sharing.state.collectAsState()
     var leaving by remember { mutableStateOf<TabletDto?>(null) }
     val minted = state.minted
     val error = state.mintError
-    val goBack = {
-        isChoosing = false
-        viewModel.clearError()
-        viewModel.cancelCode()
-    }
-    BackHandler(enabled = isChoosing || minted != null || error != null, onBack = goBack)
-    LaunchedEffect(minted, error) {
-        if (minted != null || error != null) isChoosing = false
-    }
+    val role = sharing.role
+    BackHandler(enabled = role != null || minted != null || error != null, onBack = viewModel::backToList)
 
-    OneColumn(layout) {
-        when {
-            minted != null ->
-                TabletCode(
-                    layout = layout,
-                    minted = minted,
-                    secondsLeft = viewModel::secondsLeft,
-                    isMinting = state.minting,
-                    onNewCode = viewModel::renewCode,
-                    onCancel = goBack,
-                )
-            error != null -> CodeTrouble(error, state.minting, onRetry = viewModel::retry, onCancel = goBack)
-            isChoosing ->
-                WhichTablet(
-                    layout = layout,
-                    isMinting = state.minting,
-                    onChoose = viewModel::mint,
-                    onCancel = goBack,
-                )
-            else ->
-                TabletList(
-                    layout = layout,
-                    state = state,
-                    onAdd = { isChoosing = true },
-                    onRemove = { leaving = it },
-                    onLinkAgain = { viewModel.relink(it.tabletId, it.role) },
-                )
+    if (role != null) {
+        AddTablet(layout, role, sharing, state, viewModel)
+    } else {
+        OneColumn(layout) {
+            when {
+                minted != null ->
+                    TabletCode(
+                        layout = layout,
+                        minted = minted,
+                        secondsLeft = viewModel::secondsLeft,
+                        isMinting = state.minting,
+                        onNewCode = viewModel::renewCode,
+                        onCancel = viewModel::backToList,
+                    )
+                error != null ->
+                    CodeTrouble(error, state.minting, onRetry = viewModel::retry, onCancel = viewModel::backToList)
+                else ->
+                    TabletList(
+                        layout = layout,
+                        state = state,
+                        onAdd = viewModel.sharing::open,
+                        onRemove = { leaving = it },
+                        onLinkAgain = { viewModel.relink(it.tabletId, it.role) },
+                    )
+            }
         }
     }
 
@@ -168,7 +154,12 @@ private fun TabletRow(
                 .background(GalaxyColors.panel, RoundedCornerShape(22.dp))
                 .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {
-        TabletIcon(Modifier.size(26.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_tab_tablets),
+            contentDescription = null,
+            tint = GalaxyColors.softText,
+            modifier = Modifier.size(26.dp),
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(text = tablet.name, style = MaterialTheme.typography.titleMedium)
             Text(
@@ -203,67 +194,6 @@ private fun TabletRow(
 }
 
 @Composable
-private fun TabletIcon(modifier: Modifier) {
-    Icon(
-        painter = painterResource(R.drawable.ic_tab_tablets),
-        contentDescription = null,
-        tint = GalaxyColors.softText,
-        modifier = modifier,
-    )
-}
-
-/** One large button for each kind of tablet. */
-@Composable
-private fun WhichTablet(
-    layout: ManagerLayout,
-    isMinting: Boolean,
-    onChoose: (role: String) -> Unit,
-    onCancel: () -> Unit,
-) {
-    ScreenTitle(layout, stringResource(R.string.add_tablet_choose_title), Modifier.padding(bottom = 8.dp))
-    KindOfTablet(
-        name = stringResource(R.string.tablet_role_kid),
-        sentence = stringResource(R.string.add_tablet_kid_hint),
-        isEnabled = !isMinting,
-        onChoose = { onChoose("kid") },
-    )
-    KindOfTablet(
-        name = stringResource(R.string.tablet_role_manager),
-        sentence = stringResource(R.string.add_tablet_manager_hint),
-        isEnabled = !isMinting,
-        onChoose = { onChoose("manager") },
-    )
-    if (isMinting) Hint(stringResource(R.string.qr_minting))
-    CancelButton(onCancel)
-}
-
-@Composable
-private fun KindOfTablet(
-    name: String,
-    sentence: String,
-    isEnabled: Boolean,
-    onChoose: () -> Unit,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(GalaxyColors.raised)
-                .clickable(enabled = isEnabled, role = Role.Button, onClick = onChoose)
-                .padding(horizontal = 22.dp, vertical = 20.dp),
-    ) {
-        TabletIcon(Modifier.size(38.dp))
-        Column {
-            Text(text = name, style = MaterialTheme.typography.titleMedium)
-            Hint(sentence)
-        }
-    }
-}
-
-@Composable
 internal fun CancelButton(onCancel: () -> Unit) {
     QuietButton(onClick = onCancel, textStyle = MaterialTheme.typography.titleSmall) {
         Text(stringResource(R.string.cancel))
@@ -282,15 +212,7 @@ private fun CodeTrouble(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.testTag(ManagerTestTags.QR_ERROR),
     ) {
-        PanelTitle(
-            stringResource(
-                when (error) {
-                    QrMintError.CertificateExpired -> R.string.qr_room_certificate_expired
-                    QrMintError.CertificatesUnavailable -> R.string.qr_certs_unavailable
-                    QrMintError.Network, is QrMintError.Server -> R.string.qr_mint_failed
-                },
-            ),
-        )
+        PanelTitle(mintErrorText(error))
         GoldButton(
             onClick = onRetry,
             enabled = !isMinting,
@@ -302,3 +224,13 @@ private fun CodeTrouble(
         CancelButton(onCancel)
     }
 }
+
+@Composable
+internal fun mintErrorText(error: QrMintError): String =
+    stringResource(
+        when (error) {
+            QrMintError.CertificateExpired -> R.string.qr_room_certificate_expired
+            QrMintError.CertificatesUnavailable -> R.string.qr_certs_unavailable
+            QrMintError.Network, is QrMintError.Server -> R.string.qr_mint_failed
+        },
+    )

@@ -1,5 +1,6 @@
 package com.kidsgalaxy.manager
 
+import com.kidsgalaxy.manager.data.AppLinkDto
 import com.kidsgalaxy.manager.data.BehaviorSettingsDto
 import com.kidsgalaxy.manager.data.BehaviorStateDto
 import com.kidsgalaxy.manager.data.ClearNamesResponse
@@ -9,13 +10,18 @@ import com.kidsgalaxy.manager.data.EffectiveBehaviorDto
 import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.MintTokenDto
 import com.kidsgalaxy.manager.data.MintedTokenDto
+import com.kidsgalaxy.manager.data.OpenLinkDto
 import com.kidsgalaxy.manager.data.PlanetDto
 import com.kidsgalaxy.manager.data.PlanetExports
 import com.kidsgalaxy.manager.data.PlanetListResponse
 import com.kidsgalaxy.manager.data.RoomHealthDto
+import com.kidsgalaxy.manager.data.SharedAppDto
+import com.kidsgalaxy.manager.data.SharedAppsDto
 import com.kidsgalaxy.manager.data.TabletDto
 import com.kidsgalaxy.manager.data.TabletListDto
 import com.kidsgalaxy.manager.data.TabletStatusDto
+import com.kidsgalaxy.manager.data.WifiCodeDto
+import com.kidsgalaxy.manager.data.WifiDto
 import okhttp3.Headers
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody
@@ -62,6 +68,25 @@ class FakeManagerApi : ManagerApi {
     var relinkCalls: Int = 0
     var relinkRole: String = "kid"
     var throwOnMint: Exception? = null
+    var beforeMintAnswer: suspend () -> Unit = {}
+
+    /** The app files in the room, by role. */
+    var apps: Map<String, SharedAppDto> =
+        mapOf(
+            "kid" to SharedAppDto(version = "1.3.0", size = 9_400_000),
+            "manager" to SharedAppDto(version = "1.3.0", size = 7_100_000),
+        )
+    var wifi: WifiDto? = null
+
+    /** The room is older than this app: it knows no links and no Wi-Fi. */
+    var isOlder: Boolean = false
+    var throwOnSharing: Boolean = false
+
+    /** Why the room opens no link and keeps no Wi-Fi. */
+    var refusal: String? = null
+    var beforeAppsAnswer: suspend () -> Unit = {}
+    var beforeLinkAnswer: suspend () -> Unit = {}
+    val stoppedRoles = mutableListOf<String>()
     var codePicture: String = TINY_PNG
     var roomHealthCode: Int = 200
     var roomHealth: RoomHealthDto =
@@ -174,7 +199,59 @@ class FakeManagerApi : ManagerApi {
         return mintedResponse(relinkRole)
     }
 
-    private fun mintedResponse(role: String): Response<MintedTokenDto> {
+    override suspend fun sharedApps(): Response<SharedAppsDto> {
+        if (throwOnSharing) throw IOException("network down")
+        if (isOlder) return Response.error(404, "{}".toResponseBody(JSON))
+        val answer = SharedAppsDto(apps, wifi?.name)
+        beforeAppsAnswer()
+        return Response.success(answer)
+    }
+
+    override suspend fun shareApp(role: String): Response<AppLinkDto> =
+        unlessRefused {
+            beforeLinkAnswer()
+            setLink(role, OpenLinkDto(secondsLeft = 600))
+            AppLinkDto(url = "http://192.168.0.20:8443/get/example", qrPngBase64 = codePicture, ttlSeconds = 600)
+        }
+
+    override suspend fun stopSharing(role: String): Response<ResponseBody> {
+        stoppedRoles += role
+        setLink(role, null)
+        return Response.success("{}".toResponseBody(JSON))
+    }
+
+    override suspend fun wifiCode(): Response<WifiCodeDto> {
+        val name = wifi?.name ?: return Response.error(404, "{}".toResponseBody(JSON))
+        return Response.success(WifiCodeDto(name, codePicture))
+    }
+
+    override suspend fun rememberWifi(wifi: WifiDto): Response<WifiCodeDto> =
+        unlessRefused {
+            this.wifi = wifi
+            WifiCodeDto(wifi.name, codePicture)
+        }
+
+    /** A phone gets the app over the open link. */
+    fun download(role: String) {
+        val link = checkNotNull(apps.getValue(role).link)
+        setLink(role, link.copy(downloads = link.downloads + 1))
+    }
+
+    fun setLink(
+        role: String,
+        link: OpenLinkDto?,
+    ) {
+        apps = apps + (role to apps.getValue(role).copy(link = link))
+    }
+
+    private suspend fun <T> unlessRefused(answer: suspend () -> T): Response<T> {
+        if (throwOnSharing) throw IOException("network down")
+        val reason = refusal ?: return Response.success(answer())
+        return Response.error(409, """{"detail":"$reason"}""".toResponseBody(JSON))
+    }
+
+    private suspend fun mintedResponse(role: String): Response<MintedTokenDto> {
+        beforeMintAnswer()
         throwOnMint?.let { throw it }
         return when (val failure = mintFailure) {
             is MintFailure.Http -> mintFailureResponse(failure)

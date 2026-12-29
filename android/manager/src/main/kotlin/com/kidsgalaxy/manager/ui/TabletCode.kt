@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -28,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -54,13 +57,7 @@ internal fun TabletCode(
     onCancel: () -> Unit,
 ) {
     KeepOutOfScreenshots()
-    val left by produceState(initialValue = secondsLeft(), minted) {
-        value = secondsLeft()
-        while (value > 0) {
-            delay(TICK_MILLIS)
-            value = secondsLeft()
-        }
-    }
+    val left = rememberSecondsLeft(minted, secondsLeft)
     val isKid = minted.role == "kid"
     ScreenTitle(layout, stringResource(if (isKid) R.string.qr_title_kid else R.string.qr_title_manager))
     Hint(stringResource(if (isKid) R.string.qr_steps_kid else R.string.qr_steps_manager))
@@ -70,15 +67,18 @@ internal fun TabletCode(
         itemVerticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(top = 8.dp).testTag(ManagerTestTags.QR_CODE),
     ) {
-        if (left > 0) CodePicture(minted) else ExpiredCode()
+        if (left > 0) {
+            CodePicture(minted.qrPngBase64, stringResource(R.string.qr_code), Modifier.keepScreenOn())
+        } else {
+            ExpiredCode()
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.widthIn(max = 320.dp),
         ) {
             if (left > 0) {
-                val time = "${left / 60}:${(left % 60).toString().padStart(2, '0')}"
                 Text(
-                    text = stringResource(R.string.qr_expires_in, time),
+                    text = stringResource(R.string.qr_expires_in, clockTime(left)),
                     style = MaterialTheme.typography.titleLarge,
                     color = GalaxyColors.gold,
                 )
@@ -99,11 +99,34 @@ internal fun TabletCode(
     }
 }
 
+/** How long something still works. It ticks by itself, also while the room does not answer. */
 @Composable
-private fun CodePicture(minted: MintedTokenDto) {
+internal fun rememberSecondsLeft(
+    code: Any,
+    secondsLeft: () -> Int,
+): Int {
+    val left by produceState(initialValue = secondsLeft(), code) {
+        value = secondsLeft()
+        while (value > 0) {
+            delay(TICK_MILLIS)
+            value = secondsLeft()
+        }
+    }
+    return left
+}
+
+internal fun clockTime(seconds: Int): String = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+
+/** A square code, as large as there is room for up to [CodeSize]. */
+@Composable
+internal fun CodePicture(
+    pngBase64: String,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
     val picture =
-        remember(minted) {
-            val bytes = Base64.decode(minted.qrPngBase64, Base64.DEFAULT)
+        remember(pngBase64) {
+            val bytes = Base64.decode(pngBase64, Base64.DEFAULT)
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
         }
     if (picture == null) {
@@ -112,18 +135,20 @@ private fun CodePicture(minted: MintedTokenDto) {
     }
     Image(
         bitmap = picture,
-        contentDescription = stringResource(R.string.qr_code),
+        contentDescription = description,
         // Every square of the code keeps its sharp edges.
         filterQuality = FilterQuality.None,
         modifier =
-            Modifier
-                .size(CodeSize)
+            modifier
+                .widthIn(max = CodeSize)
+                .fillMaxWidth()
+                .aspectRatio(1f)
                 .background(Color.White, RoundedCornerShape(28.dp))
                 .padding(18.dp),
     )
 }
 
-private val CodeSize = 280.dp
+internal val CodeSize = 280.dp
 
 @Composable
 private fun ExpiredCode() {
@@ -150,7 +175,7 @@ private fun ExpiredCode() {
 
 /** Whoever has the code can link a tablet, so it does not go into a screenshot or a recording. */
 @Composable
-private fun KeepOutOfScreenshots() {
+internal fun KeepOutOfScreenshots() {
     val activity = LocalContext.current.findActivity() as? ComponentActivity
     DisposableEffect(activity) {
         activity?.keepScreenSecure(true)

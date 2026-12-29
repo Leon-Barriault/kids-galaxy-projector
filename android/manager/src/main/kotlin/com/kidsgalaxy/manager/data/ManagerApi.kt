@@ -173,7 +173,70 @@ interface ManagerApi {
     suspend fun relinkTablet(
         @Path("id") id: String,
     ): Response<MintedTokenDto>
+
+    /** What the room can give to a new tablet now. An older room answers 404. */
+    @GET("api/admin/apps")
+    suspend fun sharedApps(): Response<SharedAppsDto>
+
+    /** Opens the link to one app. It closes by itself. */
+    @POST("api/admin/apps/{role}/link")
+    suspend fun shareApp(
+        @Path("role") role: String,
+    ): Response<AppLinkDto>
+
+    @DELETE("api/admin/apps/{role}/link")
+    suspend fun stopSharing(
+        @Path("role") role: String,
+    ): Response<ResponseBody>
+
+    @GET("api/admin/wifi")
+    suspend fun wifiCode(): Response<WifiCodeDto>
+
+    @PUT("api/admin/wifi")
+    suspend fun rememberWifi(
+        @Body wifi: WifiDto,
+    ): Response<WifiCodeDto>
 }
+
+data class SharedAppsDto(
+    /** By role: "kid" and "manager". */
+    @SerializedName("apps") val apps: Map<String, SharedAppDto> = emptyMap(),
+    @SerializedName("wifi_name") val wifiName: String? = null,
+)
+
+data class SharedAppDto(
+    @SerializedName("version") val version: String? = null,
+    @SerializedName("size") val size: Long? = null,
+    /** Why this app cannot be shared, in the language of this tablet. */
+    @SerializedName("problem") val problem: String? = null,
+    @SerializedName("link") val link: OpenLinkDto? = null,
+)
+
+data class OpenLinkDto(
+    @SerializedName("seconds_left") val secondsLeft: Int = 0,
+    @SerializedName("downloads") val downloads: Int = 0,
+)
+
+data class AppLinkDto(
+    @SerializedName("url") val url: String,
+    @SerializedName("qr_png_base64") val qrPngBase64: String,
+    @SerializedName("ttl_seconds") val ttlSeconds: Int,
+)
+
+data class WifiDto(
+    @SerializedName("name") val name: String,
+    @SerializedName("password") val password: String,
+)
+
+data class WifiCodeDto(
+    @SerializedName("name") val name: String,
+    @SerializedName("qr_png_base64") val qrPngBase64: String,
+)
+
+/** What the room says when it refuses, in the language of this tablet. */
+data class RefusalDto(
+    @SerializedName("detail") val detail: String? = null,
+)
 
 data class TabletListDto(
     @SerializedName("tablets") val tablets: List<TabletDto> = emptyList(),

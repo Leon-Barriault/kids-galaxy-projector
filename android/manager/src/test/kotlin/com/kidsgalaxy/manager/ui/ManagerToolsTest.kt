@@ -13,8 +13,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import com.kidsgalaxy.manager.MintFailure
+import com.kidsgalaxy.manager.data.SharedAppDto
 import com.kidsgalaxy.manager.data.TabletDto
+import com.kidsgalaxy.manager.data.WifiDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -185,10 +188,23 @@ class ManagerToolsTest {
     }
 
     @Test
-    fun `a new tablet scans the code and the list names it`() {
+    fun `a new tablet gets the Wi-Fi, its app and a code that links it`() {
         tablet.open(ManagerTab.TABLETS)
         press("Add a tablet")
-        press("Kid tablet")
+        tablet.reach("Wi-Fi password, if it has one").performTextInput("planets for all")
+        press("Show the code")
+        assertEquals(WifiDto("KidsGalaxy", "planets for all"), room.wifi)
+        composeRule.onNodeWithContentDescription("QR code that joins the Wi-Fi").assertIsDisplayed()
+
+        press("Share the app")
+        composeRule.onNodeWithContentDescription("QR code that gets the app").assertIsDisplayed()
+        composeRule.onNodeWithText("Closes in 10:00").assertIsDisplayed()
+        assertTrue(tablet.view.keepScreenOn)
+        room.download("kid")
+        tablet.look()
+        composeRule.onNodeWithText("Downloads started: 1").assertIsDisplayed()
+
+        press("Show the code")
         assertEquals("kid", room.lastMintRole)
         composeRule.onNodeWithContentDescription("QR code that links one tablet").assertIsDisplayed()
         composeRule.onNodeWithText("This code expires in 5:00").assertIsDisplayed()
@@ -197,24 +213,53 @@ class ManagerToolsTest {
         tablet.look()
         composeRule.onNodeWithText("Kid tablet 3 is linked").assertIsDisplayed()
         composeRule.onNodeWithText("Room tablets").assertIsDisplayed()
+        assertEquals(listOf("kid"), room.stoppedRoles)
+        assertFalse(tablet.view.keepScreenOn)
     }
 
     @Test
-    fun `a code that cannot be made is asked for again`() {
+    fun `each step says why its code is not there`() {
         tablet.open(ManagerTab.TABLETS)
-        room.mintFailure = MintFailure.Network
         press("Add a tablet")
-        press("Manager tablet")
-        composeRule.onNodeWithTag(ManagerTestTags.QR_ERROR).assertIsDisplayed()
+        press("Manager tablet or phone")
+        room.refusal = "This app file was not made for sharing."
+        press("Share the app")
+        composeRule.onNodeWithText("This app file was not made for sharing.").assertIsDisplayed()
+
+        room.wifi = WifiDto("KidsGalaxy", "")
+        room.mintFailure = MintFailure.Network
+        tablet.look()
+        press("Show the code")
+        val noCode = "The QR code could not be created. Check the system computer, then try again."
+        composeRule.onNodeWithText(noCode).assertIsDisplayed()
 
         room.mintFailure = null
-        press("Try again")
+        press("Show the code")
         assertEquals("manager", room.lastMintRole)
-        composeRule.onNodeWithTag(ManagerTestTags.QR_CODE).assertIsDisplayed()
+        composeRule.onNodeWithText(noCode).assertDoesNotExist()
 
-        press("Cancel")
+        press("Back to the tablets")
         assertEquals(listOf<String?>("manager"), room.cancelledRoles)
         composeRule.onNodeWithText("Room tablets").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an app file that cannot be shared is explained before anybody presses`() {
+        room.apps += "kid" to SharedAppDto(problem = "Put the kid app in the folder “apps”.")
+        tablet.open(ManagerTab.TABLETS)
+        press("Add a tablet")
+        composeRule.onNodeWithText("Put the kid app in the folder “apps”.").assertIsDisplayed()
+        composeRule.onNodeWithText("Share the app").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an older room still links a tablet`() {
+        room.isOlder = true
+        tablet.open(ManagerTab.TABLETS)
+        press("Add a tablet")
+        composeRule.onNodeWithText("Join the Wi-Fi").assertDoesNotExist()
+        press("Show the code")
+        composeRule.onNodeWithContentDescription("QR code that links one tablet").assertIsDisplayed()
     }
 
     @Test
@@ -224,8 +269,18 @@ class ManagerToolsTest {
         answer("Remove")
         assertEquals("removed", room.tablets.first().status)
 
+        room.mintFailure = MintFailure.Network
         composeRule.onNodeWithContentDescription("Link Kid tablet 1 again").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag(ManagerTestTags.QR_ERROR).assertIsDisplayed()
+
+        room.mintFailure = null
+        press("Try again")
         assertEquals("t1", room.lastRelinkId)
+        composeRule.onNodeWithTag(ManagerTestTags.QR_CODE).assertIsDisplayed()
+
+        press("Cancel")
+        assertEquals(listOf<String?>("kid"), room.cancelledRoles)
+        composeRule.onNodeWithText("Room tablets").assertIsDisplayed()
     }
 }
