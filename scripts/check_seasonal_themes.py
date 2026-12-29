@@ -33,6 +33,19 @@ THEMES = {
     "family-day": {"rock", "snowball", "heart"},
     "night-sky": {"rock"},
 }
+# Signature pieces that must be on the wall even when the belt and fly-bys are off.
+SIGNATURES = {
+    "halloween": {"signature": "pumpkin", "kinds": {"pumpkin", "jack-o-lantern", "bat", "ghost"}},
+    "easter": {"signature": "egg", "kinds": {"egg", "bunny", "chick", "flower", "petal"}},
+    "christmas": {"signature": "ornament", "kinds": {"ornament", "snowflake", "gift", "candy"}},
+    "remembrance-day": {"signature": "poppy", "kinds": {"poppy"}},
+    "canada-day": {"signature": "maple-leaf", "kinds": {"maple-leaf", "ribbon"}},
+    "fete-nationale": {"signature": "fleur-de-lis", "kinds": {"fleur-de-lis", "ribbon"}},
+    "thanksgiving": {"signature": "maple-leaf", "kinds": {"maple-leaf", "pumpkin", "wheat"}},
+    "new-year": {"signature": "gold-orb", "kinds": {"gold-orb", "silver-orb", "spark"}},
+    "family-day": {"signature": "heart", "kinds": {"heart", "snowflake"}},
+    "night-sky": {"signature": "", "kinds": set()},
+}
 
 
 def fnv1a(text: str) -> int:
@@ -188,6 +201,12 @@ def theme_state(page, planet_id: str) -> dict:
             particleTheme: kg.engine.galaxyScene.seasonalParticles?.userData?.kidsGalaxySeasonalTheme || '',
             celebrationTheme: kg.engine.celebration.theme,
             arrivalCelebrate: kg.engine.celebration.arrivalEffect().celebrate,
+            arrivalShape: kg.engine.celebration.arrivalEffect().shape || '',
+            holidayTheme: kg.engine.galaxyScene.holidayScene?.group?.userData?.kidsGalaxyHolidayTheme || '',
+            holidaySignature: kg.engine.galaxyScene.holidayScene?.group?.userData?.kidsGalaxyHolidaySignature || '',
+            holidayKinds: kg.engine.galaxyScene.holidayScene?.group?.userData?.kidsGalaxyHolidayKinds || [],
+            holidayVisible: Boolean(kg.engine.galaxyScene.holidayScene?.group?.visible),
+            holidayChildCount: kg.engine.galaxyScene.holidayScene?.group?.children?.length || 0,
             terrainCount: planet?._themeTerrainFeatures?.length || 0,
             holidayDecorationCount: planet?._themeHolidayDecorations?.length || 0,
             christmasClusters:
@@ -291,11 +310,15 @@ def main() -> int:
                 )
 
                 sky = sky_state(page)
-                check(
-                    main_channel(sky["colour"]) == main_channel(sky["theme"]),
-                    f"{theme}: the sky has the colour of the theme ({sky['colour']})",
-                )
                 check(not sky["squares"], f"{theme}: no particle is a square ({sky['squares']})")
+                if theme not in QUIET_NIGHTS:
+                    check(
+                        abs(sky["colour"][0] - everyday["colour"][0])
+                        + abs(sky["colour"][1] - everyday["colour"][1])
+                        + abs(sky["colour"][2] - everyday["colour"][2])
+                        > 8,
+                        f"{theme}: the sky is distinct from an everyday sky ({sky['colour']})",
+                    )
                 if theme in QUIET_NIGHTS:
                     check(sky["twinkles"] is False, f"{theme}: the stars are still")
                     check(
@@ -393,6 +416,96 @@ def main() -> int:
 
                 if theme == "halloween":
                     check(state["witch"] is True, "Halloween still replaces astronaut with witch")
+
+                expected = SIGNATURES[theme]
+                if expected["kinds"]:
+                    check(
+                        state["holidayTheme"] == theme,
+                        f"{theme}: holiday decorations follow the active theme",
+                    )
+                    check(
+                        state["holidaySignature"] == expected["signature"],
+                        f"{theme}: signature decoration is {expected['signature']}",
+                    )
+                    check(
+                        expected["kinds"].issubset(set(state["holidayKinds"])),
+                        f"{theme}: signature kinds are present ({state['holidayKinds']})",
+                    )
+                    check(
+                        state["holidayChildCount"] > 0,
+                        f"{theme}: holiday decorations are on the wall",
+                    )
+                else:
+                    check(
+                        state["holidayChildCount"] == 0,
+                        f"{theme}: quiet sky has no holiday decorations",
+                    )
+
+            # Signatures must stay readable with the belt and fly-bys off, which is
+            # the room default, and with calm sky both on and off.
+            for calm in (True, False):
+                server.update_behavior(
+                    mode="manual",
+                    asteroid_belt_enabled=False,
+                    flyby_asteroids_enabled=False,
+                    calm_mode=calm,
+                    ambient_effects=True,
+                )
+                for theme, expected in SIGNATURES.items():
+                    server.update_behavior(mode="manual", manual_theme=theme)
+                    wait_for(
+                        page,
+                        f"() => window.kidsGalaxy.engine.behaviorController.current?.theme === '{theme}'",
+                    )
+                    page.wait_for_timeout(180)
+                    state = theme_state(page, planet_id)
+                    label = f"{theme} calm={calm}"
+                    if expected["kinds"]:
+                        check(
+                            state["holidaySignature"] == expected["signature"],
+                            f"{label}: signature stays {expected['signature']} without the belt",
+                        )
+                        check(
+                            expected["kinds"].issubset(set(state["holidayKinds"])),
+                            f"{label}: signature kinds stay on the wall ({state['holidayKinds']})",
+                        )
+                    else:
+                        check(
+                            state["holidayChildCount"] == 0,
+                            f"{label}: quiet sky still has no holiday decorations",
+                        )
+                    check(
+                        state["particleTheme"] == theme,
+                        f"{label}: ambient particles stay active",
+                    )
+
+            server.update_behavior(
+                mode="manual",
+                manual_theme="easter",
+                asteroid_belt_enabled=False,
+                calm_mode=True,
+            )
+            wait_for(
+                page,
+                "() => window.kidsGalaxy.engine.behaviorController.current?.theme === 'easter'",
+            )
+            page.wait_for_timeout(200)
+            easter_sky = sky_state(page)
+            server.update_behavior(mode="manual", manual_theme="christmas")
+            wait_for(
+                page,
+                "() => window.kidsGalaxy.engine.behaviorController.current?.theme === 'christmas'",
+            )
+            page.wait_for_timeout(200)
+            christmas_sky = sky_state(page)
+            check(
+                abs(easter_sky["colour"][0] - christmas_sky["colour"][0])
+                + abs(easter_sky["colour"][1] - christmas_sky["colour"][1])
+                + abs(easter_sky["colour"][2] - christmas_sky["colour"][2])
+                > 12,
+                "Easter and Christmas skies are different colours "
+                f"({easter_sky['colour']} vs {christmas_sky['colour']})",
+            )
 
             server.update_behavior(mode="manual", manual_theme="default")
             wait_for(

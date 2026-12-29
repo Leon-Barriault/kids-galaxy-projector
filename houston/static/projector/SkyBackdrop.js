@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { isQuietNight } from './AtmosphereRim.js';
+import { holidaySkyFor } from './HolidayRegistry.js';
 import { wallPrefersCalmMotion } from './MotionPolicy.js';
 import { NOISE, PaintedOnce } from './PaintedOnce.js';
 import { normalizeTheme, themeDefinition } from './ThemeRegistry.js';
@@ -234,8 +235,11 @@ export class SkyBackdrop {
 
   paintPanorama(quiet) {
     const { background, particles } = themeDefinition(this.theme);
+    const holidaySky = holidaySkyFor(this.theme);
     const [first = 0x2d58c8, second = 0x7a34b8] = particles ?? [];
     const everyday = this.theme === 'default';
+    const season = holidaySky?.season
+      || (everyday ? [0.012, 0.01] : quiet ? [0.05, 0.04] : [0.08, 0.06]);
     return new PaintedOnce(this.renderer, {
       width: WIDTH,
       height: HEIGHT,
@@ -245,11 +249,11 @@ export class SkyBackdrop {
         uCentre: { value: CENTRE },
         uBase: { value: new THREE.Color(background).multiplyScalar(0.34) },
         uDeep: { value: deepColour(this.theme) },
-        uTintA: { value: new THREE.Color(first) },
-        uTintB: { value: new THREE.Color(second) },
+        uTintA: { value: new THREE.Color(holidaySky?.tintA ?? first) },
+        uTintB: { value: new THREE.Color(holidaySky?.tintB ?? second) },
         // An everyday sky is blue. A season brings its own colours.
-        uSeason: { value: everyday ? new THREE.Vector2(0.012, 0.01) : new THREE.Vector2(0.05, 0.04) },
-        uRichness: { value: quiet ? 0.5 : 1 },
+        uSeason: { value: new THREE.Vector2(season[0], season[1]) },
+        uRichness: { value: quiet ? 0.55 : 1 },
       },
     });
   }

@@ -22,7 +22,7 @@ const THEMES = Object.freeze({
     arrival: DEFAULT_ARRIVAL,
   }),
   halloween: Object.freeze({
-    background: 0x10051d,
+    background: 0x160628,
     ambient: 0x9d79cc,
     ambientIntensity: 0.18,
     fill: 0x9b6eaf,
@@ -38,10 +38,11 @@ const THEMES = Object.freeze({
       celebrate: true,
       colors: ['#FF8A2B', '#A66CFF', '#75FF76', '#F3B35F'],
       count: 42,
+      shape: 'diamond',
     }),
   }),
   easter: Object.freeze({
-    background: 0x11172f,
+    background: 0x3a1848,
     ambient: 0xc9c8ff,
     ambientIntensity: 0.21,
     fill: 0xa7b5ed,
@@ -57,6 +58,7 @@ const THEMES = Object.freeze({
       celebrate: true,
       colors: ['#FFB7D9', '#FFE69A', '#AEEFFF', '#C8F7B2', '#D7C4FF'],
       count: 44,
+      shape: 'egg',
     }),
   }),
   christmas: Object.freeze({
@@ -76,6 +78,7 @@ const THEMES = Object.freeze({
       celebrate: true,
       colors: ['#F4F8FF', '#FF4F4F', '#63DF84', '#FFD66B'],
       count: 48,
+      shape: 'snow',
     }),
   }),
   'remembrance-day': Object.freeze({
@@ -91,10 +94,10 @@ const THEMES = Object.freeze({
     starRotationSpeed: 0.00012,
     dustColor: 0x8b8182,
     asteroidMix: [['rock', 1]],
-    arrival: Object.freeze({ celebrate: false, colors: [], count: 0 }),
+    arrival: Object.freeze({ celebrate: false, colors: [], count: 0, shape: 'dot' }),
   }),
   'canada-day': Object.freeze({
-    background: 0x070b18,
+    background: 0x14080c,
     ambient: 0xd8e3f5,
     ambientIntensity: 0.2,
     fill: 0xe7edf7,
@@ -110,10 +113,11 @@ const THEMES = Object.freeze({
       celebrate: true,
       colors: ['#FF3131', '#FFFFFF', '#D9182B'],
       count: 58,
+      shape: 'leaf',
     }),
   }),
   'fete-nationale': Object.freeze({
-    background: 0x020d2b,
+    background: 0x03144a,
     ambient: 0x9bc8ff,
     ambientIntensity: 0.2,
     fill: 0xdcecff,
@@ -129,10 +133,11 @@ const THEMES = Object.freeze({
       celebrate: true,
       colors: ['#2F72D8', '#FFFFFF', '#79B5FF'],
       count: 56,
+      shape: 'fleur',
     }),
   }),
   thanksgiving: Object.freeze({
-    background: 0x160b08,
+    background: 0x1c0c06,
     ambient: 0xe3b17c,
     ambientIntensity: 0.19,
     fill: 0xc98954,
@@ -148,6 +153,7 @@ const THEMES = Object.freeze({
       celebrate: true,
       colors: ['#E87924', '#D9A441', '#A64B2A', '#F0C36E'],
       count: 44,
+      shape: 'leaf',
     }),
   }),
   'new-year': Object.freeze({
@@ -167,6 +173,7 @@ const THEMES = Object.freeze({
       celebrate: true,
       colors: ['#FFD76A', '#F7FBFF', '#9FC7FF', '#C8B4FF'],
       count: 68,
+      shape: 'star',
     }),
   }),
   'night-sky': Object.freeze({
@@ -190,7 +197,7 @@ const THEMES = Object.freeze({
     }),
   }),
   'family-day': Object.freeze({
-    background: 0x0b1027,
+    background: 0x16102c,
     ambient: 0xbecbf4,
     ambientIntensity: 0.2,
     fill: 0xa7b8e5,
@@ -206,6 +213,7 @@ const THEMES = Object.freeze({
       celebrate: true,
       colors: ['#FFABC8', '#AEDCFF', '#FFFFFF', '#CBB9FF'],
       count: 46,
+      shape: 'heart',
     }),
   }),
 });
