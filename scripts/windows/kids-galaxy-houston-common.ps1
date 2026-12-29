@@ -283,7 +283,13 @@ function Wait-KidsGalaxyServiceGone {
             return $true
         }
         if ($service.Status -ne 'Stopped') {
-            Stop-Service -Name $Name -Force -ErrorAction SilentlyContinue
+            try {
+                Stop-Service -Name $Name -Force -ErrorAction Stop
+            }
+            catch {
+                # Mostly the service went away while it was stopping. The next look tells.
+                Write-Verbose $_.Exception.Message
+            }
         }
         $service.Dispose()
         Start-Sleep -Seconds 1
