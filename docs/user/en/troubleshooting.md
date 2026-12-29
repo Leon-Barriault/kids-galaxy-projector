@@ -704,3 +704,35 @@ cd /home/omega/kids-galaxy-projector
 >
 > Restart the PC.
 > Houston should start by itself.
+
+<!-- problem: native-setup-failed -->
+
+## Native Windows setup failed
+
+**You see:** Setup stops, or the wizard never opens.
+This PC has no Ubuntu app.
+
+<!-- step: native-setup-log -->
+
+1. Open `%ProgramData%\KidsGalaxy\logs\install.log`.
+   Read the last lines.
+
+   **What you should see.** A line that names the failed step.
+
+   **If not.** Ask a helper and show them that file.
+
+<!-- step: native-setup-retry -->
+
+2. Run `KidsGalaxyServer-Setup.exe` again as administrator.
+   A leftover room key does not block this second run.
+
+   **What you should see.** Setup finishes, and `http://127.0.0.1:8000/setup` opens.
+
+   **If not.** Keep `install.log` and ask a helper.
+
+<!-- fix: native-setup-failed -->
+
+> **If this does not work**
+>
+> Do not install Git just to finish Houston.
+> The setup file already carries OpenSSL.

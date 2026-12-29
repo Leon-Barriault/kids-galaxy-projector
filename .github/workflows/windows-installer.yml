@@ -68,7 +68,7 @@ jobs:
 
       - name: Silent install, upgrade, wizard, recovery, uninstall
         shell: pwsh
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: |
           $ErrorActionPreference = 'Stop'
 
@@ -76,7 +76,7 @@ jobs:
             param([string]$Setup, [string]$Log)
             $proc = Start-Process -FilePath $Setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Log") -Wait -PassThru
             $setupFailed = ($proc.ExitCode -ne 0)
-            if ((Test-Path -LiteralPath $Log) -and (Select-String -LiteralPath $Log -Pattern 'Runtime error|setup failed' -Quiet)) {
+            if ((Test-Path -LiteralPath $Log) -and (Select-String -LiteralPath $Log -Pattern 'Runtime error|setup failed|SetupFailed|installation de Kids Galaxy Houston a échoué' -Quiet)) {
               $setupFailed = $true
             }
             if ($setupFailed) {
@@ -88,6 +88,11 @@ jobs:
               Get-Service KidsGalaxyHouston, KidsGalaxyGateway -ErrorAction SilentlyContinue | Format-List
               throw "Silent install failed with exit code $($proc.ExitCode)"
             }
+          }
+
+          function Invoke-KidsGalaxySetupAllowFailure {
+            param([string]$Setup, [string]$Log)
+            return (Start-Process -FilePath $Setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Log") -Wait -PassThru)
           }
 
           function Wait-KidsGalaxyHealth {
@@ -126,6 +131,48 @@ jobs:
             }
           }
 
+          function Hide-KidsGalaxySystemOpenSsl {
+            Remove-Item Env:OPENSSL_CONF -ErrorAction SilentlyContinue
+            Remove-Item Env:KIDS_GALAXY_OPENSSL_CONF -ErrorAction SilentlyContinue
+            $hidden = @()
+            $candidates = @(
+              'C:\Program Files\Common Files\SSL\openssl.cnf',
+              'C:\Program Files\Common Files\SSL\openssl.cfg',
+              'C:\Program Files\OpenSSL-Win64\bin\openssl.cfg',
+              'C:\Program Files\OpenSSL-Win64\bin\cnf\openssl.cnf',
+              'C:\Program Files\OpenSSL\openssl.cnf',
+              'C:\Program Files\Git\usr\ssl\openssl.cnf',
+              'C:\Program Files\Git\mingw64\etc\ssl\openssl.cnf',
+              'C:\Program Files\Git\mingw64\ssl\openssl.cnf'
+            )
+            foreach ($path in $candidates) {
+              if (Test-Path -LiteralPath $path) {
+                $stash = "$path.kids-galaxy-hidden"
+                if (Test-Path -LiteralPath $stash) {
+                  Remove-Item -LiteralPath $stash -Force
+                }
+                Rename-Item -LiteralPath $path -NewName (Split-Path -Leaf $stash)
+                $hidden += $path
+              }
+            }
+            $kept = @()
+            foreach ($entry in ($env:PATH -split ';')) {
+              if (-not $entry) { continue }
+              $openssl = Join-Path $entry 'openssl.exe'
+              if (Test-Path -LiteralPath $openssl) {
+                continue
+              }
+              $kept += $entry
+            }
+            $env:PATH = ($kept -join ';')
+            if (Get-Command openssl.exe -ErrorAction SilentlyContinue) {
+              throw 'A system openssl.exe is still on PATH'
+            }
+            Write-Output ("Hid system OpenSSL config files: {0}" -f ($hidden -join ', '))
+          }
+
+          Hide-KidsGalaxySystemOpenSsl
+
           $setup = Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\output\KidsGalaxyServer-Setup.exe'
           $log = Join-Path $env:RUNNER_TEMP 'kids-galaxy-setup.log'
           Invoke-KidsGalaxySetup -Setup $setup -Log $log
@@ -142,6 +189,8 @@ jobs:
               (Join-Path $program 'python\python.exe'),
               (Join-Path $program 'houston\main.py'),
               (Join-Path $program 'nginx\nginx.exe'),
+              (Join-Path $program 'openssl\openssl.exe'),
+              (Join-Path $program 'openssl\openssl.cnf'),
               (Join-Path $program 'scripts\kids-galaxy-houston-tray.ps1'),
               (Join-Path $program 'scripts\kids-galaxy-houston-open-manager.ps1'),
               (Join-Path $data 'uploads'),
@@ -257,6 +306,44 @@ jobs:
           }
           Start-Sleep -Seconds 3
           Wait-KidsGalaxyHealth
+
+          $certDir = Join-Path $data 'certs'
+          icacls $certDir /deny 'Everyone:(OI)(CI)(W)' | Out-Null
+          $failedLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-failed-install.log'
+          $failed = Invoke-KidsGalaxySetupAllowFailure -Setup $setup -Log $failedLog
+          icacls $certDir /remove:d Everyone | Out-Null
+          if ($failed.ExitCode -eq 0) {
+            throw 'A failed install returned success'
+          }
+          if ((Test-Path -LiteralPath $failedLog) -and (Select-String -LiteralPath $failedLog -Pattern 'Kids Galaxy Houston is installed|Kids Galaxy Houston est installé' -Quiet)) {
+            throw 'A failed install still wrote the success page text'
+          }
+
+          foreach ($name in @('KidsGalaxyGateway', 'KidsGalaxyHouston')) {
+            $service = Get-Service -Name $name -ErrorAction SilentlyContinue
+            if ($service -and $service.Status -ne 'Stopped') {
+              Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+            }
+          }
+          $gatewaySvc = Join-Path $program 'service\KidsGalaxyGateway.exe'
+          $houstonSvc = Join-Path $program 'service\KidsGalaxyHouston.exe'
+          if (Test-Path -LiteralPath $gatewaySvc) { & $gatewaySvc uninstall | Out-Null }
+          if (Test-Path -LiteralPath $houstonSvc) { & $houstonSvc uninstall | Out-Null }
+          Get-ChildItem -LiteralPath $certDir -Force | Where-Object { $_.Name -ne 'ca.key' } | ForEach-Object {
+            Remove-Item -LiteralPath $_.FullName -Recurse -Force
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.key'))) {
+            Set-Content -LiteralPath (Join-Path $certDir 'ca.key') -Value 'leftover-ca-key' -Encoding ascii
+          }
+          if (Get-Service -Name 'KidsGalaxyHouston' -ErrorAction SilentlyContinue) {
+            throw 'The leftover recovery check still sees the Houston service'
+          }
+          $recoverLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-recover.log'
+          Invoke-KidsGalaxySetup -Setup $setup -Log $recoverLog
+          Wait-KidsGalaxyHealth
+          if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
+            throw 'Recovery after leftover ca.key did not recreate the room card'
+          }
 
           $uninstallMarker = Join-Path $data 'uploads\keep-after-uninstall.txt'
           Set-Content -LiteralPath $uninstallMarker -Value 'keep' -Encoding ascii

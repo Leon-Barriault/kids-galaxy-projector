@@ -134,8 +134,19 @@ try {
 
     $certs = Join-Path $PSScriptRoot 'kids-galaxy-houston-certs.ps1'
     & $certs -CertDir $certDir -OpenSsl $opensslExe
-    if (-not (Test-Path -LiteralPath (Join-Path $certDir 'ca.crt'))) {
-        throw 'Room certificates were not created.'
+    foreach ($name in @(
+            'ca.crt',
+            'ca.key',
+            'enrollment-ca.crt',
+            'enrollment-ca.key',
+            'server.crt',
+            'server.key',
+            'server-fullchain.crt',
+            'ca.crl'
+        )) {
+        if (-not (Test-Path -LiteralPath (Join-Path $certDir $name))) {
+            throw "Room certificates were not created. Missing $name."
+        }
     }
 
     $acl = Join-Path $PSScriptRoot 'kids-galaxy-houston-acl.ps1'

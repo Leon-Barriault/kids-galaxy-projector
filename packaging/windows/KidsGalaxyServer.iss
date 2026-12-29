@@ -3,7 +3,7 @@
 ; Room data: %ProgramData%\KidsGalaxy\
 
 #define MyAppName "Kids Galaxy Houston"
-#define MyAppVersion "0.3.0"
+#define MyAppVersion "0.3.1"
 #define MyAppPublisher "Kids Galaxy"
 #define MyAppExeName "KidsGalaxyServer-Setup.exe"
 
@@ -49,8 +49,14 @@ english.ServiceStatus=Service status and logs
 french.ServiceStatus=État du service et journaux
 english.LaunchSetup=Open the setup wizard now
 french.LaunchSetup=Ouvrir l'assistant d'installation maintenant
+english.StartTray=Start the Houston tray
+french.StartTray=Démarrer la barre Houston
 english.FinishedHint=Houston is ready. The setup page answers only on this computer.
 french.FinishedHint=Houston est prêt. La page d'installation répond seulement sur cet ordinateur.
+english.SetupCouldNotStart=Kids Galaxy Houston setup could not start.
+french.SetupCouldNotStart=L'installation de Kids Galaxy Houston n'a pas pu démarrer.
+english.SetupFailed=Kids Galaxy Houston setup failed. See ProgramData\KidsGalaxy\logs\install.log.
+french.SetupFailed=L'installation de Kids Galaxy Houston a échoué. Consultez ProgramData\KidsGalaxy\logs\install.log.
 
 [Files]
 Source: "stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -66,12 +72,15 @@ Name: "{commonstartup}\Kids Galaxy Houston"; Filename: "powershell.exe"; Paramet
 
 [Run]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-open-setup.ps1"""; Description: "{cm:LaunchSetup}"; Flags: postinstall nowait skipifsilent
-Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; Flags: postinstall nowait skipifsilent
+Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-tray.ps1"""; Description: "{cm:StartTray}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\kids-galaxy-houston-uninstall.ps1"" -ProgramRoot ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveHoustonServices"
 
 [Code]
+var
+  PostInstallFailed: Boolean;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
@@ -90,6 +99,25 @@ begin
   end;
 end;
 
+procedure SaveKidsGalaxyLanguage;
+var
+  ConfigDir: String;
+  LanguageFile: String;
+begin
+  ConfigDir := ExpandConstant('{commonappdata}\KidsGalaxy\config');
+  ForceDirectories(ConfigDir);
+  LanguageFile := ConfigDir + '\ui-language.txt';
+  SaveStringToFile(LanguageFile, ActiveLanguage, False);
+end;
+
+procedure FailPostInstall(const Msg: String);
+begin
+  PostInstallFailed := True;
+  Log(Msg);
+  if not WizardSilent then
+    MsgBox(Msg, mbCriticalError, MB_OK);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
@@ -97,12 +125,35 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
+    SaveKidsGalaxyLanguage;
     Script := ExpandConstant('-NoProfile -ExecutionPolicy Bypass -File "{app}\scripts\kids-galaxy-houston-install.ps1" -ProgramRoot "{app}"');
     if not Exec('powershell.exe', Script, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-      RaiseException('Kids Galaxy Houston setup could not start.');
+    begin
+      FailPostInstall(ExpandConstant('{cm:SetupCouldNotStart}'));
+      Exit;
+    end;
     if ResultCode <> 0 then
-      RaiseException('Kids Galaxy Houston setup failed. See ProgramData\KidsGalaxy\logs\install.log.');
+      FailPostInstall(ExpandConstant('{cm:SetupFailed}'));
   end;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := PostInstallFailed and (PageID = wpFinished);
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if PostInstallFailed and (CurPageID = wpFinished) then
+    WizardForm.Close;
+end;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  if PostInstallFailed then
+    Result := 1
+  else
+    Result := 0;
 end;
 
 [Messages]

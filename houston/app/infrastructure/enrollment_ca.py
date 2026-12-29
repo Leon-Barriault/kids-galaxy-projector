@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 
 from app.domain.tablet_identity import CERTIFICATE_DAYS
+from app.infrastructure.openssl_runtime import run_openssl
 from app.infrastructure.os_compat import (
     openssl_config_path,
     openssl_index_stamp,
@@ -93,7 +94,7 @@ def sign_csr(
 ) -> None:
     db_dir = ensure_enrollment_db(ca_cert, ca_key)
     (db_dir / "serial").write_text(f"{serial_hex}\n", encoding="utf-8")
-    result = subprocess.run(
+    result = run_openssl(
         [
             "openssl",
             "ca",
@@ -117,7 +118,7 @@ def sign_csr(
         timeout=30,
     )
     if result.returncode != 0:
-        fallback = subprocess.run(
+        fallback = run_openssl(
             [
                 "openssl",
                 "x509",
@@ -158,7 +159,7 @@ def _record_index_entry(
     role: str,
 ) -> None:
     expiry = (
-        subprocess.run(
+        run_openssl(
             ["openssl", "x509", "-in", str(cert_path), "-noout", "-enddate"],
             check=True,
             capture_output=True,
@@ -189,7 +190,7 @@ def revoke_with_ca(
 ) -> None:
     ensure_enrollment_db(ca_cert, ca_key)
     cnf = db_dir / "openssl.cnf"
-    revoked = subprocess.run(
+    revoked = run_openssl(
         ["openssl", "ca", "-batch", "-config", str(cnf), "-revoke", str(cert_path)],
         check=False,
         capture_output=True,
@@ -198,7 +199,7 @@ def revoke_with_ca(
     )
     if revoked.returncode != 0 and "already revoked" not in (revoked.stderr or "").lower():
         raise RuntimeError(revoked.stderr or "enrollment revoke failed")
-    generated = subprocess.run(
+    generated = run_openssl(
         ["openssl", "ca", "-batch", "-config", str(cnf), "-gencrl", "-out", str(crl_path)],
         check=False,
         capture_output=True,

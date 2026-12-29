@@ -78,7 +78,8 @@ enough), and run the same pytest command. CI also runs the unit suite on
 `KidsGalaxyServer-Setup.exe` with
 `scripts/windows/kids-galaxy-houston-package.ps1`. Program files go to
 `C:\Program Files\Kids Galaxy\Houston\`. Room data stays in
-`%ProgramData%\KidsGalaxy\`. The bilingual `/setup` wizard is the first-run
+`%ProgramData%\KidsGalaxy\`. The installer ships `openssl.cnf` beside the
+bundled OpenSSL, so a clean PC does not need Git. The bilingual `/setup` wizard is the first-run
 page of that path. Open `http://127.0.0.1:8000/setup` on the same computer.
 Start Menu shortcuts and the tray open the wizard, the wall, and the manager
 page, and they start or stop Houston. An upgrade keeps room data and the

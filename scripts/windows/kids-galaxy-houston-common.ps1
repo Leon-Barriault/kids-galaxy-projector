@@ -61,6 +61,49 @@ function Test-KidsGalaxyFrenchUi {
     return $culture.Name -like 'fr*'
 }
 
+function Get-KidsGalaxyUiLanguage {
+    $saved = Join-Path (Get-KidsGalaxyDataRoot) 'config\ui-language.txt'
+    if (Test-Path -LiteralPath $saved) {
+        $value = ((Get-Content -LiteralPath $saved -Raw) + '').Trim().ToLowerInvariant()
+        if ($value -like 'fr*') {
+            return 'fr'
+        }
+        if ($value -like 'en*') {
+            return 'en'
+        }
+    }
+    if (Test-KidsGalaxyFrenchUi) {
+        return 'fr'
+    }
+    return 'en'
+}
+
+function Get-KidsGalaxyText {
+    param(
+        [string]$English,
+        [string]$French
+    )
+    if ((Get-KidsGalaxyUiLanguage) -eq 'fr') {
+        return $French
+    }
+    return $English
+}
+
+function Show-KidsGalaxyMessage {
+    param(
+        [string]$English,
+        [string]$French
+    )
+    $text = Get-KidsGalaxyText -English $English -French $French
+    Add-Type -AssemblyName System.Windows.Forms | Out-Null
+    [void][System.Windows.Forms.MessageBox]::Show($text, 'Kids Galaxy Houston')
+}
+
+function Open-KidsGalaxyDefaultBrowser {
+    param([string]$Url)
+    Start-Process -FilePath $Url
+}
+
 function Request-KidsGalaxyAdministrator {
     param([string]$ScriptPath)
     if (Test-KidsGalaxyAdministrator) {
@@ -83,23 +126,27 @@ function Test-KidsGalaxyWebView2 {
             return $true
         }
     }
-    $hostExe = Join-Path (Get-KidsGalaxyProgramRoot) 'host\KidsGalaxySetupHost.exe'
-    return (Test-Path -LiteralPath $hostExe)
+    return $false
+}
+
+function Test-KidsGalaxyHealth {
+    try {
+        $answer = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 3
+        return ($answer.Content -match '"status"\s*:\s*"ok"')
+    }
+    catch {
+        return $false
+    }
 }
 
 function Wait-KidsGalaxyHealth {
     param([int]$Seconds = 40)
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) {
-        try {
-            $answer = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 3
-            if ($answer.Content -match '"status"\s*:\s*"ok"') {
-                return $true
-            }
+        if (Test-KidsGalaxyHealth) {
+            return $true
         }
-        catch {
-            Start-Sleep -Seconds 2
-        }
+        Start-Sleep -Seconds 2
     }
     return $false
 }

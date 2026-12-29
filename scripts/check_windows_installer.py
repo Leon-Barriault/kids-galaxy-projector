@@ -23,12 +23,15 @@ HOST_CODE = PACKAGING / "setup-host" / "Program.cs"
 FIREWALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-firewall.ps1"
 PACKAGE = ROOT / "scripts" / "windows" / "kids-galaxy-houston-package.ps1"
 INSTALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-install.ps1"
+CERTS = ROOT / "scripts" / "windows" / "kids-galaxy-houston-certs.ps1"
+OPENSSL_CNF = PACKAGING / "openssl.cnf"
+OPEN_SETUP = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-setup.ps1"
+COMMON = ROOT / "scripts" / "windows" / "kids-galaxy-houston-common.ps1"
 UNINSTALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-uninstall.ps1"
 STOP = ROOT / "scripts" / "windows" / "kids-galaxy-houston-stop.ps1"
 START = ROOT / "scripts" / "windows" / "kids-galaxy-houston-start.ps1"
 TRAY = ROOT / "scripts" / "windows" / "kids-galaxy-houston-tray.ps1"
 ACL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-acl.ps1"
-OPEN_SETUP = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-setup.ps1"
 OPEN_MANAGER = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-manager.ps1"
 WORKFLOW = ROOT / ".github" / "workflows" / "windows-installer.yml"
 RELEASE = ROOT / ".github" / "workflows" / "publish-windows-installer.yml"
@@ -87,6 +90,33 @@ def main() -> None:
             fail(f"KidsGalaxyServer.iss is missing {needle}")
     if "INSECURE_DEV" in iss:
         fail("the installer must not turn on INSECURE_DEV")
+    if '#define MyAppVersion "0.3.1"' not in iss:
+        fail("the installer patch version must be 0.3.1")
+    if "RaiseException" in iss:
+        fail("a failed post-install step must not use RaiseException")
+    for needle in (
+        "GetCustomSetupExitCode",
+        "ShouldSkipPage",
+        "PostInstallFailed",
+        "english.SetupFailed=",
+        "french.SetupFailed=",
+        "english.StartTray=",
+        "french.StartTray=",
+        'Description: "{cm:StartTray}"',
+        'Description: "{cm:LaunchSetup}"',
+    ):
+        if needle not in iss:
+            fail(f"KidsGalaxyServer.iss is missing {needle}")
+    if "powershell.exe" in iss and 'Flags: postinstall nowait skipifsilent' in iss:
+        for line in iss.splitlines():
+            if "postinstall" in line and "Filename:" in line and "Description:" not in line:
+                fail("every finish-page Run entry needs a Description")
+
+    openssl_cnf = read(OPENSSL_CNF)
+    if "activate = 1" not in openssl_cnf:
+        fail("the shipped openssl.cnf must activate the default provider")
+    if "default_md = sha256" not in openssl_cnf:
+        fail("the shipped openssl.cnf must keep SHA-256")
 
     houston = read(HOUSTON_XML)
     if "--host 127.0.0.1" not in houston:
@@ -100,6 +130,8 @@ def main() -> None:
             fail(f"Houston service XML is missing {token}")
     if 'onfailure action="restart"' not in houston:
         fail("Houston must restart after a service failure")
+    if "OPENSSL_CONF" not in houston:
+        fail("the Houston service must set OPENSSL_CONF to the shipped config")
 
     gateway = read(GATEWAY_XML)
     if "KidsGalaxyHouston" not in gateway:
@@ -132,6 +164,16 @@ def main() -> None:
         fail("the package script must write a SHA-256 checksum file")
     if "KidsGalaxySetupHost.csproj" not in package:
         fail("the package script must build the optional WebView2 host")
+    if "openssl.cnf" not in package:
+        fail("the package script must ship openssl.cnf beside openssl.exe")
+
+    certs = read(CERTS)
+    if "OPENSSL_CONF" not in certs:
+        fail("Windows certificate creation must set OPENSSL_CONF for OpenSSL")
+    if "-config" not in certs:
+        fail("Windows certificate creation must pass -config to OpenSSL")
+    if "Test-KidsGalaxyRoomCertsReady" not in certs:
+        fail("certificate creation must detect a partial leftover room card")
 
     install = read(INSTALL)
     if "KidsGalaxy" not in install:
@@ -146,6 +188,8 @@ def main() -> None:
         fail("install must wait for Houston before the tablet door starts")
     if "sc.exe failure" not in install:
         fail("install must set Windows service recovery")
+    if "Missing $name" not in install and "were not created" not in install:
+        fail("install must refuse an incomplete room card")
 
     uninstall = read(UNINSTALL)
     if "ProgramData" not in uninstall:
@@ -185,6 +229,18 @@ def main() -> None:
         fail("the wizard shortcut must try the WebView2 host")
     if "127.0.0.1:8000/setup" not in setup:
         fail("the wizard must stay on loopback")
+    if "Open-KidsGalaxyDefaultBrowser" not in setup:
+        fail("the wizard must open the default browser when WebView2 is missing")
+    if "install.log" not in setup:
+        fail("the wizard must point to install.log when Houston is not ready")
+    if "Show-KidsGalaxyMessage" not in setup:
+        fail("the wizard must show a localized message when Houston is not ready")
+
+    common = read(COMMON)
+    if "KidsGalaxySetupHost.exe" in common:
+        fail("WebView2 detection must not treat the host EXE as the runtime")
+    if "Open-KidsGalaxyDefaultBrowser" not in common:
+        fail("common helpers must open the OS default browser")
 
     manager = read(OPEN_MANAGER)
     if "127.0.0.1:8000/manager" not in manager:
@@ -201,12 +257,24 @@ def main() -> None:
         fail("the WebView2 host must open the loopback wizard")
     if "IsLoopbackRoomPage" not in host_code:
         fail("the WebView2 host must refuse pages that are not on this computer")
+    if "MessageBox" in host_code:
+        fail("the WebView2 host must not show a dialog when the runtime is missing")
+    if "OpenSetupInDefaultBrowser" not in host_code:
+        fail("the WebView2 host must open the default browser when the runtime is missing")
 
     workflow = read(WORKFLOW)
     if "keep-after-upgrade" not in workflow:
         fail("Windows installer CI must prove an upgrade keeps room data")
     if "service recovery" not in workflow.lower() and "recovery" not in workflow:
         fail("Windows installer CI must check service recovery")
+    if "OPENSSL_CONF" not in workflow:
+        fail("Windows installer CI must unset OPENSSL_CONF before the silent install")
+    if "openssl.cnf" not in workflow:
+        fail("Windows installer CI must hide a system openssl.cnf before the silent install")
+    if "ca.key" not in workflow:
+        fail("Windows installer CI must recover from a leftover ca.key")
+    if "failed install" not in workflow.lower():
+        fail("Windows installer CI must assert a failed post-install aborts setup")
 
     release = read(RELEASE)
     if "KidsGalaxyServer-Setup.exe" not in release:

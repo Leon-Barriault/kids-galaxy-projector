@@ -17,6 +17,10 @@ Record the date, the PC name, and the setup checksum.
 ## Install
 
 - [ ] The installer runs as administrator.
+- [ ] The PC does not need Git or another OpenSSL install.
+- [ ] A failed setup does not show the success page.
+- [ ] Running setup again after a leftover `ca.key` finishes the install.
+- [ ] If WebView2 is missing, the wizard opens in the default browser with no extra dialog.
 - [ ] Program files are in `C:\Program Files\Kids Galaxy\Houston\`.
 - [ ] Room data is in `%ProgramData%\KidsGalaxy\`.
 - [ ] `http://127.0.0.1:8000/health` answers on that PC.

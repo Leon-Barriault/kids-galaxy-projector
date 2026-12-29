@@ -74,11 +74,15 @@ def test_openssl_bootstrap_calls_use_a_timeout(monkeypatch, tmp_path):
 
     def _wrapped(*args, **kwargs):
         command = args[0] if args else kwargs.get("args")
-        if command and command[0] == "openssl":
+        if command and str(command[0]).lower().endswith(("openssl", "openssl.exe")):
             seen.append(kwargs)
         return real_run(*args, **kwargs)
 
     monkeypatch.setattr(subprocess, "run", _wrapped)
+    monkeypatch.setattr(
+        "app.infrastructure.openssl_runtime.subprocess.run",
+        _wrapped,
+    )
     monkeypatch.setattr(
         "app.infrastructure.local_dev_certs.subprocess.run",
         _wrapped,

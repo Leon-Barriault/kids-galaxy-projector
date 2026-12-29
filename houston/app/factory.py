@@ -339,6 +339,8 @@ def _import_legacy_tablets(state_dir, cert_dir, enrollment: EnrollmentUseCases) 
         return
     import subprocess
 
+    from app.infrastructure.openssl_runtime import run_openssl
+
     for folder in tablets_dir.iterdir():
         if not folder.is_dir() or ".revoked-" in folder.name:
             continue
@@ -349,7 +351,7 @@ def _import_legacy_tablets(state_dir, cert_dir, enrollment: EnrollmentUseCases) 
         role = role_file.read_text(encoding="utf-8").strip()
         try:
             serial = (
-                subprocess.run(
+                run_openssl(
                     ["openssl", "x509", "-in", str(cert), "-noout", "-serial"],
                     check=True,
                     capture_output=True,

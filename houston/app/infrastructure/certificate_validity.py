@@ -12,6 +12,7 @@ from app.domain.certificate_validity import (
     validity_at,
     worst_status,
 )
+from app.infrastructure.openssl_runtime import run_openssl
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,7 @@ def inspect_certificate_validity(
     if not path.is_file():
         return CertificateValidityReport(CertificateValidity.MISSING)
     try:
-        printed = subprocess.run(
+        printed = run_openssl(
             [
                 "openssl",
                 "x509",
@@ -86,7 +87,7 @@ def inspect_room_certificates(
 
 def _enrollment_ca_chains_to_room_ca(cert_dir: Path) -> bool:
     try:
-        verified = subprocess.run(
+        verified = run_openssl(
             [
                 "openssl",
                 "verify",

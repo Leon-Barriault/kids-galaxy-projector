@@ -20,7 +20,7 @@ if (-not (Request-KidsGalaxyAdministrator -ScriptPath $PSCommandPath)) {
 foreach ($name in @('KidsGalaxyHouston', 'KidsGalaxyGateway')) {
     $service = Get-Service -Name $name -ErrorAction SilentlyContinue
     if (-not $service) {
-        throw "$name is not installed."
+        throw (Get-KidsGalaxyText -English "$name is not installed." -French "$name n'est pas installé.")
     }
     if ($service.Status -ne 'Running') {
         if ($PSCmdlet.ShouldProcess($name, 'Start service')) {
@@ -30,7 +30,7 @@ foreach ($name in @('KidsGalaxyHouston', 'KidsGalaxyGateway')) {
 }
 
 if (-not (Wait-KidsGalaxyHealth)) {
-    throw 'Houston did not become healthy on this computer.'
+    throw (Get-KidsGalaxyText -English 'Houston did not become healthy on this computer.' -French 'Houston n''est pas devenu prêt sur cet ordinateur.')
 }
 
-Write-Output 'Kids Galaxy Houston is running.'
+Write-Output (Get-KidsGalaxyText -English 'Kids Galaxy Houston is running.' -French 'Kids Galaxy Houston fonctionne.')

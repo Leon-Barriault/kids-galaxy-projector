@@ -224,6 +224,14 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
+- **The native Windows installer works on a clean PC.** Houston 0.3.1 ships a
+  reviewed `openssl.cnf` and points every OpenSSL call at that file. A PC
+  without Git or a system OpenSSL config can create the room cards. A failed
+  setup no longer shows the success page. The finish page names the Houston
+  tray instead of `powershell.exe`. If WebView2 is missing, the wizard opens
+  in the default browser with no dialog. If Houston is not ready, the shortcut
+  says so in English or French and points to `install.log`. Running setup again
+  after a leftover `ca.key` finishes the install.
 - The local Docker bench stays on loopback by default. Set
   `HOUSTON_BIND=0.0.0.0` to publish port 8000 for a real tablet on Wi-Fi.
   The emulator still uses `10.0.2.2:8000`. Field rooms keep FastAPI on

@@ -17,6 +17,10 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 ## Installation
 
 - [ ] L’installateur s’exécute en administrateur.
+- [ ] Le PC n’a pas besoin de Git ni d’une autre installation OpenSSL.
+- [ ] Une installation ratée n’affiche pas la page de succès.
+- [ ] Relancer l’installation après une `ca.key` laissée en place termine l’installation.
+- [ ] Si WebView2 manque, l’assistant s’ouvre dans le navigateur par défaut, sans autre boîte.
 - [ ] Les fichiers du programme sont dans `C:\Program Files\Kids Galaxy\Houston\`.
 - [ ] Les données de la salle sont dans `%ProgramData%\KidsGalaxy\`.
 - [ ] `http://127.0.0.1:8000/health` répond sur ce PC.

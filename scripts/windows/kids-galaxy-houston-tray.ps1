@@ -29,7 +29,7 @@ if ([System.Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-$french = Test-KidsGalaxyFrenchUi
+$french = (Get-KidsGalaxyUiLanguage) -eq 'fr'
 $labels = @{
     Title   = 'Kids Galaxy Houston'
     Setup   = $(if ($french) { 'Ouvrir l''assistant' } else { 'Open the setup wizard' })

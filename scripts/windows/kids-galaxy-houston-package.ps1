@@ -185,6 +185,11 @@ Copy-Item -LiteralPath $opensslExe.FullName -Destination (Join-Path $opensslDir 
 Get-ChildItem -LiteralPath $opensslExe.DirectoryName -Filter '*.dll' | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $opensslDir $_.Name) -Force
 }
+$opensslCnf = Join-Path $packaging 'openssl.cnf'
+if (-not (Test-Path -LiteralPath $opensslCnf)) {
+    throw 'The reviewed Houston openssl.cnf is missing from packaging/windows.'
+}
+Copy-Item -LiteralPath $opensslCnf -Destination (Join-Path $opensslDir 'openssl.cnf') -Force
 
 Copy-Item -LiteralPath $winsw -Destination (Join-Path $serviceDir 'KidsGalaxyHouston.exe') -Force
 Copy-Item -LiteralPath $winsw -Destination (Join-Path $serviceDir 'KidsGalaxyGateway.exe') -Force
