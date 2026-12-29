@@ -228,7 +228,7 @@ bash scripts/setup_room.sh
 
    **What you should see.** A QR code, and the time that is left.
 
-   **If not.** If no manager tablet is linked, open `http://127.0.0.1:8000/setup` on the PC and choose Link a tablet.
+   **If not.** If no manager tablet is linked, open `http://127.0.0.1:8000/setup` on the PC and choose Link the manager tablet.
 
 <!-- step: not-linked-scan -->
 
@@ -797,8 +797,8 @@ This PC has no Ubuntu app.
 <!-- step: native-link-fresh -->
 
 1. Open `http://127.0.0.1:8000/setup` on this PC.
-   Choose Link a tablet.
-   Then choose Manager tablet and scan the square.
+   Go to the step Manager tablet.
+   Choose Link the manager tablet and follow the three steps.
 
    **What you should see.** The square stays on this computer.
    The page never asks for Ubuntu or bash.

@@ -228,7 +228,7 @@ bash scripts/setup_room.sh
 
    **Ce que vous devez voir.** Un code QR, et le temps qui reste.
 
-   **Sinon.** Si aucune tablette de gestion n’est associée, ouvrez `http://127.0.0.1:8000/setup` sur le PC et choisissez Jumeler une tablette.
+   **Sinon.** Si aucune tablette de gestion n’est associée, ouvrez `http://127.0.0.1:8000/setup` sur le PC et choisissez Associer la tablette de gestion.
 
 <!-- step: not-linked-scan -->
 
@@ -797,8 +797,8 @@ Ce PC n’a pas l’application Ubuntu.
 <!-- step: native-link-fresh -->
 
 1. Ouvrez `http://127.0.0.1:8000/setup` sur ce PC.
-   Choisissez Jumeler une tablette.
-   Choisissez ensuite Tablette de gestion et scannez le carré.
+   Allez à l’étape Tablette de gestion.
+   Choisissez Associer la tablette de gestion et suivez les trois étapes.
 
    **Ce que vous devez voir.** Le carré reste sur cet ordinateur.
    La page ne demande jamais Ubuntu ni bash.

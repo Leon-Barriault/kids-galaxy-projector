@@ -35,7 +35,9 @@ Record the date, the PC name, and the setup checksum.
 ## Wizard and daily controls
 
 - [ ] The five wizard steps work in English and in Québec French.
-- [ ] On a fresh room, Link a tablet on `/setup` opens pairing. The page never mentions Ubuntu or bash.
+- [ ] The name typed in step 1 is the name that a tablet shows within a minute.
+- [ ] Step 2 says that the network is Public when it is, and notices within seconds when Windows is set to Private.
+- [ ] On a fresh room, Link the manager tablet on `/setup` opens the three steps. The page never mentions Ubuntu or bash.
 - [ ] After a manager tablet is linked, Start Menu and the tray open Link a tablet, and Windows asks for administrator approval.
 - [ ] A desktop browser on `https://<room>:8443` sees that the door is only for linked tablets.
 - [ ] Start Menu shortcuts open the wizard, the wall, and the manager page.

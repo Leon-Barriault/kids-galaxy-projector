@@ -500,7 +500,7 @@ export const MANAGER_MESSAGES = {
     setupHomeWifiWhy: 'L’ordinateur et les tablettes sont sur le Wi-Fi de la maison.',
     setupBothSafe: 'Les deux sont aussi sûrs. Chaque tablette reçoit sa propre carte.',
     setupCertValid: 'Les cartes de la salle sont valides jusqu’au {date}.',
-    setupCertExpired: 'Les cartes de la salle ont expiré. Aucune tablette n’entre avant qu’un aidant en crée de nouvelles.',
+    setupCertExpired: 'Les cartes de la salle ont expiré. Aucune tablette n’entre avant qu’une personne-ressource en crée de nouvelles.',
     setupCertMissing: 'Les cartes de la salle manquent ou ne peuvent pas être lues. Relancez bash scripts/setup_room.sh.',
     setupCertMissingWindows: 'Les cartes de la salle manquent ou ne peuvent pas être lues. Relancez KidsGalaxyServer-Setup.exe.',
     setupCertNotNeeded: 'Ce banc n’utilise pas les cartes de la salle.',

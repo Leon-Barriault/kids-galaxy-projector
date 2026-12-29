@@ -21,7 +21,6 @@ from app.domain.enrollment_errors import (
 from app.infrastructure.enrollment_store import JsonEnrollmentStore
 from app.ports import CertificateSigner, CertificateSignerUnavailable
 
-
 CSR = "-----BEGIN CERTIFICATE REQUEST-----\nOK\n"
 
 

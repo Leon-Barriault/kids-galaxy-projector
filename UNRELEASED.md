@@ -168,8 +168,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - **Bilingual first-run wizard on `/setup`.** The loopback page walks the adult
   through language, the room name, Calm sky, the network check, the manager
   tablet, the kid tablets, and a ready screen. English and Québec French stay
-  in step. The page still answers only on the computer itself. Choosing Home
-  Wi-Fi records that choice and does not turn certificate checks off.
+  in step. The page still answers only on the computer itself. It asks which Wi-Fi
+  the tablets use, the one of the room or the one of a home. Both keep the cards.
 - **The manager tools on the room computer.** Run `bash scripts/open_manager.sh`,
   or use the shortcut "Kids Galaxy manager" on the Windows desktop, and choose a
   PIN. The page does what the manager app does: print, save for 3D printing and
@@ -243,6 +243,21 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
+- **The answers on the setup page change the room.** Tablets see the name that was typed
+  there, within half a minute. A holiday begins and ends at midnight in the chosen time
+  zone, and Saskatchewan has its own. Before, the page kept both and nothing used them.
+- **The setup page stays still.** An open list stays open, the keyboard keeps its place,
+  and a save that fails forgets nothing. The five steps stand beside the card and can be
+  opened again. Every problem is said once, with its repair. The page fits the small
+  window of Windows, writes dates in words, and works again after it was closed: the last
+  step has a place for the code of the Start menu.
+- Opening the setup page again no longer puts Calm sky and the language of the wall back
+  to what they were on the first day.
+- The setup page asks Windows about its firewall every half minute instead of every two
+  seconds, and every few seconds while something is wrong. It says when the room is not
+  announced on the network, and no longer names `galaxy.local`, which answers nowhere.
+- Two rooms with the same name on one network can both be found. So can a room with a long
+  name with accents.
 - **A tablet that was removed finds its way back.** It says "This tablet is no longer
   linked" at its start or at the next planet, and one QR code links it again. Before, a
   child read that the planet was wrong, and an adult that the server did not answer. The
@@ -282,10 +297,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   `/setup` opens pairing with Link a tablet. After a manager exists, the
   Start menu and the tray run an elevated pairing script. The page never
   asks a Windows room for Ubuntu or bash.
-- **The setup wizard stays in one column on a wide screen.** The title,
-  steps, and card sit together in the centre. A browser on the tablet door
-  sees a short page instead of raw JSON. Home Wi-Fi stays chosen while the
-  page polls. The Windows firewall probe reads Public and Private correctly.
+- A browser on the tablet door sees a short page instead of raw JSON. The Windows
+  firewall probe reads Public and Private correctly.
 - A room on its own hotspot had "no local network address yet" on the setup page while
   its tablets were connected. The page now finds the address as the announcement does,
   and a room inside Windows shows the address of Windows.

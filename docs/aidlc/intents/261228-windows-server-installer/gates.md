@@ -28,4 +28,5 @@ Approved artifacts:
 | B1 | #112, `cursor/windows-server-compat-dc19` | 2026-12-28 | Approved and merged | 2026-12-28 | Phase 1 runtime and docs. | |
 | B2 | #116, `cursor/windows-native-installer-4702` | 2026-12-28 | Approved and merged | 2026-12-28 | Native installer, WinSW, Private firewall. | |
 | B3 | #115, `cursor/setup-wizard-phase2-c78e` | 2026-12-28 | Approved and merged | 2026-12-28 | Bilingual `/setup` wizard. | |
-| B4 | `cursor/windows-phase4-controls-1e0c` | 2026-12-28 | | | Tray, shortcuts, upgrade, field checklist. Merge waits for Gate 2. | |
+| B4 | #117, `cursor/windows-phase4-controls-1e0c` | 2026-12-28 | Merged | 2026-12-28 14:44 | Tray, shortcuts, upgrade, field checklist. This row was completed on 2026-12-29 from the history of `main`. | |
+| B4, repairs | #119, `cursor/windows-openssl-cnf-202b` | 2026-12-29 | Approved. "and do #119 once it is green" | 2026-12-29 12:19 | Houston 0.3.4: OpenSSL, locked folders, French Windows, tray. | |

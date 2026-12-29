@@ -43,8 +43,10 @@ itself. The wizard can grow from `/setup` without opening a new public door.
    4. Join kid tablets (QR, live connected count, Open Projector Wall).
    5. Ready screen (health, certificate expiry, Start Menu and tray).
 8. Secure rooms keep mTLS. The Windows path does not weaken the role check,
-   the gateway, or certificate handling. Home Wi-Fi without mTLS is an
-   explicit choice on the network step, not a silent downgrade.
+   the gateway, or certificate handling. The network step asks which Wi-Fi the
+   tablets use, the one of the room or the one of a home. Both keep mTLS.
+   (Changed on 2026-12-29. This point first promised a home without mTLS. It was
+   never built, and tablet cards by QR code made it needless.)
 9. Rollout is four phases:
    - Phase 1: Houston runs on Windows. File locks, permission helpers,
      OpenSSL paths, and unit tests stay green on `windows-latest`.
@@ -81,7 +83,7 @@ itself. The wizard can grow from `/setup` without opening a new public door.
 - **A new setup HTTP port.** `/setup` is already loopback-only. A second
   door would need its own lock.
 - **Weaken mTLS so Windows tablets can join with HTTP.** That would undo
-  the field security model. Home Wi-Fi remains an explicit wizard choice.
+  the field security model. A room on the Wi-Fi of a home keeps the cards too.
 
 ## Consequences
 
