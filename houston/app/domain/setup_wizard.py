@@ -56,6 +56,17 @@ class FirewallStatus(StrEnum):
     UNKNOWN = "unknown"
 
 
+class NetworkProblem(StrEnum):
+    """Why a tablet cannot join yet. The page explains each one in the two languages."""
+
+    NO_NETWORK = "no_network"
+    NOT_ANNOUNCED = "not_announced"
+    PUBLIC_NETWORK = "public_network"
+    FIREWALL_RULE_MISSING = "firewall_rule_missing"
+    CARDS_EXPIRED = "cards_expired"
+    CARDS_MISSING = "cards_missing"
+
+
 class CertificateState(StrEnum):
     VALID = "valid"
     EXPIRED = "expired"
@@ -101,7 +112,6 @@ class NetworkFacts:
 @dataclass(frozen=True)
 class FirewallFacts:
     status: FirewallStatus
-    guidance_key: str
 
 
 @dataclass(frozen=True)
@@ -114,6 +124,7 @@ class CertificateFacts:
 class LiveRoomFacts:
     unlocked: bool
     manager_linked: bool
+    kid_linked: bool
     tablets_linked: int
     kid_tablets_live: int
     manager_tablets_live: int
@@ -187,32 +198,23 @@ def tablet_join_url(facts: NetworkFacts) -> str:
     return f"{facts.tablet_scheme}://{host}:{facts.tablet_port}"
 
 
-def hint_keys(
-    choices: SetupChoices,
+def network_problems(
     network: NetworkFacts,
     firewall: FirewallFacts,
     certificates: CertificateFacts,
-    live: LiveRoomFacts,
-) -> tuple[str, ...]:
-    """Stable keys the page turns into English or French sentences."""
-    hints: list[str] = []
+) -> tuple[NetworkProblem, ...]:
+    """Everything on this computer that keeps a tablet out, the first thing to repair first."""
+    problems: list[NetworkProblem] = []
     if not network.lan_ipv4:
-        hints.append("setupHintNoLan")
-    if not network.mdns_advertising:
-        hints.append("setupHintMdnsOff")
+        problems.append(NetworkProblem.NO_NETWORK)
+    elif not network.mdns_advertising:
+        problems.append(NetworkProblem.NOT_ANNOUNCED)
     if firewall.status is FirewallStatus.PUBLIC_NETWORK:
-        hints.append("setupHintFirewallPublic")
+        problems.append(NetworkProblem.PUBLIC_NETWORK)
     elif firewall.status is FirewallStatus.RULE_MISSING:
-        hints.append("setupHintFirewallMissing")
-    if live.certificates_required and certificates.status is CertificateState.EXPIRED:
-        hints.append("setupHintCertExpired")
-    elif live.certificates_required and certificates.status in {
-        CertificateState.MISSING,
-        CertificateState.INVALID,
-    }:
-        hints.append("setupHintCertMissing")
-    if choices.step is WizardStep.KIDS and not live.manager_linked:
-        hints.append("setupHintNeedManager")
-    if choices.step is WizardStep.READY and not live.wall_connected:
-        hints.append("setupHintOpenWall")
-    return tuple(hints)
+        problems.append(NetworkProblem.FIREWALL_RULE_MISSING)
+    if certificates.status is CertificateState.EXPIRED:
+        problems.append(NetworkProblem.CARDS_EXPIRED)
+    elif certificates.status in {CertificateState.MISSING, CertificateState.INVALID}:
+        problems.append(NetworkProblem.CARDS_MISSING)
+    return tuple(problems)

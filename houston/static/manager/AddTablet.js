@@ -14,6 +14,7 @@ export class AddTablet {
    *   roles: ('kid' | 'manager')[],
    *   linkCode: (role: string) => Promise<{ qr_png_base64: string, ttl_seconds: number }>,
    *   dropLinkCode?: (role: string) => void,
+   *   usualWifi?: string,
    *   redraw: () => void,
    *   complain: (sentence: string) => void,
    * }} parts

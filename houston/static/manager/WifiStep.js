@@ -9,22 +9,23 @@ export class WifiStep {
   /**
    * @param {{ words: import('./messages.js').Words, redraw: () => void,
    *   sharing: ReturnType<import('./RoomServer.js').RoomServer['sharing']>,
-   *   complain: (sentence: string) => void }} parts
+   *   complain: (sentence: string) => void, usualWifi?: string }} parts
    */
-  constructor({ words, sharing, redraw, complain }) {
+  constructor({ words, sharing, redraw, complain, usualWifi = USUAL_NAME }) {
     this.title = 'stepWifi';
     this.isOn = false;
     this.words = words;
     this.sharing = sharing;
     this.redraw = redraw;
     this.complain = complain;
+    this.usualWifi = usualWifi;
     /** The name the server knows. `undefined` until it has answered. */
     this.known = undefined;
     this.savedAt = 0;
     this.typing = false;
     /** @type {{ name: string, qr_png_base64: string } | null} */
     this.code = null;
-    this.name = this.#field({ id: 'wifi-name', value: USUAL_NAME });
+    this.name = this.#field({ id: 'wifi-name', value: usualWifi });
     this.password = this.#field({ id: 'wifi-password', autocapitalize: 'none' });
   }
 
@@ -83,7 +84,7 @@ export class WifiStep {
   }
 
   #change() {
-    this.name.value = this.known ?? USUAL_NAME;
+    this.name.value = this.known ?? this.usualWifi;
     this.password.value = '';
     this.typing = true;
     this.redraw();

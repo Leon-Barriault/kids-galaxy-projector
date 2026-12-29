@@ -35,7 +35,7 @@ class FixedNetwork:
 
 class FixedFirewall:
     def facts(self):
-        return FirewallFacts(FirewallStatus.NOT_WINDOWS, "setupFirewallLinux")
+        return FirewallFacts(FirewallStatus.NOT_WINDOWS)
 
 
 class FixedCertificates:
@@ -99,6 +99,7 @@ def test_status_includes_lan_and_tablet_url():
     assert status["tablet_url"] == "https://192.168.1.20:8443"
     assert status["certificate_expires_at"] == "2027-06-01"
     assert status["firewall_status"] == "not_windows"
+    assert status["problems"] == []
 
 
 def test_first_step_uses_the_installer_language():

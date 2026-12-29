@@ -3,11 +3,12 @@
 import os
 import threading
 
-from app.domain.setup_wizard import FirewallStatus
+from app.domain.setup_wizard import FirewallFacts, FirewallStatus
 from app.infrastructure.setup_probes import (
     LocalFirewallProbe,
     LocalNetworkProbe,
     Remembered,
+    RememberedFirewall,
     _has_public_profile,
     _private_rules_ready,
 )
@@ -129,7 +130,7 @@ class SlowAnswer:
 def test_a_slow_question_is_asked_once_for_a_while():
     now = [0.0]
     look = SlowAnswer()
-    remembered = Remembered(look, fresh_for=20, now=lambda: now[0])
+    remembered = Remembered(look, fresh_for=lambda _answer: 20, now=lambda: now[0])
     assert [remembered(), remembered()] == [1, 1]
     now[0] = 19.0
     assert remembered() == 1
@@ -139,7 +140,7 @@ def test_a_slow_question_is_asked_once_for_a_while():
 def test_an_old_answer_is_given_at_once_while_a_new_one_is_fetched():
     now = [0.0]
     look = SlowAnswer()
-    remembered = Remembered(look, fresh_for=20, now=lambda: now[0])
+    remembered = Remembered(look, fresh_for=lambda _answer: 20, now=lambda: now[0])
     remembered()
     look.free.clear()
     now[0] = 21.0
@@ -163,10 +164,40 @@ def test_a_question_that_fails_is_asked_again():
             raise answer
         return answer
 
-    remembered = Remembered(look, fresh_for=20, now=lambda: now[0], in_background=lambda go: go())
+    remembered = Remembered(
+        look, fresh_for=lambda _answer: 20, now=lambda: now[0], in_background=lambda go: go()
+    )
     assert remembered() == 1
     now[0] = 21.0
     assert remembered() == 1
     now[0] = 42.0
     remembered()
     assert remembered() == 3
+
+
+def test_a_repaired_firewall_is_noticed_within_seconds():
+    """An adult sets the network to Private and looks at the page. In order, it rests longer."""
+    now = [0.0]
+    asked = []
+
+    class Probe:
+        status = FirewallStatus.PUBLIC_NETWORK
+
+        def facts(self):
+            asked.append(now[0])
+            return FirewallFacts(self.status)
+
+    probe = Probe()
+    remembered = RememberedFirewall(probe, now=lambda: now[0])
+    assert remembered.facts().status is FirewallStatus.PUBLIC_NETWORK
+    probe.status = FirewallStatus.PRIVATE_READY
+    now[0] = 5.0
+    remembered.facts()
+    for _ in range(500):
+        if remembered.facts().status is FirewallStatus.PRIVATE_READY:
+            break
+        threading.Event().wait(0.01)
+    assert remembered.facts().status is FirewallStatus.PRIVATE_READY
+    now[0] = 30.0
+    remembered.facts()
+    assert asked == [0.0, 5.0]

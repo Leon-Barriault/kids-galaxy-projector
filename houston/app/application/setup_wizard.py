@@ -22,7 +22,7 @@ from app.domain.setup_wizard import (
     SetupChoices,
     WizardLanguage,
     apply_choices,
-    hint_keys,
+    network_problems,
     tablet_join_url,
 )
 from app.ports import (
@@ -96,18 +96,20 @@ class SetupWizard:
             "mdns_names": list(network.mdns_names),
             "tablet_url": tablet_join_url(network),
             "firewall_status": firewall.status.value,
-            "firewall_guidance": firewall.guidance_key,
             "certificate_status": certificates.status.value,
             "certificate_expires_at": certificates.expires_at,
             "unlocked": live.unlocked,
             "manager_linked": live.manager_linked,
+            "kid_linked": live.kid_linked,
             "tablets_linked": live.tablets_linked,
             "kid_tablets_live": live.kid_tablets_live,
             "manager_tablets_live": live.manager_tablets_live,
             "wall_connected": live.wall_connected,
             "health_ok": live.health_ok,
             "certificates_required": live.certificates_required,
-            "hints": list(hint_keys(choices, network, firewall, certificates, live)),
+            "problems": [
+                problem.value for problem in network_problems(network, firewall, certificates)
+            ],
             "platform": self._platform,
         }
         return payload
@@ -167,6 +169,7 @@ def live_room_facts(
     snapshot = health.execute() if health is not None else None
     unlocked = bool(enrollment and enrollment.setup_is_unlocked())
     manager_linked = bool(enrollment and enrollment.manager_already_linked())
+    kid_linked = bool(enrollment and enrollment.kid_already_linked())
     tablets_linked = int(enrollment.linked_tablet_count()) if enrollment else 0
     kid_live = int(snapshot.kid_tablets) if snapshot else 0
     manager_live = int(snapshot.manager_tablets) if snapshot else 0
@@ -174,6 +177,7 @@ def live_room_facts(
     return LiveRoomFacts(
         unlocked=unlocked,
         manager_linked=manager_linked,
+        kid_linked=kid_linked,
         tablets_linked=tablets_linked,
         kid_tablets_live=kid_live,
         manager_tablets_live=manager_live,

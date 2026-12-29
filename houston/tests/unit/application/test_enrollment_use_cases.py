@@ -22,6 +22,9 @@ from app.infrastructure.enrollment_store import JsonEnrollmentStore
 from app.ports import CertificateSigner, CertificateSignerUnavailable
 
 
+CSR = "-----BEGIN CERTIFICATE REQUEST-----\nOK\n"
+
+
 class FakeSigner(CertificateSigner):
     def inspect_csr(self, csr_pem: str) -> PublicKeyInfo:
         if "BAD" in csr_pem:
@@ -62,6 +65,17 @@ def test_mint_and_enroll_burns_token(tmp_path):
     except TokenUsedError:
         pass
     assert store.load_tablets()[0].status is TabletStatus.LINKED
+
+
+def test_the_room_knows_which_kinds_of_tablet_it_has(tmp_path):
+    cases, _store, _signer = _cases(tmp_path)
+    cases.import_legacy_tablet(name="kid-1", role_value="kid", serial="AB12")
+    assert not cases.kid_already_linked(), "a card made ahead is not a tablet yet"
+    cases.enroll(cases.mint_token("kid")["token"], CSR)
+    assert cases.kid_already_linked()
+    assert not cases.manager_already_linked()
+    cases.enroll(cases.mint_token("manager")["token"], CSR)
+    assert cases.manager_already_linked()
 
 
 def test_setup_requires_unlock_and_blocks_second_manager(tmp_path):

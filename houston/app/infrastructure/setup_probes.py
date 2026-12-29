@@ -30,8 +30,9 @@ logger = logging.getLogger("kids-galaxy")
 FIREWALL_RULE_NAMES = ("KidsGalaxy-TabletDoor", "KidsGalaxy-FindRoom")
 _QUERY_TIMEOUT_SECONDS = 8
 #: The page asks every two seconds. Windows takes about as long to tell about its firewall.
-_FIREWALL_FRESH_SECONDS = 15.0
-_CARDS_FRESH_SECONDS = 60.0
+_IN_ORDER_SECONDS = 30.0
+#: Somebody is repairing it right now, and waits for the page to notice.
+_TO_REPAIR_SECONDS = 4.0
 
 
 def _in_a_thread(work: Callable[[], None]) -> None:
@@ -47,7 +48,7 @@ class Remembered[Answer]:
     def __init__(
         self,
         look: Callable[[], Answer],
-        fresh_for: float,
+        fresh_for: Callable[[Answer], float],
         now: Callable[[], float] = time.monotonic,
         in_background: Callable[[Callable[[], None]], None] = _in_a_thread,
     ):
@@ -66,7 +67,7 @@ class Remembered[Answer]:
                 self._last = (answer, self._now())
                 return answer
             answer, asked_at = self._last
-            if self._now() - asked_at <= self._fresh_for:
+            if self._now() - asked_at <= self._fresh_for(answer):
                 return answer
             # Whoever comes next gets the old answer too, instead of asking again.
             self._last = (answer, self._now())
@@ -81,6 +82,10 @@ class Remembered[Answer]:
             return
         with self._lock:
             self._last = (answer, self._now())
+
+
+def _seconds[Answer](is_in_order: Callable[[Answer], bool]) -> Callable[[Answer], float]:
+    return lambda answer: _IN_ORDER_SECONDS if is_in_order(answer) else _TO_REPAIR_SECONDS
 
 
 class LocalNetworkProbe(NetworkProbe):
@@ -111,13 +116,16 @@ class LocalNetworkProbe(NetworkProbe):
 class LocalFirewallProbe(FirewallProbe):
     def facts(self) -> FirewallFacts:
         if os.name != "nt":
-            return FirewallFacts(FirewallStatus.NOT_WINDOWS, "setupFirewallLinux")
+            return FirewallFacts(FirewallStatus.NOT_WINDOWS)
         return _windows_firewall_facts()
 
 
 class RememberedFirewall(FirewallProbe):
-    def __init__(self, probe: FirewallProbe):
-        self._facts = Remembered(probe.facts, _FIREWALL_FRESH_SECONDS)
+    def __init__(self, probe: FirewallProbe, now: Callable[[], float] = time.monotonic):
+        in_order = {FirewallStatus.PRIVATE_READY, FirewallStatus.NOT_WINDOWS}
+        self._facts = Remembered(
+            probe.facts, _seconds(lambda facts: facts.status in in_order), now=now
+        )
 
     def facts(self) -> FirewallFacts:
         return self._facts()
@@ -128,7 +136,8 @@ class RememberedCards(CertificateInspector):
 
     def __init__(self, cert_dir: Path):
         self._report: Remembered[CertificateValidityReport] = Remembered(
-            lambda: inspect_room_certificates(cert_dir), _CARDS_FRESH_SECONDS
+            lambda: inspect_room_certificates(cert_dir),
+            _seconds(lambda report: report.status is CertificateValidity.VALID),
         )
 
     def room_certificate_status(self) -> CertificateValidity:
@@ -146,7 +155,7 @@ def _windows_firewall_facts() -> FirewallFacts:
         "@{n='IPv4Connectivity';e={$_.IPv4Connectivity.ToString()}}"
     )
     if _has_public_profile(profiles):
-        return FirewallFacts(FirewallStatus.PUBLIC_NETWORK, "setupFirewallPublic")
+        return FirewallFacts(FirewallStatus.PUBLIC_NETWORK)
     rules = _powershell_json(
         "Get-NetFirewallRule -Name 'KidsGalaxy-TabletDoor','KidsGalaxy-FindRoom' "
         "| Select-Object Name,"
@@ -155,10 +164,10 @@ def _windows_firewall_facts() -> FirewallFacts:
         "@{n='Action';e={$_.Action.ToString()}}"
     )
     if _private_rules_ready(rules):
-        return FirewallFacts(FirewallStatus.PRIVATE_READY, "setupFirewallReady")
+        return FirewallFacts(FirewallStatus.PRIVATE_READY)
     if rules is None:
-        return FirewallFacts(FirewallStatus.UNKNOWN, "setupFirewallUnknown")
-    return FirewallFacts(FirewallStatus.RULE_MISSING, "setupFirewallMissing")
+        return FirewallFacts(FirewallStatus.UNKNOWN)
+    return FirewallFacts(FirewallStatus.RULE_MISSING)
 
 
 def _has_public_profile(profiles: object) -> bool:
