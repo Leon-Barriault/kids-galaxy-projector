@@ -18,8 +18,11 @@ ISS = PACKAGING / "KidsGalaxyServer.iss"
 HOUSTON_XML = PACKAGING / "KidsGalaxyHouston.xml"
 GATEWAY_XML = PACKAGING / "KidsGalaxyGateway.xml"
 NGINX = PACKAGING / "nginx-kids-galaxy.conf"
+ICON = PACKAGING / "kids-galaxy.ico"
 HOST_PROJECT = PACKAGING / "setup-host" / "KidsGalaxySetupHost.csproj"
 HOST_CODE = PACKAGING / "setup-host" / "Program.cs"
+HOST_LINKS = PACKAGING / "setup-host" / "RoomLink.cs"
+HOST_CONFIG = PACKAGING / "setup-host" / "App.config"
 HIDDEN_PROJECT = PACKAGING / "hidden-host" / "KidsGalaxyHidden.csproj"
 HIDDEN_CODE = PACKAGING / "hidden-host" / "Program.cs"
 FIREWALL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-firewall.ps1"
@@ -174,11 +177,13 @@ def check_inno_unicode() -> None:
     ):
         if needle not in text:
             fail(f"KidsGalaxyServer.iss is missing Unicode French text: {needle}")
-    setup = (ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-setup.ps1").read_text(
-        encoding="utf-8-sig"
-    )
-    if "Houston n'est pas prêt sur cet ordinateur." not in setup:
-        fail("the wizard launcher must keep the French ready string intact")
+    common = COMMON.read_text(encoding="utf-8-sig")
+    if "Houston n'est pas prêt sur cet ordinateur." not in common:
+        fail("the shared helpers must keep the French ready string intact")
+    for page in ("setup", "wall", "manager"):
+        opener = read(ROOT / "scripts" / "windows" / f"kids-galaxy-houston-open-{page}.ps1")
+        if "Wait-KidsGalaxyReady" not in opener:
+            fail(f"the shortcut for the {page} page must say why it cannot open")
 
 
 def main() -> None:
@@ -224,8 +229,28 @@ def main() -> None:
             fail(f"KidsGalaxyServer.iss is missing {needle}")
     if "INSECURE_DEV" in iss:
         fail("the installer must not turn on INSECURE_DEV")
-    if '#define MyAppVersion "0.3.4"' not in iss:
-        fail("the installer patch version must be 0.3.4")
+    if '#define MyAppVersion "0.3.5"' not in iss:
+        fail("the installer patch version must be 0.3.5")
+    program_folders = ("python", "houston", "nginx", "openssl", "scripts", "host")
+    for section, wanted in (
+        ("[InstallDelete]", program_folders),
+        ("[UninstallDelete]", (*program_folders, "service")),
+    ):
+        lines = iss.partition(section)[2].partition("\n[")[0]
+        for folder in wanted:
+            if f'Type: filesandordirs; Name: "{{app}}\\{folder}"' not in lines:
+                fail(f"{section} must remove the old program folder {folder}")
+        if "commonappdata" in lines or "ProgramData" in lines:
+            fail(f"{section} must never touch the data of the room")
+    if not ICON.is_file() or "SetupIconFile=kids-galaxy.ico" not in iss:
+        fail("setup must have the icon of the room")
+    if iss.count('IconFilename: "{app}\\host\\kids-galaxy.ico"') < 8:
+        fail("every shortcut must have the icon of the room")
+    if "setup-problem.txt" not in iss:
+        fail("a failed setup must tell the reason that the install script wrote")
+    for script in ("start", "stop", "status"):
+        if f'kids-galaxy-houston-{script}.ps1"" -Show' not in iss:
+            fail(f"the shortcut for {script} must show its result")
     if "KidsGalaxyHidden.exe" not in iss:
         fail("the tray and hidden PowerShell steps must start through KidsGalaxyHidden.exe")
     if "WindowStyle Hidden" in iss:
@@ -347,18 +372,30 @@ def main() -> None:
 
     if not 0 < install.find("Wait-KidsGalaxyServiceGone") < install.find("-Action 'install'"):
         fail("install must wait until Windows let go of the old services")
+    if not 0 < install.find("Get-KidsGalaxyPortHolder") < install.find("Start-Service"):
+        fail("install must say which program holds the ports before Houston starts")
+    if not install.find("Test-KidsGalaxyOwnServer") > install.find("Wait-KidsGalaxyHealth"):
+        fail("install must not take the answer of another server for its own")
+    if "setup-problem.txt" not in install:
+        fail("install must leave one readable sentence when it fails")
 
     uninstall = read(UNINSTALL)
     if "ProgramData" not in uninstall:
         fail("uninstall must keep room data")
     if "Wait-KidsGalaxyServiceGone" not in uninstall:
         fail("uninstall must not end before Windows let go of the services")
+    if "Close-KidsGalaxyWindows" not in uninstall:
+        fail("uninstall must close the tray and the setup window first")
 
     stop = read(STOP)
     if "KidsGalaxyGateway" not in stop or "KidsGalaxyHouston" not in stop:
         fail("stop must close the tablet door and Houston")
     if "Wait-KidsGalaxyProgramIdle" not in stop:
         fail("stop must wait until Houston program files are free")
+    if "-StartupType Disabled" not in stop or "-StartupType Automatic" not in stop:
+        fail("Windows must not start Houston again while setup replaces its files")
+    if "or (ResultCode <> 0) then" not in iss or "cm:CouldNotStop" not in iss:
+        fail("setup must not remove the files of a Houston that still runs")
     start = read(START)
     if "Wait-KidsGalaxyHealth" not in start:
         fail("start must wait for loopback health")
@@ -377,10 +414,17 @@ def main() -> None:
         fail("the Windows pairing script must use the same unlock as the service")
     if "bash" in enroll or "enroll_tablet.sh" in enroll:
         fail("the Windows pairing script must not mention bash or Ubuntu")
+    page_opens = enroll.find("kids-galaxy-houston-open-setup.ps1")
+    if not 0 < page_opens < enroll.find("Enter this setup code"):
+        fail("the page that asks for the setup code must open before the code is shown")
     if "Start-KidsGalaxyHiddenScript" not in tray:
         fail("the tray must relaunch itself without a console window")
     if "WindowStyle Hidden" in tray:
         fail("the tray must not hide PowerShell with -WindowStyle Hidden")
+    if "System.Threading.Mutex" not in tray:
+        fail("a second tray must close itself")
+    if "ShowBalloonTip" not in tray or "Get-KidsGalaxyRoomState" not in tray:
+        fail("the tray must tell when Houston is ready and when it stops")
 
     acl = read(ACL)
     if "*S-1-5-18" not in acl or "*S-1-5-32-544" not in acl:
@@ -423,12 +467,11 @@ def main() -> None:
         fail("the wizard must stay on loopback")
     if "Open-KidsGalaxyDefaultBrowser" not in setup:
         fail("the wizard must open the default browser when WebView2 is missing")
-    if "install.log" not in setup:
-        fail("the wizard must point to install.log when Houston is not ready")
-    if "Show-KidsGalaxyMessage" not in setup:
-        fail("the wizard must show a localized message when Houston is not ready")
 
     common = read(COMMON)
+    ready = common.partition("function Wait-KidsGalaxyReady")[2].partition("\nfunction ")[0]
+    if "Show-KidsGalaxyMessage" not in ready or "install.log" not in ready:
+        fail("a page that cannot open must say why, and point to install.log")
     if "KidsGalaxySetupHost.exe" in common:
         fail("WebView2 detection must not treat the host EXE as the runtime")
     if "Open-KidsGalaxyDefaultBrowser" not in common:
@@ -459,8 +502,14 @@ def main() -> None:
     host_code = read(HOST_CODE)
     if "127.0.0.1:8000/setup" not in host_code:
         fail("the WebView2 host must open the loopback wizard")
-    if "IsLoopbackRoomPage" not in host_code:
+    if "RoomLinks.Of" not in host_code or "IsThisComputer" not in read(HOST_LINKS):
         fail("the WebView2 host must refuse pages that are not on this computer")
+    if "CreateAsync(null, BrowserFolder)" not in host_code:
+        fail("the WebView2 host may not keep its files in Program Files")
+    if "LocalApplicationData" not in host_code:
+        fail("the WebView2 host must keep its files with the person who sits here")
+    if "PerMonitorV2" not in read(HOST_CONFIG):
+        fail("the WebView2 host must stay sharp on an enlarged screen")
     if "MessageBox" in host_code:
         fail("the WebView2 host must not show a dialog when the runtime is missing")
     if "OpenSetupInDefaultBrowser" not in host_code:
@@ -500,6 +549,12 @@ def main() -> None:
         fail("Windows installer CI must repair a certs folder with no usable ACEs")
     if "KidsGalaxyHidden.exe" not in workflow:
         fail("Windows installer CI must check the windowless launcher")
+    if "KidsGalaxySetupHost.exe" not in workflow:
+        fail("Windows installer CI must open the setup window")
+    if "left-over" not in workflow:
+        fail("Windows installer CI must check that no file of an old version stays")
+    if "setup-problem.txt" not in workflow:
+        fail("Windows installer CI must read the reason of a failed setup")
     if "Waiting for Houston" not in workflow and "health-wait" not in workflow:
         fail("Windows installer CI must check that install.log stays quiet while Houston starts")
 
