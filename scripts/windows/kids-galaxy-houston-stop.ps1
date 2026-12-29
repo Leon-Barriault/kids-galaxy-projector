@@ -1,4 +1,4 @@
-# Stop the tablet door, then Houston, so the wall stream can end cleanly.
+﻿# Stop the tablet door, then Houston, so the wall stream can end cleanly.
 #Requires -Version 5.1
 
 [CmdletBinding(SupportsShouldProcess = $true)]

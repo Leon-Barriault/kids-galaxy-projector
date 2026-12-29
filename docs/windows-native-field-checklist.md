@@ -18,6 +18,7 @@ Record the date, the PC name, and the setup checksum.
 
 - [ ] The installer runs as administrator.
 - [ ] The PC does not need Git or another OpenSSL install.
+- [ ] On French Windows, setup locks the certs folder and does not stop at icacls.
 - [ ] A failed setup does not show the success page.
 - [ ] Running setup again after a leftover `ca.key` finishes the install.
 - [ ] If WebView2 is missing, the wizard opens in the default browser with no extra dialog.
@@ -32,6 +33,7 @@ Record the date, the PC name, and the setup checksum.
 
 - [ ] The five wizard steps work in English and in Québec French.
 - [ ] Start Menu shortcuts open the wizard, the wall, and the manager page.
+- [ ] French shortcut messages keep their accents, such as prêt.
 - [ ] The tray opens those pages and can start and stop Houston.
 - [ ] Stopping Houston lets the wall reconnect after the next start.
 - [ ] After a reboot, Houston starts and the wall can open.

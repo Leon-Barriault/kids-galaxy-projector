@@ -1,4 +1,4 @@
-# Create the room ID cards for a native Windows install.
+﻿# Create the room ID cards for a native Windows install.
 # A second run keeps a complete room card. A partial leftover is finished
 # or replaced so setup can be run again after a failed first install.
 #Requires -Version 5.1

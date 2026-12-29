@@ -1,4 +1,4 @@
-# Stop and remove the native Houston services and Private firewall rules.
+﻿# Stop and remove the native Houston services and Private firewall rules.
 # Room data in %ProgramData%\KidsGalaxy stays, so planets and cards survive.
 #Requires -Version 5.1
 

@@ -1,4 +1,4 @@
-# Open the loopback setup wizard on this computer.
+﻿# Open the loopback setup wizard on this computer.
 # WebView2 hosts the same page when the runtime and the host are present.
 # Otherwise the OS default browser opens the same loopback page.
 #Requires -Version 5.1

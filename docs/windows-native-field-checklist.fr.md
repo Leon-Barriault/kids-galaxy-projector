@@ -18,6 +18,7 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 
 - [ ] L’installateur s’exécute en administrateur.
 - [ ] Le PC n’a pas besoin de Git ni d’une autre installation OpenSSL.
+- [ ] Sur un Windows français, l’installation verrouille le dossier des certificats et ne s’arrête pas à icacls.
 - [ ] Une installation ratée n’affiche pas la page de succès.
 - [ ] Relancer l’installation après une `ca.key` laissée en place termine l’installation.
 - [ ] Si WebView2 manque, l’assistant s’ouvre dans le navigateur par défaut, sans autre boîte.
@@ -32,6 +33,7 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 
 - [ ] Les cinq étapes de l’assistant marchent en anglais et en français du Québec.
 - [ ] Les raccourcis du menu Démarrer ouvrent l’assistant, le mur et la page de gestion.
+- [ ] Les messages français des raccourcis gardent leurs accents, comme prêt.
 - [ ] La barre ouvre ces pages et peut démarrer et arrêter Houston.
 - [ ] Arrêter Houston laisse le mur se reconnecter au prochain démarrage.
 - [ ] Après un redémarrage, Houston démarre et le mur peut s’ouvrir.

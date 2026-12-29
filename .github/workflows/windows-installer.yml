@@ -131,6 +131,16 @@ jobs:
             }
           }
 
+          function Get-KidsGalaxyPathSids {
+            param([string]$Path)
+            $acl = Get-Acl -LiteralPath $Path
+            $sids = @()
+            foreach ($ace in $acl.Access) {
+              $sids += $ace.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value
+            }
+            return $sids
+          }
+
           function Hide-KidsGalaxySystemOpenSsl {
             Remove-Item Env:OPENSSL_CONF -ErrorAction SilentlyContinue
             Remove-Item Env:KIDS_GALAXY_OPENSSL_CONF -ErrorAction SilentlyContinue
@@ -236,9 +246,29 @@ jobs:
             }
           }
 
-          $secretAcl = icacls (Join-Path $data 'certs')
-          if ($secretAcl -match 'Everyone|BUILTIN\\Users') {
-            throw "Certificate folder is readable too widely: $secretAcl"
+          $secretDir = Join-Path $data 'certs'
+          $secretSids = Get-KidsGalaxyPathSids -Path $secretDir
+          if ($secretSids -contains 'S-1-1-0' -or $secretSids -contains 'S-1-5-32-545') {
+            throw "Certificate folder is readable too widely: $($secretSids -join ', ')"
+          }
+          if ($secretSids -notcontains 'S-1-5-18' -or $secretSids -notcontains 'S-1-5-32-544') {
+            throw "Certificate folder is missing SYSTEM or Administrators SIDs: $($secretSids -join ', ')"
+          }
+          $installedAcl = Get-Content -LiteralPath (Join-Path $program 'scripts\kids-galaxy-houston-acl.ps1') -Raw
+          if ($installedAcl -notmatch '\*S-1-5-18' -or $installedAcl -notmatch '\*S-1-5-32-544') {
+            throw 'Installed ACL script does not pass SYSTEM and Administrators SIDs to icacls'
+          }
+          if ($installedAcl -match "'NT AUTHORITY|`"NT AUTHORITY|'BUILTIN\\|`"BUILTIN\\") {
+            throw 'Installed ACL script still grants English account names'
+          }
+          $setupScript = Join-Path $program 'scripts\kids-galaxy-houston-open-setup.ps1'
+          $setupBytes = [System.IO.File]::ReadAllBytes($setupScript)
+          if ($setupBytes.Length -lt 3 -or $setupBytes[0] -ne 0xEF -or $setupBytes[1] -ne 0xBB -or $setupBytes[2] -ne 0xBF) {
+            throw 'Installed wizard launcher has no UTF-8 BOM'
+          }
+          $setupText = [System.IO.File]::ReadAllText($setupScript, [System.Text.UTF8Encoding]::new($true))
+          if ($setupText -notmatch "Houston n'est pas prêt sur cet ordinateur") {
+            throw 'Installed wizard launcher lost the French ready string'
           }
 
           $marker = Join-Path $data 'uploads\keep-after-upgrade.txt'
@@ -254,14 +284,11 @@ jobs:
             throw 'Upgrade removed room data that should stay'
           }
           if (-not (Test-Path -LiteralPath $caCert)) {
-            icacls (Join-Path $data 'certs')
             throw 'Upgrade removed the room card'
           }
-          $caAcl = icacls $caCert
-          if (-not ($caAcl -match 'SYSTEM|Administrators|runneradmin')) {
-            icacls (Join-Path $data 'certs')
-            $caAcl
-            throw "Room card ACL is empty after upgrade: $caAcl"
+          $caSids = Get-KidsGalaxyPathSids -Path $caCert
+          if (-not ($caSids -contains 'S-1-5-18' -and $caSids -contains 'S-1-5-32-544')) {
+            throw "Room card ACL is empty after upgrade: $($caSids -join ', ')"
           }
           $certHashAfter = (Get-FileHash -LiteralPath $caCert -Algorithm SHA256).Hash
           if ($certHashAfter -ne $certHash) {
@@ -308,10 +335,10 @@ jobs:
           Wait-KidsGalaxyHealth
 
           $certDir = Join-Path $data 'certs'
-          icacls $certDir /deny 'Everyone:(OI)(CI)(W)' | Out-Null
+          icacls $certDir /deny '*S-1-1-0:(OI)(CI)(W)' | Out-Null
           $failedLog = Join-Path $env:RUNNER_TEMP 'kids-galaxy-failed-install.log'
           $failed = Invoke-KidsGalaxySetupAllowFailure -Setup $setup -Log $failedLog
-          icacls $certDir /remove:d Everyone | Out-Null
+          icacls $certDir /remove:d '*S-1-1-0' | Out-Null
           if ($failed.ExitCode -eq 0) {
             throw 'A failed install returned success'
           }

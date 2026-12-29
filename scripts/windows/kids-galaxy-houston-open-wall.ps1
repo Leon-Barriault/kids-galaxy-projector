@@ -1,4 +1,4 @@
-# Open the projector wall on this computer.
+﻿# Open the projector wall on this computer.
 #Requires -Version 5.1
 
 $ErrorActionPreference = 'Stop'

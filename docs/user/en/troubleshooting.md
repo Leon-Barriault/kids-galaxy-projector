@@ -718,6 +718,7 @@ This PC has no Ubuntu app.
    Read the last lines.
 
    **What you should see.** A line that names the failed step.
+   On French Windows, a current setup file does not stop at the secret-folder lock.
 
    **If not.** Ask a helper and show them that file.
 
@@ -736,3 +737,4 @@ This PC has no Ubuntu app.
 >
 > Do not install Git just to finish Houston.
 > The setup file already carries OpenSSL.
+> If a French message shows broken letters, run the newer setup file.

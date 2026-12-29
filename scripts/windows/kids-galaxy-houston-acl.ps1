@@ -1,9 +1,11 @@
-# Keep room secrets readable by the service and administrators only.
+﻿# Keep room secrets readable by the service and administrators only.
 # Uploads and logs stay writable. POSIX rooms still use umask and owner-only modes.
 # icacls locks the folders. Windows PowerShell 5.1 does not need the
 # Security module, which can fail to load on a GitHub runner.
 # Folder grants use (OI)(CI). File grants must not, or a later lock can
 # leave a child file with an empty ACL.
+# Well-known SIDs stay the same on French Windows. English account names
+# do not resolve there (icacls exit 1332).
 #Requires -Version 5.1
 
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -40,6 +42,18 @@ function Invoke-KidsGalaxyIcacls {
     }
 }
 
+function Get-KidsGalaxySecretIdentities {
+    $identities = @(
+        '*S-1-5-18',
+        '*S-1-5-32-544'
+    )
+    $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    if ($sid -and $sid.Value) {
+        $identities += ('*' + $sid.Value)
+    }
+    return $identities
+}
+
 function Grant-KidsGalaxySecretAccess {
     param(
         [string]$Path,
@@ -59,11 +73,7 @@ function Protect-KidsGalaxySecretPath {
         return
     }
     Invoke-KidsGalaxyIcacls -Argument @($Path, '/inheritance:r', '/T', '/C') -Fail "Could not remove inherited access from $Path"
-    $owner = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-    $identities = @('NT AUTHORITY\SYSTEM', 'BUILTIN\Administrators')
-    if ($owner) {
-        $identities += $owner
-    }
+    $identities = Get-KidsGalaxySecretIdentities
     foreach ($identity in $identities) {
         Grant-KidsGalaxySecretAccess -Path $Path -Identity $identity -Container
     }

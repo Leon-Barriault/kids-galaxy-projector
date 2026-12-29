@@ -1,9 +1,9 @@
-; Native Kids Galaxy Houston installer.
+﻿; Native Kids Galaxy Houston installer.
 ; Program files: C:\Program Files\Kids Galaxy\Houston\
 ; Room data: %ProgramData%\KidsGalaxy\
 
 #define MyAppName "Kids Galaxy Houston"
-#define MyAppVersion "0.3.1"
+#define MyAppVersion "0.3.2"
 #define MyAppPublisher "Kids Galaxy"
 #define MyAppExeName "KidsGalaxyServer-Setup.exe"
 

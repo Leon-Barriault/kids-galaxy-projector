@@ -224,7 +224,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Fixed
 
-- **The native Windows installer works on a clean PC.** Houston 0.3.1 ships a
+- **The native Windows installer works on a clean PC.** Houston 0.3.2 ships a
   reviewed `openssl.cnf` and points every OpenSSL call at that file. A PC
   without Git or a system OpenSSL config can create the room cards. A failed
   setup no longer shows the success page. The finish page names the Houston
@@ -232,6 +232,11 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   in the default browser with no dialog. If Houston is not ready, the shortcut
   says so in English or French and points to `install.log`. Running setup again
   after a leftover `ca.key` finishes the install.
+- **French Windows can lock the room cards and read the French messages.**
+  Setup grants secret folders by SID, so `Administrateurs` and `Système` are
+  not looked up by their English names. Shipped PowerShell scripts and the
+  Inno Setup file are UTF-8 with BOM, so Windows PowerShell 5.1 shows
+  `prêt` instead of broken letters.
 - The local Docker bench stays on loopback by default. Set
   `HOUSTON_BIND=0.0.0.0` to publish port 8000 for a real tablet on Wi-Fi.
   The emulator still uses `10.0.2.2:8000`. Field rooms keep FastAPI on

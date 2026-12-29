@@ -1,4 +1,4 @@
-# Start Houston and the tablet door, then wait until loopback health answers.
+﻿# Start Houston and the tablet door, then wait until loopback health answers.
 #Requires -Version 5.1
 
 [CmdletBinding(SupportsShouldProcess = $true)]

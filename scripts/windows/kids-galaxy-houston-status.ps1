@@ -1,4 +1,4 @@
-# Show Houston service status and the latest log lines.
+﻿# Show Houston service status and the latest log lines.
 #Requires -Version 5.1
 
 $ErrorActionPreference = 'Stop'

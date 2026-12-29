@@ -1,4 +1,4 @@
-# Shared helpers for the native Kids Galaxy Houston installer.
+﻿# Shared helpers for the native Kids Galaxy Houston installer.
 # Dot-source this file. Do not run it on its own.
 
 function Get-KidsGalaxyProgramRoot {

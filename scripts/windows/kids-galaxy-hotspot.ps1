@@ -53,8 +53,9 @@ function Save-KidsGalaxyHotspotPassword {
     Set-Content -LiteralPath $File -Value $Value -Encoding ascii
     $acl = Get-Acl -LiteralPath $File
     $acl.SetAccessRuleProtection($true, $false)
+    $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
     $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
-        $env:USERNAME, 'FullControl', 'Allow')
+        $sid, 'FullControl', 'Allow')
     $acl.ResetAccessRule($rule)
     Set-Acl -LiteralPath $File -AclObject $acl
 }

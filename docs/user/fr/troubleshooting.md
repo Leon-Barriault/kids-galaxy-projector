@@ -718,6 +718,7 @@ Ce PC n’a pas l’application Ubuntu.
    Lisez les dernières lignes.
 
    **Ce que vous devez voir.** Une ligne qui nomme l’étape en échec.
+   Sur un Windows français, un fichier d’installation à jour ne s’arrête pas au verrou des dossiers secrets.
 
    **Sinon.** Demandez à une personne-ressource et montrez-lui ce fichier.
 
@@ -736,3 +737,4 @@ Ce PC n’a pas l’application Ubuntu.
 >
 > N’installez pas Git seulement pour terminer Houston.
 > Le fichier d’installation apporte déjà OpenSSL.
+> Si un message français montre des lettres brisées, lancez le fichier d’installation plus récent.

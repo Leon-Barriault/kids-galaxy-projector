@@ -1,4 +1,4 @@
-# Private-profile firewall rules for the native Houston room.
+﻿# Private-profile firewall rules for the native Houston room.
 # Tablets use TCP 8443. Discovery uses UDP 5353.
 # Public and Domain profiles stay closed. Uninstall removes only these rules.
 #Requires -Version 5.1

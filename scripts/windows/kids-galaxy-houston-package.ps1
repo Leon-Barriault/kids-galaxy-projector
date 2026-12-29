@@ -216,6 +216,23 @@ $windowsScripts = Join-Path $RepoRoot 'scripts\windows'
     Copy-Item -LiteralPath (Join-Path $windowsScripts $_) -Destination (Join-Path $scriptDir $_) -Force
 }
 
+Get-ChildItem -LiteralPath $scriptDir -Filter '*.ps1' -File | ForEach-Object {
+    $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+    $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+    $offset = if ($hasBom) { 3 } else { 0 }
+    $text = [System.Text.Encoding]::UTF8.GetString($bytes, $offset, $bytes.Length - $offset)
+    $nonAscii = $false
+    foreach ($ch in $text.ToCharArray()) {
+        if ([int]$ch -gt 127) {
+            $nonAscii = $true
+            break
+        }
+    }
+    if ($nonAscii -and -not $hasBom) {
+        throw "$($_.Name) has French text and no UTF-8 BOM. Windows PowerShell 5.1 would misread the accents."
+    }
+}
+
 $hostProject = Join-Path $packaging 'setup-host\KidsGalaxySetupHost.csproj'
 $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
 if ($dotnet -and (Test-Path -LiteralPath $hostProject)) {

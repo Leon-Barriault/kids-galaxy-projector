@@ -1,4 +1,4 @@
-# Finish a native Houston install: data folders, certificates, services, firewall.
+﻿# Finish a native Houston install: data folders, certificates, services, firewall.
 # Upgrade keeps %ProgramData%\KidsGalaxy. Uninstall is a separate script.
 #Requires -Version 5.1
 

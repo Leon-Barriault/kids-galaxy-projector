@@ -1,4 +1,4 @@
-# Open the loopback manager page on this computer.
+﻿# Open the loopback manager page on this computer.
 #Requires -Version 5.1
 
 $ErrorActionPreference = 'Stop'

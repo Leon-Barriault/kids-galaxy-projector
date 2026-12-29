@@ -45,7 +45,137 @@ def fail(message: str) -> None:
 def read(path: Path) -> str:
     if not path.is_file():
         fail(f"missing {path.relative_to(ROOT)}")
-    return path.read_text(encoding="utf-8")
+    return path.read_text(encoding="utf-8-sig")
+
+
+SHIPPED_SCRIPTS = (
+    "kids-galaxy-houston-common.ps1",
+    "kids-galaxy-houston-certs.ps1",
+    "kids-galaxy-houston-firewall.ps1",
+    "kids-galaxy-houston-install.ps1",
+    "kids-galaxy-houston-uninstall.ps1",
+    "kids-galaxy-houston-open-setup.ps1",
+    "kids-galaxy-houston-open-wall.ps1",
+    "kids-galaxy-houston-open-manager.ps1",
+    "kids-galaxy-houston-status.ps1",
+    "kids-galaxy-houston-start.ps1",
+    "kids-galaxy-houston-stop.ps1",
+    "kids-galaxy-houston-tray.ps1",
+    "kids-galaxy-houston-acl.ps1",
+)
+UTF8_BOM = b"\xef\xbb\xbf"
+ACCOUNT_NAME = (
+    "NT AUTHORITY\\",
+    "NT AUTHORITY/",
+    "BUILTIN\\",
+    "BUILTIN/",
+    "AUTORITE NT\\",
+    "AUTORITE NT/",
+)
+WINDOWS_CODE_GLOBS = (
+    "scripts/windows/*.ps1",
+    "scripts/windows/*.psm1",
+    "scripts/windows/*.psd1",
+    "scripts/*.ps1",
+    "packaging/windows/*.iss",
+    "packaging/windows/*.xml",
+    ".github/workflows/windows-installer.yml",
+    ".github/workflows/windows-scripts-ci.yml",
+    ".github/workflows/publish-windows-installer.yml",
+)
+
+
+def windows_code_files() -> list[Path]:
+    files: list[Path] = []
+    for pattern in WINDOWS_CODE_GLOBS:
+        files.extend(sorted(ROOT.glob(pattern)))
+    return files
+
+
+def uncommented_windows_code(path: Path, text: str) -> str:
+    suffix = path.suffix.lower()
+    kept: list[str] = []
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if suffix in {".ps1", ".psm1", ".psd1", ".yml"} and stripped.startswith("#"):
+            continue
+        if suffix == ".iss" and stripped.startswith(";"):
+            continue
+        if "-match" in line or "-notmatch" in line:
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
+def check_windows_account_sids() -> None:
+    for path in windows_code_files():
+        text = uncommented_windows_code(path, path.read_text(encoding="utf-8-sig"))
+        relative = path.relative_to(ROOT)
+        for needle in ACCOUNT_NAME:
+            if needle in text:
+                fail(f"{relative} uses the account name {needle!r} instead of a SID")
+        if path.suffix.lower() in {".ps1", ".psm1", ".psd1", ".yml"}:
+            if "Everyone" in text:
+                fail(f"{relative} uses Everyone instead of SID S-1-1-0")
+            if "$env:USERNAME" in text and (
+                "AccessRule" in text or "icacls" in text.lower()
+            ):
+                fail(f"{relative} grants access by user name instead of a SID")
+
+
+def file_has_non_ascii(payload: bytes) -> bool:
+    try:
+        text = payload.decode("utf-8")
+    except UnicodeDecodeError:
+        return True
+    return any(ord(ch) > 127 for ch in text)
+
+
+def check_windows_powershell_bom() -> None:
+    scripts = ROOT / "scripts" / "windows"
+    candidates = (
+        list(scripts.glob("*.ps1"))
+        + list(scripts.glob("*.psm1"))
+        + list(scripts.glob("*.psd1"))
+        + list((ROOT / "scripts").glob("*.ps1"))
+    )
+    shipped = {scripts / name for name in SHIPPED_SCRIPTS}
+    for path in candidates:
+        data = path.read_bytes()
+        has_bom = data.startswith(UTF8_BOM)
+        payload = data[3:] if has_bom else data
+        relative = path.relative_to(ROOT)
+        if path in shipped and not has_bom:
+            fail(f"{relative} is shipped to Windows PowerShell 5.1 and needs a UTF-8 BOM")
+        if file_has_non_ascii(payload) and not has_bom:
+            fail(f"{relative} has non-ASCII text and no UTF-8 BOM")
+        if has_bom:
+            try:
+                payload.decode("utf-8")
+            except UnicodeDecodeError:
+                fail(f"{relative} is not valid UTF-8 after the BOM")
+
+
+def check_inno_unicode() -> None:
+    data = ISS.read_bytes()
+    if not data.startswith(UTF8_BOM):
+        fail("KidsGalaxyServer.iss must be UTF-8 with BOM so French custom messages stay Unicode")
+    text = data.decode("utf-8-sig")
+    for needle in (
+        "french.StartHouston=Démarrer Houston",
+        "french.StopHouston=Arrêter Houston",
+        "french.ServiceStatus=État du service et journaux",
+        "french.StartTray=Démarrer la barre Houston",
+        "french.SetupFailed=L'installation de Kids Galaxy Houston a échoué.",
+        "french.FinishedLabel=Kids Galaxy Houston est installé.",
+    ):
+        if needle not in text:
+            fail(f"KidsGalaxyServer.iss is missing Unicode French text: {needle}")
+    setup = (ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-setup.ps1").read_text(
+        encoding="utf-8-sig"
+    )
+    if "Houston n'est pas prêt sur cet ordinateur." not in setup:
+        fail("the wizard launcher must keep the French ready string intact")
 
 
 def main() -> None:
@@ -90,8 +220,8 @@ def main() -> None:
             fail(f"KidsGalaxyServer.iss is missing {needle}")
     if "INSECURE_DEV" in iss:
         fail("the installer must not turn on INSECURE_DEV")
-    if '#define MyAppVersion "0.3.1"' not in iss:
-        fail("the installer patch version must be 0.3.1")
+    if '#define MyAppVersion "0.3.2"' not in iss:
+        fail("the installer patch version must be 0.3.2")
     if "RaiseException" in iss:
         fail("a failed post-install step must not use RaiseException")
     for needle in (
@@ -166,6 +296,8 @@ def main() -> None:
         fail("the package script must build the optional WebView2 host")
     if "openssl.cnf" not in package:
         fail("the package script must ship openssl.cnf beside openssl.exe")
+    if "UTF-8 BOM" not in package:
+        fail("the package script must refuse a shipped French script with no UTF-8 BOM")
 
     certs = read(CERTS)
     if "OPENSSL_CONF" not in certs:
@@ -211,12 +343,14 @@ def main() -> None:
         fail("the tray must open the manager page")
 
     acl = read(ACL)
-    if "Administrators" not in acl or "SYSTEM" not in acl:
-        fail("secret folders must stay with SYSTEM and Administrators")
+    if "*S-1-5-18" not in acl or "*S-1-5-32-544" not in acl:
+        fail("secret folders must stay with SYSTEM and Administrators SIDs")
     if "icacls.exe" not in acl:
         fail("secret folders must be locked with icacls")
-    if "WindowsIdentity" not in acl:
-        fail("secret folders must stay readable by the installing account")
+    if "WindowsIdentity" not in acl or ".User" not in acl:
+        fail("secret folders must stay readable by the installing account SID")
+    if "GetCurrent().Name" in acl:
+        fail("secret folders must not grant the installing account by DOMAIN\\user name")
     if "ErrorActionPreference = 'Continue'" not in acl:
         fail("icacls must not treat Access is denied text as a terminating PowerShell error")
     if "File grants must not" not in acl:
@@ -275,6 +409,16 @@ def main() -> None:
         fail("Windows installer CI must recover from a leftover ca.key")
     if "failed install" not in workflow.lower():
         fail("Windows installer CI must assert a failed post-install aborts setup")
+    if "*S-1-1-0" not in workflow:
+        fail("Windows installer CI must pass SIDs to icacls")
+    if "Everyone" in workflow:
+        fail("Windows installer CI must not pass English account names to icacls")
+    if "prêt" not in workflow:
+        fail("Windows installer CI must check that French PowerShell text survived the BOM")
+
+    check_windows_account_sids()
+    check_windows_powershell_bom()
+    check_inno_unicode()
 
     release = read(RELEASE)
     if "KidsGalaxyServer-Setup.exe" not in release:
