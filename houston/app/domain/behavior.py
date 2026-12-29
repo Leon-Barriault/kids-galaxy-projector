@@ -24,6 +24,9 @@ class GalaxyTheme(StrEnum):
     THANKSGIVING = "thanksgiving"
     NEW_YEAR = "new-year"
     FAMILY_DAY = "family-day"
+    VALENTINE = "valentine"
+    SAINT_PATRICK = "saint-patrick"
+    BIRTHDAY = "birthday"
     NIGHT_SKY = "night-sky"
 
 
@@ -85,6 +88,9 @@ DEFAULT_ENABLED_THEMES = (
     GalaxyTheme.THANKSGIVING,
     GalaxyTheme.NEW_YEAR,
     GalaxyTheme.FAMILY_DAY,
+    GalaxyTheme.VALENTINE,
+    GalaxyTheme.SAINT_PATRICK,
+    GalaxyTheme.BIRTHDAY,
     GalaxyTheme.NIGHT_SKY,
 )
 

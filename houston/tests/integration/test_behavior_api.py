@@ -67,6 +67,9 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
             "thanksgiving",
             "new-year",
             "family-day",
+            "valentine",
+            "saint-patrick",
+            "birthday",
             "night-sky",
         ],
     }
