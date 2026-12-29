@@ -1,103 +1,215 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <title>Kids Galaxy quick start</title>
-  <style>
-    @page { size: letter; margin: 0.38in; }
-    body {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 9pt;
-      line-height: 1.15;
-      color: #111;
-    }
-    h1 { font-size: 13pt; margin: 0 0 3px; }
-    h2 { font-size: 10.5pt; margin: 5px 0 1px; }
-    p, ul { margin: 0 0 2px; }
-    li { margin: 0; }
-  </style>
+<meta charset="utf-8" />
+<title>Kids Galaxy quick start</title>
+<style>
+/* The printed day card. build_user_card.py puts it into both pages. */
+
+@font-face {
+  font-family: 'Baloo 2';
+  font-weight: 400 800;
+  src: url('../../../houston/static/fonts/baloo-2.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Nunito;
+  font-weight: 200 1000;
+  src: url('../../../houston/static/fonts/nunito.woff2') format('woff2');
+}
+
+@page {
+  size: letter;
+  margin: 0.45in 0.5in;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  color: #17214f;
+  font: 600 9.8pt/1.3 Nunito, 'Segoe UI', sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12pt;
+  padding-bottom: 8pt;
+  border-bottom: 2pt solid #ffb93f;
+}
+
+header svg {
+  width: 40pt;
+  height: 40pt;
+  flex: none;
+}
+
+h1, h2 {
+  font-family: 'Baloo 2', Nunito, sans-serif;
+  line-height: 1.1;
+}
+
+h1 { font-size: 23pt; }
+
+h2 {
+  margin-bottom: 4pt;
+  font-size: 14pt;
+  break-after: avoid;
+}
+
+main {
+  columns: 2;
+  column-gap: 20pt;
+  padding-top: 9pt;
+}
+
+section { margin-bottom: 10pt; }
+
+ol, ul {
+  list-style: none;
+  counter-reset: step;
+}
+
+li {
+  position: relative;
+  padding: 0 0 4.5pt 19pt;
+  break-inside: avoid;
+}
+
+ol > li::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 13pt;
+  height: 13pt;
+  border-radius: 50%;
+  background: #17214f;
+  color: #fff;
+  font-size: 8.5pt;
+  font-weight: 800;
+  line-height: 13pt;
+  text-align: center;
+}
+
+.whole { white-space: nowrap; }
+
+.result {
+  display: block;
+  color: #4a5688;
+  font-size: 8.8pt;
+}
+
+code {
+  padding: 0 2.5pt;
+  border-radius: 3pt;
+  background: #e9edfb;
+  font: 600 0.9em Consolas, 'DejaVu Sans Mono', monospace;
+  overflow-wrap: anywhere;
+}
+
+aside {
+  margin-right: 1pt;
+  padding: 6pt 8pt;
+  border: 1.2pt solid #ffb93f;
+  border-radius: 7pt;
+  break-inside: avoid;
+}
+
+.wide {
+  column-span: all;
+  margin: 12pt 0 0;
+  padding-top: 9pt;
+  border-top: 1pt solid #c7d0ee;
+}
+
+.wide > p { margin-bottom: 5pt; }
+
+.checks {
+  columns: 2;
+  column-gap: 20pt;
+}
+
+.checks > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1pt;
+  width: 10pt;
+  height: 10pt;
+  border: 1.2pt solid #17214f;
+  border-radius: 2.5pt;
+}
+</style>
 </head>
 <body>
-<h1>Kids Galaxy day card</h1>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10.5" fill="#ffb93f"/><ellipse cx="16" cy="16" rx="15" ry="4.6" fill="none" stroke="#17214f" stroke-width="2" transform="rotate(-20 16 16)"/></svg><div><h1>Kids Galaxy day card</h1>
 <p>Keep this page at the daycare. The daily guide has the full steps.</p>
+</div></header>
+<main>
+<section>
 <h2>Arrive</h2>
-<ul>
-<li>Plug in the travel router. You should see a steady Wi-Fi light.</li>
-</ul>
-<ul>
-<li>On the PC, join `KidsGalaxy`. Do not join the daycare Wi-Fi. You should see that name.</li>
-</ul>
-<ul>
-<li>Turn on the PC and sign in to Windows. You should see the desktop.</li>
-</ul>
+<ol>
+<li>Plug in the travel router.<span class="result">You should see a steady <span class="whole">Wi-Fi</span> light.</span></li>
+<li>Turn on the PC and sign in to Windows.<span class="result">You should see the desktop.</span></li>
+<li>On the PC, join <code>KidsGalaxy</code>. Do not join the daycare <span class="whole">Wi-Fi</span>.<span class="result">You should see that name.</span></li>
+</ol>
+</section>
+<section>
 <h2>Set up</h2>
-<ul>
-<li>Quit Docker Desktop if you see the whale icon. You should see the icon gone.</li>
-</ul>
-<ul>
-<li>Open the Ubuntu app. You should see the name `omega`.</li>
-</ul>
-<ul>
-<li>Paste `cd /home/omega/kids-galaxy-projector`. You should see no error.</li>
-</ul>
-<ul>
-<li>Turn on the projector and choose HDMI. You should see the PC on the wall.</li>
-</ul>
-<ul>
-<li>Paste `bash scripts/open_projector.sh`. You should see the dark sky.</li>
-</ul>
+<ol>
+<li>Quit Docker Desktop if you see the whale icon.<span class="result">You should see the icon gone.</span></li>
+<li>Open the Ubuntu app.<span class="result">You should see the name <code>omega</code>.</span></li>
+<li>Paste <code>cd /home/omega/kids-galaxy-projector</code>.<span class="result">You should see no error.</span></li>
+<li>Turn on the projector and choose HDMI.<span class="result">You should see the PC on the wall.</span></li>
+<li>Paste <code>bash scripts/open_projector.sh</code>.<span class="result">You should see the dark sky.</span></li>
+</ol>
+</section>
+<section>
 <h2>Test</h2>
-<ul>
-<li>Wake the kid tablet. You should see the drawing app on `KidsGalaxy`.</li>
-</ul>
-<ul>
-<li>Draw a small mark and tap Launch. You should see the mark on the tablet.</li>
-</ul>
-<ul>
-<li>Look at the wall. You should see the new planet.</li>
-</ul>
+<ol>
+<li>Wake the kid tablet.<span class="result">You should see the drawing app on <code>KidsGalaxy</code>.</span></li>
+<li>Draw a small mark and tap Launch.<span class="result">You should see the mark on the tablet.</span></li>
+<li>Look at the wall.<span class="result">You should see the new planet.</span></li>
+</ol>
+</section>
+<section>
 <h2>Pack up</h2>
-<ul>
-<li>On the manager tablet, tap Erase the names and confirm. You should see the planet names cleared.</li>
-</ul>
-<ul>
-<li>Shut down Windows from the power menu. You should see the PC turn off.</li>
-</ul>
-<ul>
-<li>Turn off the projector and unplug the router. Pack the router, the paper card, both tablets, and the chargers. You should see those items in the case.</li>
-</ul>
+<ol>
+<li>On the manager tablet, tap Erase the names and confirm.<span class="result">You should see the planet names cleared.</span></li>
+<li>Shut down Windows from the power menu.<span class="result">You should see the PC turn off.</span></li>
+<li>Turn off the projector and unplug the router. Pack the router, the paper card, both tablets, and the chargers.<span class="result">You should see those items in the case.</span></li>
+</ol>
+</section>
+<section>
 <h2>If you are stuck</h2>
-<ul>
-<li>If the router light is off, check the power plug. You should see the Wi-Fi light.</li>
-</ul>
-<ul>
-<li>If setup stops because Docker Desktop is running, quit it and run the line again. You should see the installed message.</li>
-</ul>
-<ul>
-<li>If setup stops because the PC is not at `192.168.0.52`, join `KidsGalaxy`. Do not change the tablet address. You should see `192.168.0.52`.</li>
-</ul>
-<ul>
-<li>If the tablet cannot find the room, join `KidsGalaxy` on the tablet too. You should see the same Wi-Fi name as the PC.</li>
-</ul>
-<ul>
-<li>If a tablet is missing or broken, add another one. On the manager tablet, choose Tablets, then Add a tablet, and scan the three codes. The manager page of the PC has them too. You should see the new tablet in the list.</li>
-</ul>
+<ol>
+<li>If the router light is off, check the power plug.<span class="result">You should see the <span class="whole">Wi-Fi</span> light.</span></li>
+<li>If setup stops because Docker Desktop is running, quit it and run the line again.<span class="result">You should see the installed message.</span></li>
+<li>If setup stops because the PC is not at <code>192.168.0.52</code>, join <code>KidsGalaxy</code>. Do not change the tablet address.<span class="result">You should see <code>192.168.0.52</code>.</span></li>
+<li>If the tablet cannot find the room, join <code>KidsGalaxy</code> on the tablet too.<span class="result">You should see the same <span class="whole">Wi-Fi</span> name as the PC.</span></li>
+<li>If a tablet is missing or broken, add another one. On the manager tablet, choose Tablets, then Add a tablet, and scan the three codes. The manager page of the PC has them too.<span class="result">You should see the new tablet in the list.</span></li>
+</ol>
+<aside><p><strong>If this does not work</strong></p><p>In Ubuntu, go to the project folder.</p><p>Paste <code>bash scripts/setup_room.sh</code>.</p><p>Then open the wall again.</p></aside>
+</section>
+<section class="wide">
 <h2>First time on a new tablet or after an update</h2>
 <p>These checks are not done yet. Nobody has run them on the real PC or tablet. Leave each box empty until you see the result yourself.</p>
-<ul>
-<li>[ ] The child lock holds. A child cannot leave the drawing app. You should see Home stay in the app.</li>
+<ul class="checks">
+<li>The child lock holds. A child cannot leave the drawing app.<span class="result">You should see Home stay in the app.</span></li>
+<li>Restart the tablet.<span class="result">You should see the drawing app open by itself.</span></li>
+<li>The tablet connects to the secure address on port <code>8443</code>.<span class="result">You should see no certificate warning. The address is <code>https://192.168.0.52:8443</code>.</span></li>
+<li>In Windows PowerShell, run the setup script, the update script, and the stop script.<span class="result">You should see no red errors. Those scripts are <code>setup_room.sh</code>, <code>update_room.sh</code>, and <code>stop_room.sh</code>.</span></li>
+<li>After an update, or a stop and a start, send one planet.<span class="result">You should see it on the wall within about 15 seconds. If not, reload the wall page.</span></li>
 </ul>
-<ul>
-<li>[ ] Restart the tablet. You should see the drawing app open by itself.</li>
-</ul>
-<ul>
-<li>[ ] The tablet connects to the secure address on port `8443`. You should see no certificate warning. The address is `https://192.168.0.52:8443`.</li>
-</ul>
-<ul>
-<li>[ ] In Windows PowerShell, run the setup script, the update script, and the stop script. You should see no red errors. Those scripts are `setup_room.sh`, `update_room.sh`, and `stop_room.sh`.</li>
-</ul>
-<ul>
-<li>[ ] After an update, or a stop and a start, send one planet. You should see it on the wall within about 15 seconds. If not, reload the wall page.</li>
-</ul>
+</section>
+</main>
 </body>
 </html>

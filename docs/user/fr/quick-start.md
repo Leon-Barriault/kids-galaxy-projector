@@ -10,13 +10,13 @@ Gardez cette page à la garderie. Le guide de tous les jours a les étapes compl
 
 1. Branchez le routeur de voyage. Vous devriez voir un voyant Wi-Fi stable.
 
-<!-- step: arrive-wifi -->
-
-2. Sur le PC, joignez `KidsGalaxy`. Ne joignez pas le Wi-Fi de la garderie. Vous devriez voir ce nom.
-
 <!-- step: arrive-pc -->
 
-3. Allumez le PC et ouvrez la session Windows. Vous devriez voir le bureau.
+2. Allumez le PC et ouvrez la session Windows. Vous devriez voir le bureau.
+
+<!-- step: arrive-wifi -->
+
+3. Sur le PC, joignez `KidsGalaxy`. Ne joignez pas le Wi-Fi de la garderie. Vous devriez voir ce nom.
 
 <!-- section: setup -->
 

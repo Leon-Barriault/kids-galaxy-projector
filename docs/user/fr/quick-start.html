@@ -1,103 +1,215 @@
 <!DOCTYPE html>
 <html lang="fr-CA">
 <head>
-  <meta charset="utf-8" />
-  <title>Démarrage rapide Kids Galaxy</title>
-  <style>
-    @page { size: letter; margin: 0.38in; }
-    body {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 9pt;
-      line-height: 1.15;
-      color: #111;
-    }
-    h1 { font-size: 13pt; margin: 0 0 3px; }
-    h2 { font-size: 10.5pt; margin: 5px 0 1px; }
-    p, ul { margin: 0 0 2px; }
-    li { margin: 0; }
-  </style>
+<meta charset="utf-8" />
+<title>Démarrage rapide Kids Galaxy</title>
+<style>
+/* The printed day card. build_user_card.py puts it into both pages. */
+
+@font-face {
+  font-family: 'Baloo 2';
+  font-weight: 400 800;
+  src: url('../../../houston/static/fonts/baloo-2.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Nunito;
+  font-weight: 200 1000;
+  src: url('../../../houston/static/fonts/nunito.woff2') format('woff2');
+}
+
+@page {
+  size: letter;
+  margin: 0.45in 0.5in;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  color: #17214f;
+  font: 600 9.8pt/1.3 Nunito, 'Segoe UI', sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12pt;
+  padding-bottom: 8pt;
+  border-bottom: 2pt solid #ffb93f;
+}
+
+header svg {
+  width: 40pt;
+  height: 40pt;
+  flex: none;
+}
+
+h1, h2 {
+  font-family: 'Baloo 2', Nunito, sans-serif;
+  line-height: 1.1;
+}
+
+h1 { font-size: 23pt; }
+
+h2 {
+  margin-bottom: 4pt;
+  font-size: 14pt;
+  break-after: avoid;
+}
+
+main {
+  columns: 2;
+  column-gap: 20pt;
+  padding-top: 9pt;
+}
+
+section { margin-bottom: 10pt; }
+
+ol, ul {
+  list-style: none;
+  counter-reset: step;
+}
+
+li {
+  position: relative;
+  padding: 0 0 4.5pt 19pt;
+  break-inside: avoid;
+}
+
+ol > li::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 13pt;
+  height: 13pt;
+  border-radius: 50%;
+  background: #17214f;
+  color: #fff;
+  font-size: 8.5pt;
+  font-weight: 800;
+  line-height: 13pt;
+  text-align: center;
+}
+
+.whole { white-space: nowrap; }
+
+.result {
+  display: block;
+  color: #4a5688;
+  font-size: 8.8pt;
+}
+
+code {
+  padding: 0 2.5pt;
+  border-radius: 3pt;
+  background: #e9edfb;
+  font: 600 0.9em Consolas, 'DejaVu Sans Mono', monospace;
+  overflow-wrap: anywhere;
+}
+
+aside {
+  margin-right: 1pt;
+  padding: 6pt 8pt;
+  border: 1.2pt solid #ffb93f;
+  border-radius: 7pt;
+  break-inside: avoid;
+}
+
+.wide {
+  column-span: all;
+  margin: 12pt 0 0;
+  padding-top: 9pt;
+  border-top: 1pt solid #c7d0ee;
+}
+
+.wide > p { margin-bottom: 5pt; }
+
+.checks {
+  columns: 2;
+  column-gap: 20pt;
+}
+
+.checks > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1pt;
+  width: 10pt;
+  height: 10pt;
+  border: 1.2pt solid #17214f;
+  border-radius: 2.5pt;
+}
+</style>
 </head>
 <body>
-<h1>Fiche du jour Kids Galaxy</h1>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10.5" fill="#ffb93f"/><ellipse cx="16" cy="16" rx="15" ry="4.6" fill="none" stroke="#17214f" stroke-width="2" transform="rotate(-20 16 16)"/></svg><div><h1>Fiche du jour Kids Galaxy</h1>
 <p>Gardez cette page à la garderie. Le guide de tous les jours a les étapes complètes.</p>
+</div></header>
+<main>
+<section>
 <h2>Arrivée</h2>
-<ul>
-<li>Branchez le routeur de voyage. Vous devriez voir un voyant Wi-Fi stable.</li>
-</ul>
-<ul>
-<li>Sur le PC, joignez `KidsGalaxy`. Ne joignez pas le Wi-Fi de la garderie. Vous devriez voir ce nom.</li>
-</ul>
-<ul>
-<li>Allumez le PC et ouvrez la session Windows. Vous devriez voir le bureau.</li>
-</ul>
+<ol>
+<li>Branchez le routeur de voyage.<span class="result">Vous devriez voir un voyant <span class="whole">Wi-Fi</span> stable.</span></li>
+<li>Allumez le PC et ouvrez la session Windows.<span class="result">Vous devriez voir le bureau.</span></li>
+<li>Sur le PC, joignez <code>KidsGalaxy</code>. Ne joignez pas le <span class="whole">Wi-Fi</span> de la garderie.<span class="result">Vous devriez voir ce nom.</span></li>
+</ol>
+</section>
+<section>
 <h2>Installation</h2>
-<ul>
-<li>Quittez Docker Desktop si vous voyez l’icône de baleine. Vous devriez voir l’icône disparue.</li>
-</ul>
-<ul>
-<li>Ouvrez l’application Ubuntu. Vous devriez voir le nom `omega`.</li>
-</ul>
-<ul>
-<li>Collez `cd /home/omega/kids-galaxy-projector`. Vous ne devriez voir aucune erreur.</li>
-</ul>
-<ul>
-<li>Allumez le projecteur et choisissez HDMI. Vous devriez voir le PC sur le mur.</li>
-</ul>
-<ul>
-<li>Collez `bash scripts/open_projector.sh`. Vous devriez voir le ciel sombre.</li>
-</ul>
+<ol>
+<li>Quittez Docker Desktop si vous voyez l’icône de baleine.<span class="result">Vous devriez voir l’icône disparue.</span></li>
+<li>Ouvrez l’application Ubuntu.<span class="result">Vous devriez voir le nom <code>omega</code>.</span></li>
+<li>Collez <code>cd /home/omega/kids-galaxy-projector</code>.<span class="result">Vous ne devriez voir aucune erreur.</span></li>
+<li>Allumez le projecteur et choisissez HDMI.<span class="result">Vous devriez voir le PC sur le mur.</span></li>
+<li>Collez <code>bash scripts/open_projector.sh</code>.<span class="result">Vous devriez voir le ciel sombre.</span></li>
+</ol>
+</section>
+<section>
 <h2>Essai</h2>
-<ul>
-<li>Réveillez la tablette enfant. Vous devriez voir l’application de dessin sur `KidsGalaxy`.</li>
-</ul>
-<ul>
-<li>Tracez une petite marque et touchez Lancer. Vous devriez voir la marque sur la tablette.</li>
-</ul>
-<ul>
-<li>Regardez le mur. Vous devriez voir la nouvelle planète.</li>
-</ul>
+<ol>
+<li>Réveillez la tablette enfant.<span class="result">Vous devriez voir l’application de dessin sur <code>KidsGalaxy</code>.</span></li>
+<li>Tracez une petite marque et touchez Lancer.<span class="result">Vous devriez voir la marque sur la tablette.</span></li>
+<li>Regardez le mur.<span class="result">Vous devriez voir la nouvelle planète.</span></li>
+</ol>
+</section>
+<section>
 <h2>Rangement</h2>
-<ul>
-<li>Sur la tablette de gestion, touchez Effacer les noms et confirmez. Vous devriez voir les noms des planètes effacés.</li>
-</ul>
-<ul>
-<li>Éteignez Windows depuis le menu d’alimentation. Vous devriez voir le PC s’éteindre.</li>
-</ul>
-<ul>
-<li>Éteignez le projecteur et débranchez le routeur. Rangez le routeur, la carte papier, les deux tablettes et les chargeurs. Vous devriez voir ces articles dans l’étui.</li>
-</ul>
+<ol>
+<li>Sur la tablette de gestion, touchez Effacer les noms et confirmez.<span class="result">Vous devriez voir les noms des planètes effacés.</span></li>
+<li>Éteignez Windows depuis le menu d’alimentation.<span class="result">Vous devriez voir le PC s’éteindre.</span></li>
+<li>Éteignez le projecteur et débranchez le routeur. Rangez le routeur, la carte papier, les deux tablettes et les chargeurs.<span class="result">Vous devriez voir ces articles dans l’étui.</span></li>
+</ol>
+</section>
+<section>
 <h2>Si vous êtes bloqué</h2>
-<ul>
-<li>Si le voyant du routeur est éteint, vérifiez la prise. Vous devriez voir le voyant Wi-Fi.</li>
-</ul>
-<ul>
-<li>Si l’installation s’arrête parce que Docker Desktop tourne, quittez-le et relancez la ligne. Vous devriez voir le message d’installation.</li>
-</ul>
-<ul>
-<li>Si l’installation s’arrête parce que le PC n’est pas à `192.168.0.52`, joignez `KidsGalaxy`. Ne changez pas l’adresse des tablettes. Vous devriez voir `192.168.0.52`.</li>
-</ul>
-<ul>
-<li>Si la tablette ne trouve pas la salle, joignez aussi `KidsGalaxy` sur la tablette. Vous devriez voir le même nom Wi-Fi que le PC.</li>
-</ul>
-<ul>
-<li>Si une tablette manque ou est brisée, ajoutez-en une autre. Sur la tablette de gestion, choisissez Tablettes, puis Ajouter une tablette, et scannez les trois codes. La page de gestion du PC les a aussi. Vous devriez voir la nouvelle tablette dans la liste.</li>
-</ul>
+<ol>
+<li>Si le voyant du routeur est éteint, vérifiez la prise.<span class="result">Vous devriez voir le voyant <span class="whole">Wi-Fi</span>.</span></li>
+<li>Si l’installation s’arrête parce que Docker Desktop tourne, quittez-le et relancez la ligne.<span class="result">Vous devriez voir le message d’installation.</span></li>
+<li>Si l’installation s’arrête parce que le PC n’est pas à <code>192.168.0.52</code>, joignez <code>KidsGalaxy</code>. Ne changez pas l’adresse des tablettes.<span class="result">Vous devriez voir <code>192.168.0.52</code>.</span></li>
+<li>Si la tablette ne trouve pas la salle, joignez aussi <code>KidsGalaxy</code> sur la tablette.<span class="result">Vous devriez voir le même nom <span class="whole">Wi-Fi</span> que le PC.</span></li>
+<li>Si une tablette manque ou est brisée, ajoutez-en une autre. Sur la tablette de gestion, choisissez Tablettes, puis Ajouter une tablette, et scannez les trois codes. La page de gestion du PC les a aussi.<span class="result">Vous devriez voir la nouvelle tablette dans la liste.</span></li>
+</ol>
+<aside><p><strong>Si cela ne fonctionne pas</strong></p><p>Dans Ubuntu, allez dans le dossier du projet.</p><p>Collez <code>bash scripts/setup_room.sh</code>.</p><p>Puis ouvrez le mur de nouveau.</p></aside>
+</section>
+<section class="wide">
 <h2>Première fois sur une nouvelle tablette ou après une mise à jour</h2>
 <p>Ces vérifications ne sont pas faites. Personne ne les a encore faites sur le vrai PC ou la vraie tablette. Laissez chaque case vide jusqu’à ce que vous voyiez le résultat vous-même.</p>
-<ul>
-<li>[ ] Le verrou enfant tient. Un enfant ne peut pas quitter l’application de dessin. Vous devriez voir Accueil rester dans l’application.</li>
+<ul class="checks">
+<li>Le verrou enfant tient. Un enfant ne peut pas quitter l’application de dessin.<span class="result">Vous devriez voir Accueil rester dans l’application.</span></li>
+<li>Redémarrez la tablette.<span class="result">Vous devriez voir l’application de dessin s’ouvrir toute seule.</span></li>
+<li>La tablette rejoint l’adresse sécurisée sur le port <code>8443</code>.<span class="result">Vous ne devriez voir aucun avertissement de certificat. L’adresse est <code>https://192.168.0.52:8443</code>.</span></li>
+<li>Dans Windows PowerShell, lancez le script d’installation, le script de mise à jour et le script d’arrêt.<span class="result">Vous ne devriez voir aucune erreur en rouge. Ces scripts sont <code>setup_room.sh</code>, <code>update_room.sh</code> et <code>stop_room.sh</code>.</span></li>
+<li>Après une mise à jour, ou un arrêt puis un démarrage, envoyez une planète.<span class="result">Vous devriez la voir sur le mur en environ 15 secondes. Sinon, rechargez la page du mur.</span></li>
 </ul>
-<ul>
-<li>[ ] Redémarrez la tablette. Vous devriez voir l’application de dessin s’ouvrir toute seule.</li>
-</ul>
-<ul>
-<li>[ ] La tablette rejoint l’adresse sécurisée sur le port `8443`. Vous ne devriez voir aucun avertissement de certificat. L’adresse est `https://192.168.0.52:8443`.</li>
-</ul>
-<ul>
-<li>[ ] Dans Windows PowerShell, lancez le script d’installation, le script de mise à jour et le script d’arrêt. Vous ne devriez voir aucune erreur en rouge. Ces scripts sont `setup_room.sh`, `update_room.sh` et `stop_room.sh`.</li>
-</ul>
-<ul>
-<li>[ ] Après une mise à jour, ou un arrêt puis un démarrage, envoyez une planète. Vous devriez la voir sur le mur en environ 15 secondes. Sinon, rechargez la page du mur.</li>
-</ul>
+</section>
+</main>
 </body>
 </html>
