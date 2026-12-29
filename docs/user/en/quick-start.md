@@ -10,13 +10,13 @@ Keep this page at the daycare. The daily guide has the full steps.
 
 1. Plug in the travel router. You should see a steady Wi-Fi light.
 
-<!-- step: arrive-wifi -->
-
-2. On the PC, join `KidsGalaxy`. Do not join the daycare Wi-Fi. You should see that name.
-
 <!-- step: arrive-pc -->
 
-3. Turn on the PC and sign in to Windows. You should see the desktop.
+2. Turn on the PC and sign in to Windows. You should see the desktop.
+
+<!-- step: arrive-wifi -->
+
+3. On the PC, join `KidsGalaxy`. Do not join the daycare Wi-Fi. You should see that name.
 
 <!-- section: setup -->
 
@@ -126,7 +126,7 @@ These checks are not done yet. Nobody has run them on the real PC or tablet. Lea
 
 <!-- step: check-scripts -->
 
-- [ ] In Windows PowerShell, run the setup script, the update script, and the stop script. You should see no red errors. Those scripts are `setup_room.sh`, `update_room.sh`, and `stop_room.sh`.
+- [ ] In Ubuntu, run the setup script, the update script, and the stop script. You should see no red errors. Those scripts are `setup_room.sh`, `update_room.sh`, and `stop_room.sh`.
 
 <!-- step: check-planet -->
 

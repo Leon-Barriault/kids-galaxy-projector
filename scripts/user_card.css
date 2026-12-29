@@ -1,0 +1,143 @@
+/* The printed day card. build_user_card.py puts it into both pages. */
+
+@font-face {
+  font-family: 'Baloo 2';
+  font-weight: 400 800;
+  src: url('../../../houston/static/fonts/baloo-2.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Nunito;
+  font-weight: 200 1000;
+  src: url('../../../houston/static/fonts/nunito.woff2') format('woff2');
+}
+
+@page {
+  size: letter;
+  margin: 0.45in 0.5in;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  color: #17214f;
+  font: 600 9.8pt/1.3 Nunito, 'Segoe UI', sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12pt;
+  padding-bottom: 8pt;
+  border-bottom: 2pt solid #ffb93f;
+}
+
+header svg {
+  width: 40pt;
+  height: 40pt;
+  flex: none;
+}
+
+h1, h2 {
+  font-family: 'Baloo 2', Nunito, sans-serif;
+  line-height: 1.1;
+}
+
+h1 { font-size: 23pt; }
+
+h2 {
+  margin-bottom: 4pt;
+  font-size: 14pt;
+  break-after: avoid;
+}
+
+main {
+  columns: 2;
+  column-gap: 20pt;
+  padding-top: 9pt;
+}
+
+section { margin-bottom: 10pt; }
+
+ol, ul {
+  list-style: none;
+  counter-reset: step;
+}
+
+li {
+  position: relative;
+  padding: 0 0 4.5pt 19pt;
+  break-inside: avoid;
+}
+
+ol > li::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 13pt;
+  height: 13pt;
+  border-radius: 50%;
+  background: #17214f;
+  color: #fff;
+  font-size: 8.5pt;
+  font-weight: 800;
+  line-height: 13pt;
+  text-align: center;
+}
+
+.whole { white-space: nowrap; }
+
+.result {
+  display: block;
+  color: #4a5688;
+  font-size: 8.8pt;
+}
+
+code {
+  padding: 0 2.5pt;
+  border-radius: 3pt;
+  background: #e9edfb;
+  font: 600 0.9em Consolas, 'DejaVu Sans Mono', monospace;
+  overflow-wrap: anywhere;
+}
+
+aside {
+  margin-right: 1pt;
+  padding: 6pt 8pt;
+  border: 1.2pt solid #ffb93f;
+  border-radius: 7pt;
+  break-inside: avoid;
+}
+
+.wide {
+  column-span: all;
+  margin: 12pt 0 0;
+  padding-top: 9pt;
+  border-top: 1pt solid #c7d0ee;
+}
+
+.wide > p { margin-bottom: 5pt; }
+
+.checks {
+  columns: 2;
+  column-gap: 20pt;
+}
+
+.checks > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1pt;
+  width: 10pt;
+  height: 10pt;
+  border: 1.2pt solid #17214f;
+  border-radius: 2.5pt;
+}

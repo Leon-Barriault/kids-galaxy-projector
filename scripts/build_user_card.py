@@ -18,9 +18,18 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+STYLE = Path(__file__).with_name("user_card.css")
 LOCALES = ("en", "fr")
+TITLES = {"en": "Kids Galaxy quick start", "fr": "Démarrage rapide Kids Galaxy"}
+LANGUAGES = {"en": "en", "fr": "fr-CA"}
+
 MARKER = re.compile(r"<!--.*?-->\n?", re.DOTALL)
-HEADING = re.compile(r"^(#{1,3}) (.+)$")
+HEADING = re.compile(r"#{1,3} (.+)")
+NUMBERED = re.compile(r"\d+\. (.+)")
+TO_TICK = re.compile(r"- \[ \] (.+)")
+#: Every step of the guides ends with what the adult sees when it worked.
+RESULT = re.compile(r" (?=You should (?:\w+ )?see |Vous (?:ne )?devriez )")
+
 CHROME_CANDIDATES = (
     "google-chrome",
     "google-chrome-stable",
@@ -28,66 +37,107 @@ CHROME_CANDIDATES = (
     "chromium-browser",
 )
 
+PLANET = (
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10.5" fill="#ffb93f"/>'
+    '<ellipse cx="16" cy="16" rx="15" ry="4.6" fill="none" stroke="#17214f" stroke-width="2" '
+    'transform="rotate(-20 16 16)"/></svg>'
+)
+
+
+def inline(text: str) -> str:
+    """Bold words and things to type, as the guide marks them."""
+    escaped = html.escape(text, quote=False)
+    escaped = escaped.replace("Wi-Fi", '<span class="whole">Wi-Fi</span>')
+    escaped = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
+    return re.sub(r"`(.+?)`", r"<code>\1</code>", escaped)
+
+
+def step_to_html(text: str) -> str:
+    """What to do, and under it what one should see."""
+    action, *result = RESULT.split(text, maxsplit=1)
+    seen = "".join(f'<span class="result">{inline(line)}</span>' for line in result)
+    return inline(action) + seen
+
+
+def _list(tag: str, items: list[str]) -> str:
+    rows = "\n".join(f"<li>{step_to_html(item)}</li>" for item in items)
+    return f"<{tag}>\n{rows}\n</{tag.split()[0]}>"
+
+
+def _blocks(lines: list[str]) -> list[str]:
+    """The paragraphs, lists and the help of one section, in their order."""
+    blocks: list[str] = []
+    kinds = ((NUMBERED, "ol"), (TO_TICK, 'ul class="checks"'))
+    open_list: tuple[str, list[str]] | None = None
+    help_lines: list[str] = []
+
+    def close_list() -> None:
+        nonlocal open_list
+        if open_list:
+            blocks.append(_list(*open_list))
+        open_list = None
+
+    for line in lines:
+        if line.startswith(">"):
+            help_lines.append(line.lstrip("> "))
+            continue
+        for pattern, tag in kinds:
+            if item := pattern.fullmatch(line):
+                if not open_list or open_list[0] != tag:
+                    close_list()
+                    open_list = (tag, [])
+                open_list[1].append(item[1])
+                break
+        else:
+            close_list()
+            blocks.append(f"<p>{inline(line)}</p>")
+    close_list()
+    if help_lines:
+        words = "".join(f"<p>{inline(line)}</p>" for line in help_lines if line)
+        blocks.append(f"<aside>{words}</aside>")
+    return blocks
+
 
 def markdown_to_html(source: str) -> str:
-    body: list[str] = []
-    in_list = False
-    for raw_line in MARKER.sub("", source).splitlines():
-        line = raw_line.rstrip()
-        if not line:
-            if in_list:
-                body.append("</ul>")
-                in_list = False
-            continue
-        if line.startswith(">"):
-            continue
-        heading = HEADING.match(line)
-        if heading:
-            if in_list:
-                body.append("</ul>")
-                in_list = False
-            level = min(len(heading.group(1)), 2)
-            body.append(f"<h{level}>{html.escape(heading.group(2))}</h{level}>")
-            continue
-        if line.startswith("- ") or re.match(r"\d+\. ", line):
-            if not in_list:
-                body.append("<ul>")
-                in_list = True
-            text = re.sub(r"^\d+\. ", "", line)
-            text = text.removeprefix("- ")
-            body.append(f"<li>{html.escape(text)}</li>")
-            continue
-        if in_list:
-            body.append("</ul>")
-            in_list = False
-        body.append(f"<p>{html.escape(line)}</p>")
-    if in_list:
-        body.append("</ul>")
-    return "\n".join(body)
+    """The title and its sentence on top, then one block for each section."""
+    lines = [line.rstrip() for line in MARKER.sub("", source).splitlines() if line.strip()]
+    sections: list[tuple[str, list[str]]] = []
+    for line in lines:
+        if heading := HEADING.fullmatch(line):
+            sections.append((heading[1], []))
+        else:
+            sections[-1][1].append(line)
+    (title, intro), *rest = sections
+    parts = [
+        f"<header>{PLANET}<div><h1>{inline(title)}</h1>",
+        *_blocks(intro),
+        "</div></header>",
+        "<main>",
+    ]
+    for name, content in rest:
+        blocks = _blocks(content)
+        has_boxes = any('class="checks"' in block for block in blocks)
+        parts += [
+            '<section class="wide">' if has_boxes else "<section>",
+            f"<h2>{inline(name)}</h2>",
+            *blocks,
+            "</section>",
+        ]
+    return "\n".join([*parts, "</main>"])
 
 
-def page(title: str, body: str, *, lang: str) -> str:
+def document(locale: str) -> str:
+    source = (ROOT / "docs" / "user" / locale / "quick-start.md").read_text(encoding="utf-8")
     return f"""<!DOCTYPE html>
-<html lang="{html.escape(lang)}">
+<html lang="{LANGUAGES[locale]}">
 <head>
-  <meta charset="utf-8" />
-  <title>{html.escape(title)}</title>
-  <style>
-    @page {{ size: letter; margin: 0.38in; }}
-    body {{
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 9pt;
-      line-height: 1.15;
-      color: #111;
-    }}
-    h1 {{ font-size: 13pt; margin: 0 0 3px; }}
-    h2 {{ font-size: 10.5pt; margin: 5px 0 1px; }}
-    p, ul {{ margin: 0 0 2px; }}
-    li {{ margin: 0; }}
-  </style>
+<meta charset="utf-8" />
+<title>{html.escape(TITLES[locale])}</title>
+<style>
+{STYLE.read_text(encoding="utf-8")}</style>
 </head>
 <body>
-{body}
+{markdown_to_html(source)}
 </body>
 </html>
 """
@@ -106,13 +156,9 @@ def chrome_bin() -> str | None:
 
 def write_locale(locale: str) -> None:
     folder = ROOT / "docs" / "user" / locale
-    source = (folder / "quick-start.md").read_text(encoding="utf-8")
-    title = "Kids Galaxy quick start" if locale == "en" else "Démarrage rapide Kids Galaxy"
-    lang = "en" if locale == "en" else "fr-CA"
-    document = page(title, markdown_to_html(source), lang=lang)
     html_path = folder / "quick-start.html"
     pdf_path = folder / "quick-start.pdf"
-    html_path.write_text(document, encoding="utf-8")
+    html_path.write_text(document(locale), encoding="utf-8")
     browser = chrome_bin()
     if browser is None:
         print(f"Wrote {html_path}. Chrome is not installed, so no PDF was made.")

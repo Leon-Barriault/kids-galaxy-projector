@@ -880,14 +880,13 @@ bash scripts/build_tablets.sh --share
 
 <!-- step: qr-setup -->
 
-2. For the first tablet, run `bash scripts/enroll_tablet.sh --role manager` on the galaxy computer.
-   It shows a setup code.
-   Open `http://127.0.0.1:8000/setup` on that same computer and go to the step Manager tablet.
-   Type the setup code and choose Manager tablet.
+2. For the first tablet, open `http://127.0.0.1:8000/setup` on the galaxy computer.
+   Go to the step Manager tablet.
+   Choose Link a tablet, then Manager tablet.
 
    **What you should see.** Three steps side by side: Join the Wi-Fi, Get the app, Link it to the room.
 
-   **If not.** The setup code works for 15 minutes. Run the line again.
+   **If not.** If a manager tablet is linked already, there is no button Link a tablet. Step 6 adds a tablet from that one.
 
 <!-- step: qr-wifi -->
 
