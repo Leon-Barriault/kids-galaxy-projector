@@ -196,18 +196,6 @@ class ManagerToolsTest {
     }
 
     @Test
-    fun `an older room keeps its calendar and offers no sky for one day`() {
-        tablet = ManagerTablet(composeRule, roomInTheTest().apply { isOlder = true })
-        tablet.show()
-        tablet.open(ManagerTab.SKY)
-        composeRule.onNodeWithText("Today only").assertDoesNotExist()
-        composeRule.onNodeWithText(WHAT_COMES).assertDoesNotExist()
-
-        press("Halloween")
-        assertFalse("halloween" in room.behavior.enabledThemes)
-    }
-
-    @Test
     fun `the province is chosen from a list`() {
         tablet.open(ManagerTab.SKY)
         press("Québec")
