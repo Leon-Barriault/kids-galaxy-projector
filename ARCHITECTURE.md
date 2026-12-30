@@ -86,7 +86,9 @@ two pages of the room computer and the manager app open a link through the same 
 
 A phone without a card reaches `get_app_routes.py` and nothing else. It arrives over a
 plain link at port 8443, where nginx answers only `/get/<code>`. See
-[ADR 0009](docs/decisions/0009-apps-over-a-plain-link.md).
+[ADR 0009](docs/decisions/0009-apps-over-a-plain-link.md). The app then finds the room and asks to
+join: an adult compares a number on both screens
+([ADR 0010](docs/decisions/0010-join-with-a-number.md)).
 
 ## Android drawing app (`android/app/src/main/kotlin/com/kidsgalaxy/`)
 

@@ -113,8 +113,8 @@ date and the result into the `gates.md` of the newest intent. A Windows room has
 
 - [ ] An Ubuntu room of the last version updates with the line of the guide. Its planets, its
       settings and its tablets are the same as before, and `scripts/rollback_room.sh` goes back.
-- [ ] A manager tablet and a kid tablet get the Wi-Fi, the app and their card with the three QR
-      codes.
+- [ ] A manager tablet and a kid tablet get the Wi-Fi and the app with two QR codes. Each finds the
+      room by itself, and its number is the same as on the page. The third QR code works too.
 - [ ] A kid tablet in lock mode gets its card by cable. `client.p12` is only in that app, and
       never in Git. The tablet stays in the drawing app after Home, and after a restart.
 - [ ] A kid tablet cannot delete a planet or clear the wall, and a manager tablet can. A tablet

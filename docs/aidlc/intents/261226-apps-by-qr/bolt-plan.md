@@ -24,6 +24,11 @@ A new room had nothing behind the second code. GitHub now signs both apps, and t
 brings them. Verification: the Windows test installs a room and downloads both apps through
 the tablet door.
 
+### Change on 2026-12-30: B5, join with a number
+
+Two codes and one press instead of three codes. The app finds the room, both screens show a
+number, and the adult chooses Allow. First the pages of the computer, then the manager tablet.
+
 ## Bolt B1
 
 ### Goal

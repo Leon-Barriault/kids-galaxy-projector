@@ -295,6 +295,9 @@ These routes require the manager role in secure deployments, by owner decision.
 - `app-files.yml` signs both apps with the owner's key, on `main` and for tags only.
   `android/app-key.sha256` pins the certificate. Never replace that key: tablets would
   refuse every update. Pull requests use `make_stand_in_apps.py`.
+- `/api/join` answers without a card, only while "Add a tablet" is open. `joining.py` and
+  `JoinNumber.kt` do the same sum: change both, or neither
+  ([ADR 0010](docs/decisions/0010-join-with-a-number.md)).
 - A link's code must not reach a log or an error list. `link_privacy.py` hides it.
 - The three codes stand side by side, so the app's scanner passes over the two that
   are for the camera (`QrCodeReader.kt`).

@@ -96,7 +96,7 @@ Keep this page at the daycare. The daily guide has the full steps.
 
 <!-- step: stuck-new -->
 
-5. If a tablet is missing or broken, add another one. On the manager tablet, choose Tablets, then Add a tablet, and scan the three codes. The manager page of the PC has them too. You should see the new tablet in the list.
+5. If a tablet is missing or broken, add another one. On the manager tablet, choose Tablets, then Add a tablet, and follow the three steps. The manager page of the PC has them too. You should see the new tablet in the list.
 
 <!-- fix: stuck -->
 

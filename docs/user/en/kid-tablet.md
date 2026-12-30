@@ -252,7 +252,7 @@ It gets the drawing app by QR code, without a cable and without erasing anything
 
 1. Take a manager tablet, or open the manager page on the galaxy computer.
    Choose Tablets, then Add a tablet, then Kid tablet or phone.
-   Scan the three codes in order. The production page explains each one.
+   Follow the three steps in order. The production page explains each one.
 
    **What you should see.** The drawing app opens on the device, and its planets reach the wall.
 

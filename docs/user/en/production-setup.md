@@ -857,7 +857,8 @@ bash scripts/production_certs.sh revoke-tablet --name kid-1
 
 ## Add a tablet with QR codes
 
-A tablet or an Android phone gets everything from three codes: the Wi-Fi, the app and the link to the room.
+A tablet or an Android phone gets everything from two codes, for the Wi-Fi and the app.
+The app then finds the room by itself.
 No USB cable and no Internet are needed.
 
 The locked kid-tablet mode is different. `provision_kid_tablet.sh` still needs
@@ -913,12 +914,14 @@ bash scripts/get_app_files.sh
 
 <!-- step: qr-link -->
 
-5. Choose Show the code in the third step.
-   Open the app on the tablet, tap Scan the QR code, and scan the third code.
+5. Open the app on the tablet. It finds the room by itself and shows a number.
+   Compare it with the number in the third step on the computer. If it is the same, choose Allow.
 
    **What you should see.** The page says that the tablet is linked.
 
-   **If not.** This code works once, and only for a few minutes. Show a new one.
+   **If not.** Keep the page open: a tablet can only ask while it is.
+   If the tablet finds nothing, choose Show the code. Tap Scan the QR code on the tablet and scan it.
+   If the numbers are different, choose No, refuse.
 
 <!-- step: qr-later -->
 

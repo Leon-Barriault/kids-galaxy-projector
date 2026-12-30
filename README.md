@@ -70,7 +70,7 @@ You will then have the full project tree (`android/`, `houston/`, `docker-compos
 | Local development without projector hardware | Docker Compose (`docker compose up --build`) |
 | First-time room setup | `bash scripts/install_room.sh` (Windows native: `KidsGalaxyServer-Setup.exe`; WSL: `scripts/windows/kids-galaxy-install.ps1`) |
 | Tablets find the room after a router address change | The mDNS name `kids-galaxy.local` |
-| A new tablet without a cable | Three QR codes: the Wi-Fi, the app, and an ID card of its own |
+| A new tablet without a cable | Two QR codes, for the Wi-Fi and the app. Then the tablet finds the room, and an adult compares a number |
 | Offline operation | Three.js is vendored locally — the projector needs no internet |
 | Live updates | Server-Sent Events push each planet instantly (polling fallback) |
 | Certificate authentication | Mutual TLS, wired on both server side **and** tablet |

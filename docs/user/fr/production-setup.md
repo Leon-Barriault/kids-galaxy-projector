@@ -857,7 +857,8 @@ bash scripts/production_certs.sh revoke-tablet --name kid-1
 
 ## Ajouter une tablette avec des codes QR
 
-Une tablette ou un téléphone Android reçoit tout de trois codes : le Wi-Fi, l’application et l’association à la salle.
+Une tablette ou un téléphone Android reçoit tout de deux codes, pour le Wi-Fi et l’application.
+L’application trouve ensuite la salle toute seule.
 Aucun câble USB et aucun Internet ne sont nécessaires.
 
 Le mode verrouillé de la tablette enfant est différent. `provision_kid_tablet.sh` demande encore un effacement d’usine et un câble USB.
@@ -912,12 +913,14 @@ bash scripts/get_app_files.sh
 
 <!-- step: qr-link -->
 
-5. Choisissez Afficher le code à la troisième étape.
-   Ouvrez l’application sur la tablette, touchez Scanner le code QR, et scannez le troisième code.
+5. Ouvrez l’application sur la tablette. Elle trouve la salle toute seule et montre un numéro.
+   Comparez-le avec le numéro de la troisième étape sur l’ordinateur. S’il est pareil, choisissez Autoriser.
 
    **Ce que vous devez voir.** La page dit que la tablette est associée.
 
-   **Sinon.** Ce code ne sert qu’une fois, pendant quelques minutes. Affichez-en un nouveau.
+   **Sinon.** Laissez la page ouverte : une tablette peut seulement demander pendant ce temps.
+   Si la tablette ne trouve rien, choisissez Afficher le code. Touchez Scanner le code QR sur la tablette et scannez-le.
+   Si les numéros sont différents, choisissez Non, refuser.
 
 <!-- step: qr-later -->
 
