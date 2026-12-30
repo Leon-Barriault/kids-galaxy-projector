@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
@@ -14,7 +15,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.kidsgalaxy.manager.MintFailure
+import com.kidsgalaxy.manager.data.OneDaySkyDto
 import com.kidsgalaxy.manager.data.SharedAppDto
 import com.kidsgalaxy.manager.data.TabletDto
 import com.kidsgalaxy.manager.data.WifiDto
@@ -119,11 +122,17 @@ class ManagerToolsTest {
     }
 
     @Test
-    fun `with the calendar a day can be skipped and used again`() {
+    fun `the calendar says what is on the wall, what comes next and when`() {
         tablet.open(ManagerTab.SKY)
-        composeRule
-            .onNodeWithText("The sky follows the calendar. Now: Christmas. Turn off the days you do not want.")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText(WHAT_COMES).assertIsDisplayed()
+        tablet.reach("Christmas").assert(hasText("Dec 1–26"))
+        tablet.reach("Halloween").assert(hasText("Oct 15 – Nov 1"))
+    }
+
+    @Test
+    fun `a holiday can be turned off and on again`() {
+        tablet.open(ManagerTab.SKY)
+        composeRule.onNodeWithText("Tap a holiday to turn it off or on.").assertIsDisplayed()
 
         press("Halloween")
         assertFalse("halloween" in room.behavior.enabledThemes)
@@ -145,7 +154,49 @@ class ManagerToolsTest {
     }
 
     @Test
-    fun `the region is chosen from a list`() {
+    fun `a birthday has the sky for one day, with a few words`() {
+        tablet.open(ManagerTab.SKY)
+        press("Today only")
+        composeRule
+            .onNodeWithText("Choose the sky for today. At midnight the wall goes on as before.")
+            .assertIsDisplayed()
+        tablet.reach("Words on the wall").performTextInput("Happy birthday, Léa!")
+        press("Birthday")
+
+        assertEquals(OneDaySkyDto("birthday", "Happy birthday, Léa!"), room.behavior.todayOnly)
+        assertEquals("auto", room.behavior.mode)
+        tablet.reach("Birthday").assertIsSelected()
+        tablet.reach("Birthday stays until midnight. Then the wall goes on as before.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `other words need a button and the calendar ends the day early`() {
+        room.behavior = room.behavior.copy(todayOnly = OneDaySkyDto("birthday", "Happy birthday, Léa!"))
+        tablet.look()
+        tablet.open(ManagerTab.SKY)
+        tablet.reach("Words on the wall").performTextReplacement("Happy birthday, Noé!")
+        press("Show these words")
+        assertEquals("Happy birthday, Noé!", room.behavior.todayOnly?.words)
+        composeRule.onNodeWithText("Show these words").assertDoesNotExist()
+
+        press("Automatic")
+        assertNull(room.behavior.todayOnly)
+        composeRule.onNodeWithText(WHAT_COMES).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the clean wall hides the words, and the tablet says so`() {
+        room.behavior = room.behavior.copy(cleanWall = true)
+        tablet.look()
+        tablet.open(ManagerTab.SKY)
+        press("Today only")
+        composeRule
+            .onNodeWithText("The clean wall is on, so nobody sees these words.", useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `the province is chosen from a list`() {
         tablet.open(ManagerTab.SKY)
         press("Québec")
         composeRule.onNodeWithText("Ontario").performClick()
@@ -282,5 +333,9 @@ class ManagerToolsTest {
         press("Cancel")
         assertEquals(listOf<String?>("kid"), room.cancelledRoles)
         composeRule.onNodeWithText("Room tablets").assertIsDisplayed()
+    }
+
+    private companion object {
+        const val WHAT_COMES = "Now: Christmas, until December 26. Next: New Year, from December 27."
     }
 }

@@ -1,5 +1,9 @@
 package com.kidsgalaxy.manager
 
+import com.kidsgalaxy.manager.data.ApiFactory
+import com.kidsgalaxy.manager.data.BehaviorSettingsDto
+import com.kidsgalaxy.manager.data.GalaxyThemes
+import com.kidsgalaxy.manager.data.OneDaySkyDto
 import com.kidsgalaxy.manager.data.PlanetDto
 import com.kidsgalaxy.manager.data.PlanetExportHttpException
 import kotlinx.coroutines.CompletableDeferred
@@ -269,6 +273,65 @@ class ManagerViewModelTest {
 
             assertEquals("halloween", state.themeToday)
         }
+
+    @Test
+    fun `the sky for one day goes to the room and any other choice ends it`() =
+        runTest(dispatcher) {
+            viewModel.look()
+            assertEquals("new-year", state.calendar?.next?.theme)
+            viewModel.setSkyForToday("Birthday", "  Happy birthday, Léa!  ")
+            advanceUntilIdle()
+            assertEquals(OneDaySkyDto("birthday", "Happy birthday, Léa!"), api.behavior.todayOnly)
+            assertEquals("birthday", state.themeToday)
+
+            viewModel.setBehaviorMode("auto")
+            advanceUntilIdle()
+            assertNull(api.behavior.todayOnly)
+            assertEquals("christmas", state.themeToday)
+        }
+
+    @Test
+    fun `the words are short enough for the wall and an unknown sky is not sent`() =
+        runTest(dispatcher) {
+            viewModel.look()
+            viewModel.setSkyForToday("mars", "")
+            advanceUntilIdle()
+            assertTrue(api.sentBehaviors.isEmpty())
+
+            viewModel.setSkyForToday("birthday", "a".repeat(60))
+            advanceUntilIdle()
+            assertEquals("a".repeat(ManagerViewModel.MOST_WALL_LETTERS), api.behavior.todayOnly?.words)
+        }
+
+    @Test
+    fun `a sky without a day cannot be turned off in the calendar`() =
+        runTest(dispatcher) {
+            viewModel.look()
+            listOf("default", "birthday", "night-sky").forEach { viewModel.setThemeEnabled(it, false) }
+            viewModel.setThemeEnabled("valentine", false)
+            advanceUntilIdle()
+
+            assertEquals(GalaxyThemes - "valentine", api.behavior.enabledThemes)
+        }
+
+    @Test
+    fun `an older room has no dates`() =
+        runTest(dispatcher) {
+            api.isOlder = true
+            viewModel.look()
+
+            assertTrue(state.hasLooked)
+            assertNull(state.calendar)
+        }
+
+    @Test
+    fun `no sky for today is said to the room and not left out`() {
+        // Left out would mean: this tablet does not know the sky for one day, so keep it.
+        val sent = ApiFactory.json.toJsonTree(BehaviorSettingsDto()).asJsonObject
+
+        assertTrue(sent.has("today_only"))
+        assertTrue(sent.get("today_only").isJsonNull)
+    }
 
     @Test
     fun `print keeps PDF bytes in the ViewModel until the job is consumed`() =

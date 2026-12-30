@@ -113,6 +113,10 @@ class CompactManagerLayoutTest {
             R.string.projector_french,
         ).forEach { tablet.reach(it).assertIsDisplayed() }
         assertTouchTargets(screen)
+        tablet.reach(R.string.theme_today).performClick()
+        listOf(R.string.today_choose, R.string.wall_words, R.string.theme_birthday)
+            .forEach { tablet.reach(it).assertIsDisplayed() }
+        assertTouchTargets(screen)
     }
 
     private fun tablets(
