@@ -24,6 +24,7 @@ from app.domain.enrollment_errors import (
     TokenUsedError,
 )
 from app.domain.errors import DomainError, NotFoundError, RateLimitedError, ValidationError
+from app.domain.joining import JoinClosedError
 from app.domain.manager_page import NoPinYetError, PinAlreadyChosenError, WrongPinError
 from app.i18n.catalog import negotiate, public_message, render
 
@@ -50,6 +51,7 @@ def status_for(error: DomainError) -> int:
         error,
         (
             AppSharingError,
+            JoinClosedError,
             LastManagerError,
             ManagerAlreadyLinkedError,
             NoPinYetError,

@@ -18,6 +18,7 @@ from app.application.behavior_use_cases import (
     UpdateGalaxyBehaviorUseCase,
 )
 from app.application.enrollment_use_cases import EnrollmentUseCases
+from app.application.joining import Joining
 from app.application.manager_page_access import ManagerPageAccess
 from app.application.room_health import GetRoomHealthUseCase
 from app.application.use_cases import (
@@ -70,4 +71,5 @@ class ApiContainer:
     setup_wizard: object | None = None
     page_language: Callable[[], str] | None = None
     app_sharing: AppSharing | None = None
+    joining: Joining | None = None
     wifi_store: WifiStore | None = None

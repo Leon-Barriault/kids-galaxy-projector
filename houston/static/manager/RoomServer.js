@@ -131,6 +131,9 @@ export class RoomServer {
       look: () => ask('GET', '/apps'),
       share: (role) => ask('POST', `/apps/${encodeURIComponent(role)}/link`),
       stop: (role) => ask('DELETE', `/apps/${encodeURIComponent(role)}/link`),
+      watchForTablets: (role) => ask('POST', '/join', { role }),
+      allowTablet: (id) => ask('POST', `/join/${encodeURIComponent(id)}/allow`),
+      refuseTablet: (id) => ask('POST', `/join/${encodeURIComponent(id)}/refuse`),
       wifiCode: () => ask('GET', '/wifi'),
       rememberWifi: (name, password) => ask('PUT', '/wifi', { name, password }),
     };

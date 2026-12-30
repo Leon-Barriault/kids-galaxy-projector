@@ -248,6 +248,7 @@ select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .code { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.5rem; }
 .code .square { width: min(20rem, 100%); padding: 1.25rem; border-radius: 1.75rem; }
 .code .answers { justify-content: flex-start; }
+.join-number { color: var(--gold); font: 700 3.25rem/1.1 'Baloo 2', Nunito, sans-serif; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .steps { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1rem; }
 .steps .step { padding: 1.4rem 1.5rem 1.5rem; border-radius: 1.75rem; background: var(--card); display: flex; flex-flow: column nowrap; align-items: stretch; gap: .9rem; }
 .steps .on { background: var(--raised); box-shadow: inset 0 0 0 3px #ffc861; }
