@@ -185,9 +185,10 @@ export function createSatellite() {
   const dish = new THREE.SphereGeometry(0.085, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.6);
   add(dish, white, [0, 0.2, 0]).rotation.x = Math.PI;
   add(new THREE.CylinderGeometry(0.005, 0.005, 0.09, 5), metal, [0, 0.19, 0]);
-  body.rotation.x = 0.5;
+  // The outer group always turns the same side to its planet. A quarter of the way
+  // round, the wings can be seen from everywhere.
+  body.rotation.set(0.5, Math.PI / 4, 0);
 
-  // The planet turns the outer group to face itself, the body keeps its lean.
   const satellite = new THREE.Group();
   satellite.add(body);
   return satellite;
