@@ -1,6 +1,6 @@
 /**
  * The friends that fly round a planet: a moon, a satellite and a few stars.
- * The astronauts have their own file, AstronautCompanionOptions.js.
+ * The astronauts have their own file, Astronauts.js.
  *
  * Pictures and shapes are made once and shared by every planet on the wall.
  */

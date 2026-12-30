@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { createCardFriend } from './CardFriends.js';
+import { letGoOfFriend } from './FriendShapes.js';
 import { createCardLights, createCardRim, wearCardFinish } from './CardLight.js';
 import { leanRingForCard } from './SaturnPlanetRings.js';
 
@@ -172,7 +173,7 @@ export class ProjectorSnapshotPublisher {
 
   capture(entity) {
     const exportScene = this.createExportScene(entity);
-    const wearWallFinish = wearCardFinish(entity.mesh.material);
+    const wearWallFinish = wearCardFinish(entity);
     // A card shows the finished drawing, also while the wall still paints it.
     const strokes = entity.strokeReveal?.uPaintedUpTo;
     const painted = strokes?.value;
@@ -254,6 +255,7 @@ export class ProjectorSnapshotPublisher {
         object.shadow.map = null;
       }
       if (object.isLight) object.dispose?.();
+      letGoOfFriend(object);
       if (object.userData.kidsGalaxyCardOnly) {
         object.geometry.dispose();
         object.material.dispose();

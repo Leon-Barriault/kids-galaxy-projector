@@ -20,6 +20,7 @@ import {
   composePlanetRing,
   composePlanetUpdate,
 } from './PlanetComposition.js';
+import { letGoOfFriend, showFriend } from './FriendShapes.js';
 import { faceRingToViewer, RING_OUTER_RADIUS } from './SaturnPlanetRings.js';
 import { forgetStrokeReveal } from './StrokeReplay.js';
 
@@ -415,6 +416,7 @@ export class PlanetEntity {
    */
   showFullBody(close) {
     if (this.disposed || !this.wideBody) return;
+    this.companions.forEach(({ object }) => showFriend(object, close));
     this.mesh.geometry = close ? this.fullBody : this.wideBody;
     if (!this.shadowBody) return;
     this.shadowBody.visible = close;
@@ -448,6 +450,7 @@ export class PlanetEntity {
   disposeObject(object) {
     this.scene.remove(object);
     object.traverse((child) => {
+      letGoOfFriend(child);
       if (child.geometry && !child.geometry.userData.kidsGalaxyShared) child.geometry.dispose();
       if (!child.material) return;
       const materials = Array.isArray(child.material) ? child.material : [child.material];

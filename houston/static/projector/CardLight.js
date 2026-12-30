@@ -13,6 +13,8 @@ import { studioTint } from './DesktopVisualUpgrade.js';
 import { themeDefinition } from './ThemeRegistry.js';
 
 const FINISH = Object.freeze({ roughness: 0.42, clearcoat: 0.46, envMapIntensity: 0.85 });
+/** Friends and Christmas trees get their light from the studio. On the wall the sun shines on them. */
+const FRIEND_FINISH = Object.freeze({ envMapIntensity: 1.4 });
 const AMBIENT_FLOOR = 0.56;
 const FILL_FLOOR = 0.42;
 /** At the distance the publisher gives it, this is firm enough to model the relief. */
@@ -52,15 +54,25 @@ export function createCardLights(theme) {
   return { ambient, fill, key: new THREE.PointLight(0xfff1cf, KEY_INTENSITY, 130, 2) };
 }
 
+function finishOf({ material }) {
+  if (material?.userData.kidsGalaxyManifestStrokeSurface) return FINISH;
+  return material?.userData.kidsGalaxyToy ? FRIEND_FINISH : {};
+}
+
 /**
- * Give a painted surface the finish of the card until the returned function is
- * called. The surface is the one on the wall, so call it in the same breath.
+ * Give a planet and its friends the finish of the card until the returned function
+ * is called. The surfaces are the ones on the wall, so call it in the same breath.
+ *
+ * @param {import('./PlanetEntity.js').PlanetEntity} entity
  */
-export function wearCardFinish(material) {
-  if (!material?.userData?.kidsGalaxyManifestStrokeSurface) return () => {};
-  const { roughness, clearcoat, envMapIntensity } = material;
-  Object.assign(material, FINISH);
-  return () => Object.assign(material, { roughness, clearcoat, envMapIntensity });
+export function wearCardFinish({ mesh, companions }) {
+  const surfaces = [mesh, ...mesh.children, ...companions.map(({ object }) => object)].map((one) => {
+    const finish = finishOf(one);
+    const onTheWall = Object.fromEntries(Object.keys(finish).map((name) => [name, one.material[name]]));
+    Object.assign(one.material ?? {}, finish);
+    return { material: one.material ?? {}, onTheWall };
+  });
+  return () => surfaces.forEach(({ material, onTheWall }) => Object.assign(material, onTheWall));
 }
 
 /**

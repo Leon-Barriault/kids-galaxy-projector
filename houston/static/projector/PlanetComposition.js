@@ -6,7 +6,7 @@
  * into this module; nothing mutates PlanetEntity.prototype.
  */
 
-import { createFriendlyAstronaut } from './AstronautCompanionOptions.js';
+import { createAstronaut } from './Astronauts.js';
 import {
   deepCraterDetails,
   deepCraterShape,
@@ -85,7 +85,7 @@ export function composePlanetRing(entity) {
  * @param {import('./PlanetEntity.js').PlanetEntity} entity
  */
 export function composeAstronaut(entity) {
-  return createFriendlyAstronaut(entity);
+  return createAstronaut(entity);
 }
 
 /**

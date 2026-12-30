@@ -8,7 +8,6 @@
 
 import * as THREE from 'three';
 
-import { ASTRONAUT_VARIANTS } from './projector/AstronautCompanionOptions.js';
 import { CameraController } from './projector/CameraController.js';
 import { CelebrationEffect } from './projector/CelebrationEffect.js';
 import { applyDesktopVisualUpgrade } from './projector/DesktopVisualUpgrade.js';
@@ -181,7 +180,6 @@ window.kidsGalaxy = {
   kidPlanets: planetLoader.kidPlanets,
   GALLERY_SIZE,
   renderPipeline: installedPlanetRenderStages,
-  astronautVariants: ASTRONAUT_VARIANTS,
   engine: {
     galaxyScene,
     environment,
