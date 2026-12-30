@@ -13,6 +13,7 @@ from app.api.auth import AuthorizationPolicy
 from app.api.projector_assets import BuildFingerprint
 from app.application.app_sharing import AppSharing
 from app.application.behavior_use_cases import (
+    ForgetWallWordsUseCase,
     GetGalaxyBehaviorUseCase,
     UpdateGalaxyBehaviorUseCase,
 )
@@ -53,6 +54,7 @@ class ApiContainer:
     clear_planet_names: ClearPlanetNamesUseCase
     get_behavior: GetGalaxyBehaviorUseCase
     update_behavior: UpdateGalaxyBehaviorUseCase
+    forget_wall_words: ForgetWallWordsUseCase
     get_room_health: GetRoomHealthUseCase
     repository: PlanetRepository
     export_renderer: PlanetExportRenderer

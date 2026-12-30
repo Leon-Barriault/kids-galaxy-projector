@@ -1,8 +1,15 @@
+import json
+from datetime import date
+
+import pytest
+
 from app.domain.behavior import (
+    DEFAULT_ENABLED_THEMES,
     BehaviorMode,
     EventFrequency,
     GalaxyBehaviorSettings,
     GalaxyTheme,
+    OneDaySky,
     PlanetRendering,
     ProjectorLanguage,
 )
@@ -33,6 +40,7 @@ def test_saved_behavior_survives_repository_recreation(tmp_path):
             GalaxyTheme.HALLOWEEN,
             GalaxyTheme.CHRISTMAS,
         ),
+        today_only=OneDaySky(GalaxyTheme.BIRTHDAY, date(2027, 3, 4), "Bonne fête, Léa !"),
     )
     JsonBehaviorRepository(tmp_path).save(settings)
 
@@ -107,3 +115,51 @@ def test_unknown_planet_rendering_in_state_falls_back_to_safe_defaults(tmp_path)
     )
 
     assert JsonBehaviorRepository(tmp_path).load() == GalaxyBehaviorSettings()
+
+
+def test_a_room_from_before_the_new_holidays_gets_them_and_keeps_what_it_skipped(tmp_path):
+    known_then = [
+        *("default", "halloween", "easter", "christmas", "remembrance-day", "canada-day"),
+        *("fete-nationale", "thanksgiving", "new-year", "family-day", "night-sky"),
+    ]
+    kept = [theme for theme in known_then if theme != "halloween"]
+    (tmp_path / "galaxy_behavior.json").write_text(
+        json.dumps({"mode": "auto", "enabled_themes": kept}), encoding="utf-8"
+    )
+
+    enabled = JsonBehaviorRepository(tmp_path).load().enabled_themes
+
+    assert set(DEFAULT_ENABLED_THEMES) - set(enabled) == {GalaxyTheme.HALLOWEEN}
+
+
+def test_a_new_holiday_can_be_skipped_too(tmp_path):
+    without = tuple(theme for theme in DEFAULT_ENABLED_THEMES if theme != GalaxyTheme.VALENTINE)
+    JsonBehaviorRepository(tmp_path).save(GalaxyBehaviorSettings(enabled_themes=without))
+
+    assert JsonBehaviorRepository(tmp_path).load().enabled_themes == without
+
+
+def test_the_version_before_can_still_read_the_file(tmp_path):
+    """It knew no other key than enabled_themes, and dropped every setting for an unknown one."""
+    JsonBehaviorRepository(tmp_path).save(GalaxyBehaviorSettings())
+
+    saved = json.loads((tmp_path / "galaxy_behavior.json").read_text(encoding="utf-8"))
+
+    assert "enabled_themes" not in saved
+    assert saved["skipped_themes"] == []
+
+
+@pytest.mark.parametrize(
+    "damaged",
+    ["birthday", {"theme": "birthday"}, {"theme": "party", "day": "2027-03-04"}, {"day": 4}],
+)
+def test_a_damaged_sky_for_one_day_costs_no_other_setting(tmp_path, damaged):
+    (tmp_path / "galaxy_behavior.json").write_text(
+        json.dumps({"mode": "manual", "manual_theme": "halloween", "today_only": damaged}),
+        encoding="utf-8",
+    )
+
+    loaded = JsonBehaviorRepository(tmp_path).load()
+
+    assert loaded.today_only is None
+    assert loaded.manual_theme == GalaxyTheme.HALLOWEEN

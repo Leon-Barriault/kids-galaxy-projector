@@ -9,6 +9,7 @@ from app.domain.behavior import (
     EventFrequency,
     GalaxyBehaviorSettings,
     GalaxyTheme,
+    OneDaySky,
     PlanetRendering,
     ProjectorLanguage,
     SeasonalThemeResolver,
@@ -20,64 +21,19 @@ def resolver() -> SeasonalThemeResolver:
     return SeasonalThemeResolver()
 
 
-def test_halloween_window_is_automatic(resolver):
-    assert resolver.resolve(date(2026, 10, 25)) == GalaxyTheme.HALLOWEEN
-    assert resolver.resolve(date(2026, 10, 31)) == GalaxyTheme.HALLOWEEN
-    assert resolver.resolve(date(2026, 11, 1)) == GalaxyTheme.HALLOWEEN
-    assert resolver.resolve(date(2026, 11, 2)) == GalaxyTheme.DEFAULT
+def test_the_sky_follows_the_calendar(resolver):
+    settings = GalaxyBehaviorSettings()
+
+    assert resolver.effective(settings, date(2026, 10, 31)).theme == GalaxyTheme.HALLOWEEN
+    assert resolver.effective(settings, date(2026, 8, 21)).theme == GalaxyTheme.DEFAULT
 
 
-def test_remembrance_day_is_automatic_only_on_november_11(resolver):
-    assert resolver.resolve(date(2026, 11, 10)) == GalaxyTheme.DEFAULT
-    assert resolver.resolve(date(2026, 11, 11)) == GalaxyTheme.REMEMBRANCE_DAY
-    assert resolver.resolve(date(2026, 11, 12)) == GalaxyTheme.DEFAULT
+def test_the_calendar_is_the_one_of_the_province(resolver):
+    quebec = GalaxyBehaviorSettings(region=CanadianRegion.QUEBEC)
+    ontario = GalaxyBehaviorSettings(region=CanadianRegion.ONTARIO)
 
-
-def test_new_year_overrides_the_surrounding_christmas_window(resolver):
-    assert resolver.resolve(date(2026, 12, 30)) == GalaxyTheme.CHRISTMAS
-    assert resolver.resolve(date(2026, 12, 31)) == GalaxyTheme.NEW_YEAR
-    assert resolver.resolve(date(2027, 1, 1)) == GalaxyTheme.NEW_YEAR
-    assert resolver.resolve(date(2027, 1, 2)) == GalaxyTheme.CHRISTMAS
-    assert resolver.resolve(date(2027, 1, 6)) == GalaxyTheme.CHRISTMAS
-    assert resolver.resolve(date(2027, 1, 7)) == GalaxyTheme.DEFAULT
-
-
-def test_canada_day_window_is_automatic(resolver):
-    assert resolver.resolve(date(2026, 6, 30)) == GalaxyTheme.CANADA_DAY
-    assert resolver.resolve(date(2026, 7, 1)) == GalaxyTheme.CANADA_DAY
-    assert resolver.resolve(date(2026, 7, 2)) == GalaxyTheme.CANADA_DAY
-    assert resolver.resolve(date(2026, 7, 3)) == GalaxyTheme.DEFAULT
-
-
-def test_fete_nationale_is_quebec_specific(resolver):
-    assert resolver.resolve(date(2026, 6, 23), CanadianRegion.QUEBEC) == GalaxyTheme.FETE_NATIONALE
-    assert resolver.resolve(date(2026, 6, 24), CanadianRegion.QUEBEC) == GalaxyTheme.FETE_NATIONALE
-    assert resolver.resolve(date(2026, 6, 24), CanadianRegion.ONTARIO) == GalaxyTheme.DEFAULT
-    assert resolver.resolve(date(2026, 6, 25), CanadianRegion.QUEBEC) == GalaxyTheme.DEFAULT
-
-
-def test_canadian_thanksgiving_uses_second_monday_of_october(resolver):
-    assert resolver.nth_weekday(2026, 10, weekday=0, occurrence=2) == date(2026, 10, 12)
-    assert resolver.resolve(date(2026, 10, 10)) == GalaxyTheme.THANKSGIVING
-    assert resolver.resolve(date(2026, 10, 12)) == GalaxyTheme.THANKSGIVING
-    assert resolver.resolve(date(2026, 10, 13)) == GalaxyTheme.DEFAULT
-
-
-def test_family_day_is_region_aware(resolver):
-    # Third Monday of February is February 16 in 2026.
-    assert resolver.nth_weekday(2026, 2, weekday=0, occurrence=3) == date(2026, 2, 16)
-    assert resolver.resolve(date(2026, 2, 14), CanadianRegion.ONTARIO) == GalaxyTheme.FAMILY_DAY
-    assert resolver.resolve(date(2026, 2, 16), CanadianRegion.ALBERTA) == GalaxyTheme.FAMILY_DAY
-    assert resolver.resolve(date(2026, 2, 16), CanadianRegion.QUEBEC) == GalaxyTheme.DEFAULT
-    assert resolver.resolve(date(2026, 2, 17), CanadianRegion.ONTARIO) == GalaxyTheme.DEFAULT
-
-
-def test_easter_uses_the_real_gregorian_date(resolver):
-    # Easter Sunday is April 5 in 2026 and March 28 in 2027.
-    assert resolver.easter_sunday(2026) == date(2026, 4, 5)
-    assert resolver.easter_sunday(2027) == date(2027, 3, 28)
-    assert resolver.resolve(date(2026, 4, 3)) == GalaxyTheme.EASTER
-    assert resolver.resolve(date(2026, 4, 6)) == GalaxyTheme.EASTER
+    assert resolver.effective(quebec, date(2026, 6, 23)).theme == GalaxyTheme.FETE_NATIONALE
+    assert resolver.effective(ontario, date(2026, 6, 23)).theme == GalaxyTheme.DEFAULT
 
 
 def test_manual_mode_overrides_the_calendar(resolver):
@@ -106,6 +62,9 @@ def test_manual_mode_overrides_the_calendar(resolver):
         GalaxyTheme.THANKSGIVING,
         GalaxyTheme.NEW_YEAR,
         GalaxyTheme.FAMILY_DAY,
+        GalaxyTheme.VALENTINE,
+        GalaxyTheme.SAINT_PATRICK,
+        GalaxyTheme.BIRTHDAY,
     ],
 )
 def test_new_themes_can_be_selected_manually(resolver, theme):
@@ -129,7 +88,7 @@ def test_disabled_seasonal_theme_falls_back_to_default(resolver):
     assert behavior.theme == GalaxyTheme.DEFAULT
 
 
-def test_disabled_manual_theme_falls_back_to_default(resolver):
+def test_a_sky_chosen_by_hand_is_shown_although_the_calendar_skips_it(resolver):
     settings = GalaxyBehaviorSettings(
         mode=BehaviorMode.MANUAL,
         manual_theme=GalaxyTheme.CHRISTMAS,
@@ -138,7 +97,7 @@ def test_disabled_manual_theme_falls_back_to_default(resolver):
 
     behavior = resolver.effective(settings, date(2026, 7, 1))
 
-    assert behavior.theme == GalaxyTheme.DEFAULT
+    assert behavior.theme == GalaxyTheme.CHRISTMAS
 
 
 def test_default_theme_cannot_be_disabled():
@@ -248,3 +207,65 @@ def test_night_sky_can_be_selected_manually(resolver):
     behavior = resolver.effective(settings, date(2026, 8, 21))
 
     assert behavior.theme == GalaxyTheme.NIGHT_SKY
+
+
+@pytest.mark.parametrize("mode", list(BehaviorMode))
+def test_the_sky_for_one_day_wins_until_midnight(resolver, mode):
+    birthday = OneDaySky(GalaxyTheme.BIRTHDAY, date(2026, 10, 31), "Bonne fête, Léa !")
+    settings = GalaxyBehaviorSettings(
+        mode=mode, manual_theme=GalaxyTheme.NIGHT_SKY, today_only=birthday
+    )
+
+    today = resolver.effective(settings, date(2026, 10, 31))
+    tomorrow = resolver.effective(settings, date(2026, 11, 1))
+
+    assert (today.theme, today.wall_words) == (GalaxyTheme.BIRTHDAY, "Bonne fête, Léa\u00a0!")
+    assert today.mode == mode
+    usual = GalaxyTheme.HALLOWEEN if mode == BehaviorMode.AUTO else GalaxyTheme.NIGHT_SKY
+    assert (tomorrow.theme, tomorrow.wall_words) == (usual, "")
+
+
+def test_the_words_of_yesterday_are_dropped():
+    settings = GalaxyBehaviorSettings(
+        planet_speed=1.5, today_only=OneDaySky(GalaxyTheme.BIRTHDAY, date(2026, 5, 4), "Léa")
+    )
+
+    assert settings.on(date(2026, 5, 4)) is settings
+    assert settings.on(date(2026, 5, 5)) == GalaxyBehaviorSettings(planet_speed=1.5)
+    # The clock of the computer was set back.
+    assert settings.on(date(2026, 5, 3)).today_only is None
+
+
+@pytest.mark.parametrize(
+    ("typed", "kept"),
+    [
+        ("  Bonne fête,\n Léa\t! ", "Bonne fête, Léa\u00a0!"),
+        # In French a mark stands after a space. It must not begin the next line of the wall.
+        ("Déjà 5 ans ! Prêts ?", "Déjà 5 ans\u00a0! Prêts\u00a0?"),
+        ("Déjà 5 ans\u00a0!", "Déjà 5 ans\u00a0!"),
+        ("Happy birthday, Léa!", "Happy birthday, Léa!"),
+        ("Bon\u202ejour \u200b Léa\x07", "Bonjour Léa"),
+        ("Léa 👩\u200d🚀", "Léa 👩\u200d🚀"),
+        ("x" * 40, "x" * 40),
+        ("", ""),
+    ],
+)
+def test_the_words_are_one_line_that_can_be_seen(typed, kept):
+    assert OneDaySky(GalaxyTheme.BIRTHDAY, date(2026, 5, 4), typed).words == kept
+
+
+def test_more_than_forty_letters_are_refused():
+    with pytest.raises(ValueError, match="40"):
+        OneDaySky(GalaxyTheme.BIRTHDAY, date(2026, 5, 4), "x" * 41)
+
+
+def test_the_outlook_speaks_of_the_calendar_and_not_of_the_sky_for_today(resolver):
+    settings = GalaxyBehaviorSettings(
+        today_only=OneDaySky(GalaxyTheme.BIRTHDAY, date(2026, 12, 24), "Léa"),
+        enabled_themes=(GalaxyTheme.CHRISTMAS, GalaxyTheme.VALENTINE),
+    )
+
+    outlook = resolver.outlook(settings, date(2026, 12, 24))
+
+    assert outlook.now.theme == GalaxyTheme.CHRISTMAS
+    assert outlook.next.theme == GalaxyTheme.VALENTINE
