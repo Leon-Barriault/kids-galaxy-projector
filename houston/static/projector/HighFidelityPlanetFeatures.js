@@ -1,14 +1,8 @@
 import * as THREE from 'three';
 
+import { christmasGrove } from './ChristmasGrove.js';
+import { dressFriends } from './HolidayFriends.js';
 import { enableShadows } from './PlanetShadows.js';
-import {
-  createChristmasTree,
-  createGiftSatellite,
-  createLeprechaun,
-  createSantaAstronaut,
-  createWhiteBunny,
-  createWitchOnBroom,
-} from './ThemeVisualFactory.js';
 import { normalizeTheme } from './ThemeRegistry.js';
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -273,83 +267,6 @@ function disposeChild(object) {
   });
 }
 
-function addChristmasTrees(entity) {
-  const up = new THREE.Vector3(0, 1, 0);
-  entity._themeHolidayDecorations ||= [];
-  entity.mountainDefinitions().slice(0, 6).forEach(({ direction, width, depth, seed }, rangeIndex) => {
-    const cluster = new THREE.Group();
-    cluster.userData.kidsGalaxyChristmasTreeCluster = true;
-    cluster.userData.kidsGalaxyChristmasPreservesTerrain = true;
-    cluster.userData.treeCount = 0;
-    cluster.position.copy(direction).multiplyScalar(1.015);
-    cluster.quaternion.setFromUnitVectors(up, direction);
-    cluster.rotateY(entity.seededUnit(seed, 3) * Math.PI * 2);
-
-    const random = seededRandom(seed);
-    const treeCount = 3 + Math.floor(random() * 4);
-    for (let index = 0; index < treeCount; index += 1) {
-      const tree = createChristmasTree(
-        entity.animator.hashId(`${entity.id}-tree-${rangeIndex}-${index}`),
-        entity.mountainColor,
-      );
-      const scale = 0.58 + random() * 0.62;
-      tree.scale.multiplyScalar(scale);
-      tree.position.set(
-        (random() - 0.5) * width * 0.72,
-        -0.025,
-        (random() - 0.5) * depth * 0.72,
-      );
-      tree.rotation.y = random() * Math.PI * 2;
-      cluster.add(tree);
-      cluster.userData.treeCount += 1;
-    }
-    enableShadows(cluster);
-    entity.mesh.add(cluster);
-    entity._themeHolidayDecorations.push(cluster);
-  });
-}
-
-function companionKind(object) {
-  if (object?.userData?.kidsGalaxyWitchOnBroom) return 'witch';
-  if (object?.userData?.kidsGalaxyWhiteBunny) return 'bunny';
-  if (object?.userData?.kidsGalaxySanta) return 'santa';
-  if (object?.userData?.kidsGalaxyLeprechaun) return 'leprechaun';
-  return 'astronaut';
-}
-
-function satelliteKind(object) {
-  if (object?.userData?.kidsGalaxyGiftSatellite) return 'gift';
-  return 'satellite';
-}
-
-function holidayAstronautKind(theme, seed) {
-  if (theme === 'halloween') return 'witch';
-  if (theme === 'easter' && seed % 2 === 0) return 'bunny';
-  if (theme === 'christmas') return 'santa';
-  if (theme === 'saint-patrick') return 'leprechaun';
-  return 'astronaut';
-}
-
-function holidaySatelliteKind(theme) {
-  return theme === 'christmas' ? 'gift' : 'satellite';
-}
-
-function astronautReplacement(kind) {
-  if (kind === 'witch') return createWitchOnBroom();
-  if (kind === 'bunny') return createWhiteBunny();
-  if (kind === 'santa') return createSantaAstronaut();
-  if (kind === 'leprechaun') return createLeprechaun();
-  return null;
-}
-
-function replaceCompanion(entity, record, next) {
-  entity.disposeObject(record.object);
-  next.visible = record.object.visible;
-  record.object = next;
-  enableShadows(next);
-  entity.scene.add(next);
-}
-
 /**
  * Track newly added mountain meshes and let them cast shadows.
  *
@@ -395,28 +312,13 @@ export function syncThemeVisuals(entity, theme) {
   (entity._themeHolidayDecorations || []).forEach(disposeChild);
   entity._themeHolidayDecorations = [];
   if (entity.style === 'spiky' && normalized === 'christmas') {
-    addChristmasTrees(entity);
+    const grove = christmasGrove(entity);
+    enableShadows(grove);
+    entity.mesh.add(grove);
+    entity._themeHolidayDecorations.push(grove);
   }
 
-  entity.companions.forEach((record, index) => {
-    if (record.type === 'astronaut') {
-      const seed = entity.animator.hashId(`${entity.id}-easter-bunny-${index}`);
-      const desiredKind = holidayAstronautKind(normalized, seed);
-      if (companionKind(record.object) === desiredKind) return;
-      const next = astronautReplacement(desiredKind)
-        || entity.createCompanion('astronaut');
-      replaceCompanion(entity, record, next);
-      return;
-    }
-
-    if (record.type !== 'satellite') return;
-    const desiredSatellite = holidaySatelliteKind(normalized);
-    if (satelliteKind(record.object) === desiredSatellite) return;
-    const next = desiredSatellite === 'gift'
-      ? createGiftSatellite()
-      : entity.createCompanion('satellite');
-    replaceCompanion(entity, record, next);
-  });
+  dressFriends(entity, normalized);
 
   entity._kidsGalaxyVisualTheme = normalized;
 }

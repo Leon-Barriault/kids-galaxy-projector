@@ -59,7 +59,7 @@ function cardSatellite() {
  * @param {{ type: string, object: any }} record
  */
 export function createCardFriend({ type, object }) {
-  if (type === 'astronaut' || object.userData.kidsGalaxyGiftSatellite) return copyOfFriend(object);
+  if (type === 'astronaut' || object.userData.kidsGalaxyHolidayFriend) return copyOfFriend(object);
   const friend = { moon: cardMoon, stars: cardStars, satellite: cardSatellite }[type]();
   friend.quaternion.copy(object.quaternion);
   friend.scale.multiply(object.scale);

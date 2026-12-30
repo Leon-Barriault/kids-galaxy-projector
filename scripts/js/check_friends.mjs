@@ -1,15 +1,19 @@
 /**
- * The friends that fly round a planet: the crew of three astronauts.
+ * The friends that fly round a planet: the crew of three astronauts, and whoever takes
+ * the place of a friend on a holiday.
  *
  * Builds each of them without a graphics card. A friend is one shape, it never touches its
  * planet, every planet shares it, and on the wide wall it is light: twelve planets with two
- * friends each may not slow a small computer down.
+ * friends each may not slow a small computer down. After the holiday the friend that the
+ * child chose is back.
  */
 import * as THREE from 'three';
 
 import { createAstronaut, CREW, crewMember } from './Astronauts.js';
 import { copyOfFriend, letGoOfFriend, showFriend, toyFriend } from './FriendShapes.js';
+import { dressFriends, HOLIDAY_FRIENDS } from './HolidayFriends.js';
 import { ball, part } from './holidays/ToyKit.js';
+import { THEME_NAMES } from './ThemeRegistry.js';
 
 let failures = 0;
 const check = (name, ok, detail = '') => {
@@ -82,16 +86,87 @@ function measure(name, make, drawn) {
   return friend;
 }
 
+/** A planet, as far as its friends can see. */
+function planet(id, companions) {
+  const animator = { hashId: (text) => [...text].reduce((sum, letter) => (Math.imul(sum ^ letter.charCodeAt(0), 16777619)) >>> 0, 2166136261) };
+  const scene = { renderer: null, all: new Set(), add(object) { this.all.add(object); } };
+  const entity = {
+    id,
+    animator,
+    scene,
+    gone: [],
+    createCompanion(type) {
+      const friend = type === 'astronaut' ? createAstronaut(entity) : new THREE.Group();
+      friend.userData.chosen = type;
+      return friend;
+    },
+    disposeObject(object) {
+      object.traverse(letGoOfFriend);
+      scene.all.delete(object);
+      entity.gone.push(object);
+    },
+  };
+  entity.companions = companions.map((type) => {
+    const object = entity.createCompanion(type);
+    scene.add(object);
+    return { type, object };
+  });
+  return entity;
+}
+
 const crew = CREW.map((_member, index) => measure(`astronaut ${index + 1}`, () => crewMember(index, null), 2));
 const orange = (r, g, b) => r > 0.4 && g < r * 0.6 && b < 0.2;
 check('two wear white, and one wears orange', crew.map((friend) => share(friend, orange) > 0.2).join() === 'false,false,true');
 
+for (const [theme, places] of Object.entries(HOLIDAY_FRIENDS)) {
+  check(`${theme} is a sky of this wall, and only these friends change`,
+    THEME_NAMES.includes(theme) && Object.keys(places).join() === 'astronaut,satellite');
+  for (const { name, create } of Object.values(places)) {
+    measure(`${name}, ${theme}`, () => create({ renderer: null, seed: 1 }), 1);
+  }
+}
+check('Remembrance Day and the night sky stay quiet', !HOLIDAY_FRIENDS['remembrance-day'] && !HOLIDAY_FRIENDS['night-sky']);
+
+console.log('\ncolours');
+const look = (theme, type) => HOLIDAY_FRIENDS[theme][type].create({ renderer: null, seed: 0 });
+const red = (r, g, b) => r > 0.4 && g < 0.12 && b < 0.12;
+const white = (r, g, b) => Math.min(r, g, b) > 0.75;
+const green = (r, g, b) => g > r * 1.6 && g > b * 1.5;
+const santa = look('christmas', 'astronaut');
+check('Santa wears red, with white fur and a white beard', share(santa, red) > 0.1 && share(santa, white) > 0.3);
+check('the leprechaun wears green', share(look('saint-patrick', 'astronaut'), green) > 0.3);
+check('the pot is full of gold', share(look('saint-patrick', 'satellite'), (r, g, b) => r > 0.7 && g > 0.4 && b < 0.4) > 0.2);
+check('Cupid has a red heart', share(look('valentine', 'astronaut'), red) > 0.02);
+
 console.log('\non the planets');
-const animator = { hashId: (text) => [...text].reduce((sum, letter) => (Math.imul(sum ^ letter.charCodeAt(0), 16777619)) >>> 0, 2166136261) };
-const astronautOf = (id) => createAstronaut({ id, animator, scene: { renderer: null } }).userData.kidsGalaxyFriend;
-const met = new Set(Array.from({ length: CHILDREN }, (_, index) => astronautOf(`planet-${index}`)));
-check('all three astronauts can be met', met.size === 3);
-check('a planet has the same astronaut after every start', astronautOf('planet-7') === astronautOf('planet-7'));
+const names = (many, type, theme) => new Set(Array.from({ length: many }, (_, index) => {
+  const entity = planet(`planet-${index}`, [type]);
+  if (theme) dressFriends(entity, theme);
+  return entity.companions[0].object.userData.kidsGalaxyFriend;
+}));
+check('all three astronauts can be met', names(CHILDREN, 'astronaut').size === 3);
+check('not every child finds the same egg or the same gift', names(CHILDREN, 'satellite', 'easter').size === 6 && names(CHILDREN, 'satellite', 'christmas').size === 4);
+const again = () => planet('planet-7', ['astronaut']).companions[0].object.userData.kidsGalaxyFriend;
+check('a planet has the same astronaut after every start', again() === again());
+
+const visited = planet('planet-3', ['moon', 'astronaut', 'satellite', 'stars']);
+const before = visited.companions.map(({ object }) => object);
+visited.companions[1].object.visible = false;
+dressFriends(visited, 'christmas');
+const guests = visited.companions.map(({ object }) => object.userData.kidsGalaxyHolidayFriend ?? '');
+check('Santa and a gift take their places, the moon and the stars stay', guests.join() === ',santa,gift,', guests.join());
+check('a friend that waits stays hidden', visited.companions[1].object.visible === false && visited.companions[2].object.visible);
+check('the friends of the child are put away', visited.gone.length === 2 && visited.gone.includes(before[1]) && visited.gone.includes(before[2]));
+check('they cast a shadow', meshes(visited.companions[1].object).every(({ castShadow, receiveShadow }) => castShadow && receiveShadow));
+const guest = visited.companions[1].object;
+dressFriends(visited, 'christmas');
+check('nobody changes clothes twice', visited.companions[1].object === guest);
+dressFriends(visited, 'halloween');
+check('the next holiday brings its own', visited.companions[1].object.userData.kidsGalaxyHolidayFriend === 'witch');
+dressFriends(visited, 'default');
+check('after the holiday the friends of the child are back',
+  visited.companions.every(({ type, object }) => object.userData.chosen === type && !object.userData.kidsGalaxyHolidayFriend));
+check('nobody stays behind', visited.scene.all.size === 4 && visited.companions.every(({ object }) => visited.scene.all.has(object)));
 
 console.log('\nin the memory of the graphics card');
 const left = [];

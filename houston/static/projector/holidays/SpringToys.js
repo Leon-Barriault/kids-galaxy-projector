@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 import { balloonBasket } from './PartyToys.js';
-import { ball, colour, cone, mix, part, pill, put, seeded, shaped, softBox, string, turned } from './ToyKit.js';
+import { ball, colour, cone, mix, part, pill, put, ring, seeded, shaped, softBox, string, turned } from './ToyKit.js';
 
 const smooth = THREE.MathUtils.smoothstep;
 const TURN = Math.PI * 2;
@@ -47,6 +47,16 @@ const EGG_PAINT = {
     Math.max(band(up, 0.5, 0.05), dots(along, up, { at: 0.5, many: 10, size: 0.022, squeeze: 2.2 })),
   ],
 };
+
+/** Every one in other colours. */
+export const EGGS = [
+  { paint: 'zigzag', ground: 0x4fb8f0 },
+  { paint: 'dots', ground: 0xff7fae, second: 0xfff0a0 },
+  { paint: 'stripes', ground: 0x8f7bf0, first: 0xffd34d, second: 0xffffff },
+  { paint: 'zigzag', ground: 0xffc23a, first: 0xff6f91, second: 0xffffff },
+  { paint: 'dots', ground: 0x4ecb8f, first: 0xffffff, second: 0xffd34d },
+  { paint: 'stripes', ground: 0xff8a5c, first: 0xffffff, second: 0x5cc7f2 },
+];
 
 /**
  * The paint needs many points round the egg.
@@ -93,6 +103,40 @@ export function rabbit({ fur = 0xf6efe6, belly = 0xffffff } = {}) {
     );
   });
   return parts.flat();
+}
+
+/** It flies to the right, with its leaves in the wind. */
+function carrot() {
+  const [skin, groove] = [colour(0xff8a24), colour(0xd9630f)];
+  const root = turned([[0, 0], [0.3, 0.05], [0.42, 0.3], [0.38, 0.9], [0.27, 1.6], [0.12, 2.3], [0, 2.62]], 24, 34);
+  const leaf = (lift, side, long) => {
+    const [tip, green] = [[-long, lift, side], lift > 0.2 ? 0x59c94c : 0x3fa83d];
+    return [
+      part(string([[0, 0, 0], [-long * 0.5, lift * 0.5 + 0.08, side * 0.5], tip], 0.085, { around: 7, along: 8 }), green),
+      part(ball(0.1, 9, 7), green, { at: tip, size: [1.5, 1, 1] }),
+    ].flat();
+  };
+  return [
+    part(root, 0xff8a24, {
+      turn: [0, 0, -Math.PI / 2],
+      shine: 0.3,
+      paint: (at) => (Math.sin(at.y * 21 + Math.sin(Math.atan2(at.z, at.x) * 2)) > 0.86 ? groove : skin),
+    }),
+    ...[[0.42, 0.1, 0.8], [0.12, -0.3, 0.92], [-0.12, 0.26, 0.86], [0.26, 0.34, 0.7], [0.02, 0.02, 1.05], [-0.26, -0.12, 0.7]].map(([lift, side, long]) => leaf(lift, side, long)),
+  ].flat();
+}
+
+/** He rides through space on a carrot, and his scarf flies behind him. */
+export function rabbitOnACarrot() {
+  const scarf = [[-0.1, 1.0, -0.12], [-0.42, 1.08, -0.3], [-0.78, 0.94, -0.36], [-1.12, 1.06, -0.5]];
+  return [
+    put(carrot(), { at: [-1.15, -0.32, 0] }),
+    put([
+      rabbit(),
+      part(ring(0.27, 0.085, 22), 0xe2354a, { at: [0, 0.98, 0.02], turn: [Math.PI / 2, 0, 0] }),
+    ], { at: [-0.12, 0, 0], turn: [0, 0.85, 0], size: 0.92 }),
+    part(string(scarf, 0.075, { around: 7, along: 14 }), 0xe2354a, { at: [-0.12, -0.08, 0], size: [1, 1, 0.8] }),
+  ].flat();
 }
 
 /** A hot-air balloon that is a painted egg, with a rabbit on board. */

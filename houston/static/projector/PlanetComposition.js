@@ -20,7 +20,7 @@ import {
 import { playArrivalPresentation } from './ArrivalPresentation.js';
 import { buildManifestSurface } from './ManifestStrokeSurface.js';
 import { tuneSaturnRing } from './ReferenceFinish.js';
-import { applyHandmadeSoftness, syncEasterBunnies } from './ReferencePlanetUpgrade.js';
+import { applyHandmadeSoftness } from './ReferencePlanetUpgrade.js';
 import { disableSaturnSpeckleShadows } from './ReferenceSurfaceTuning.js';
 import { preserveRingColour } from './RingColorFidelity.js';
 import { tuneAtmosphereRim } from './AtmosphereRim.js';
@@ -111,7 +111,7 @@ export function composeApplyTexture(entity, texture, applyBaseTexture) {
 
 /**
  * Runtime order matches the former wrapper stack:
- * holiday visuals → base orbit/companions → Saturn ring spin → Easter bunnies.
+ * holiday visuals → base orbit/companions → Saturn ring spin.
  *
  * @param {import('./PlanetEntity.js').PlanetEntity} entity
  * @param {number} t
@@ -123,5 +123,4 @@ export function composePlanetUpdate(entity, t, behavior, updateBase) {
   tuneAtmosphereRim(entity, behavior);
   updateBase(t, behavior);
   rotateSaturnPlanetRings(entity, behavior);
-  syncEasterBunnies(entity, behavior?.theme);
 }

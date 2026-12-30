@@ -52,34 +52,16 @@ NAMES = {
     "birthday": "Birthday",
     "night-sky": "",
 }
+# Who takes the place of the astronaut and of the satellite. On every other day they stay.
+FRIENDS = {
+    "valentine": ["cupid", "winged-heart"],
+    "saint-patrick": ["leprechaun", "pot-of-gold"],
+    "easter": ["bunny", "egg"],
+    "halloween": ["witch", "pumpkin"],
+    "christmas": ["santa", "gift"],
+}
 # White planet names sit here.
 CAPTION = {"x": 40, "y": 560, "width": 280, "height": 80}
-
-
-def fnv1a(text: str) -> int:
-    value = 2166136261
-    for character in text:
-        value ^= ord(character)
-        value = (value * 16777619) & 0xFFFFFFFF
-    return value
-
-
-def upload_bunny_candidate(server: Server) -> str:
-    """Create a spiky planet whose deterministic Easter slot is a bunny.
-
-    The astronaut stays first so the Easter seed is index 0. The satellite is
-    the Christmas gift fixture.
-    """
-    for index in range(8):
-        planet_id = server.upload(
-            f"Seasonal-{index}",
-            style="spiky",
-            mountain_color="#d98242",
-            companions="astronaut,satellite",
-        )
-        if fnv1a(f"{planet_id}-easter-bunny-0") % 2 == 0:
-            return planet_id
-    raise RuntimeError("could not create a deterministic Easter bunny fixture")
 
 
 def sky_state(page) -> dict:
@@ -271,33 +253,12 @@ def theme_state(page, planet_id: str) -> dict:
           });
           const astronaut = planet?.companions.find((record) => record.type === 'astronaut');
           const satellite = planet?.companions.find((record) => record.type === 'satellite');
-          const red = (color) => color.r > 0.55 && color.g < 0.28 && color.b < 0.32 && color.r > color.g * 2;
-          const white = (color) => color.r > 0.82 && color.g > 0.82 && color.b > 0.78;
-          const roleMatches = (object, key, role, predicate) => {
-            let found = false;
-            let ok = true;
-            object?.traverse((child) => {
-              if (child.userData?.[key] !== role || !child.material?.color) return;
-              found = true;
-              ok = ok && predicate(child.material.color);
-            });
-            return found && ok;
-          };
-          const hasPartGeometry = (object, role, type) => {
-            let found = false;
-            object?.traverse((child) => {
-              if (child.userData?.kidsGalaxyGiftPart === role && child.geometry?.type === type) {
-                found = true;
-              }
-            });
-            return found;
-          };
-          let leftPanel = false;
-          let rightPanel = false;
-          satellite?.object?.traverse((child) => {
-            if (child.userData?.kidsGalaxyGiftPart !== 'panel') return;
-            if (child.position.x < -0.1) leftPanel = true;
-            if (child.position.x > 0.1) rightPanel = true;
+          const friends = [astronaut, satellite].filter(Boolean).map(({ object }) => object);
+          // How far a friend looks past the viewer, in radians.
+          const { viewer } = kg.engine.galaxyScene;
+          const looksAway = friends.map(({ position, rotation }) => {
+            const ahead = Math.atan2(viewer.x - position.x, viewer.z - position.z);
+            return Math.abs(Math.atan2(Math.sin(rotation.y - ahead), Math.cos(rotation.y - ahead)));
           });
           let ornamentCapMeshes = 0;
           let ornamentCapCasts = false;
@@ -340,7 +301,6 @@ def theme_state(page, planet_id: str) -> dict:
               }
             }
           });
-          const santa = astronaut?.object;
           return {
             activeTheme: controller.current?.theme || '',
             beltTheme: environment.asteroidBelt?.userData?.kidsGalaxyTheme || '',
@@ -358,25 +318,12 @@ def theme_state(page, planet_id: str) -> dict:
             })(),
             terrainCount: planet?._themeTerrainFeatures?.length || 0,
             holidayDecorationCount: planet?._themeHolidayDecorations?.length || 0,
-            christmasClusters:
+            christmasGroves:
               planet?._themeHolidayDecorations?.filter(
-                (object) => object.userData?.kidsGalaxyChristmasTreeCluster,
+                (object) => object.userData.kidsGalaxyChristmasGrove && object.isMesh,
               ).length || 0,
-            bunny: Boolean(santa?.userData?.kidsGalaxyWhiteBunny),
-            witch: Boolean(santa?.userData?.kidsGalaxyWitchOnBroom),
-            santa: Boolean(santa?.userData?.kidsGalaxySanta),
-            leprechaun: Boolean(santa?.userData?.kidsGalaxyLeprechaun),
-            santaSuit: roleMatches(santa, 'kidsGalaxySantaPart', 'suit', red),
-            santaFur: roleMatches(santa, 'kidsGalaxySantaPart', 'fur', white),
-            santaBeard: roleMatches(santa, 'kidsGalaxySantaPart', 'beard', white),
-            santaHat: roleMatches(santa, 'kidsGalaxySantaPart', 'hat', red),
-            santaTrim: roleMatches(santa, 'kidsGalaxySantaPart', 'trim', white),
-            santaPompom: roleMatches(santa, 'kidsGalaxySantaPart', 'pompom', white),
-            gift: Boolean(satellite?.object?.userData?.kidsGalaxyGiftSatellite),
-            giftWrap: hasPartGeometry(satellite?.object, 'wrap', 'BoxGeometry'),
-            giftRibbon: hasPartGeometry(satellite?.object, 'ribbon', 'BoxGeometry'),
-            giftBow: hasPartGeometry(satellite?.object, 'bow', 'TorusGeometry'),
-            giftPanels: leftPanel && rightPanel,
+            friends: friends.map(({ userData }) => userData.kidsGalaxyHolidayFriend || ''),
+            looksAway: Math.max(...looksAway),
             ornamentCapMeshes,
             ornamentCapCasts,
             ornamentHook,
@@ -396,7 +343,12 @@ def theme_state(page, planet_id: str) -> dict:
 
 def main() -> int:
     with Server() as server:
-        planet_id = upload_bunny_candidate(server)
+        planet_id = server.upload(
+            "Seasonal",
+            style="spiky",
+            mountain_color="#d98242",
+            companions="astronaut,satellite",
+        )
         server.update_behavior(
             mode="manual",
             manual_theme="default",
@@ -440,6 +392,12 @@ def main() -> int:
                 wait_for(
                     page,
                     f"() => window.kidsGalaxy.engine.environment.asteroidBelt?.userData?.kidsGalaxyTheme === '{theme}'",
+                )
+                wait_for(
+                    page,
+                    f"() => window.kidsGalaxy.kidPlanets.get('{planet_id}').companions"
+                    ".map(({ object }) => object.userData.kidsGalaxyHolidayFriend || '').join()"
+                    f" === '{','.join(FRIENDS.get(theme, ['', '']))}'",
                 )
                 page.wait_for_timeout(180)
                 state = theme_state(page, planet_id)
@@ -492,38 +450,25 @@ def main() -> int:
                         f"{theme}: arrival remains celebratory",
                     )
 
+                check(
+                    state["friends"] == FRIENDS.get(theme, ["", ""]),
+                    f"{theme}: {FRIENDS.get(theme, 'the friends of the child')} fly round the planet ({state['friends']})",
+                )
+                if theme in FRIENDS:
+                    check(
+                        state["looksAway"] < 0.75,
+                        f"{theme}: they show the children their faces ({state['looksAway']:.2f})",
+                    )
+
                 if theme == "christmas":
-                    wait_for(
-                        page,
-                        f"() => window.kidsGalaxy.kidPlanets.get('{planet_id}')?.companions"
-                        ".find((record) => record.type === 'astronaut')?.object?.userData"
-                        "?.kidsGalaxySanta === true",
-                    )
-                    wait_for(
-                        page,
-                        f"() => window.kidsGalaxy.kidPlanets.get('{planet_id}')?.companions"
-                        ".find((record) => record.type === 'satellite')?.object?.userData"
-                        "?.kidsGalaxyGiftSatellite === true",
-                    )
-                    state = theme_state(page, planet_id)
                     check(
                         state["terrainCount"] == baseline_terrain,
                         "Christmas preserves the child's mountain terrain",
                     )
                     check(
-                        state["christmasClusters"] > 0,
-                        "Christmas adds tree clusters as separate decorations",
+                        state["christmasGroves"] == 1,
+                        "Christmas brings its trees as one decoration, drawn in one go",
                     )
-                    check(state["santaSuit"] is True, "Christmas astronaut wears a red suit")
-                    check(state["santaFur"] is True, "Christmas suit has white fur trim")
-                    check(state["santaBeard"] is True, "Christmas astronaut has a white beard")
-                    check(state["santaHat"] is True, "Christmas astronaut wears a red tuque")
-                    check(state["santaTrim"] is True, "Christmas tuque has white trim")
-                    check(state["santaPompom"] is True, "Christmas tuque has a white pompom")
-                    check(state["giftWrap"] is True, "Christmas satellite carries a wrapped gift")
-                    check(state["giftRibbon"] is True, "Christmas gift is tied with a ribbon")
-                    check(state["giftBow"] is True, "Christmas gift has a bow")
-                    check(state["giftPanels"] is True, "Christmas gift stays between the satellite panels")
                     check(
                         state["ornamentCapMeshes"] == 1 and state["ornamentCapCasts"] is True,
                         "ornament caps are one shadow-casting instanced mesh",
@@ -552,30 +497,10 @@ def main() -> int:
                         "ornaments hang upright so the hook stays on top",
                     )
                 else:
-                    check(state["santa"] is False, f"{theme}: astronaut is not dressed as Santa")
-                    check(state["gift"] is False, f"{theme}: satellite is not a gift")
                     check(
                         state["ornamentCapMeshes"] == 0,
                         f"{theme}: no Christmas ornament caps",
                     )
-
-                if theme == "easter":
-                    wait_for(
-                        page,
-                        f"() => window.kidsGalaxy.kidPlanets.get('{planet_id}')?.companions"
-                        ".find((record) => record.type === 'astronaut')?.object?.userData"
-                        "?.kidsGalaxyWhiteBunny === true",
-                    )
-                    state = theme_state(page, planet_id)
-                    check(state["bunny"] is True, "Easter activates the existing white bunny companion")
-
-                if theme == "halloween":
-                    check(state["witch"] is True, "Halloween still replaces astronaut with witch")
-
-                check(
-                    state["leprechaun"] is (theme == "saint-patrick"),
-                    f"{theme}: a leprechaun flies in the place of the astronaut only on St. Patrick's Day",
-                )
 
                 check(
                     state["holidayName"] == NAMES[theme],
@@ -695,11 +620,7 @@ def main() -> int:
                 restored["holidayDecorationCount"] == 0,
                 "holiday decorations are removed when returning to default",
             )
-            check(restored["bunny"] is False, "Easter bunny returns to the normal astronaut")
-            check(restored["witch"] is False, "Halloween witch returns to the normal astronaut")
-            check(restored["santa"] is False, "Christmas Santa returns to the normal astronaut")
-            check(restored["leprechaun"] is False, "the leprechaun returns to the normal astronaut")
-            check(restored["gift"] is False, "Christmas gift returns to the normal satellite")
+            check(restored["friends"] == ["", ""], f"the friends of the child are back ({restored['friends']})")
             check(restored["ornamentCapMeshes"] == 0, "Christmas ornament caps leave with the theme")
 
             browser.close()

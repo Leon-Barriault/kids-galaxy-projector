@@ -389,7 +389,9 @@ export class PlanetEntity {
       const z = this.mesh.position.z + Math.sin(angle) * record.orbitRadius;
       record.object.position.set(x, y, z);
 
-      if (record.type === 'moon') {
+      if (record.object.userData.kidsGalaxyHolidayFriend) {
+        this.lookIntoTheRoom(record, t);
+      } else if (record.type === 'moon') {
         record.object.rotation.y += 0.006;
       } else if (record.type === 'stars') {
         const twinkle = 0.8 + Math.sin(t * 4 + index) * 0.2;
@@ -403,6 +405,15 @@ export class PlanetEntity {
         record.object.rotation.y += 0.003;
       }
     });
+  }
+
+  /** Whoever came for a holiday always shows the children a face, and swings a little. */
+  lookIntoTheRoom({ object, phase }, t) {
+    const { viewer } = this.scene;
+    const ahead = viewer
+      ? Math.atan2(viewer.x - object.position.x, viewer.z - object.position.z)
+      : 0;
+    object.rotation.set(0, ahead + Math.sin(t * 0.4 + phase) * 0.7, Math.sin(t * 0.8 + phase) * 0.14);
   }
 
   /** Whether the drawing is on the planet, so that it can be shown. */

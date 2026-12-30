@@ -51,8 +51,10 @@ cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/PictureRate.js" "${projector}/PlanetShadows.js" \
    "${projector}/VisitPlan.js" "${projector}/HolidayScene.js" "${projector}/PaintedOnce.js" \
    "${projector}/HolidayName.js" "${projector}/messages.js" \
-   "${projector}/Astronauts.js" "${projector}/SpaceSuit.js" \
-   "${projector}/GoldenVisor.js" "${projector}/FriendShapes.js" \
+   "${projector}/HolidayFriends.js" "${projector}/Astronauts.js" \
+   "${projector}/SpaceSuit.js" "${projector}/GoldenVisor.js" \
+   "${projector}/CardFriends.js" "${projector}/PlanetSurface.js" \
+   "${projector}/ChristmasGrove.js" "${projector}/FriendShapes.js" \
    "${scratch}/"
 cp -r "${projector}/holidays" "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"

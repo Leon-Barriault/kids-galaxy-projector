@@ -3,18 +3,10 @@ import * as THREE from 'three';
 
 import { buildMoon, scatter } from './HolidayMoon.js';
 import { hops } from './Moves.js';
-import { basket, chick, daisy, egg, rabbit, roundTree, tuft, tulip } from './SpringToys.js';
+import { basket, chick, daisy, egg, EGGS, rabbit, roundTree, tuft, tulip } from './SpringToys.js';
 import { colour, join, mix, put } from './ToyKit.js';
 
 const [MEADOW, SUNNY] = [colour(0x4c9a3f), colour(0x8fd05a)];
-const EGGS = [
-  { paint: 'zigzag', ground: 0x4fb8f0 },
-  { paint: 'dots', ground: 0xff7fae, second: 0xfff0a0 },
-  { paint: 'stripes', ground: 0x8f7bf0, first: 0xffd34d, second: 0xffffff },
-  { paint: 'zigzag', ground: 0xffc23a, first: 0xff6f91, second: 0xffffff },
-  { paint: 'dots', ground: 0x4ecb8f, first: 0xffffff, second: 0xffd34d },
-  { paint: 'stripes', ground: 0xff8a5c, first: 0xffffff, second: 0x5cc7f2 },
-];
 
 export function easterMoon() {
   const toys = [

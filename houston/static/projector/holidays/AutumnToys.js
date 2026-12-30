@@ -1,7 +1,7 @@
 /** Pumpkins, hay, corn and leaves; and for Halloween a friendly ghost and a crooked house. */
 import * as THREE from 'three';
 
-import { ball, box, colour, cone, cutOut, mix, part, pill, post, put, ring, seeded, shaped, softBox, string, turned } from './ToyKit.js';
+import { ball, box, colour, cone, cutOut, facets, mix, part, pill, post, put, ring, seeded, shaped, softBox, string, turned } from './ToyKit.js';
 
 const TURN = Math.PI * 2;
 const RIBS = 10;
@@ -27,7 +27,7 @@ function carved(radius, outline, lift, tint, glow) {
   const flat = new THREE.ShapeGeometry(outline, 10);
   // Many small triangles follow the curve, a few large ones would cut through it.
   const places = flat.toNonIndexed().attributes.position;
-  const steps = 8;
+  const steps = facets(8, 3);
   const points = [];
   const corner = Array.from({ length: 3 }, () => new THREE.Vector2());
   for (let face = 0; face < places.count; face += 3) {
@@ -74,7 +74,7 @@ const FACES = {
 /** @param {{ radius?: number, skin?: number, face?: string, seed?: number }} [wish] */
 export function pumpkin({ radius = 0.6, skin = 0xf07f1e, face = '', seed = 1 } = {}) {
   const random = seeded(seed);
-  const body = shaped(new THREE.SphereGeometry(1, 80, 28), (at) => {
+  const body = shaped(new THREE.SphereGeometry(1, facets(80, 40), facets(28, 12)), (at) => {
     const angle = Math.atan2(at.x, at.z);
     at.set(...onPumpkin(radius, angle, Math.min(0.9999, Math.max(-0.9999, at.y))));
   });

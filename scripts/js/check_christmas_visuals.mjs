@@ -1,12 +1,15 @@
 /**
- * Christmas companions and belt ornaments, without a browser.
+ * The trees on the planets and the ornaments of the asteroid belt at Christmas, without
+ * a browser.
  *
- * The shapes are what the wall swaps in when the theme is christmas. This
- * checks the costume pieces, the gift in the satellite, and that the baubles
- * stay one instanced cap plus a non-shadow glint — the sun's shadow cube is
- * the frame-time budget, so ornaments must not grow a mesh per bauble or turn
- * on transmission.
+ * All trees of a planet are one shape. The baubles stay one instanced cap plus a
+ * non-shadow glint — the sun's shadow cube is the frame-time budget, so ornaments must
+ * not grow a mesh per bauble or turn on transmission. Santa and the gifts are in
+ * check_friends.mjs.
  */
+import * as THREE from 'three';
+
+import { christmasGrove } from './ChristmasGrove.js';
 import {
   createOrnamentCapGeometry,
   createOrnamentHighlightGeometry,
@@ -14,7 +17,6 @@ import {
   themeBodyAttachments,
   themeBodyEuler,
 } from './ThemeAsteroidFactory.js';
-import { createGiftSatellite, createSantaAstronaut } from './ThemeVisualFactory.js';
 
 let failures = 0;
 const check = (name, ok, detail = '') => {
@@ -22,59 +24,39 @@ const check = (name, ok, detail = '') => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 };
 
-function parts(group, key, role) {
-  const found = [];
-  group.traverse((child) => {
-    if (child.userData?.[key] === role) found.push(child);
-  });
-  return found;
+console.log('\nTrees round the mountains');
+const PLANET = 1.05;
+const mountains = [[0.8, 0.2, 0.55], [-0.7, 0.45, 0.5], [0.2, 0.9, -0.35], [-0.2, -0.85, 0.48], [0.65, -0.48, -0.58], [-0.75, -0.2, -0.62]]
+  .map((way, index) => ({ direction: new THREE.Vector3(...way).normalize(), width: 0.6, depth: 0.34, height: 0.3, seed: 2_147_000_000 + index * 7919 }));
+const wood = () => christmasGrove(/** @type {any} */ ({ mountainDefinitions: () => mountains, scene: { renderer: null } }));
+const grove = wood();
+const { position, color, light } = grove.geometry.attributes;
+const [at, nearest, farthest] = [new THREE.Vector3(), [], []];
+let lamps = 0;
+mountains.forEach((_mountain, index) => { nearest[index] = Infinity; farthest[index] = 0; });
+let [deepest, highest, green] = [Infinity, 0, 0];
+for (let point = 0; point < position.count; point += 1) {
+  at.fromBufferAttribute(position, point);
+  const angles = mountains.map(({ direction }) => at.angleTo(direction));
+  const mountain = angles.indexOf(Math.min(...angles));
+  nearest[mountain] = Math.min(nearest[mountain], angles[mountain]);
+  farthest[mountain] = Math.max(farthest[mountain], angles[mountain]);
+  deepest = Math.min(deepest, at.length());
+  highest = Math.max(highest, at.length());
+  if (color.getY(point) > color.getX(point) * 1.5) green += 1;
+  if (light.getX(point) + light.getY(point) + light.getZ(point) > 0.2) lamps += 1;
 }
+const triangles = grove.geometry.index.count / 3;
+check('all trees of a planet are drawn in one go', grove.isMesh && grove.children.length === 0 && grove.userData.kidsGalaxyChristmasGrove === true);
+check('they are light', triangles > 3000 && triangles < 20_000, `${triangles} triangles`);
+check('every mountain has trees', farthest.every((angle) => angle > 0));
+check('nobody plants a tree on a mountain of the child', nearest.every((angle) => angle > 0.04), nearest.map((angle) => angle.toFixed(2)).join(' '));
+check('they stand on the ground', deepest > PLANET * 0.93 && deepest < PLANET && highest > PLANET + 0.2 && highest < PLANET + 0.6, `${deepest.toFixed(2)} to ${highest.toFixed(2)}`);
+check('they are green, with lights', green / position.count > 0.3 && lamps > 100);
+check('a planet has the same trees after every start', wood().geometry.attributes.position.array.join() === position.array.join());
+check('the planet frees them after Christmas', !grove.geometry.userData.kidsGalaxyShared);
 
-function everyColor(meshes, predicate) {
-  return meshes.length > 0 && meshes.every((mesh) => predicate(mesh.material.color));
-}
-
-const red = (color) => color.r > 0.55 && color.g < 0.28 && color.b < 0.32 && color.r > color.g * 2;
-const white = (color) => color.r > 0.82 && color.g > 0.82 && color.b > 0.78;
-
-console.log('\n1. Santa astronaut');
-const santa = createSantaAstronaut();
-check('marked as Santa', santa.userData.kidsGalaxySanta === true);
-check('red suit', everyColor(parts(santa, 'kidsGalaxySantaPart', 'suit'), red));
-check('white fur trim', everyColor(parts(santa, 'kidsGalaxySantaPart', 'fur'), white));
-check('white beard', everyColor(parts(santa, 'kidsGalaxySantaPart', 'beard'), white));
-check('red tuque', everyColor(parts(santa, 'kidsGalaxySantaPart', 'hat'), red));
-check('white tuque trim', everyColor(parts(santa, 'kidsGalaxySantaPart', 'trim'), white));
-check('white pompom', everyColor(parts(santa, 'kidsGalaxySantaPart', 'pompom'), white));
-const pompom = parts(santa, 'kidsGalaxySantaPart', 'pompom')[0];
-const hat = parts(santa, 'kidsGalaxySantaPart', 'hat')[0];
-check(
-  'pompom sits above the tuque brim',
-  pompom.position.y > hat.position.y && pompom.position.x > 0.04,
-  `pompom (${pompom.position.x.toFixed(3)}, ${pompom.position.y.toFixed(3)})`,
-);
-
-console.log('\n2. Gift satellite');
-const gift = createGiftSatellite();
-check('marked as a gift satellite', gift.userData.kidsGalaxyGiftSatellite === true);
-const wrap = parts(gift, 'kidsGalaxyGiftPart', 'wrap');
-const ribbons = parts(gift, 'kidsGalaxyGiftPart', 'ribbon');
-const bows = parts(gift, 'kidsGalaxyGiftPart', 'bow');
-const panels = parts(gift, 'kidsGalaxyGiftPart', 'panel');
-check('wrapped box in the middle', wrap.length === 1 && wrap[0].geometry.type === 'BoxGeometry');
-check('wrap is centred', Math.abs(wrap[0].position.x) < 1e-6 && Math.abs(wrap[0].position.y) < 1e-6);
-check('ribbon crosses the box', ribbons.length >= 2 && ribbons.every((mesh) => mesh.geometry.type === 'BoxGeometry'));
-check('bow has loops', bows.some((mesh) => mesh.geometry.type === 'TorusGeometry'));
-check(
-  'panels flank the gift',
-  panels.length === 2 && panels.some((mesh) => mesh.position.x < -0.2) && panels.some((mesh) => mesh.position.x > 0.2),
-);
-check('panels stay the satellite blue', panels.every((mesh) => {
-  const { color } = mesh.material;
-  return color.b > color.r && color.b > color.g;
-}));
-
-console.log('\n3. Glass ornaments');
+console.log('\nGlass ornaments');
 const glass = createOrnamentMaterial();
 check('glass is a physical material', glass.isMeshPhysicalMaterial === true);
 check('glass roughness is low', glass.roughness < 0.15, `${glass.roughness}`);
