@@ -53,6 +53,7 @@ private val Frequencies =
 @Composable
 internal fun WallSettings(
     settings: BehaviorSettingsDto,
+    isEaster: Boolean,
     viewModel: ManagerViewModel,
 ) {
     Column {
@@ -89,7 +90,7 @@ internal fun WallSettings(
             isOn = settings.ambientEffects,
             onChange = viewModel::setAmbientEffects,
         )
-        FlyingThings(settings, viewModel)
+        FlyingThings(settings, isEaster, viewModel)
 
         PanelTitle(stringResource(R.string.projector_language), Modifier.padding(top = 24.dp, bottom = 12.dp))
         Choice(
@@ -109,9 +110,9 @@ internal fun WallSettings(
 @Composable
 private fun FlyingThings(
     settings: BehaviorSettingsDto,
+    isEaster: Boolean,
     viewModel: ManagerViewModel,
 ) {
-    val isEaster = settings.mode == "manual" && settings.manualTheme == "easter"
     SwitchRow(
         title = stringResource(if (isEaster) R.string.easter_egg_belt else R.string.asteroid_belt),
         sentence = stringResource(if (isEaster) R.string.easter_egg_belt_hint else R.string.asteroid_belt_hint),

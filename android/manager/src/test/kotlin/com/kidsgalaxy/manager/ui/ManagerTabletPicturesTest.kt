@@ -3,6 +3,7 @@ package com.kidsgalaxy.manager.ui
 import android.graphics.Bitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.core.view.drawToBitmap
 import com.kidsgalaxy.connection.UiLanguage
 import com.kidsgalaxy.look.PictureBook
@@ -73,6 +74,11 @@ class ManagerTabletPicturesTest {
         keep("sky, by hand")
         tablet.reach(R.string.projector_language)
         keep("the wall")
+        tablet.reach(R.string.theme_today).performClick()
+        tablet.reach(R.string.wall_words).performTextInput(say(R.string.wall_words_example))
+        tablet.reach(R.string.theme_birthday).performClick()
+        tablet.reach(R.string.theme_today)
+        keep("sky, for one day")
 
         tablet.open(ManagerTab.HEALTH)
         keep("health")

@@ -2,6 +2,7 @@ package com.kidsgalaxy.connection
 
 import android.content.Context
 import android.util.Log
+import com.google.gson.Gson
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -83,17 +84,19 @@ object GalaxyHttp {
     fun retrofit(
         baseUrl: String,
         client: OkHttpClient,
+        json: Gson = Gson(),
     ): Retrofit =
         Retrofit
             .Builder()
             .baseUrl(normalizedBaseUrl(baseUrl))
             .client(client)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(json))
             .build()
 
     inline fun <reified T> create(
         context: Context,
         baseUrl: String,
         config: GalaxyHttpConfig,
-    ): T = retrofit(baseUrl, client(context, config)).create(T::class.java)
+        json: Gson = Gson(),
+    ): T = retrofit(baseUrl, client(context, config), json).create(T::class.java)
 }

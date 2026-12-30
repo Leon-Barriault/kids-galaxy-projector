@@ -40,6 +40,32 @@ data class ClearNamesResponse(
     @SerializedName("planets") val planets: Int = 0,
 )
 
+/** Every sky that the room knows, in its own order. */
+internal val GalaxyThemes =
+    listOf(
+        "default",
+        "halloween",
+        "easter",
+        "christmas",
+        "remembrance-day",
+        "canada-day",
+        "fete-nationale",
+        "thanksgiving",
+        "new-year",
+        "family-day",
+        "valentine",
+        "saint-patrick",
+        "birthday",
+        "night-sky",
+    )
+
+/** One sky for one day, with a few words for the wall. The room says which day it is there. */
+data class OneDaySkyDto(
+    @SerializedName("theme") val theme: String,
+    @SerializedName("words") val words: String = "",
+    @SerializedName("day") val day: String? = null,
+)
+
 data class BehaviorSettingsDto(
     @SerializedName("mode") val mode: String = "auto",
     @SerializedName("manual_theme") val manualTheme: String = "default",
@@ -58,21 +84,9 @@ data class BehaviorSettingsDto(
     @SerializedName("clean_wall") val cleanWall: Boolean = false,
     @SerializedName("planet_visits") val planetVisits: Boolean = true,
     @SerializedName("newest_name_seconds") val newestNameSeconds: Int = 30,
-    @SerializedName("enabled_themes")
-    val enabledThemes: List<String> =
-        listOf(
-            "default",
-            "halloween",
-            "easter",
-            "christmas",
-            "remembrance-day",
-            "canada-day",
-            "fete-nationale",
-            "thanksgiving",
-            "new-year",
-            "family-day",
-            "night-sky",
-        ),
+    @SerializedName("enabled_themes") val enabledThemes: List<String> = GalaxyThemes,
+    /** It wins over the calendar and over the sky chosen by hand. At midnight the room forgets it. */
+    @SerializedName("today_only") val todayOnly: OneDaySkyDto? = null,
 )
 
 data class RoomHealthErrorDto(
@@ -95,9 +109,25 @@ data class EffectiveBehaviorDto(
     @SerializedName("theme") val theme: String = "default",
 )
 
+/** One holiday, the next time it comes: the first and the last day on which it has the wall. */
+data class HolidayDto(
+    @SerializedName("theme") val theme: String,
+    @SerializedName("from") val from: String,
+    @SerializedName("until") val until: String,
+)
+
+data class CalendarDto(
+    /** What the wall shows by the calendar, or null for an everyday sky. */
+    @SerializedName("now") val now: HolidayDto? = null,
+    @SerializedName("next") val next: HolidayDto? = null,
+    @SerializedName("holidays") val holidays: List<HolidayDto> = emptyList(),
+)
+
 data class BehaviorStateDto(
     @SerializedName("settings") val settings: BehaviorSettingsDto,
     @SerializedName("effective") val effective: EffectiveBehaviorDto? = null,
+    /** An older room does not say it. */
+    @SerializedName("calendar") val calendar: CalendarDto? = null,
 )
 
 interface ManagerApi {

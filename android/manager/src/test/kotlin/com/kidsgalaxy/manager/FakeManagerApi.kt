@@ -3,10 +3,12 @@ package com.kidsgalaxy.manager
 import com.kidsgalaxy.manager.data.AppLinkDto
 import com.kidsgalaxy.manager.data.BehaviorSettingsDto
 import com.kidsgalaxy.manager.data.BehaviorStateDto
+import com.kidsgalaxy.manager.data.CalendarDto
 import com.kidsgalaxy.manager.data.ClearNamesResponse
 import com.kidsgalaxy.manager.data.ClearResponse
 import com.kidsgalaxy.manager.data.DeleteResponse
 import com.kidsgalaxy.manager.data.EffectiveBehaviorDto
+import com.kidsgalaxy.manager.data.HolidayDto
 import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.MintTokenDto
 import com.kidsgalaxy.manager.data.MintedTokenDto
@@ -44,6 +46,9 @@ class FakeManagerApi : ManagerApi {
     var behavior: BehaviorSettingsDto = BehaviorSettingsDto()
     var themeToday: String = "christmas"
 
+    /** The holidays of Québec, on a day in December. */
+    var calendar: CalendarDto = calendarInDecember()
+
     /** What happens while an answer is on its way. */
     var beforeListAnswer: suspend () -> Unit = {}
     var beforeBehaviorAnswer: suspend () -> Unit = {}
@@ -78,7 +83,7 @@ class FakeManagerApi : ManagerApi {
         )
     var wifi: WifiDto? = null
 
-    /** The room is older than this app: it knows no links and no Wi-Fi. */
+    /** The room is older than this app: it knows no links, no Wi-Fi and no dates of the holidays. */
     var isOlder: Boolean = false
     var throwOnSharing: Boolean = false
 
@@ -165,7 +170,7 @@ class FakeManagerApi : ManagerApi {
 
     override suspend fun getBehavior(): Response<BehaviorStateDto> =
         if (behaviorCode in 200..299) {
-            Response.success(BehaviorStateDto(behavior, EffectiveBehaviorDto(themeToday)))
+            Response.success(behaviorState())
         } else {
             Response.error(behaviorCode, "{}".toResponseBody(JSON))
         }
@@ -283,8 +288,17 @@ class FakeManagerApi : ManagerApi {
             return Response.error(updateBehaviorCode, "{}".toResponseBody(JSON))
         }
         behavior = settings
-        if (settings.mode == "manual") themeToday = settings.manualTheme
-        return Response.success(BehaviorStateDto(settings, EffectiveBehaviorDto(themeToday)))
+        return Response.success(behaviorState())
+    }
+
+    /** The sky for one day wins, then the one chosen by hand. */
+    private fun behaviorState(): BehaviorStateDto {
+        val byHand = if (behavior.mode == "manual") behavior.manualTheme else themeToday
+        return BehaviorStateDto(
+            settings = behavior,
+            effective = EffectiveBehaviorDto(behavior.todayOnly?.theme ?: byHand),
+            calendar = if (isOlder) null else calendar,
+        )
     }
 
     companion object {
@@ -295,6 +309,28 @@ class FakeManagerApi : ManagerApi {
 
         const val TINY_PNG =
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+        fun calendarInDecember(): CalendarDto {
+            val christmas = HolidayDto("christmas", from = "2026-12-01", until = "2026-12-26")
+            val newYear = HolidayDto("new-year", from = "2026-12-27", until = "2027-01-06")
+            return CalendarDto(
+                now = christmas,
+                next = newYear,
+                holidays =
+                    listOf(
+                        christmas,
+                        newYear,
+                        HolidayDto("valentine", from = "2027-02-07", until = "2027-02-14"),
+                        HolidayDto("saint-patrick", from = "2027-03-10", until = "2027-03-17"),
+                        HolidayDto("easter", from = "2027-03-14", until = "2027-03-29"),
+                        HolidayDto("fete-nationale", from = "2027-06-17", until = "2027-06-24"),
+                        HolidayDto("canada-day", from = "2027-06-25", until = "2027-07-02"),
+                        HolidayDto("thanksgiving", from = "2027-10-04", until = "2027-10-11"),
+                        HolidayDto("halloween", from = "2027-10-15", until = "2027-11-01"),
+                        HolidayDto("remembrance-day", from = "2027-11-08", until = "2027-11-11"),
+                    ),
+            )
+        }
 
         fun pdfBytes(): ByteArray = "%PDF-1.4 fake-print".encodeToByteArray()
 

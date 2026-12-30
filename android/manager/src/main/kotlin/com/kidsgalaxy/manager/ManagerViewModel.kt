@@ -8,7 +8,10 @@ import androidx.lifecycle.viewModelScope
 import com.kidsgalaxy.manager.data.ApiFactory
 import com.kidsgalaxy.manager.data.BehaviorSettingsDto
 import com.kidsgalaxy.manager.data.BehaviorStateDto
+import com.kidsgalaxy.manager.data.CalendarDto
+import com.kidsgalaxy.manager.data.GalaxyThemes
 import com.kidsgalaxy.manager.data.ManagerApi
+import com.kidsgalaxy.manager.data.OneDaySkyDto
 import com.kidsgalaxy.manager.data.PlanetDto
 import com.kidsgalaxy.manager.data.PlanetExportClient
 import com.kidsgalaxy.manager.data.PlanetExportHttpException
@@ -123,6 +126,8 @@ data class ManagerUiState(
     val behaviorSettings: BehaviorSettingsDto = BehaviorSettingsDto(),
     /** The sky on the wall now. With the calendar it is not the one of the settings. */
     val themeToday: String = "default",
+    /** When each holiday comes. An older room does not know it. */
+    val calendar: CalendarDto? = null,
     val roomHealth: RoomHealthDto? = null,
     val error: ManagerError? = null,
     val status: ManagerStatus? = null,
@@ -216,6 +221,7 @@ class ManagerViewModel(
         copy(
             behaviorSettings = behavior.settings,
             themeToday = behavior.effective?.theme ?: themeToday,
+            calendar = behavior.calendar ?: calendar,
         )
 
     /** The first look at an old gallery takes a while. The looks go on meanwhile. */
@@ -260,16 +266,27 @@ class ManagerViewModel(
         updateBehavior { it.copy(flybyFrequency = normalized) }
     }
 
+    /** The calendar or a sky chosen by hand. Either one ends the sky for today. */
     fun setBehaviorMode(mode: String) {
         val normalized = mode.lowercase()
         if (normalized !in setOf("auto", "manual")) return
-        updateBehavior { it.copy(mode = normalized) }
+        updateBehavior { it.copy(mode = normalized, todayOnly = null) }
     }
 
     fun setManualTheme(theme: String) {
         val normalized = theme.lowercase()
-        if (normalized !in GALAXY_THEMES) return
+        if (normalized !in GalaxyThemes) return
         updateBehavior { it.copy(manualTheme = normalized) }
+    }
+
+    /** One sky until midnight, with a few [words] on the wall. */
+    fun setSkyForToday(
+        theme: String,
+        words: String,
+    ) {
+        val normalized = theme.lowercase()
+        if (normalized !in GalaxyThemes) return
+        updateBehavior { it.copy(todayOnly = OneDaySkyDto(normalized, words.trim().take(MOST_WALL_LETTERS))) }
     }
 
     fun setThemeEnabled(
@@ -277,7 +294,7 @@ class ManagerViewModel(
         enabled: Boolean,
     ) {
         val normalized = theme.lowercase()
-        if (normalized !in GALAXY_THEMES || normalized == "default" || normalized == "night-sky") return
+        if (normalized !in GalaxyThemes || normalized in WITHOUT_A_DAY) return
         updateBehavior { current ->
             val themes = current.enabledThemes.toMutableSet()
             themes += "default"
@@ -286,7 +303,7 @@ class ManagerViewModel(
             } else {
                 themes -= normalized
             }
-            current.copy(enabledThemes = GALAXY_THEMES.filter { it in themes })
+            current.copy(enabledThemes = GalaxyThemes.filter { it in themes })
         }
     }
 
@@ -616,25 +633,14 @@ class ManagerViewModel(
     }
 
     companion object {
+        /** More of them would be too small to read from across the room. */
+        const val MOST_WALL_LETTERS = 40
         private const val LISTED_PLANETS = 30
         private val EVENT_FREQUENCIES = setOf("rare", "normal", "frequent")
         private val PLANET_RENDERINGS = setOf("classic", "front-view")
         private val CANADIAN_REGIONS =
             setOf("ca-qc", "ca-on", "ca-ab", "ca-bc", "ca-sk", "ca-nb", "ca-other")
-        private val GALAXY_THEMES =
-            listOf(
-                "default",
-                "halloween",
-                "easter",
-                "christmas",
-                "remembrance-day",
-                "canada-day",
-                "fete-nationale",
-                "thanksgiving",
-                "new-year",
-                "family-day",
-                "night-sky",
-            )
+        private val WITHOUT_A_DAY = setOf("default", "birthday", "night-sky")
 
         fun factory(
             context: Context,

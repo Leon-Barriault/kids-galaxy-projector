@@ -31,15 +31,19 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,18 +53,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kidsgalaxy.look.GalaxyColors
+import com.kidsgalaxy.look.GoldButton
 import com.kidsgalaxy.look.QuietButton
+import com.kidsgalaxy.look.TOUCH_TARGET
 import com.kidsgalaxy.manager.ManagerUiState
 import com.kidsgalaxy.manager.ManagerViewModel
 import com.kidsgalaxy.manager.R
+import com.kidsgalaxy.manager.data.CalendarDto
+import com.kidsgalaxy.manager.data.HolidayDto
 
-/** In the order of the year. The last two are not tied to a day. */
+/** In the order of the year. The last three are not tied to a day. */
 internal enum class SkyTheme(
     val wireValue: String,
     @StringRes val title: Int,
@@ -68,7 +80,9 @@ internal enum class SkyTheme(
     val hasDay: Boolean = true,
 ) {
     NEW_YEAR("new-year", R.string.theme_new_year, R.drawable.theme_new_year),
+    VALENTINE("valentine", R.string.theme_valentine, R.drawable.theme_valentine),
     FAMILY_DAY("family-day", R.string.theme_family_day, R.drawable.theme_family_day),
+    SAINT_PATRICK("saint-patrick", R.string.theme_saint_patrick, R.drawable.theme_saint_patrick),
     EASTER("easter", R.string.theme_easter, R.drawable.theme_easter),
     FETE_NATIONALE("fete-nationale", R.string.theme_fete_nationale, R.drawable.theme_fete_nationale),
     CANADA_DAY("canada-day", R.string.theme_canada_day, R.drawable.theme_canada_day),
@@ -76,6 +90,7 @@ internal enum class SkyTheme(
     HALLOWEEN("halloween", R.string.theme_halloween, R.drawable.theme_halloween),
     REMEMBRANCE_DAY("remembrance-day", R.string.theme_remembrance_day, R.drawable.theme_remembrance_day),
     CHRISTMAS("christmas", R.string.theme_christmas, R.drawable.theme_christmas),
+    BIRTHDAY("birthday", R.string.theme_birthday, R.drawable.theme_birthday, hasDay = false),
     DEFAULT("default", R.string.theme_default, R.drawable.theme_default, hasDay = false),
     NIGHT_SKY("night-sky", R.string.theme_night_sky, R.drawable.theme_night_sky, hasDay = false),
     ;
@@ -83,6 +98,15 @@ internal enum class SkyTheme(
     companion object {
         fun of(wireValue: String): SkyTheme = entries.firstOrNull { it.wireValue == wireValue } ?: DEFAULT
     }
+}
+
+/** Who chooses the sky. */
+private enum class SkyMode(
+    @StringRes val title: Int,
+) {
+    CALENDAR(R.string.theme_auto),
+    BY_HAND(R.string.theme_manual),
+    TODAY(R.string.theme_today),
 }
 
 private val Regions =
@@ -106,9 +130,40 @@ internal fun SkyTab(
     viewModel: ManagerViewModel,
 ) {
     val settings = state.behaviorSettings
-    val isManual = settings.mode == "manual"
+    val sky = settings.todayOnly
+    // "Today only" was pressed, and no sky yet.
+    var isChoosing by rememberSaveable { mutableStateOf(false) }
+    // The words of the room, until somebody types others.
+    var words by rememberSaveable(sky?.words) { mutableStateOf(sky?.words.orEmpty()) }
+    val mode =
+        when {
+            sky != null || isChoosing -> SkyMode.TODAY
+            settings.mode == "manual" -> SkyMode.BY_HAND
+            else -> SkyMode.CALENDAR
+        }
+    val locale = LocalConfiguration.current.locales[0]
+    val dates = remember(locale) { HolidayDates(locale) }
+    val coming =
+        state.calendar
+            ?.holidays
+            .orEmpty()
+            .associateBy { it.theme }
     val today = SkyTheme.of(state.themeToday)
-    val picked = SkyTheme.of(settings.manualTheme)
+
+    fun choose(chosen: SkyMode) {
+        isChoosing = chosen == SkyMode.TODAY
+        when (chosen) {
+            SkyMode.CALENDAR -> viewModel.setBehaviorMode("auto")
+            SkyMode.BY_HAND -> viewModel.setBehaviorMode("manual")
+            SkyMode.TODAY -> Unit
+        }
+    }
+
+    fun showToday(theme: String) {
+        isChoosing = false
+        viewModel.setSkyForToday(theme, words)
+    }
+
     Row(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(layout.themeCard),
@@ -122,44 +177,83 @@ internal fun SkyTab(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
                     ),
         ) {
-            wholeRow { SkyTitle(layout, isManual, onModeChange = viewModel::setBehaviorMode) }
-            wholeRow { SkySentences(isManual, today, picked) }
-            items(SkyTheme.entries.filter { isManual || it.hasDay }, key = { it.wireValue }) { theme ->
-                if (isManual) {
-                    ManualTheme(layout, theme, isPicked = theme == picked, onPick = viewModel::setManualTheme)
-                } else {
-                    ThemeOfTheDay(
-                        layout = layout,
-                        theme = theme,
-                        isToday = theme == today,
-                        isUsed = theme.wireValue in settings.enabledThemes,
-                        onUse = viewModel::setThemeEnabled,
+            // An older room forgets nothing at midnight, so it is not offered there.
+            val modes = if (state.calendar == null) SkyMode.entries - SkyMode.TODAY else SkyMode.entries
+            wholeRow { SkyTitle(layout, modes, mode, onChoose = ::choose) }
+            wholeRow { SkySentences(mode, state, dates) }
+            if (mode == SkyMode.TODAY) {
+                wholeRow {
+                    WallWords(
+                        words = words,
+                        isSeen = !settings.cleanWall,
+                        isNew = sky != null && words.trim() != sky.words,
+                        onType = { words = it },
+                        onShow = { sky?.let { showToday(it.theme) } },
                     )
                 }
             }
-            if (!isManual) {
-                wholeRow { Region(settings.region, onChoose = viewModel::setRegion) }
+            items(SkyTheme.entries.filter { mode.offers(it, coming) }, key = { it.wireValue }) { theme ->
+                when (mode) {
+                    SkyMode.CALENDAR ->
+                        HolidayCard(
+                            layout = layout,
+                            theme = theme,
+                            days = coming[theme.wireValue]?.let { dates.days(it.from, it.until) },
+                            isToday = theme == today,
+                            isUsed = theme.wireValue in settings.enabledThemes,
+                            onUse = viewModel::setThemeEnabled,
+                        )
+                    SkyMode.BY_HAND ->
+                        SkyToChoose(
+                            layout = layout,
+                            theme = theme,
+                            isPicked = theme.wireValue == settings.manualTheme,
+                            onPick = viewModel::setManualTheme,
+                        )
+                    SkyMode.TODAY ->
+                        SkyToChoose(
+                            layout = layout,
+                            theme = theme,
+                            isPicked = theme.wireValue == sky?.theme,
+                            onPick = ::showToday,
+                        )
+                }
+            }
+            if (mode == SkyMode.CALENDAR) {
+                wholeRow { Province(settings.region, onChoose = viewModel::setRegion) }
             }
             if (!layout.isSideBySide) {
                 wholeRow {
                     Column(modifier = Modifier.padding(top = 20.dp).widthIn(max = 560.dp)) {
-                        WallSettings(settings, viewModel)
+                        WallSettings(settings, isEaster = today == SkyTheme.EASTER, viewModel)
                     }
                 }
             }
         }
         if (layout.isSideBySide) {
-            SidePanel(layout) { WallSettings(settings, viewModel) }
+            SidePanel(layout) { WallSettings(settings, isEaster = today == SkyTheme.EASTER, viewModel) }
         }
     }
 }
+
+/** A birthday has no date, and not every province has every holiday. */
+private fun SkyMode.offers(
+    theme: SkyTheme,
+    coming: Map<String, HolidayDto>,
+): Boolean =
+    when {
+        this != SkyMode.CALENDAR -> true
+        coming.isEmpty() -> theme.hasDay
+        else -> theme.wireValue in coming
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SkyTitle(
     layout: ManagerLayout,
-    isManual: Boolean,
-    onModeChange: (String) -> Unit,
+    modes: List<SkyMode>,
+    mode: SkyMode,
+    onChoose: (SkyMode) -> Unit,
 ) {
     val title = stringResource(R.string.theme)
     FlowRow(
@@ -171,40 +265,122 @@ private fun SkyTitle(
         ScreenTitle(layout, title)
         Choice(
             question = title,
-            answers =
-                listOf(
-                    "auto" to stringResource(R.string.theme_auto),
-                    "manual" to stringResource(R.string.theme_manual),
-                ),
-            chosen = if (isManual) "manual" else "auto",
-            onChoose = onModeChange,
+            answers = modes.map { it to stringResource(it.title) },
+            chosen = mode,
+            onChoose = onChoose,
         )
     }
 }
 
 @Composable
 private fun SkySentences(
-    isManual: Boolean,
-    today: SkyTheme,
-    picked: SkyTheme,
+    mode: SkyMode,
+    state: ManagerUiState,
+    dates: HolidayDates,
 ) {
+    val sky = state.behaviorSettings.todayOnly
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (!isManual) {
-            Hint(stringResource(R.string.theme_auto_why, stringResource(today.title)))
-            return@Column
-        }
-        Hint(stringResource(R.string.theme_manual_why))
-        when (picked) {
-            SkyTheme.EASTER -> Hint(stringResource(R.string.theme_easter_effects))
-            SkyTheme.REMEMBRANCE_DAY -> Hint(stringResource(R.string.theme_remembrance_effects))
-            else -> Unit
+        when (mode) {
+            SkyMode.CALENDAR -> {
+                state.calendar?.let { SkySentence(whatComes(it, dates)) }
+                Hint(stringResource(R.string.theme_auto_why))
+            }
+            SkyMode.BY_HAND -> {
+                SkySentence(stringResource(R.string.theme_manual_why))
+                QuietDay(state.behaviorSettings.manualTheme)
+            }
+            SkyMode.TODAY ->
+                if (sky == null) {
+                    SkySentence(stringResource(R.string.today_choose))
+                } else {
+                    SkySentence(stringResource(R.string.today_until, nameOf(sky.theme)))
+                    QuietDay(sky.theme)
+                }
         }
     }
 }
 
-/** By hand, one presses the sky one wants. */
 @Composable
-private fun ManualTheme(
+private fun SkySentence(words: String) {
+    Text(text = words, style = MaterialTheme.typography.titleSmall)
+}
+
+/** One sky has no feast, and that is meant so. */
+@Composable
+private fun QuietDay(theme: String) {
+    if (SkyTheme.of(theme) == SkyTheme.REMEMBRANCE_DAY) Hint(stringResource(R.string.theme_remembrance_effects))
+}
+
+/** Now: Christmas, until December 26. Next: New Year, from December 27. */
+@Composable
+private fun whatComes(
+    calendar: CalendarDto,
+    dates: HolidayDates,
+): String {
+    val now =
+        calendar.now?.let { stringResource(R.string.calendar_now, nameOf(it.theme), dates.day(it.until)) }
+            ?: stringResource(R.string.calendar_everyday)
+    val next =
+        calendar.next?.let { stringResource(R.string.calendar_next, nameOf(it.theme), dates.day(it.from)) }
+    return listOfNotNull(now, next).joinToString(" ")
+}
+
+@Composable
+private fun nameOf(theme: String): String = stringResource(SkyTheme.of(theme).title)
+
+/** One line for the wall. A first name in it is forgotten at midnight, like the sky. */
+@Composable
+private fun WallWords(
+    words: String,
+    isSeen: Boolean,
+    isNew: Boolean,
+    onType: (String) -> Unit,
+    onShow: () -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = words,
+            onValueChange = { onType(it.take(ManagerViewModel.MOST_WALL_LETTERS)) },
+            label = { Text(stringResource(R.string.wall_words)) },
+            placeholder = { Text(stringResource(R.string.wall_words_example)) },
+            supportingText = {
+                Text(stringResource(if (isSeen) R.string.wall_words_hint else R.string.wall_words_hidden))
+            },
+            singleLine = true,
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
+            keyboardActions =
+                KeyboardActions(
+                    onDone = {
+                        focus.clearFocus()
+                        onShow()
+                    },
+                ),
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+        )
+        // The sky is on the wall already, and these words are not.
+        if (isNew) {
+            GoldButton(
+                onClick = {
+                    focus.clearFocus()
+                    onShow()
+                },
+                minHeight = TOUCH_TARGET,
+                textStyle = MaterialTheme.typography.titleSmall,
+            ) {
+                Text(stringResource(R.string.wall_words_show))
+            }
+        }
+    }
+}
+
+/** One presses the sky one wants. */
+@Composable
+private fun SkyToChoose(
     layout: ManagerLayout,
     theme: SkyTheme,
     isPicked: Boolean,
@@ -219,11 +395,12 @@ private fun ManualTheme(
     )
 }
 
-/** With the calendar, one presses a day to skip it, and once more to bring it back. */
+/** With the calendar, one presses a holiday to turn it off, and once more to bring it back. */
 @Composable
-private fun ThemeOfTheDay(
+private fun HolidayCard(
     layout: ManagerLayout,
     theme: SkyTheme,
+    days: String?,
     isToday: Boolean,
     isUsed: Boolean,
     onUse: (String, Boolean) -> Unit,
@@ -233,6 +410,7 @@ private fun ThemeOfTheDay(
         theme = theme,
         isPicked = isToday,
         modifier = Modifier.toggleable(value = isUsed, role = Role.Switch) { onUse(theme.wireValue, it) },
+        days = days,
         isSkipped = !isUsed,
         badge =
             when {
@@ -249,6 +427,7 @@ private fun ThemePicture(
     theme: SkyTheme,
     isPicked: Boolean,
     modifier: Modifier = Modifier,
+    days: String? = null,
     isSkipped: Boolean = false,
     badge: String? = null,
 ) {
@@ -276,16 +455,20 @@ private fun ThemePicture(
                         Brush.verticalGradient(0.5f to Color.Transparent, 1f to GalaxyColors.night.copy(alpha = 0.9f)),
                     ),
         )
-        Text(
-            text = stringResource(theme.title),
-            style =
-                with(MaterialTheme.typography.titleLarge) {
-                    // On a phone the longest word still has to fit.
-                    if (layout.isNarrow) copy(fontSize = 16.sp, lineHeight = 19.sp) else this
-                },
-            color = if (isSkipped) GalaxyColors.softText else GalaxyColors.text,
-            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 10.dp),
-        )
+        Column(modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(
+                text = stringResource(theme.title),
+                style =
+                    with(MaterialTheme.typography.titleLarge) {
+                        // On a phone the longest word still has to fit.
+                        if (layout.isNarrow) copy(fontSize = 16.sp, lineHeight = 19.sp) else this
+                    },
+                color = if (isSkipped) GalaxyColors.softText else GalaxyColors.text,
+            )
+            if (days != null) {
+                Text(text = days, style = MaterialTheme.typography.labelMedium, color = GalaxyColors.softText)
+            }
+        }
         if (badge != null) Badge(badge, isPicked)
         // Over the picture, so that it is as bright all the way round.
         if (isPicked) Box(modifier = Modifier.matchParentSize().border(3.dp, GalaxyColors.gold, corner))
@@ -313,7 +496,7 @@ private fun BoxScope.Badge(
 /** Holidays are not the same everywhere in Canada. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Region(
+private fun Province(
     region: String,
     onChoose: (String) -> Unit,
 ) {
