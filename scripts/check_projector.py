@@ -507,6 +507,8 @@ def crater_state(page, planet_id: str) -> list[dict]:
 def main() -> int:
     FAILURES.clear()
     with Server() as server, sync_playwright() as pw:
+        # The everyday sky, so that a holiday does not change what the check sees.
+        server.update_behavior(mode="manual", manual_theme="default")
         ringed = server.upload(
             "Alpha",
             artwork=kid_style_png_bytes(),
@@ -793,7 +795,7 @@ def main() -> int:
         check(presentation["clean"] is True, "clean wall hides the HUD")
         check(presentation["hudHidden"] is True, "the wall HUD nodes are hidden")
         check(presentation["theme"] == "night-sky", "night sky theme reaches the wall")
-        server.update_behavior(calm_mode=False, clean_wall=False, mode="auto", manual_theme="default")
+        server.update_behavior(calm_mode=False, clean_wall=False, manual_theme="default")
 
         print("\nconsole")
         # Deleting, evicting, or clearing a planet can race more than its snapshot

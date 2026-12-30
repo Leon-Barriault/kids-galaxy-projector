@@ -12,6 +12,19 @@ export const PROJECTOR_MESSAGES = {
     recovering: 'The sky is finding its colours again…',
     newPlanet: 'A new planet',
     joinedSky: '{name} joined the sky!',
+    moonAgain: 'Show the little moon again',
+    holidayNewYear: 'New Year',
+    holidayValentine: 'Valentine’s Day',
+    holidayFamilyDay: 'Family Day',
+    holidaySaintPatrick: 'St. Patrick’s Day',
+    holidayEaster: 'Easter',
+    holidayFeteNationale: 'Fête nationale',
+    holidayCanadaDay: 'Canada Day',
+    holidayThanksgiving: 'Thanksgiving',
+    holidayHalloween: 'Halloween',
+    holidayRemembranceDay: 'Remembrance Day',
+    holidayChristmas: 'Christmas',
+    holidayBirthday: 'Birthday',
   },
   fr: {
     title: 'Projecteur Kids Galaxy',
@@ -25,11 +38,30 @@ export const PROJECTOR_MESSAGES = {
     recovering: 'Le ciel retrouve ses couleurs…',
     newPlanet: 'Une nouvelle planète',
     joinedSky: '{name} a rejoint le ciel\u00a0!',
+    moonAgain: 'Revoir la petite lune',
+    holidayNewYear: 'Nouvel An',
+    holidayValentine: 'Saint-Valentin',
+    holidayFamilyDay: 'Jour de la famille',
+    holidaySaintPatrick: 'Saint-Patrick',
+    holidayEaster: 'Pâques',
+    holidayFeteNationale: 'Fête nationale',
+    holidayCanadaDay: 'Fête du Canada',
+    holidayThanksgiving: 'Action de grâce',
+    holidayHalloween: 'Halloween',
+    holidayRemembranceDay: 'Jour du Souvenir',
+    holidayChristmas: 'Noël',
+    holidayBirthday: 'Anniversaire',
   },
 };
 
 export function projectorCopy(language) {
   return PROJECTOR_MESSAGES[language] || PROJECTOR_MESSAGES.en;
+}
+
+/** The name of a holiday, or nothing on every other day. */
+export function holidayName(language, theme) {
+  const word = String(theme || '').replace(/(^|-)([a-z])/g, (whole, dash, letter) => letter.toUpperCase());
+  return projectorCopy(language)[`holiday${word}`] ?? '';
 }
 
 export function formatProjectorMessage(language, key, params = {}) {

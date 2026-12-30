@@ -49,8 +49,10 @@ cp "${projector}/BeveledPatchRelief.js" "${projector}/StudioEnvironment.js" \
    "${projector}/GalleryView.js" "${projector}/SaturnPlanetRings.js" \
    "${projector}/PaintedColour.js" "${projector}/PlanetBody.js" \
    "${projector}/PictureRate.js" "${projector}/PlanetShadows.js" \
-   "${projector}/VisitPlan.js" \
+   "${projector}/VisitPlan.js" "${projector}/HolidayScene.js" "${projector}/PaintedOnce.js" \
+   "${projector}/HolidayName.js" "${projector}/messages.js" \
    "${scratch}/"
+cp -r "${projector}/holidays" "${scratch}/"
 cp "${repo_root}/scripts/js/"*.mjs "${scratch}/"
 
 # PlanetLoader imports PlanetEntity, which pulls in the composed render helpers
@@ -92,7 +94,7 @@ for check in check_relief_geometry.mjs check_studio_environment.mjs \
              check_stroke_replay.mjs check_painted_strokes.mjs \
              check_picture_rate.mjs check_visit_plan.mjs \
              check_wall_stays_current.mjs \
-             check_holiday_registry.mjs \
+             check_holiday_registry.mjs check_holiday_scenes.mjs \
              derive_tone_exposure.mjs; do
   echo "=============================================================="
   echo "  ${check}"

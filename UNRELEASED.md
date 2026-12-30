@@ -136,6 +136,15 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- **Every holiday has its own sky.** When the wall opens, a little moon in the dress of the
+  holiday greets for half a minute: a cabin in the snow at Christmas, a campfire and
+  lanterns for the Fête nationale, pumpkins and ghosts at Halloween. Then it leaves, and
+  the name of the holiday, beside "Kids Galaxy", brings it back with a click. All day the
+  sky has the colours of the holiday, its weather and a visitor now and then: the sleigh
+  under the northern lights, wild geese in front of the harvest moon, fireworks that draw a
+  maple leaf. The planets pass in front of all of it, and Remembrance Day stays quiet.
+- **A leprechaun for St. Patrick's Day.** The sky turns green, clovers fall, a rainbow ends
+  in a pot of gold, and a leprechaun on a lucky clover takes the place of the astronaut.
 - **One link for the Windows installer.** It is the first thing in the README, in both
   languages, and needs no GitHub account. Every merge to `main` puts the newest installer
   that passed its test behind it.

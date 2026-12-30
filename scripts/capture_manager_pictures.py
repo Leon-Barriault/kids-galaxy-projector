@@ -32,6 +32,22 @@ THEMES = (
     *("default", "new-year", "family-day", "easter", "fete-nationale", "canada-day"),
     *("thanksgiving", "halloween", "remembrance-day", "christmas", "night-sky"),
 )
+# When each holiday looks its best, in seconds after it began: the balloon is in the sky,
+# the bats pass the moon, the first fireworks are open. The New Year shows the year of
+# the day on which its picture was taken.
+MOMENTS = {
+    **{"new-year": 4.5, "family-day": 24, "easter": 24, "fete-nationale": 4.5, "canada-day": 4.5},
+    **{"thanksgiving": 12.5, "halloween": 11.5, "remembrance-day": 5, "christmas": 14},
+}
+GO_TO_MOMENT = """
+(seconds) => {
+  const { holidayScene } = window.kidsGalaxy.engine.galaxyScene;
+  holidayScene.greeting.begin({ atOnce: true });
+  holidayScene.time = holidayScene.since + seconds;
+  const nextPicture = () => new Promise((shown) => requestAnimationFrame(shown));
+  return nextPicture().then(nextPicture);
+}
+"""
 LOOKS = ("classic", "front-view")
 SKY = [
     {"colour": (30, 111, 217)},
@@ -104,16 +120,19 @@ def themes(browser) -> None:
             server.upload(f"{number}", **planet)
         server.update_behavior(mode="manual", manual_theme="default", clean_wall=True)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
-        page.goto(server.base)
-        wait_for_wall(page, len(SKY))
         for theme in THEMES:
             server.update_behavior(manual_theme=theme)
+            # On a wall that has just opened, the planets have the same place on every card.
+            page.goto(server.base)
+            wait_for_wall(page, len(SKY))
             page.wait_for_function(
                 "(name) => window.kidsGalaxy.engine.behaviorController.current?.theme === name",
                 arg=theme,
                 timeout=30_000,
             )
             page.wait_for_timeout(2_500)
+            if theme in MOMENTS:
+                page.evaluate(GO_TO_MOMENT, MOMENTS[theme])
             picture = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
             keep(picture.resize((480, 300), Image.LANCZOS), "theme", theme, quality=80)
         page.close()

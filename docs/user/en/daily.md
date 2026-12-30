@@ -78,6 +78,8 @@ bash scripts/open_projector.sh
 
    **What you should see.** The dark sky and the waiting words.
    Chrome opens on Windows.
+   On a holiday, a little moon greets for half a minute.
+   Click the name of the holiday, at the top, to see it again.
 
    **If not.** On Windows, open `http://127.0.0.1:8000/` and press F11.
 

@@ -31,21 +31,29 @@ THEMES = {
     "thanksgiving": {"rock", "autumn-rock", "pumpkin", "maple-leaf"},
     "new-year": {"rock", "gold-orb", "silver-orb"},
     "family-day": {"rock", "snowball", "heart"},
+    "valentine": {"rock", "heart"},
+    "saint-patrick": {"rock", "clover", "gold-orb"},
+    "birthday": {"rock", "gold-orb", "heart"},
     "night-sky": {"rock"},
 }
-# Signature pieces that must be on the wall even when the belt and fly-bys are off.
-SIGNATURES = {
-    "halloween": {"signature": "pumpkin", "kinds": {"pumpkin", "jack-o-lantern", "bat", "ghost"}},
-    "easter": {"signature": "egg", "kinds": {"egg", "bunny", "chick", "flower", "petal"}},
-    "christmas": {"signature": "ornament", "kinds": {"ornament", "snowflake", "gift", "candy"}},
-    "remembrance-day": {"signature": "poppy", "kinds": {"poppy"}},
-    "canada-day": {"signature": "maple-leaf", "kinds": {"maple-leaf", "ribbon"}},
-    "fete-nationale": {"signature": "fleur-de-lis", "kinds": {"fleur-de-lis", "ribbon"}},
-    "thanksgiving": {"signature": "maple-leaf", "kinds": {"maple-leaf", "pumpkin", "wheat"}},
-    "new-year": {"signature": "gold-orb", "kinds": {"gold-orb", "silver-orb", "spark"}},
-    "family-day": {"signature": "heart", "kinds": {"heart", "snowflake"}},
-    "night-sky": {"signature": "", "kinds": set()},
+# The name of every holiday stands on the wall, beside "Kids Galaxy".
+NAMES = {
+    "halloween": "Halloween",
+    "easter": "Easter",
+    "christmas": "Christmas",
+    "remembrance-day": "Remembrance Day",
+    "canada-day": "Canada Day",
+    "fete-nationale": "Fête nationale",
+    "thanksgiving": "Thanksgiving",
+    "new-year": "New Year",
+    "family-day": "Family Day",
+    "valentine": "Valentine’s Day",
+    "saint-patrick": "St. Patrick’s Day",
+    "birthday": "Birthday",
+    "night-sky": "",
 }
+# White planet names sit here.
+CAPTION = {"x": 40, "y": 560, "width": 280, "height": 80}
 
 
 def fnv1a(text: str) -> int:
@@ -75,11 +83,18 @@ def upload_bunny_candidate(server: Server) -> str:
 
 
 def sky_state(page) -> dict:
-    """The colour of the sky as it is seen, and what moves or has corners in it."""
+    """The colour of the sky as it is seen, and what moves or has corners in it.
+
+    The view drifts round the sun, and the Milky Way is not on every side. Every sky is
+    looked at from the same place, or a slow computer compares two different corners.
+    """
     state = page.evaluate(
         """
         () => new Promise((resolve) => {
           const { scene, renderer, engine } = window.kidsGalaxy;
+          const { camera } = engine.cameraController;
+          window.firstLook ??= camera.position.clone();
+          camera.position.copy(window.firstLook);
           const squares = [];
           scene.traverseVisible(({ isPoints, material }) => {
             if (!isPoints || !material.isPointsMaterial || material.map) return;
@@ -104,6 +119,15 @@ def sky_state(page) -> dict:
     return state
 
 
+def put_on(page, server: Server, theme: str) -> None:
+    server.update_behavior(mode="manual", manual_theme=theme)
+    wait_for(
+        page,
+        f"() => window.kidsGalaxy.engine.behaviorController.current?.theme === '{theme}'",
+    )
+    page.wait_for_timeout(180)
+
+
 def main_channel(colour: list[float]) -> int:
     return max(range(3), key=lambda channel: colour[channel])
 
@@ -121,6 +145,68 @@ def contrast_against_white(colour: list[float]) -> float:
         + 0.0722 * channel(colour[2])
     )
     return 1.05 / (luminance + 0.05)
+
+
+def caption_contrast(page) -> float:
+    seen = Image.open(io.BytesIO(page.screenshot(clip=CAPTION, timeout=60_000))).convert("RGB")
+    return contrast_against_white(ImageStat.Stat(seen).mean)
+
+
+def scenery_after_a_turn(page) -> dict:
+    """How far the scenery moves on the wall when the view goes a quarter round the sun."""
+    return page.evaluate(
+        """
+        async () => {
+          const { engine } = window.kidsGalaxy;
+          const { stage } = engine.galaxyScene.holidayScene;
+          const { camera } = engine.cameraController;
+          const frames = (count) => new Promise((resolve) => {
+            const next = () => (count-- > 0 ? requestAnimationFrame(next) : resolve());
+            next();
+          });
+          const onTheWall = () => stage.localToWorld(camera.position.clone().set(14, -12, -48)).project(camera);
+          await frames(2);
+          const before = onTheWall();
+          const { x, z } = camera.position;
+          camera.position.set(z, camera.position.y, -x);
+          await frames(3);
+          const after = onTheWall();
+          camera.position.set(x, camera.position.y, z);
+          await frames(2);
+          return { moved: before.distanceTo(after), turned: Math.hypot(x - z, z + x) };
+        }
+        """
+    )
+
+
+# A computer without a graphics card would take minutes for half a minute on the wall.
+HURRY = """
+(seconds) => {
+  const { holidayScene } = window.kidsGalaxy.engine.galaxyScene;
+  holidayScene.greeting.advance(seconds);
+}
+"""
+LIFT = "window.kidsGalaxy.engine.galaxyScene.holidayScene.greeting.lift"
+
+
+def little_moon(page) -> None:
+    """It greets, leaves, and comes back when somebody presses the name of the holiday."""
+    wait_for(page, f"() => {LIFT} === 1")
+    check(True, "the little moon greets")
+    page.evaluate(HURRY, 60)
+    page.wait_for_timeout(200)
+    check(page.evaluate(LIFT) == 0, "and leaves the sky to the planets")
+    name = page.locator("#holiday-name")
+    box = name.bounding_box()
+    check(
+        box["width"] >= 48 and box["height"] >= 36,
+        f"the name is large enough to press ({box['width']:.0f} × {box['height']:.0f})",
+    )
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    wait_for(page, f"() => {LIFT} > 0")
+    check(True, "a press on the name of the holiday brings it back")
+    page.evaluate(HURRY, 60)
 
 
 def theme_state(page, planet_id: str) -> dict:
@@ -217,11 +303,13 @@ def theme_state(page, planet_id: str) -> dict:
             celebrationTheme: kg.engine.celebration.theme,
             arrivalCelebrate: kg.engine.celebration.arrivalEffect().celebrate,
             arrivalShape: kg.engine.celebration.arrivalEffect().shape || '',
-            holidayTheme: kg.engine.galaxyScene.holidayScene?.group?.userData?.kidsGalaxyHolidayTheme || '',
-            holidaySignature: kg.engine.galaxyScene.holidayScene?.group?.userData?.kidsGalaxyHolidaySignature || '',
-            holidayKinds: kg.engine.galaxyScene.holidayScene?.group?.userData?.kidsGalaxyHolidayKinds || [],
-            holidayVisible: Boolean(kg.engine.galaxyScene.holidayScene?.group?.visible),
-            holidayChildCount: kg.engine.galaxyScene.holidayScene?.group?.children?.length || 0,
+            holidayTheme: kg.engine.galaxyScene.holidayScene.shown,
+            holidayName: document.getElementById('holiday-name').innerText.trim(),
+            holidayShapes: (() => {
+              let shapes = 0;
+              kg.engine.galaxyScene.holidayScene.stage.traverse(({ geometry }) => { if (geometry) shapes += 1; });
+              return shapes;
+            })(),
             terrainCount: planet?._themeTerrainFeatures?.length || 0,
             holidayDecorationCount: planet?._themeHolidayDecorations?.length || 0,
             christmasClusters:
@@ -231,6 +319,7 @@ def theme_state(page, planet_id: str) -> dict:
             bunny: Boolean(santa?.userData?.kidsGalaxyWhiteBunny),
             witch: Boolean(santa?.userData?.kidsGalaxyWitchOnBroom),
             santa: Boolean(santa?.userData?.kidsGalaxySanta),
+            leprechaun: Boolean(santa?.userData?.kidsGalaxyLeprechaun),
             santaSuit: roleMatches(santa, 'kidsGalaxySantaPart', 'suit', red),
             santaFur: roleMatches(santa, 'kidsGalaxySantaPart', 'fur', white),
             santaBeard: roleMatches(santa, 'kidsGalaxySantaPart', 'beard', white),
@@ -336,9 +425,14 @@ def main() -> int:
                     )
                 if theme in QUIET_NIGHTS:
                     check(sky["twinkles"] is False, f"{theme}: the stars are still")
+                    # A slow computer draws fewer points after a while, and larger stars.
+                    # So the two nights are compared as they are now.
+                    put_on(page, server, "default")
+                    tonight = sky_state(page)["colour"]
+                    put_on(page, server, theme)
                     check(
-                        sum(sky["colour"]) < sum(everyday["colour"]),
-                        f"{theme}: the night is darker than an everyday sky ({sky['colour']})",
+                        sum(sky["colour"]) < sum(tonight),
+                        f"{theme}: the night is darker than an everyday sky ({sky['colour']}, {tonight})",
                     )
 
                 if theme == "remembrance-day":
@@ -432,32 +526,38 @@ def main() -> int:
                 if theme == "halloween":
                     check(state["witch"] is True, "Halloween still replaces astronaut with witch")
 
-                expected = SIGNATURES[theme]
-                if expected["kinds"]:
+                check(
+                    state["leprechaun"] is (theme == "saint-patrick"),
+                    f"{theme}: a leprechaun flies in the place of the astronaut only on St. Patrick's Day",
+                )
+
+                check(
+                    state["holidayName"] == NAMES[theme],
+                    f"{theme}: the wall names the holiday ('{state['holidayName']}')",
+                )
+                if NAMES[theme]:
+                    check(state["holidayTheme"] == theme, f"{theme}: the scenery follows the theme")
+                    check(state["holidayShapes"] > 0, f"{theme}: the scenery is on the wall")
+                    if theme == "christmas":
+                        little_moon(page)
+                    turn = scenery_after_a_turn(page)
                     check(
-                        state["holidayTheme"] == theme,
-                        f"{theme}: holiday decorations follow the active theme",
+                        turn["turned"] > 10 and turn["moved"] < 0.02,
+                        f"{theme}: the scenery keeps its place while the view turns ({turn['moved']:.3f})",
                     )
+                    contrast = caption_contrast(page)
                     check(
-                        state["holidaySignature"] == expected["signature"],
-                        f"{theme}: signature decoration is {expected['signature']}",
-                    )
-                    check(
-                        expected["kinds"].issubset(set(state["holidayKinds"])),
-                        f"{theme}: signature kinds are present ({state['holidayKinds']})",
-                    )
-                    check(
-                        state["holidayChildCount"] > 0,
-                        f"{theme}: holiday decorations are on the wall",
+                        contrast >= 4.5,
+                        f"{theme}: white names stay readable on this sky (contrast {contrast:.1f})",
                     )
                 else:
                     check(
-                        state["holidayChildCount"] == 0,
+                        state["holidayShapes"] == 0,
                         f"{theme}: quiet sky has no holiday decorations",
                     )
 
-            # Signatures must stay readable with the belt and fly-bys off, which is
-            # the room default, and with calm sky both on and off.
+            # A holiday can be told with the belt and the fly-bys off, which is the room
+            # default, and with calm sky both on and off.
             for calm in (True, False):
                 server.update_behavior(
                     mode="manual",
@@ -466,7 +566,7 @@ def main() -> int:
                     calm_mode=calm,
                     ambient_effects=True,
                 )
-                for theme, expected in SIGNATURES.items():
+                for theme, name in NAMES.items():
                     server.update_behavior(mode="manual", manual_theme=theme)
                     wait_for(
                         page,
@@ -475,20 +575,10 @@ def main() -> int:
                     page.wait_for_timeout(180)
                     state = theme_state(page, planet_id)
                     label = f"{theme} calm={calm}"
-                    if expected["kinds"]:
-                        check(
-                            state["holidaySignature"] == expected["signature"],
-                            f"{label}: signature stays {expected['signature']} without the belt",
-                        )
-                        check(
-                            expected["kinds"].issubset(set(state["holidayKinds"])),
-                            f"{label}: signature kinds stay on the wall ({state['holidayKinds']})",
-                        )
+                    if name:
+                        check(state["holidayTheme"] == theme, f"{label}: the scenery stays without the belt")
                     else:
-                        check(
-                            state["holidayChildCount"] == 0,
-                            f"{label}: quiet sky still has no holiday decorations",
-                        )
+                        check(state["holidayShapes"] == 0, f"{label}: a quiet sky has no scenery")
                     check(
                         state["particleTheme"] == theme,
                         f"{label}: ambient particles stay active",
@@ -506,17 +596,6 @@ def main() -> int:
             )
             page.wait_for_timeout(200)
             easter_sky = sky_state(page)
-            # White planet names sit on the lower sky. Keep that patch dark enough
-            # that a white caption still reads on a projector.
-            caption = Image.open(
-                io.BytesIO(
-                    page.screenshot(
-                        clip={"x": 40, "y": 560, "width": 280, "height": 80},
-                        timeout=60_000,
-                    )
-                )
-            ).convert("RGB")
-            easter_caption = ImageStat.Stat(caption).mean
             server.update_behavior(mode="manual", manual_theme="christmas")
             wait_for(
                 page,
@@ -553,12 +632,6 @@ def main() -> int:
                 "Easter sky is no longer a purple wash "
                 f"({easter_sky['colour']})",
             )
-            check(
-                contrast_against_white(easter_caption) >= 4.5,
-                "Easter caption sky keeps white names readable "
-                f"(contrast {contrast_against_white(easter_caption):.2f}, {easter_caption})",
-            )
-
             server.update_behavior(mode="manual", manual_theme="default")
             wait_for(
                 page,
@@ -577,6 +650,7 @@ def main() -> int:
             check(restored["bunny"] is False, "Easter bunny returns to the normal astronaut")
             check(restored["witch"] is False, "Halloween witch returns to the normal astronaut")
             check(restored["santa"] is False, "Christmas Santa returns to the normal astronaut")
+            check(restored["leprechaun"] is False, "the leprechaun returns to the normal astronaut")
             check(restored["gift"] is False, "Christmas gift returns to the normal satellite")
             check(restored["ornamentCapMeshes"] == 0, "Christmas ornament caps leave with the theme")
 

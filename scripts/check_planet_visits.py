@@ -26,6 +26,7 @@ PLAN = f"{VISITS}.plan"
 NEAR = f"{PLAN}.current?.near === true"
 IN_THE_WIDE_VIEW = f"{PLAN}.current === null"
 ON_ITS_WAY_BACK = f"{PLAN}.current?.leaving === true"
+GREETING = "window.kidsGalaxy.engine.galaxyScene.holidayScene.greeting"
 
 ON_THE_WALL = """
 (id) => {
@@ -266,6 +267,23 @@ def main() -> int:
         words = page.evaluate(READABLE)
         check(words.get("name") == "Noah", f"with 'always' the name comes back at once ({words})")
         wait_for(page, IN_THE_WIDE_VIEW, 40_000)
+
+        print("\nthe name of a holiday calls its little moon")
+        server.update_behavior(manual_theme="christmas")
+        wait_for(page, "document.querySelector('#holiday-name').textContent === 'Noël'", 10_000)
+        page.evaluate(f"{VISITS}.handsOn = 0; {PLAN}.rested = 1000; {GREETING}.age = Infinity")
+        wait_for(page, NEAR, 40_000)
+        page.click("#holiday-name")
+        wait_for(page, ON_ITS_WAY_BACK, 5_000)
+        check(page.evaluate(ON_ITS_WAY_BACK), "the camera leaves the planet for it")
+        check(page.evaluate(f"{GREETING}.lift") < 0.01, "the moon waits until the whole wall is shown")
+        wait_for(page, IN_THE_WIDE_VIEW, 40_000)
+        page.evaluate(f"{PLAN}.rested = 1000")
+        wait_for(page, f"{GREETING}.lift === 1", 40_000)
+        check(page.evaluate(f"{GREETING}.lift") == 1, "then it greets once more")
+        check(page.evaluate(IN_THE_WIDE_VIEW), "and the tour waits for it")
+        server.update_behavior(manual_theme="default")
+        wait_for(page, "document.querySelector('#holiday-name').hidden", 10_000)
 
         print("\non a full wall")
         for number in range(12 - page.evaluate("window.kidsGalaxy.kidPlanets.size")):

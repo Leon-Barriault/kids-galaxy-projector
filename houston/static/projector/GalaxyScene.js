@@ -71,7 +71,9 @@ export class GalaxyScene {
     this.addLights();
     this.sky = new SkyBackdrop(this.scene, this.renderer);
     this.stars = this.sky.stars;
-    this.holidayScene = new HolidayScene(this.scene);
+    this.holidayScene = new HolidayScene(this.scene, this.renderer);
+    /** The view of the whole gallery, also while the camera visits a planet. */
+    this.gallery = null;
 
     this.sunGroup = new THREE.Group();
     this.scene.add(this.sunGroup);
@@ -271,6 +273,7 @@ export class GalaxyScene {
 
   render(camera) {
     this.orbitLines.update();
+    this.holidayScene.standBefore(this.gallery || camera, camera);
     this.viewer = camera.position;
     this.viewerLight.position
       .set(...VIEWER_LIGHT_FROM)

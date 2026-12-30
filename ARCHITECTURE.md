@@ -152,6 +152,7 @@ by Projector CI.
 | `projector/PlanetEntity.js` | Planet object/lifecycle surface extended by rendering stages |
 | `projector/GalaxyScene.js`, `GalaxyEnvironment.js` | Scene, lighting, background/environment composition |
 | `projector/SkyBackdrop.js`, `LivingSun.js`, `PaintedOnce.js` | The sky and the sun. The graphics card paints their rich pictures once and then only looks them up |
+| `projector/HolidayScene.js`, `HolidayRegistry.js`, `HolidayName.js`, `holidays/` | The holidays: the colours, the weather and the visitors of the whole day, the little moon that greets, and the name that calls it back. `holidays/index.js` has one entry for each holiday |
 | `projector/CompanionModels.js`, `AstronautCompanionOptions.js`, `Comet.js` | The friends of a planet, and the comets |
 | `projector/CelebrationEffect.js`, `WallPresentation.js`, `messages.js`, `fonts/` | The words on the wall, in English and French, in the two fonts the room serves |
 | `projector/CameraController.js`, `GalleryView.js` | Camera and OrbitControls behavior, and where the wall looks from |
