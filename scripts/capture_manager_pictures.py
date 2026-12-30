@@ -23,7 +23,7 @@ _require_projector_dependencies()
 
 import httpx
 from PIL import Image
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Page, Route, sync_playwright
 
 from check_projector import REPO_ROOT, Server, chromium_executable
 
@@ -51,7 +51,18 @@ GO_TO_MOMENT = """
   return nextPicture().then(nextPicture);
 }
 """
+# A slow computer needs longer for a card. The planets wait for it at their places.
+HOLD_STILL = """
+() => window.kidsGalaxy.kidPlanets.forEach((planet) => {
+  planet.n = 0;
+  planet.spin = 0;
+  planet.mesh.rotation.y = 0.5;
+})
+"""
 LOOKS = ("classic", "front-view")
+# The places of the planets on the three orbits. They are well apart, and none is behind the
+# little moon.
+PLACES = (0, 6, 1, 7, 11, 4, 9, 5)
 SKY = [
     {"colour": (30, 111, 217)},
     {"colour": (248, 187, 217), "style": "ringed", "ring_color": "#ffd54f"},
@@ -117,17 +128,29 @@ def wait_for_wall(page: Page, planets: int) -> None:
     )
 
 
+def with_steady_places(route: Route) -> None:
+    """The room gives a planet its place by chance. On the cards every planet has its own, also
+    when only one card is taken again."""
+    answer = route.fetch()
+    gallery = answer.json()
+    for planet in gallery["planets"]:
+        planet["id"] = f"planet-{planet['name']}"
+        planet["orbit_slot"] = PLACES[int(planet["name"])]
+    route.fulfill(response=answer, json=gallery)
+
+
 def themes(browser, wanted: tuple[str, ...]) -> None:
     with Server() as server:
         for number, planet in enumerate(SKY):
             server.upload(f"{number}", **planet)
         server.update_behavior(mode="manual", manual_theme="default", clean_wall=True)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.route("**/api/planets?*", with_steady_places)
         for theme in wanted:
             server.update_behavior(manual_theme=theme)
-            # On a wall that has just opened, the planets have the same place on every card.
             page.goto(server.base)
             wait_for_wall(page, len(SKY))
+            page.evaluate(HOLD_STILL)
             page.wait_for_function(
                 "(name) => window.kidsGalaxy.engine.behaviorController.current?.theme === name",
                 arg=theme,
