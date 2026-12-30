@@ -338,6 +338,44 @@ adb shell am task lock stop
 > A new tablet follows the tablet language the first time.
 > Tap EN / FR once to set the choice you want.
 
+<!-- problem: wrong-holiday -->
+
+## The wall shows the wrong holiday
+
+**You see:** a holiday that is over, no holiday at all, or somebody new beside a planet.
+
+<!-- step: wrong-holiday-auto -->
+
+1. On the manager tablet, open the Sky tab.
+   Choose Automatic.
+
+   **What you should see.** A line says which sky is on the wall now, and which one comes next.
+
+   **If not.** Look for the word Off on a holiday. Tap that holiday to turn it on.
+
+<!-- step: wrong-holiday-province -->
+
+2. Find Province under the holidays, and choose yours.
+
+   **What you should see.** The holidays of your province have dates.
+
+   **If not.** Check the date and the clock of the PC.
+
+<!-- step: wrong-holiday-friend -->
+
+3. On some holidays a visitor takes the place of the astronaut or of the satellite.
+   It is Cupid, a leprechaun, a rabbit, a little witch or Santa.
+
+   **What you should see.** The friend that the child chose is back after the holiday.
+
+   **If not.** A holiday begins days before. Tap it in the Sky tab to turn it off.
+
+<!-- fix: wrong-holiday -->
+
+> **If this does not work**
+>
+> Press F5 in Chrome to load the wall again.
+
 <!-- problem: certificate -->
 
 ## A certificate error

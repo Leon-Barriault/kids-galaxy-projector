@@ -338,6 +338,44 @@ adb shell am task lock stop
 > Une nouvelle tablette suit la langue de la tablette la première fois.
 > Touchez EN / FR une fois pour fixer le choix voulu.
 
+<!-- problem: wrong-holiday -->
+
+## Le mur montre la mauvaise fête
+
+**Vous voyez.** Une fête déjà passée, aucune fête, ou quelqu’un de nouveau près d’une planète.
+
+<!-- step: wrong-holiday-auto -->
+
+1. Sur la tablette de gestion, ouvrez l’onglet Ciel.
+   Choisissez Automatique.
+
+   **Ce que vous devez voir.** Une ligne dit quel ciel est sur le mur, et lequel vient ensuite.
+
+   **Sinon.** Cherchez le mot Désactivé sur une fête. Touchez cette fête pour la réactiver.
+
+<!-- step: wrong-holiday-province -->
+
+2. Trouvez Province sous les fêtes, et choisissez la vôtre.
+
+   **Ce que vous devez voir.** Les fêtes de votre province ont des dates.
+
+   **Sinon.** Vérifiez la date et l’heure du PC.
+
+<!-- step: wrong-holiday-friend -->
+
+3. À certaines fêtes, un visiteur prend la place de l’astronaute ou du satellite.
+   C’est Cupidon, un lutin irlandais, un lapin, une petite sorcière ou le père Noël.
+
+   **Ce que vous devez voir.** L’ami que l’enfant a choisi est de retour après la fête.
+
+   **Sinon.** Une fête commence des jours avant. Touchez-la dans l’onglet Ciel pour la désactiver.
+
+<!-- fix: wrong-holiday -->
+
+> **Si cela ne fonctionne pas**
+>
+> Appuyez sur F5 dans Chrome pour recharger le mur.
+
 <!-- problem: certificate -->
 
 ## Une erreur de certificat

@@ -179,6 +179,7 @@ Elle n’est pas verrouillée.
 
 4. Ouvrez l’onglet Ciel.
    Avec Automatique, le ciel suit le calendrier. Touchez une fête pour la désactiver.
+   Province est sous les fêtes. Choisissez la vôtre une fois.
    Avec Manuel, touchez le ciel voulu. Ciel de nuit en est un.
    Ciel calme est déjà activé, donc le mur bouge déjà lentement.
    Désactivez Ciel calme si le mur doit bouger plus vite.
@@ -358,6 +359,7 @@ Environ 2 minutes.
    Les traits de l’enfant se peignent sur elle, un après l’autre.
    Puis le mur montre de nouveau toute la galaxie.
    Quand plusieurs planètes arrivent ensemble, chacune attend son tour.
+   À certaines fêtes, un visiteur, comme le père Noël, vole à la place de l’astronaute.
    Un enfant peut lancer de nouveau après une courte attente.
 
    **Sinon.** Joignez `KidsGalaxy`, puis touchez Lancer encore une fois.

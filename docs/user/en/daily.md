@@ -179,6 +179,7 @@ It is not locked.
 
 4. Open the Sky tab.
    With Automatic, the sky follows the calendar. Tap a holiday to turn it off.
+   Province is under the holidays. Choose yours once.
    With Manual, tap the sky you want. Night sky is one of them.
    Calm sky starts on, so the wall already moves slowly.
    Turn Calm sky off if the wall should move faster.
@@ -358,6 +359,7 @@ About 2 minutes.
    The child's strokes paint themselves onto it, one after the other.
    Then the wall shows the whole galaxy again.
    When several planets arrive together, each one waits for its turn.
+   On some holidays a visitor, such as Santa, flies in the place of the astronaut.
    A child can launch again after a short wait.
 
    **If not.** Join `KidsGalaxy`, then tap Launch once more.
