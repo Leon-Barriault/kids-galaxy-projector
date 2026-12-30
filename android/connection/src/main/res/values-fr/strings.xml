@@ -22,7 +22,15 @@
     <string name="discovery_search_unavailable">Impossible de chercher des systèmes</string>
     <string name="discovery_stop_failed">Impossible d’arrêter la recherche de systèmes (erreur %1$d)</string>
     <string name="welcome_title">Bienvenue dans Kids Galaxy</string>
-    <string name="welcome_body">Scannez le code QR affiché sur la tablette de gestion ou sur l’ordinateur de la galaxie.</string>
+    <string name="welcome_find_kid">Sur la page de gestion, choisissez Tablettes, puis Ajouter une tablette. Cette tablette trouve la salle toute seule.</string>
+    <string name="welcome_find_manager">Sur l’ordinateur de la galaxie, ouvrez Ajouter une tablette et choisissez la tablette de gestion. Cette tablette trouve la salle toute seule.</string>
+    <string name="join_compare_title">Ce numéro est-il aussi sur la page de gestion\u00A0?</string>
+    <string name="join_compare_body">S’il est pareil, touchez Autoriser sur cette page. Sinon, touchez Non.</string>
+    <string name="join_use_code">Scanner plutôt un code QR</string>
+    <string name="join_refused_title">Cette tablette n’a pas été acceptée.</string>
+    <string name="join_refused_body">Si c’était une erreur, réessayez.</string>
+    <string name="join_gone_title">Personne n’a répondu.</string>
+    <string name="join_gone_body">Rouvrez Ajouter une tablette sur la page de gestion, puis réessayez ici.</string>
     <string name="scan_qr">Scanner le code QR</string>
     <string name="scan_title">Scanner le code QR</string>
     <string name="scan_hint">Placez le code QR dans le cadre.</string>

@@ -30,7 +30,7 @@ interface TabletIdentityStore {
     fun delete(alias: String)
 }
 
-private object AndroidTabletIdentityStore : TabletIdentityStore {
+internal object AndroidTabletIdentityStore : TabletIdentityStore {
     override fun generate(alias: String): Pair<PrivateKey, PublicKey> = TabletKeyStore.generate(alias)
 
     override fun delete(alias: String) = TabletKeyStore.delete(alias)
@@ -47,11 +47,7 @@ class EnrollmentClient internal constructor(
         store = EnrollmentStore(context),
         keys = AndroidTabletIdentityStore,
         clientFactory = { payload -> pinnedClient(context, payload) },
-        persistTarget = { payload ->
-            SharedPreferencesGalaxyTargetStore(context).save(
-                GalaxyTarget.create(payload.host, payload.baseUrl()),
-            )
-        },
+        persistTarget = { payload -> remember(context, payload) },
     )
 
     fun enroll(
@@ -95,22 +91,11 @@ class EnrollmentClient internal constructor(
                 when (response.code) {
                     200 -> {
                         try {
-                            EnrollmentVerifier.verify(
-                                certificatePem = jsonField(text, "certificate"),
-                                caPem = jsonField(text, "ca_certificate"),
-                                expectedFingerprint = payload.caFingerprint,
-                                expectedRole = expectedRole,
-                                expectedPublicKey = publicKey,
-                            )
+                            keepCard(store, text, payload, publicKey)
                         } catch (error: EnrollmentException) {
                             failStaging(enrollAlias, workingAlias)
                             throw error
                         }
-                        store.save(
-                            certificatePem = jsonField(text, "certificate"),
-                            caPem = jsonField(text, "ca_certificate"),
-                            enrollmentCaPem = jsonField(text, "enrollment_ca_certificate", required = false),
-                        )
                         store.saveActiveAlias(enrollAlias)
                         persistTarget(payload)
                         if (replaceExisting && workingAlias != enrollAlias) {
@@ -150,6 +135,36 @@ class EnrollmentClient internal constructor(
     }
 
     companion object {
+        /** Checks the answer of the room, and keeps it only when everything in it is right. */
+        internal fun keepCard(
+            store: EnrollmentStore,
+            answer: String,
+            room: QrPayload,
+            publicKey: PublicKey,
+        ) {
+            val certificate = jsonField(answer, "certificate")
+            val ca = jsonField(answer, "ca_certificate")
+            EnrollmentVerifier.verify(
+                certificatePem = certificate,
+                caPem = ca,
+                expectedFingerprint = room.caFingerprint,
+                expectedRole = room.role,
+                expectedPublicKey = publicKey,
+            )
+            store.save(
+                certificatePem = certificate,
+                caPem = ca,
+                enrollmentCaPem = jsonField(answer, "enrollment_ca_certificate", required = false),
+            )
+        }
+
+        internal fun remember(
+            context: Context,
+            room: QrPayload,
+        ) {
+            SharedPreferencesGalaxyTargetStore(context).save(GalaxyTarget.create(room.host, room.baseUrl()))
+        }
+
         internal fun jsonString(value: String): String =
             buildString {
                 append('"')

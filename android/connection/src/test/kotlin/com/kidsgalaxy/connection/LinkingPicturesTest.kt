@@ -16,6 +16,7 @@ import androidx.core.view.drawToBitmap
 import androidx.test.core.app.ApplicationProvider
 import com.kidsgalaxy.look.GalaxyTheme
 import com.kidsgalaxy.look.PictureBook
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +51,7 @@ class LinkingPicturesTest {
         val pictures = mutableListOf<Pair<String, Bitmap>>()
         lateinit var view: View
         var readCode: (String) -> Unit = {}
+        var showNumber: (String) -> Unit = {}
         var tablet by mutableStateOf(NEW)
 
         fun keep(screen: String) {
@@ -65,6 +67,10 @@ class LinkingPicturesTest {
                         removed = tablet == REMOVED,
                         onKeep = if (tablet == LINKED) ({}) else null,
                         onLinked = {},
+                        roomJoin = { _, onNumber ->
+                            showNumber = onNumber
+                            awaitCancellation()
+                        },
                         scanner = { onCancel, onCode ->
                             readCode = onCode
                             ScanFrame(isSlow = false, onLamp = {}, onCancel = onCancel)
@@ -73,8 +79,10 @@ class LinkingPicturesTest {
                 }
             }
         }
-        keep("a new tablet")
-        composeRule.onNodeWithTag(EnrollmentTestTags.PRIMARY_BUTTON).performClick()
+        keep("a new tablet looks for its room")
+        composeRule.runOnIdle { showNumber("482913") }
+        keep("the number that the manager page shows too")
+        composeRule.onNodeWithTag(EnrollmentTestTags.SECONDARY_BUTTON).performClick()
         keep("the frame for the code, without a camera")
         readCode(codeFor("manager"))
         keep("a code for the other tablet")
