@@ -61,7 +61,8 @@ itself. The wizard can grow from `/setup` without opening a new public door.
      checklist on a real Windows room PC. An upgrade keeps ProgramData.
      A tagged release publishes the setup file and its SHA-256 checksum.
      Since 2026-12-29 a merge to `main` does the same in the pre-release
-     `windows-installer`, so the README has one download link that never changes.
+     `windows-installer`. Since 1.4.0 the README offers the newest version first,
+     and that build second. Neither address changes with a version.
 
 ## Security posture
 
@@ -108,4 +109,5 @@ itself. The wizard can grow from `/setup` without opening a new public door.
   certificate. Volunteers compare the SHA-256 checksum. SmartScreen may
   warn on an unsigned file.
 - Léon still walks the field checklist on a real Windows room PC before a
-  room tag. CI cannot prove HDMI, tablet join, or SmartScreen on that PC.
+  room is updated to a tag. CI cannot prove HDMI, tablet join, or SmartScreen
+  on that PC.

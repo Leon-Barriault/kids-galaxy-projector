@@ -1,15 +1,14 @@
 # Liste de contrôle Windows native
 
-Léon parcourt cette liste sur un vrai PC de salle Windows avant une étiquette
-de salle. La CI construit l’installateur et joue un essai silencieux. Elle ne
+Léon parcourt cette liste sur un vrai PC de salle Windows avant qu’une salle passe
+à une version étiquetée. La CI construit l’installateur et joue un essai silencieux. Elle ne
 voit pas le projecteur, les tablettes, ni SmartScreen sur ce PC.
 
 Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 
 ## Avant la visite
 
-- [ ] `KidsGalaxyServer-Setup.exe` vient du lien de téléchargement du README, ou
-      d’une publication étiquetée.
+- [ ] `KidsGalaxyServer-Setup.exe` vient de la page de la version que la salle reçoit.
 - [ ] L’empreinte SHA-256 correspond à `KidsGalaxyServer-Setup.exe.sha256`.
 - [ ] Si SmartScreen avertit, l’empreinte correspond encore avant d’ouvrir
       le fichier.
@@ -17,6 +16,7 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 ## Installation
 
 - [ ] L’installateur s’exécute en administrateur.
+- [ ] Windows montre le numéro de la version dans Paramètres, Applications, à côté de Kids Galaxy Houston.
 - [ ] Le PC n’a pas besoin de Git ni d’une autre installation OpenSSL.
 - [ ] Sur un Windows français, l’installation verrouille le dossier des certificats et ne s’arrête pas à icacls.
 - [ ] Une installation ratée n’affiche pas la page de succès. Pendant qu’une autre galaxie tourne dans Ubuntu ou Docker, l’installation s’arrête et nomme le port 8000 ou 8443.
@@ -50,6 +50,14 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 - [ ] État du service et journaux montre une boîte qui attend une réponse.
 - [ ] Arrêter Houston laisse le mur se reconnecter au prochain démarrage.
 - [ ] Après un redémarrage, Houston démarre et le mur peut s’ouvrir.
+
+## Le mur
+
+- [ ] Le mouvement reste fluide avec douze planètes, aussi avec une fête sur le mur.
+- [ ] Quand le mur s’ouvre, la petite lune d’une fête salue pendant une demi-minute et s’en va. Un clic sur le nom de la fête la ramène.
+- [ ] L’onglet Ciel montre les fêtes de la province de la salle, sur la page et sur la tablette de gestion.
+- [ ] Aujourd’hui seulement met les mots sur le mur. Le lendemain matin, ils ont disparu.
+- [ ] Pendant une visite, l’astronaute et le satellite d’une planète sont entiers et nets. La carte imprimée les montre à côté de la planète.
 
 ## Tablettes et mise à jour
 

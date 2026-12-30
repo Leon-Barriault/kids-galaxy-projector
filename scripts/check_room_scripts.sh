@@ -345,6 +345,55 @@ failed_update_changes_nothing() {
   grep -q 'Nothing changed' "$tmp/out" || fail "The reader was not reassured."
 }
 
+# Until version 1.3.0 the files of the room were in pi-server/, and so was the old program.
+room_of_version_1_3() {
+  room_with_two_versions
+  touch "$FAKE/internet"
+  mkdir "$room/pi-server"
+  mv "$room/houston/certs" "$room/houston/state" "$room/houston/uploads" "$room/pi-server/"
+  mkdir -p "$room/houston/certs"
+  echo planet >"$room/pi-server/uploads/one.png"
+  room_card="$(cat "$room/pi-server/certs/ca.crt")"
+}
+
+room_is_complete() {
+  [[ -f "$room/houston/uploads/one.png" ]] || fail "The planets did not come along."
+  [[ "$(cat "$room/houston/certs/ca.crt")" == "$room_card" ]] || fail "The room has another card now."
+  [[ -f "$room/houston/certs/server-fullchain.crt" ]] || fail "The tablet door has no card."
+  signer_answers || fail "The signer does not answer."
+}
+
+old_room_moves_to_this_version() {
+  room_of_version_1_3
+  update --rebuild
+  room_is_complete
+  update --rebuild >"$tmp/out" 2>&1 || fail "The next update is refused: $(tail -n 1 "$tmp/out")"
+}
+
+# Docker makes a folder for a file that it cannot find. An old update script asked it to.
+old_room_gets_its_cards_after_a_broken_update() {
+  room_of_version_1_3
+  mkdir "$room"/houston/certs/{ca.crt,ca.crl,server.crt,server.key,server-fullchain.crt,enrollment-ca.crt}
+  setup
+  room_is_complete
+}
+
+old_update_script_is_stopped_in_time() {
+  local guard
+  guard="$(sed -n '/^ARG ROOM_SCRIPTS/,/^$/p' "$ROOT/houston/Dockerfile" | sed '1d; s/^RUN //')"
+  if ROOM_SCRIPTS=kids-galaxy-pi-server sh -c "$guard" >"$tmp/out" 2>&1; then
+    fail "The update script of version 1.3.0 would start a room without cards."
+  fi
+  grep -q 'update_room.sh --rebuild' "$tmp/out" || fail "The next step was not said."
+  local name
+  for name in "" kids-galaxy-houston; do
+    ROOM_SCRIPTS="$name" sh -c "$guard" || fail "The scripts of this version cannot build."
+  done
+  # shellcheck disable=SC2016 # The dollar sign belongs to Compose.
+  grep -qF 'ROOM_SCRIPTS: ${IMAGE_NAME:-}' "$ROOT/docker-compose.secure.yml" \
+    || fail "The program image does not learn which scripts build it."
+}
+
 update_explains_a_zip_folder() {
   fresh_room
   touch "$FAKE/image" "$FAKE/internet"
@@ -591,6 +640,9 @@ scenario "setup says when tablets cannot be linked" says_when_tablets_cannot_be_
 scenario "an update goes in" update_goes_in
 scenario "an update that cannot be built changes nothing" failed_update_changes_nothing
 scenario "an update explains a ZIP folder" update_explains_a_zip_folder
+scenario "a room of version 1.3.0 moves to this version" old_room_moves_to_this_version
+scenario "an old room gets its cards after a broken update" old_room_gets_its_cards_after_a_broken_update
+scenario "an update script of version 1.3.0 is stopped in time" old_update_script_is_stopped_in_time
 scenario "a restored room can link tablets" restore_starts_a_working_room
 scenario "the installer opens the firewall for an ordinary user" opens_the_firewall_for_an_ordinary_user
 scenario "a second install repairs a half-started room" second_install_repairs_a_half_started_room

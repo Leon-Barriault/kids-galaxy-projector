@@ -1,6 +1,7 @@
 # Tablet certificate enrollment
 
-Status: accepted as the current boundary.
+Status: accepted. The later path below exists since 2026-12-25: see
+[ADR 0005](0005-qr-tablet-enrollment.md). Tablets with a card in their app keep working.
 Date: 2026-12-22.
 
 ## Context

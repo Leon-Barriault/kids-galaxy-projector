@@ -1,12 +1,17 @@
 # Release readiness
 
-Audit date: 2026-10-26. Branch base at the time of the audit: `develop`.
+**No room is updated to a tag before the [physical checklist](#the-physical-checklist) at the
+end of this page is walked.** Léon decides when a version is tagged. When he tags before the
+checklist is walked, the notes of the version say so. See [BRANCHING.md](../BRANCHING.md).
 
-Note added 2026-12-25: the project now uses AI-DLC and trunk-based flow on
-`main`. The release-branch steps in this audit are superseded. Tag `vX.Y.Z`
-on `main` after the physical checklist below. The checklist itself remains
-the Operations gate before a room is updated. See [AI-DLC.md](../AI-DLC.md)
-and [BRANCHING.md](../BRANCHING.md).
+| Version | Tagged | Automated gates | Physical checklist |
+|---|---|---|---|
+| 1.3.0 | 2026-11-04 | green | open |
+| 1.4.0 | 2026-12-30 | green, with the long wall checks | open |
+
+## The audit of October 2026
+
+Audit date: 2026-10-26. The statuses were read again on 2026-12-30 for version 1.4.0.
 
 This review covers the kid tablet (`android/app`), the manager tablet
 (`android/manager`), the shared connection module, the server in `houston/`,
@@ -14,9 +19,7 @@ and the projector page. It is a code and documentation review plus the
 automated gates. It is not a physical field trial.
 
 **Verdict:** the bilingual product path and the issues fixed below are in the
-tree, but this is not yet a tagged field release. Do not tag a field release
-until the remaining blockers are exercised on the real tablets, gateway, and
-projector.
+tree. What is missing is a trial on the real tablets, gateway, and projector.
 
 ## What changed in this pass
 
@@ -53,7 +56,7 @@ Severity is blocker, major, or minor. "Fixed" means this change addresses it.
 
 | Item | Status | Notes |
 |---|---|---|
-| No physical release validation | Open | CI cannot prove mTLS enrollment, Lock Task on a factory-reset tablet, HDMI projection, print, or STL. Tag `vX.Y.Z` on `main` only after that checklist in DEVELOPMENT.md. |
+| No physical release validation | Open | CI cannot prove linking a real tablet, Lock Task on a factory-reset tablet, HDMI projection, print, or STL. The checklist is at the end of this page. |
 | Secure field path was documented as uvicorn TLS on `0.0.0.0` | Fixed | That path requires a client certificate but does not derive kid/manager roles. Operators are now pointed at `docker-compose.secure.yml` and DEVELOPMENT.md. |
 | Kid launch errors ignored the language toggle | Fixed | The ViewModel now emits a failure code. The screen maps it to `strings.xml` / `values-fr`. |
 | Device-admin policy allowed wipe and password reset on a children's tablet | Fixed | Only `force-lock` remains, and the app does not call wipe. |
@@ -70,7 +73,7 @@ Severity is blocker, major, or minor. "Fixed" means this change addresses it.
 | Rejected projector snapshots could return `str(error)` | Fixed | Failures use catalog keys. An OSError during store returns a fixed sentence instead of a path. |
 | Print sheet labels were English only and named a Pi | Fixed | Headings, style, and footer come from the catalogs. The English footer says galaxy server. |
 | Kiosk manifest never started Lock Task | Fixed | `startLockTask()` runs only when this package is device owner. |
-| Manager ViewModel has little JVM coverage | Open | AGENTS.md already tracks this. The language and export work here is covered at the connection and server layers, not by a new manager ViewModel suite. |
+| Manager ViewModel has little JVM coverage | Fixed | Its view models, screens and languages have their own suites in `android/manager/src/test/`. |
 | Legacy projector stages still patch `PlanetEntity` | Open | Do not rewrite `galaxy.js` to chase this. Migrate a stage only with the browser suite. |
 | Pydantic validation errors stay in English | Open | Behavior updates that fail schema checks still return framework text. Domain failures on upload and delete are localized. |
 | `ssl_verify_client optional` on the gateway | Open, accepted | The projector browser has no client certificate. Authorization must stay enabled in the secure compose file, which it is. An unverified tablet gets no role. Do not turn authorization off on a field network. |
@@ -81,34 +84,41 @@ Severity is blocker, major, or minor. "Fixed" means this change addresses it.
 | Item | Status | Notes |
 |---|---|---|
 | `style_spiky_help` is an empty string | Fixed | English and French both explain the mountain colour. |
-| `tab_export` / `export_title` strings are unused | Open | Print and STL actions live on each planet row. The strings are harmless. Remove them when the export screen is deleted or wired. |
-| `docker-compose.yml` still says "On the Pi" in a comment | Open | The runtime is platform-neutral. The comment is historical. |
+| `tab_export` / `export_title` strings are unused | Fixed | They are gone. |
+| `docker-compose.yml` still says "On the Pi" in a comment | Fixed | The comment is gone. |
 | Connection fallbacks `Kids Galaxy` and `Manual Galaxy` | Open | Both apps now pass a localized name. The fallback remains if a future caller omits it. |
-| No Compose screenshot test for the toggle | Open | JVM tests cover the locale decision, the Accept-Language header, and the failure codes. See below for how to look at both languages by hand. |
+| No Compose screenshot test for the toggle | Fixed | Every Android build of a pull request keeps a picture of each screen in both languages, under **Artifacts**. |
 
 ## How to test English and French
 
 1. `make i18n` and `make verify`.
 2. On a tablet or emulator, set the system language to English, clear app
-   storage, and launch the kid app. The UI is English. Tap **EN ●  FR**. The
-   activity restarts in French, including a failed launch ("draw something
-   first") and the galaxy picker.
+   storage, and launch the kid app. The UI is English. Hold **EN / FR** and answer
+   the number question. The activity restarts in French, including a failed
+   launch ("draw something first") and the galaxy picker.
 3. Force-stop, set the device language to Français (Canada), clear storage,
    and launch again. The first screen is French without tapping the toggle.
-4. In the manager app, set **Projector language** to Français. Reload the
-   projector page. The badge, waiting line, and arrival line are French.
-   Setting it back to English restores the English sky. Two kid tablets can
+4. In the manager app, set **Projector language** to Français. The words on the
+   wall are French. Setting it back to English restores the English sky. Two kid tablets can
    keep different UI languages; the projector follows the manager.
 5. Upload a non-image with `Accept-Language: fr-CA`. The JSON `detail` is the
    French catalog sentence. The same request without the header stays English.
 
-## Recommendation before a release tag
+## The physical checklist
 
-1. Generate deployment certificates for the real LAN address and install
-   `client.p12` / `manager.p12` only in the release assets, never in Git.
-2. Enrol one kid tablet as device owner and confirm Lock Task survives reboot.
-3. Run the secure compose stack and confirm a kid certificate cannot delete
-   or clear, and a manager certificate can.
-4. Project one English planet and one French arrival on the field GPU.
-5. Print one PDF and export one STL from the manager app.
-6. Only then tag `vX.Y.Z` on `main`.
+Walk it with the real tablets, the real computer and the real projector. Write the version, the
+date and the result into the `gates.md` of the newest intent. A Windows room has
+[a list of its own](windows-native-field-checklist.md).
+
+- [ ] An Ubuntu room of the last version updates with the line of the guide. Its planets, its
+      settings and its tablets are the same as before, and `scripts/rollback_room.sh` goes back.
+- [ ] A manager tablet and a kid tablet get the Wi-Fi, the app and their card with the three QR
+      codes.
+- [ ] A kid tablet in lock mode gets its card by cable. `client.p12` is only in that app, and
+      never in Git. The tablet stays in the drawing app after Home, and after a restart.
+- [ ] A kid tablet cannot delete a planet or clear the wall, and a manager tablet can. A tablet
+      that was removed is refused, and a new code brings it back.
+- [ ] One planet in English and one in French arrive on the wall of the real projector. The wall
+      stays smooth with twelve planets and a holiday.
+- [ ] One card comes out of the printer, and one 3D file opens in the program of a 3D printer.
+- [ ] A safety copy brings the room back on another computer.

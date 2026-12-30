@@ -28,6 +28,16 @@ USER appuser
 ARG ROOM_VERSION=dev
 LABEL org.kidsgalaxy.version="${ROOM_VERSION}"
 
+# The update script of version 1.3.0 does not know the folder houston/. It would start the
+# room without its cards, and no tablet could connect. It stops here, before it touches the
+# program that runs.
+ARG ROOM_SCRIPTS=""
+RUN if [ "$ROOM_SCRIPTS" = "kids-galaxy-pi-server" ]; then \
+      echo "This room comes from version 1.3.0. It still runs, and nothing changed."; \
+      echo "Paste this line to go on: bash scripts/update_room.sh --rebuild"; \
+      exit 1; \
+    fi
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \

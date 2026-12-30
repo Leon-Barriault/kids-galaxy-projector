@@ -881,7 +881,9 @@ bash scripts/build_tablets.sh --share
 <!-- step: qr-setup -->
 
 2. Pour la première tablette, ouvrez `http://127.0.0.1:8000/setup` sur l’ordinateur de la galaxie.
-   Allez à l’étape Tablette de gestion.
+   Sa première étape demande le nom, le fuseau horaire et la province de la salle.
+   Le mur montre les fêtes de cette province.
+   Allez ensuite à l’étape Tablette de gestion.
    Choisissez Associer la tablette de gestion.
 
    **Ce que vous devez voir.** Trois étapes côte à côte : Se connecter au Wi-Fi, Obtenir l’application, Associer à la salle.
@@ -1128,21 +1130,24 @@ bash scripts/setup_room.sh
 
 <!-- step: update-version -->
 
-1. Demandez le nom de version à une personne-ressource.
-   Exemple. `v1.2.0`.
-   Collez cette ligne avec le vrai nom.
+1. Faites d’abord une copie de secours, comme dans la section plus haut.
+   Ouvrez ensuite la page de la [plus récente version](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest). Elle dit ce qui est nouveau.
+   Son nom est en haut, comme `v1.4.0`.
+   Collez cette ligne avec ce nom.
 
 ```bash
-bash scripts/update_room.sh --version v1.2.0
+bash scripts/update_room.sh --version v1.4.0
 ```
 
    **Ce que vous devez voir.** La vérification de la salle réussit à la fin.
 
-   **Sinon.** La commande essaie de remettre le programme précédent. Puis suivez la section de retour.
+   **Sinon.** Une salle de la version 1.3.0 s’arrête une fois, et l’ancien programme continue. Faites l’étape suivante.
+   Dans une autre salle, la commande remet le programme précédent. Lisez ses dernières lignes.
 
 <!-- step: update-rebuild -->
 
-2. Utilisez cette ligne seulement si on vous dit que les fichiers déjà sur l’ordinateur sont les bons.
+2. Utilisez cette ligne quand la mise à jour dit `This room comes from version 1.3.0`.
+   Une personne-ressource s’en sert aussi quand les fichiers sur l’ordinateur sont déjà les bons.
 
 ```bash
 bash scripts/update_room.sh --rebuild
@@ -1272,7 +1277,7 @@ Faites ceci dans l’ordre le jour où les enfants utiliseront la salle.
 
 <!-- step: golive-backup -->
 
-6. Lancez `bash scripts/backup_room.sh` et copiez les fichiers sur la clé USB.
+6. Faites une copie de secours, comme dans la section Faire une copie de secours. Copiez les deux fichiers sur la clé USB.
 
    **Ce que vous devez voir.** La clé est dans le tiroir barré.
 

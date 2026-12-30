@@ -115,6 +115,9 @@ jobs:
       - name: Check the native Windows installer contract
         run: python3 scripts/check_windows_installer.py
 
+      - name: Check that every part has the number of the version
+        run: python3 scripts/check_version_numbers.py
+
   architecture:
     name: Architecture boundaries
     runs-on: ubuntu-latest

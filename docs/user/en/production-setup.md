@@ -882,7 +882,9 @@ bash scripts/build_tablets.sh --share
 <!-- step: qr-setup -->
 
 2. For the first tablet, open `http://127.0.0.1:8000/setup` on the galaxy computer.
-   Go to the step Manager tablet.
+   Its first step asks for the name, the time zone and the province of the room.
+   The wall shows the holidays of that province.
+   Then go to the step Manager tablet.
    Choose Link the manager tablet.
 
    **What you should see.** Three steps side by side: Join the Wi-Fi, Get the app, Link it to the room.
@@ -1129,21 +1131,24 @@ bash scripts/setup_room.sh
 
 <!-- step: update-version -->
 
-1. Ask a helper for the version name.
-   Example: `v1.2.0`.
-   Paste this line with the real name.
+1. Make a safety copy first, as in the section above.
+   Then look at the page of the [newest version](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest). It says what is new.
+   Its name is at the top, such as `v1.4.0`.
+   Paste this line with that name.
 
 ```bash
-bash scripts/update_room.sh --version v1.2.0
+bash scripts/update_room.sh --version v1.4.0
 ```
 
    **What you should see.** The room check passed at the end.
 
-   **If not.** The command tries to put the previous program back. Then run the rollback section.
+   **If not.** A room of version 1.3.0 stops once, and the old program goes on. Do the next step.
+   In any other room, the command puts the previous program back. Read its last lines.
 
 <!-- step: update-rebuild -->
 
-2. Use this line only when a helper says the files on the computer are already the right ones.
+2. Use this line when the update says `This room comes from version 1.3.0`.
+   A helper also uses it when the files on the computer are already the right ones.
 
 ```bash
 bash scripts/update_room.sh --rebuild
@@ -1273,7 +1278,7 @@ Do these in order on the day children will use the room.
 
 <!-- step: golive-backup -->
 
-6. Run `bash scripts/backup_room.sh` and copy the files to the USB stick.
+6. Make a safety copy, as in the section Make a safety copy. Copy both files to the USB stick.
 
    **What you should see.** The stick is in the locked drawer.
 

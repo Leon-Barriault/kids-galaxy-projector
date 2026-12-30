@@ -4,15 +4,18 @@ Système complet et adapté aux enfants : ils dessinent une planète sur une ta
 
 **English** : [README.md](README.md)
 
+![Le mur en quatre images : les planètes autour du soleil, une planète de près avec un satellite et un astronaute, l’Halloween et Noël](docs/user/images/wall.jpg)
+
 ## Téléchargement
 
-### [⬇ KidsGalaxyServer-Setup.exe](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe)
+### [⬇ KidsGalaxyServer-Setup.exe](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest/download/KidsGalaxyServer-Setup.exe)
 
 Tout ce qu’il faut à l’ordinateur de la salle, sur Windows 10 ou 11. Sans Docker, sans Ubuntu.
 
-- C’est la plus récente version de `main`, essayée sur Windows par GitHub. Son [empreinte](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe.sha256) est à côté.
+- C’est la plus récente version. [Sa page](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest) dit ce qui est nouveau. L’[empreinte](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest/download/KidsGalaxyServer-Setup.exe.sha256) s’y trouve aussi.
 - Le fichier n’est pas signé. Quand Windows dit qu’il a protégé votre ordinateur, choisissez **Informations complémentaires**, puis **Exécuter quand même**.
 - [Une salle Windows sans Ubuntu](docs/user/fr/windows.md) donne toutes les étapes à la personne qui prépare la salle.
+- Pour essayer la suite, prenez la [construction la plus récente de `main`](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe). GitHub l’essaie sur Windows, mais aucune salle ne l’a essayée.
 
 ## Par où commencer
 
@@ -25,6 +28,8 @@ Tout ce qu’il faut à l’ordinateur de la salle, sur Windows 10 ou 11. Sans D
 - [Chaque jour](docs/user/fr/daily.md)
 - [Quand quelque chose ne va pas](docs/user/fr/troubleshooting.md)
 - [Fiche du jour](docs/user/fr/quick-start.md) ([PDF](docs/user/fr/quick-start.pdf))
+
+[CHANGELOG.md](CHANGELOG.md) dit, en anglais, ce qui est nouveau dans chaque version.
 
 **Âge visé** : 4 à 10 ans  
 **Matériel** : tablette Android (kiosque / application unique) ou téléphone Android (Android 8+, application normale) + GPU d’ordinateur portable ou de bureau moderne + projecteur HDMI/DisplayPort  
@@ -77,7 +82,8 @@ L’arbre complet du projet est alors disponible (`android/`, `houston/`, `docke
 | Rendu projecteur haute fidélité | Profil GPU portable/bureau, 1440p natif et rendu interne jusqu’à 4K |
 | Développement local sans projecteur | Docker Compose (`docker compose up --build`) |
 | Première installation de la salle | `bash scripts/install_room.sh` (Windows natif : `KidsGalaxyServer-Setup.exe`; WSL : `scripts/windows/kids-galaxy-install.ps1`) |
-| Les tablettes retrouvent la salle après un changement d’adresse | Noms mDNS `kids-galaxy.local` et `galaxy.local` |
+| Les tablettes retrouvent la salle après un changement d’adresse | Le nom mDNS `kids-galaxy.local` |
+| Une nouvelle tablette sans câble | Trois codes QR : le Wi-Fi, l’application et une carte d’identité à elle |
 | Fonctionnement hors ligne | Three.js est fourni dans le dépôt — le projecteur n’a pas besoin d’Internet |
 | Mises à jour en direct | Server-Sent Events poussent chaque planète tout de suite (repli par interrogation) |
 | Authentification par certificat | TLS mutuel, câblé côté serveur **et** tablette |
@@ -85,7 +91,8 @@ L’arbre complet du projet est alors disponible (`android/`, `houston/`, `docke
 | Android comme seule application tablette | Mode Lock Task + Device Owner / COSU |
 | Architecture | Architecture propre des deux côtés ; frontières vérifiées en CI |
 | Contrôle visuel du projecteur | Des tests Chromium/WebGL réels exercent la géométrie, les thèmes, SSE et la scène |
-| Contrôles de la salle | La tablette de gestion peut calmer le mur, cacher l’affichage, choisir Ciel de nuit et voir la santé de la salle |
+| Contrôles de la salle | La tablette et la page de gestion choisissent le ciel, calment le mur, cachent ses mots et montrent la santé de la salle |
+| Fêtes | Douze ciels pour les jours spéciaux, un calendrier pour chaque province, et **Aujourd’hui seulement** pour un anniversaire |
 | AI-DLC | Branche courte depuis `main`, pull request vers `main`, fusion après une CI verte et l’approbation de Léon |
 
 Voir **[ARCHITECTURE.md](ARCHITECTURE.md)** pour le découpage et la stratégie de tests,
@@ -103,6 +110,7 @@ kids-galaxy-projector/
 │   ├── gradlew                  # Wrapper Gradle (constructions reproductibles)
 │   ├── gradle/libs.versions.toml  # Versions Android partagées
 │   ├── connection/              # Découverte, mTLS, HTTP et sélecteur de galaxie
+│   ├── look/                    # Couleurs, lettres, ciel et boutons partagés
 │   ├── manager/                 # Application de gestion + tests JVM
 │   └── app/src/
 │       ├── main/kotlin/com/kidsgalaxy/
@@ -234,7 +242,7 @@ Un PC de salle Windows peut faire tourner Kids Galaxy Houston sans Docker Deskto
 
 L’installateur place les fichiers du programme dans `C:\Program Files\Kids Galaxy\Houston\`. Les envois, l’état, les certificats et les journaux restent dans `%ProgramData%\KidsGalaxy\`. Un service Windows démarre Houston après un redémarrage. FastAPI écoute sur `127.0.0.1:8000`. Les tablettes passent par la porte mTLS au port 8443. La règle de pare-feu ouvre cette porte, et la découverte au port 5353, seulement pour le profil Privé. La désinstallation arrête les services et retire ces règles. Les données de la salle restent.
 
-Après l’installation, ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur. L’assistant bilingue demande le nom, le fuseau horaire et la province de la salle, vérifie le réseau, puis aide à joindre la tablette de gestion et les tablettes enfants. La page répond seulement sur l’ordinateur lui-même. Les raccourcis du menu Démarrer et la barre ouvrent l’assistant, le mur du projecteur et la page de gestion. Les mêmes commandes démarrent et arrêtent Houston, et la barre dit quand il est prêt ou arrêté. Le mur s’ouvre sur le projecteur quand Windows y étend le bureau. Une installation plus tard remplace tous les fichiers du programme et garde les données de la salle et les cartes mTLS dans `%ProgramData%\KidsGalaxy\`. Houston 0.3.5 apporte sa propre configuration OpenSSL, donc un PC propre n’a pas besoin de Git ni d’une autre installation OpenSSL. L’installation verrouille les cartes de la salle par SID, donc un Windows français n’a pas besoin des noms de groupes anglais. Si une installation précédente a laissé le dossier des certificats verrouillé, la suivante l’ouvre de nouveau. La barre démarre sans fenêtre de console, y compris sur Windows 11 où Windows Terminal est l’hôte par défaut. Si l’installation échoue, elle s’arrête et dit pourquoi, par exemple quel programme utilise déjà le port 8000. Les détails sont dans `%ProgramData%\KidsGalaxy\logs\install.log`. Relancez le même fichier d’installation après un échec partiel. Les messages français des raccourcis gardent leurs accents.
+Après l’installation, ouvrez `http://127.0.0.1:8000/setup` sur ce même ordinateur. L’assistant bilingue demande le nom, le fuseau horaire et la province de la salle, vérifie le réseau, puis aide à joindre la tablette de gestion et les tablettes enfants. La page répond seulement sur l’ordinateur lui-même. Les raccourcis du menu Démarrer et la barre ouvrent l’assistant, le mur du projecteur et la page de gestion. Les mêmes commandes démarrent et arrêtent Houston, et la barre dit quand il est prêt ou arrêté. Le mur s’ouvre sur le projecteur quand Windows y étend le bureau. Une installation plus tard remplace tous les fichiers du programme et garde les données de la salle et les cartes mTLS dans `%ProgramData%\KidsGalaxy\`. Houston apporte sa propre configuration OpenSSL, donc un PC propre n’a pas besoin de Git ni d’une autre installation OpenSSL. L’installation verrouille les cartes de la salle par SID, donc un Windows français n’a pas besoin des noms de groupes anglais. Si une installation précédente a laissé le dossier des certificats verrouillé, la suivante l’ouvre de nouveau. La barre démarre sans fenêtre de console, y compris sur Windows 11 où Windows Terminal est l’hôte par défaut. Si l’installation échoue, elle s’arrête et dit pourquoi, par exemple quel programme utilise déjà le port 8000. Les détails sont dans `%ProgramData%\KidsGalaxy\logs\install.log`. Relancez le même fichier d’installation après un échec partiel. Les messages français des raccourcis gardent leurs accents.
 
 Pour construire l’installateur sur Windows :
 
@@ -243,7 +251,7 @@ powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-pac
 powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
 ```
 
-Le script de paquet vérifie les empreintes SHA-256 de Python embarqué et de WinSW, puis compile le fichier Inno Setup. Il écrit `KidsGalaxyServer-Setup.exe.sha256` à côté du fichier d’installation. Une publication étiquetée joint les deux fichiers. La construction n’est pas signée, sauf si `KIDS_GALAXY_SIGN_PFX` pointe vers un certificat de signature. SmartScreen de Windows peut avertir pour un fichier non signé. Choisissez Informations complémentaires, puis Exécuter quand même, seulement quand l’empreinte correspond. Voir l’[ADR 0008](docs/decisions/0008-windows-native-server.md).
+Le script de paquet vérifie les empreintes SHA-256 de Python embarqué et de WinSW, puis compile le fichier Inno Setup. Il écrit `KidsGalaxyServer-Setup.exe.sha256` à côté du fichier d’installation. Une version étiquetée a les deux fichiers sur sa page. La construction n’est pas signée, sauf si `KIDS_GALAXY_SIGN_PFX` pointe vers un certificat de signature. SmartScreen de Windows peut avertir pour un fichier non signé. Choisissez Informations complémentaires, puis Exécuter quand même, seulement quand l’empreinte correspond. Voir l’[ADR 0008](docs/decisions/0008-windows-native-server.md).
 
 ### Banc Windows natif
 
@@ -277,17 +285,22 @@ L’aide existante `scripts/start_kiosk.sh` peut encore servir sur les déploiem
 
 ## 3. Authentification par certificat (mTLS)
 
+Chaque tablette a sa propre carte d’identité, un certificat signé par sa salle. La tablette et
+la salle se vérifient l’une l’autre. Aucun mot de passe ni nom d’utilisateur ne circule pendant
+que les enfants dessinent.
+
+- **Par code QR.** La tablette crée sa propre clé, et la salle signe une carte pour elle. Le code
+  sert une seule fois. Une même application convient à toutes les tablettes, donc une nouvelle
+  tablette ne demande aucune construction. Voir l’[ADR 0005](docs/decisions/0005-qr-tablet-enrollment.md).
+- **Par câble**, pour une tablette enfant en mode verrouillé. `scripts/production_certs.sh` crée la
+  carte de cette tablette, et `scripts/provision_kid_tablet.sh` la place dans l’application.
+
+Le laboratoire et la CI partagent une carte par rôle :
+
 ```bash
-# L’adresse IP du serveur doit être inscrite dans le certificat : Android ignore
+# L’adresse IP du serveur doit être inscrite dans le certificat : Android ignore
 # le nom commun et exige un subjectAltName.
-cd houston/certs && SERVER_IP=<ADRESSE_IP_LOCALE> ./generate_certs.sh
-```
-
-Les salles de production émettent une carte par tablette et reconstruisent l’APK
-de cette tablette (`scripts/production_certs.sh`, puis `scripts/provision_kid_tablet.sh`).
-Les constructions de laboratoire peuvent encore copier l’identité de rôle partagée :
-
-```bash
+(cd houston/certs && SERVER_IP=<ADRESSE_IP_LOCALE> ./generate_certs.sh)
 cp houston/certs/client.p12 houston/certs/ca.crt \
    android/app/src/main/assets/
 cd android
@@ -295,10 +308,8 @@ export KIDS_GALAXY_CERT_PASSWORD=<mot-de-passe-d-installation>
 ./gradlew assembleRelease -PkidsGalaxyServerHost=<ADRESSE_IP_LOCALE>
 ```
 
-Les constructions de publication ont aussi besoin de `android/keystore.properties`.
-Elles refusent les anciennes valeurs d’hôte et de mot de passe silencieuses.
-**Aucun mot de passe ni jeton n’est échangé pendant l’utilisation.** Le mot de passe
-d’import PKCS#12 sert seulement à l’installation.
+Les constructions de publication ont aussi besoin de `android/keystore.properties`. Elles
+s’arrêtent quand l’adresse, le mot de passe ou la clé de signature manque.
 
 Les détails complets sont dans [DEVELOPMENT.md](DEVELOPMENT.md).
 
@@ -349,19 +360,17 @@ l’autorisation est activée.
 
 ## 6. Profil visuel du projecteur
 
-Le profil projecteur par défaut est **`laptop-high`** :
+Le mur est dessiné pour la carte graphique d’un portable ou d’un ordinateur de bureau (`laptop-high`) :
 
-- rendu interne jusqu’à 3840×2160
-- ratio de pixels jusqu’à 2
-- géométrie de sphère planétaire dense
-- ombres douces en temps réel depuis le soleil de la galaxie
-- cartes d’ombre du soleil en 2048×2048
-- champs d’étoiles et de particules saisonnières plus denses
-- anneaux de planète sculptés, plus épais et plus segmentés
-- cratères plus profonds, irréguliers et variés
-- substitutions d’astéroïdes et de détails de planète plus riches selon le thème
+- jusqu’à 3840×2160 pixels à l’interne, avec un ratio de pixels jusqu’à 2
+- moins de pixels, étape par étape, sur un ordinateur qui ne suit pas. Les mots restent nets
+- un corps léger pour chaque planète dans la vue large, et le corps complet avec la peinture en
+  relief quand la caméra s’approche
+- le soleil éclaire chaque planète, avec des ombres douces en temps réel
+- un ciel peint et un soleil vivant, et pour chaque fête ses couleurs, sa météo et ses visiteurs
 
-La cible visuelle est une galaxie sculptée, jouet ou argile, plutôt qu’une simulation astronomique littérale.
+Le dessin de l’enfant reste toujours reconnaissable. Le mur doit ressembler à une galaxie de
+jouets faits avec soin, dans une vraie lumière, plutôt qu’à un modèle exact de l’espace.
 
 ---
 
@@ -374,8 +383,10 @@ Chaque poussée et chaque pull request vers `main` lance les portes applicables�
   pointent vers l’intérieur, et `static/` ne référence pas l’Internet public
 - **Tests unitaires** – domaine, application (avec des doubles), infrastructure
 - **Tests d’intégration** – de bout en bout via l’API HTTP
-- **WebGL du projecteur** – Chromium réel vérifie le rendu haute qualité, les substitutions de fêtes,
-  la géométrie des cratères et des anneaux, les changements de comportement, SSE et la console du navigateur
+- **WebGL du projecteur** – un vrai Chromium jette un coup d’œil : le mur démarre, des planètes
+  arrivent et partent, et les pages d’installation et de gestion marchent. Les longues vérifications
+  de chaque forme, thème, visite et image se jouent la nuit et avant une version
+  ([ADR 0007](docs/decisions/0007-long-wall-checks-at-night.md))
 - **Certificats** – la chaîne générée doit être valide et porter un SAN IP
 - **Android** – les applications compilent, leurs tests unitaires JVM s’exécutent, Android lint s’exécute,
   et les APK de publication s’assemblent avec R8 grâce à une signature CI éphémère
@@ -383,7 +394,8 @@ Chaque poussée et chaque pull request vers `main` lance les portes applicables�
 - **Docker** – l’image se construit, le contrôle de santé passe, Three.js fourni est servi
 - **Installateur Windows** – `KidsGalaxyServer-Setup.exe` se construit sur `windows-latest`, répond à `/health`, garde `/setup` en boucle locale, survit à une mise à jour et relance le service Houston
 - **Image publiée** : les poussées vers `main` publient `ghcr.io/leon-barriault/kids-galaxy-projector`, y compris `latest`. Les pull requests ne publient pas.
-- **Téléchargement de l’installateur Windows** : une fusion dans `main` publie le `KidsGalaxyServer-Setup.exe` essayé et son empreinte SHA-256 à l’adresse du [téléchargement](#téléchargement). Une étiquette `vX.Y.Z` garde sa propre copie sur la page des versions. Les demandes de fusion ne publient rien.
+- **Numéros de version** – les applications, le serveur et l’installateur Windows portent le numéro de la plus récente version
+- **Téléchargement de l’installateur Windows** : une étiquette `vX.Y.Z` publie `KidsGalaxyServer-Setup.exe` et son empreinte SHA-256 sur la page de la version, où mène le [téléchargement](#téléchargement). Une fusion dans `main` publie son installateur essayé dans la préversion `windows-installer`. Les demandes de fusion ne publient rien.
 
 Une pipeline rouge bloque la fusion.
 
@@ -412,7 +424,7 @@ pull request vers main
 - Une correction urgente suit le même chemin de branche courte vers `main`.
 - Les branches courtes sont supprimées après fusion.
 
-Voir [AI-DLC.md](AI-DLC.md) pour le cycle de livraison et [BRANCHING.md](BRANCHING.md) pour le flux complet.
+Voir [AI-DLC.md](AI-DLC.md) pour le cycle de livraison. [BRANCHING.md](BRANCHING.md) donne le flux complet et les étapes d’une nouvelle version.
 
 ---
 

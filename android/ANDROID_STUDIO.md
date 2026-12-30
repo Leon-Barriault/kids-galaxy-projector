@@ -11,11 +11,11 @@ not a regression check.
 
 | Requirement | Version | Why this exact thing |
 |---|---|---|
-| Android Studio | **Quail 3 (2026.1.3)** or newer | AGP 9.3 refuses to load in older Studio versions |
+| Android Studio | **Rabbit 2 (2026.2.2)** or newer | AGP 9.5 refuses to load in [older Studio versions](https://developer.android.com/build/releases/about-agp) |
 | JDK | 17 or 21 — Studio's bundled JBR is fine | Bytecode target is 17 and CI builds on 17; 24+ runs ahead of AGP |
 | Android SDK Platform | **API 37.1** | Compose 1.13 (BOM 2026.12.00) requires compiling against 37.1 |
 | Android SDK Platform | API 26 | `minSdk`, needed for the oldest emulator you'll test |
-| Gradle | 9.6.1 — **don't install it** | The wrapper downloads it; use `./gradlew`, never a local `gradle` |
+| Gradle | 9.9.4 — **don't install it** | The wrapper downloads it; use `./gradlew`, never a local `gradle` |
 
 Install the SDK platforms via **Settings → Languages & Frameworks → Android SDK
 → SDK Platforms**, ticking *Show Package Details* so you can select API 37.1
@@ -36,7 +36,7 @@ at it gives a confusing half-imported state.
 File → Open → <repo>/android
 ```
 
-First sync downloads Gradle 9.6.1 and the whole dependency graph; expect a few
+First sync downloads Gradle 9.9.4 and the whole dependency graph; expect a few
 minutes. If the sync fails, check that first, before anything else — nearly every
 problem in this project so far has been a configuration problem, not a code one.
 
@@ -168,7 +168,7 @@ sdk.dir=C\:\\Users\\LONBAR~1\\AppData\\Local\\Android\\Sdk
 then let Studio write `sdk.dir` into the local copy. That keeps a machine path
 out of Git.
 
-Four suites, all fast:
+The suites are fast. These hold the drawing and the upload:
 
 - `domain/TextureProjectionTest` — the canvas→texture mapping: aspect preserved,
   symmetric letterboxing, centre maps to centre, stroke width scales.
@@ -355,7 +355,7 @@ that used to be broken — the controls squeezed the drawing area to nothing.
    Rotate it (`Ctrl`+`F11` / `Cmd`+`←`) and confirm the controls move to the
    *right of the canvas* rather than stacking underneath.
 2. **Phone** — e.g. Pixel 7, API 26, to exercise `minSdk` and the narrowest width.
-   The eight colour swatches should **wrap onto a second row**, never clip.
+   The nine colour swatches should **wrap onto a second row**, never clip.
 3. **Large tablet** — e.g. Pixel Tablet, API 34 or 35. An API 37 image is
    optional. `compileSdk 37.1` does not make Run wait for one.
 
@@ -419,11 +419,10 @@ For the apps that a tablet gets by QR code, leave the card out:
 `./gradlew assembleRelease -PkidsGalaxyWithoutCard=true`. Only the keystore is
 needed. See [DEVELOPMENT.md](../DEVELOPMENT.md).
 
-Production tablets use a per-tablet card from `scripts/production_certs.sh`
-rather than this shared lab identity. The APK still embeds that PKCS#12 today.
-A later Device Owner / Android Keystore enrollment path is recorded in
-`docs/decisions/0003-tablet-certificate-enrollment.md` and must keep the
-current asset load working until field tablets are re-enrolled.
+A tablet in a real room does not use this shared lab identity. It gets a card of its own by
+QR code, and the key never leaves the Android Keystore
+([ADR 0005](../docs/decisions/0005-qr-tablet-enrollment.md)). A kid tablet in lock mode has
+its own PKCS#12 from `scripts/production_certs.sh` in its APK. Both ways keep working.
 
 Both asset files are gitignored — certificates are per-deployment and must not be
 committed. If either is missing, `ApiClient` raises `CertificateSetupException`

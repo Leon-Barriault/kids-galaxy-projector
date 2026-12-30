@@ -11,6 +11,15 @@ ROOM_LIB_LOADED=1
 # shellcheck source=SCRIPTDIR/wsl.sh
 source "$ROOT/scripts/lib/wsl.sh"
 
+# Docker makes an empty folder for a card that it cannot find. The real card then has no
+# place to go.
+remove_folders_in_the_place_of_cards() {
+  find "$ROOT/houston/certs" -maxdepth 1 -type d -empty \
+    \( -name '*.crt' -o -name '*.key' -o -name '*.crl' \) -exec rmdir {} + 2>/dev/null || true
+}
+
+remove_folders_in_the_place_of_cards
+
 # Git moves tracked files. Uploads, state, and generated certificates stay in
 # the former folder until a room script copies them into houston/.
 adopt_former_server_runtime() {

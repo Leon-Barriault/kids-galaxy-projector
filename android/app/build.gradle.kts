@@ -178,8 +178,8 @@ android {
         applicationId = "com.kidsgalaxy"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 10400
+        versionName = "1.4.0"
 
         buildConfigField("String", "CLIENT_CERT_PASSWORD", quoteBuildConfig(debugCertPassword))
     }
@@ -197,7 +197,7 @@ android {
 
     buildTypes {
         debug {
-            // Lab / development: plain HTTP against the Docker stack or the Pi.
+            // Lab / development: plain HTTP against the Docker stack.
             buildConfigField("String", "SERVER_BASE_URL", "\"http://$debugServerHost:$httpPort/\"")
             buildConfigField("boolean", "USE_MTLS", "false")
         }

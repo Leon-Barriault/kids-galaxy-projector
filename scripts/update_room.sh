@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the galaxy program again, and keep the previous copy for rollback.
 # Paste one of these:
-#   bash scripts/update_room.sh --version v1.2.0
+#   bash scripts/update_room.sh --version v1.4.0
 #   bash scripts/update_room.sh --rebuild
 
 set -euo pipefail

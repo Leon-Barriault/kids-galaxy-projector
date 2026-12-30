@@ -4,15 +4,18 @@ A complete, kid-friendly system where children draw a planet on an Android table
 
 **Français (Canada)** : [README.fr.md](README.fr.md)
 
+![The wall in four pictures: the planets round the sun, one planet from close by with a satellite and an astronaut, Halloween, and Christmas](docs/user/images/wall.jpg)
+
 ## Download
 
-### [⬇ KidsGalaxyServer-Setup.exe](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe)
+### [⬇ KidsGalaxyServer-Setup.exe](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest/download/KidsGalaxyServer-Setup.exe)
 
 Everything the room computer needs, on Windows 10 or 11. No Docker, no Ubuntu.
 
-- This is the newest build of `main`, tested on Windows by GitHub. Its [checksum](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe.sha256) stands beside it.
+- This is the newest version. [Its page](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest) says what is new. The [checksum](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest/download/KidsGalaxyServer-Setup.exe.sha256) is there too.
 - The file is not signed. When Windows says that it protected your PC, choose **More info**, then **Run anyway**.
 - [A Windows room without Ubuntu](docs/user/en/windows.md) has every step, for the person who prepares the room.
+- To try what comes next, take the [newest build of `main`](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe). GitHub tests it on Windows, but no room has tried it.
 
 ## Start here
 
@@ -25,6 +28,8 @@ Everything the room computer needs, on Windows 10 or 11. No Docker, no Ubuntu.
 - [Each day](docs/user/en/daily.md)
 - [When something goes wrong](docs/user/en/troubleshooting.md)
 - [Day-of card](docs/user/en/quick-start.md) ([PDF](docs/user/en/quick-start.pdf))
+
+[CHANGELOG.md](CHANGELOG.md) says what is new in each version.
 
 **Target age**: 4–10 years  
 **Hardware**: Android tablet (kiosk / single-app) or Android phone (Android 8+, normal app) + modern laptop/desktop GPU + HDMI/DisplayPort projector  
@@ -64,7 +69,8 @@ You will then have the full project tree (`android/`, `houston/`, `docker-compos
 | High-fidelity projector runtime | Laptop/desktop GPU profile, native 1440p and up to 4K internal rendering |
 | Local development without projector hardware | Docker Compose (`docker compose up --build`) |
 | First-time room setup | `bash scripts/install_room.sh` (Windows native: `KidsGalaxyServer-Setup.exe`; WSL: `scripts/windows/kids-galaxy-install.ps1`) |
-| Tablets find the room after a router address change | mDNS names `kids-galaxy.local` and `galaxy.local` |
+| Tablets find the room after a router address change | The mDNS name `kids-galaxy.local` |
+| A new tablet without a cable | Three QR codes: the Wi-Fi, the app, and an ID card of its own |
 | Offline operation | Three.js is vendored locally — the projector needs no internet |
 | Live updates | Server-Sent Events push each planet instantly (polling fallback) |
 | Certificate authentication | Mutual TLS, wired on both server side **and** tablet |
@@ -72,7 +78,8 @@ You will then have the full project tree (`android/`, `houston/`, `docker-compos
 | Android as the only tablet app | Lock Task Mode + Device Owner / COSU support |
 | Architecture | Clean architecture on both sides; boundaries enforced in CI |
 | Projector visual QA | Real Chromium/WebGL smoke tests exercise geometry, themes, SSE and scene behavior |
-| Room controls | Manager tablet can calm the wall, hide the HUD, pick Night sky, and check room health |
+| Room controls | The manager tablet and page choose the sky, calm the wall, hide its words, and check the room health |
+| Holidays | Twelve skies for special days, a calendar for each province, and **Today only** for a birthday |
 | AI-DLC | Short branch from `main`, pull request to `main`, merge after green CI and Léon's approval |
 
 See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the layering and testing strategy,
@@ -222,7 +229,7 @@ A Windows room PC can run Kids Galaxy Houston without Docker Desktop or WSL2. [D
 
 The installer places program files in `C:\Program Files\Kids Galaxy\Houston\`. Uploads, state, certificates, and logs stay in `%ProgramData%\KidsGalaxy\`. A Windows service starts Houston after reboot. FastAPI listens on `127.0.0.1:8000`. Tablets use the mTLS door on port 8443. The firewall rule opens that door, and discovery on port 5353, for the Private profile only. Uninstall stops the services and removes those rules. Room data stays.
 
-After setup, open `http://127.0.0.1:8000/setup` on that same computer. The bilingual wizard asks for the name, the time zone and the province of the room, checks the network, then helps join the manager tablet and the kid tablets. The page answers only on the computer itself. Start Menu shortcuts and the tray open the wizard, the projector wall, and the manager page. The same controls start and stop Houston, and the tray says when it is ready or stopped. The wall opens on the projector when Windows extends the desktop to it. A later install replaces every program file and keeps the room data and the mTLS cards in `%ProgramData%\KidsGalaxy\`. Houston 0.3.5 carries its own OpenSSL configuration, so a clean PC does not need Git or another OpenSSL install. Setup locks the room cards by SID, so French Windows does not need the English group names. If a previous setup left the certs folder locked, the next run opens it again. The tray starts with no console window, including on Windows 11 where Windows Terminal is the default host. If setup fails, it stops and says why, for example which program already uses port 8000. The details are in `%ProgramData%\KidsGalaxy\logs\install.log`. Run the same setup file again after a partial failure. The French shortcut text keeps its accents.
+After setup, open `http://127.0.0.1:8000/setup` on that same computer. The bilingual wizard asks for the name, the time zone and the province of the room, checks the network, then helps join the manager tablet and the kid tablets. The page answers only on the computer itself. Start Menu shortcuts and the tray open the wizard, the projector wall, and the manager page. The same controls start and stop Houston, and the tray says when it is ready or stopped. The wall opens on the projector when Windows extends the desktop to it. A later install replaces every program file and keeps the room data and the mTLS cards in `%ProgramData%\KidsGalaxy\`. Houston carries its own OpenSSL configuration, so a clean PC does not need Git or another OpenSSL install. Setup locks the room cards by SID, so French Windows does not need the English group names. If a previous setup left the certs folder locked, the next run opens it again. The tray starts with no console window, including on Windows 11 where Windows Terminal is the default host. If setup fails, it stops and says why, for example which program already uses port 8000. The details are in `%ProgramData%\KidsGalaxy\logs\install.log`. Run the same setup file again after a partial failure. The French shortcut text keeps its accents.
 
 To build the installer on Windows:
 
@@ -231,7 +238,7 @@ powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-pac
 powershell -ExecutionPolicy Bypass -File scripts/windows/kids-galaxy-houston-package.ps1
 ```
 
-The package script checks pinned SHA-256 hashes for embedded Python and WinSW, then compiles the Inno Setup file. It writes `KidsGalaxyServer-Setup.exe.sha256` beside the setup file. A tagged release attaches both files. The build is unsigned unless `KIDS_GALAXY_SIGN_PFX` points at a code-signing certificate. Windows SmartScreen may warn on an unsigned file. Choose More info, then Run anyway, only when the checksum matches. See [ADR 0008](docs/decisions/0008-windows-native-server.md).
+The package script checks pinned SHA-256 hashes for embedded Python and WinSW, then compiles the Inno Setup file. It writes `KidsGalaxyServer-Setup.exe.sha256` beside the setup file. A tagged version has both files on its page. The build is unsigned unless `KIDS_GALAXY_SIGN_PFX` points at a code-signing certificate. Windows SmartScreen may warn on an unsigned file. Choose More info, then Run anyway, only when the checksum matches. See [ADR 0008](docs/decisions/0008-windows-native-server.md).
 
 ### Native Windows bench
 
@@ -265,17 +272,21 @@ The existing `scripts/start_kiosk.sh` helper can still be used on compatible Lin
 
 ## 3. Certificate authentication (mTLS)
 
+Every tablet has an ID card of its own, a certificate that its room signed. The tablet and
+the room check each other. No password and no user name travels while children draw.
+
+- **By QR code.** The tablet makes its own key, and the room signs a card for it. The code
+  works once. One app fits every tablet, so a new tablet needs no new build. See
+  [ADR 0005](docs/decisions/0005-qr-tablet-enrollment.md).
+- **By cable**, for a kid tablet in lock mode. `scripts/production_certs.sh` makes a card for
+  that tablet, and `scripts/provision_kid_tablet.sh` builds it into the app.
+
+The lab and CI share one card for each role:
+
 ```bash
 # The server IP must be baked into the certificate: Android ignores the
 # Common Name and requires a subjectAltName.
-cd houston/certs && SERVER_IP=<SERVER_LAN_IP> ./generate_certs.sh
-```
-
-Production rooms issue a per-tablet card and rebuild that tablet's APK
-(`scripts/production_certs.sh`, then `scripts/provision_kid_tablet.sh`). Lab
-builds can still copy the shared role identity:
-
-```bash
+(cd houston/certs && SERVER_IP=<SERVER_LAN_IP> ./generate_certs.sh)
 cp houston/certs/client.p12 houston/certs/ca.crt \
    android/app/src/main/assets/
 cd android
@@ -283,10 +294,8 @@ export KIDS_GALAXY_CERT_PASSWORD=<install-time password>
 ./gradlew assembleRelease -PkidsGalaxyServerHost=<SERVER_LAN_IP>
 ```
 
-Release builds also need `android/keystore.properties`. They refuse the old
-silent host and password defaults.
-**No passwords or tokens are exchanged at runtime.** The PKCS#12 import password
-is used only during installation.
+Release builds also need `android/keystore.properties`. They stop when the address, the
+password or the signing key is missing.
 
 Full details in [DEVELOPMENT.md](DEVELOPMENT.md).
 
@@ -334,19 +343,17 @@ The app is designed to be the only foreground experience on the tablet (HOME cat
 
 ## 6. Projector visual profile
 
-The default projector profile is now **`laptop-high`**:
+The wall is drawn for the graphics card of a laptop or a desktop (`laptop-high`):
 
-- up to 3840×2160 internal rendering
-- device pixel ratio up to 2
-- high-density planet sphere geometry
-- soft real-time shadows from the galaxy sun
-- 2048×2048 sun shadow maps
-- denser star and seasonal particle fields
-- thicker high-segment sculpted planet rings
-- deeper, irregular, varied crater geometry
-- richer themed asteroid and planet-feature substitutions
+- up to 3840×2160 pixels inside, with a device pixel ratio up to 2
+- fewer pixels, step by step, on a computer that cannot keep up. The words stay sharp
+- a light body for every planet in the wide view, and the full one with raised paint when
+  the camera comes near
+- the sun lights every planet, with soft shadows in real time
+- a painted sky and a living sun, and for each holiday its own colours, weather and visitors
 
-The visual target is a polished sculpted toy/clay galaxy rather than an astronomically literal simulation.
+The drawing of the child always stays recognizable. The wall should look like a galaxy of
+carefully made toys in real light, rather than like an exact model of space.
 
 ---
 
@@ -359,8 +366,10 @@ Every push and pull request to `main` runs the applicable gates:
   point inwards, and `static/` must not reference the public internet
 - **Unit tests** – domain, application (with fakes), infrastructure
 - **Integration tests** – end-to-end through the HTTP API
-- **Projector WebGL** – real Chromium checks high-quality rendering, holiday substitutions,
-  crater/ring geometry, live behavior changes, SSE and browser-console health
+- **Projector WebGL** – a real Chromium takes a quick look: the wall starts, planets arrive
+  and leave, and the setup and manager pages work. The long checks of every shape, theme,
+  visit and picture play at night and before a version
+  ([ADR 0007](docs/decisions/0007-long-wall-checks-at-night.md))
 - **Certificates** – the generated chain must validate and carry an IP SAN
 - **Android** – the apps compile, their JVM unit tests run, Android lint runs,
   and release APKs assemble with R8 using ephemeral CI signing
@@ -368,7 +377,8 @@ Every push and pull request to `main` runs the applicable gates:
 - **Docker** – image builds, health check passes, vendored Three.js is served
 - **Windows installer** – `KidsGalaxyServer-Setup.exe` builds on `windows-latest`, answers `/health`, keeps `/setup` on loopback, survives an upgrade, and recovers the Houston service
 - **Published image**: pushes to `main` publish `ghcr.io/leon-barriault/kids-galaxy-projector`, including `latest`. Pull requests do not publish.
-- **Windows installer download**: a merge to `main` publishes the tested `KidsGalaxyServer-Setup.exe` and its SHA-256 checksum at the address of the [download](#download). A `vX.Y.Z` tag keeps its own copy on the release page. Pull requests do not publish.
+- **Version numbers** – the apps, the server and the Windows setup carry the number of the newest version
+- **Windows installer download**: a `vX.Y.Z` tag publishes `KidsGalaxyServer-Setup.exe` and its SHA-256 checksum on the page of the version, where the [download](#download) points. A merge to `main` publishes its tested installer in the pre-release `windows-installer`. Pull requests do not publish.
 
 A red pipeline blocks the merge.
 
@@ -397,7 +407,7 @@ pull request to main
 - An urgent fix uses the same short-branch path to `main`.
 - Short-lived branches are deleted after merge.
 
-See [AI-DLC.md](AI-DLC.md) for the lifecycle and [BRANCHING.md](BRANCHING.md) for the complete workflow.
+See [AI-DLC.md](AI-DLC.md) for the lifecycle. [BRANCHING.md](BRANCHING.md) has the complete workflow, and the steps of a new version.
 
 ---
 
