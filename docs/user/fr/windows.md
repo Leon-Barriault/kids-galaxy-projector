@@ -83,6 +83,7 @@ Get-FileHash .\KidsGalaxyServer-Setup.exe
 <!-- step: win-page -->
 
 4. La page de préparation s’ouvre. Choisissez la langue, un nom pour la salle et le fuseau horaire.
+   Choisissez aussi la province. Le mur montre ses fêtes.
    Choisissez Continuer.
 
    **Ce que vous devez voir.** L’étape Réseau et sécurité.

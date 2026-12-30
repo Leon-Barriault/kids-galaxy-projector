@@ -259,9 +259,22 @@ bash scripts/open_manager.sh
 
    **Sinon.** Regardez en haut de la page. Elle dit si le mur est connecté.
 
+<!-- step: page-sky -->
+
+5. Ouvrez Ciel pour voir quelle fête est sur le mur, et laquelle vient ensuite.
+   Chaque fête montre ses dates. Cliquez sur une fête pour la désactiver.
+   Pour un anniversaire, cliquez sur Aujourd’hui seulement.
+   Tapez quelques mots pour le mur.
+   Puis cliquez sur Anniversaire.
+
+   **Ce que vous devez voir.** Le gâteau et vos mots sur le mur.
+   À minuit, le mur reprend comme avant, et les mots ont disparu.
+
+   **Sinon.** Désactivez Mur dégagé. Il cache les mots.
+
 <!-- step: page-lock -->
 
-5. Cliquez sur Verrouiller avant de vous éloigner.
+6. Cliquez sur Verrouiller avant de vous éloigner.
    La page se verrouille aussi après 10 minutes sans utilisation.
 
    **Ce que vous devez voir.** La page demande de nouveau le NIP.

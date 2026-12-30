@@ -84,7 +84,7 @@ give one child the sky for one day.
 ### Security
 
 - No new route. The words are plain text, 40 characters at most, and never logged.
-- "Remove the names" removes the words too.
+- "Erase the names" removes the words too.
 
 ### Architecture and code quality
 
@@ -102,6 +102,14 @@ give one child the sky for one day.
 | All twelve little moons |
 |---|
 | ![Twelve pictures of the wall, one for each holiday](screens/twelve-holidays.jpg) |
+
+| The manager page shows when each holiday comes | "Today only" for a birthday |
+|---|---|
+| ![The Sky tab of the manager page: a picture and the dates of every holiday, and a sentence that says what is on the wall now and what comes next](screens/calendar.jpg) | ![The same tab with Today only: a field with the words Happy birthday, Léa! and the card Birthday in a golden frame](screens/today-only.jpg) |
+
+| The wall on that day |
+|---|
+| ![The wall with the words Happy birthday, Léa! in large letters, a cake, balloons and presents on the little moon](screens/birthday.jpg) |
 
 | On St. Patrick's Day a leprechaun flies in the place of the astronaut |
 |---|

@@ -259,9 +259,22 @@ bash scripts/open_manager.sh
 
    **If not.** Look at the top of the page. It says if the wall is connected.
 
+<!-- step: page-sky -->
+
+5. Open Sky to see which holiday is on the wall, and which one comes next.
+   Every holiday shows its dates. Click one to turn it off.
+   For a birthday, click Today only.
+   Type a few words for the wall.
+   Then click Birthday.
+
+   **What you should see.** The cake and your words on the wall.
+   At midnight the wall goes on as before, and the words are gone.
+
+   **If not.** Turn off Clean wall. It hides the words.
+
 <!-- step: page-lock -->
 
-5. Click Lock before you walk away.
+6. Click Lock before you walk away.
    The page also locks after 10 minutes without use.
 
    **What you should see.** The page asks for the PIN again.

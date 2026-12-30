@@ -26,6 +26,6 @@ Artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | `feat/holiday-moons` | | | | The wall was built as a trial before Gate 1, to have something to show |
+| B1 | #128, `feat/holiday-moons` | 2026-12-29 | Approved: "you may", to "Once you have seen it on your laptop: shall I merge #128, the twelve holidays on the wall?" | 2026-12-29 19:46 | The wall was built as a trial before Gate 1, to have something to show. How smooth it is on a computer with Intel Iris Xe graphics has not been measured |
 | B2 | `feat/holiday-calendar` | | | | |
 | B3 | `feat/manager-tablet-holidays` | | | | |

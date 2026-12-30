@@ -83,6 +83,7 @@ Get-FileHash .\KidsGalaxyServer-Setup.exe
 <!-- step: win-page -->
 
 4. The setup page opens. Choose the language, a name for the room, and the time zone.
+   Choose the province too. The wall shows its holidays.
    Choose Continue.
 
    **What you should see.** The step Network and safety.
