@@ -1,0 +1,64 @@
+# Build the two tablet apps and sign them with the key of the project.
+# Only main and version tags call this. A pull request uses stand-ins, and its Android job
+# builds the same apps with a key that lives for two days.
+
+name: App files
+
+on:
+  workflow_call:
+    secrets:
+      APP_SIGNING_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    name: Build and sign both tablet apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Before the long build: a missing or wrong key is said at once.
+      - name: Put the key of the project in place
+        env:
+          APP_SIGNING_KEY: ${{ secrets.APP_SIGNING_KEY }}
+        run: bash scripts/use_app_key.sh
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Build both apps without an ID card
+        working-directory: android
+        run: ./gradlew :app:assembleRelease :manager:assembleRelease -PkidsGalaxyWithoutCard=true --parallel --no-daemon --stacktrace
+
+      - name: Check and name the files
+        run: |
+          mkdir apps
+          cp android/app/build/outputs/apk/release/app-release.apk apps/kids-galaxy.apk
+          cp android/manager/build/outputs/apk/release/manager-release.apk apps/kids-galaxy-manager.apk
+          python3 scripts/check_app_files.py apps/kids-galaxy.apk apps/kids-galaxy-manager.apk
+          apksigner="$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n1)"
+          bash scripts/use_app_key.sh --check "$apksigner" apps/*.apk
+          cd apps
+          sha256sum -- *.apk > app-files.sha256
+
+      - name: Remove the key
+        if: always()
+        run: rm -f android/release.keystore android/keystore.properties
+
+      - name: Keep the files for the next job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-files
+          path: apps/
+          if-no-files-found: error
+          retention-days: 7

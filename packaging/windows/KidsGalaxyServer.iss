@@ -3,7 +3,7 @@
 ; Room data: %ProgramData%\KidsGalaxy\
 
 #define MyAppName "Kids Galaxy Houston"
-#define MyAppVersion "1.4.0"
+#define MyAppVersion "1.4.1"
 #define MyAppPublisher "Kids Galaxy"
 #define MyAppExeName "KidsGalaxyServer-Setup.exe"
 
@@ -83,6 +83,7 @@ Type: filesandordirs; Name: "{app}\nginx"
 Type: filesandordirs; Name: "{app}\openssl"
 Type: filesandordirs; Name: "{app}\scripts"
 Type: filesandordirs; Name: "{app}\host"
+Type: filesandordirs; Name: "{app}\apps"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\python"
@@ -92,6 +93,7 @@ Type: filesandordirs; Name: "{app}\openssl"
 Type: filesandordirs; Name: "{app}\service"
 Type: filesandordirs; Name: "{app}\scripts"
 Type: filesandordirs; Name: "{app}\host"
+Type: filesandordirs; Name: "{app}\apps"
 Type: dirifempty; Name: "{app}"
 Type: dirifempty; Name: "{autopf}\Kids Galaxy"
 

@@ -208,7 +208,7 @@ def check_download_link(workflow: str) -> None:
     _, _, publish = workflow.partition("\n  publish:\n")
     if f"ADDRESS: {ADDRESS}\n" not in publish:
         fail("the installer of main must be published at the address in the README")
-    if "needs: installer\n" not in publish:
+    if "needs: installer\n" not in publish or "needs.installer.result == 'success'" not in publish:
         fail("only an installer that passed its test may be published")
     if "github.event_name == 'push' && github.ref == 'refs/heads/main'" not in publish:
         fail("only main may publish the installer")
@@ -597,6 +597,14 @@ def main() -> None:
         fail("the release workflow must publish the checksum")
     if "contents: write" not in release:
         fail("the release workflow needs contents: write to attach assets")
+
+    for name, text in (("CI", workflow), ("the release workflow", release)):
+        if "./.github/workflows/app-files.yml" not in text or "path: packaging/windows/apps" not in text:
+            fail(f"{name} must put the signed tablet apps in the installer")
+    if "kids-galaxy-manager.apk" not in release:
+        fail("the release workflow must publish the tablet apps for Ubuntu rooms")
+    if "The $($app[0]) app that a phone gets is not the one in the installer" not in workflow:
+        fail("Windows installer CI must download both apps as a phone does")
 
     check_download_link(workflow)
 

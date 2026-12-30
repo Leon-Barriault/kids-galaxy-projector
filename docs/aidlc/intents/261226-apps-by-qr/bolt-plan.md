@@ -18,6 +18,12 @@ not depend on it: any Android phone that is already in use can try the real thin
 So B2 is built first, in two pull requests: the room computer, then the manager
 tablet. B1 now tries the welcome-screen code only, and B3 still waits for its result.
 
+### Change on 2026-12-30: B4, the apps come with the room
+
+A new room had nothing behind the second code. GitHub now signs both apps, and the installer
+brings them. Verification: the Windows test installs a room and downloads both apps through
+the tablet door.
+
 ## Bolt B1
 
 ### Goal

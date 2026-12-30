@@ -63,7 +63,7 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 
 - [ ] Une tablette enfant se joint par la porte mTLS au port 8443.
 - [ ] Une tablette de gestion peut ouvrir les outils de gestion.
-- [ ] Avec les deux fichiers d’application dans `%ProgramData%\KidsGalaxy\apps`, Ajouter une tablette sur la page de gestion affiche trois codes. Un téléphone Android se connecte au Wi-Fi, reçoit l’application enfant et est associé, sans câble.
+- [ ] Juste après l’installation, sans rien copier à la main, Ajouter une tablette sur la page de gestion affiche trois codes. Un téléphone Android se connecte au Wi-Fi, reçoit l’application enfant et est associé, sans câble.
 - [ ] Après Arrêter le partage, le même lien sur le téléphone montre qu’il est fermé.
 - [ ] Après Retirer dans les outils de gestion, le prochain lancement sur cette tablette enfant affiche Cette tablette n’est plus associée. Un code de Réassocier la ramène, aussi sur une tablette verrouillée.
 - [ ] Une deuxième installation garde les planètes et les cartes de la salle. Une seule planète est à côté de l’horloge ensuite.
