@@ -5,6 +5,8 @@ services:
       context: ./houston
       args:
         ROOM_VERSION: ${ROOM_VERSION:-dev}
+        # Tells which room scripts ask for the program. See the Dockerfile.
+        ROOM_SCRIPTS: ${IMAGE_NAME:-}
     network_mode: host
     # The owner of state/ and uploads/. The room scripts fill this in.
     user: "${ROOM_UID:-1000}:${ROOM_GID:-1000}"

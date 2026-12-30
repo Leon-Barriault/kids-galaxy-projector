@@ -56,6 +56,9 @@ build/
 # Runtime data
 houston/uploads/*
 !houston/uploads/.gitkeep
+# Until version 1.3.0 the planets and the ID cards of a room were in this folder. They stay
+# there after an update, and nobody may commit them.
+/pi-server/
 houston/state/*
 !houston/state/.gitkeep
 # The two app files that a tablet gets by QR code. See scripts/build_tablets.sh.
