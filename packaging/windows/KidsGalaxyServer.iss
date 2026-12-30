@@ -3,7 +3,7 @@
 ; Room data: %ProgramData%\KidsGalaxy\
 
 #define MyAppName "Kids Galaxy Houston"
-#define MyAppVersion "0.3.5"
+#define MyAppVersion "1.4.0"
 #define MyAppPublisher "Kids Galaxy"
 #define MyAppExeName "KidsGalaxyServer-Setup.exe"
 

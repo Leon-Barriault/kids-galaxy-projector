@@ -139,8 +139,8 @@ android {
         applicationId = "com.kidsgalaxy.manager"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.2.0"
+        versionCode = 10400
+        versionName = "1.4.0"
 
         buildConfigField("String", "CLIENT_CERT_PASSWORD", quoteBuildConfig(debugCertPassword))
     }

@@ -1,5 +1,5 @@
 .PHONY: help install-dev lint lint-python lint-docker lint-shell lint-kotlin \
-        arch i18n test test-unit test-integration test-android build-android \
+        arch i18n version test test-unit test-integration test-android build-android \
         docker-up docker-down pi-up dev-up certs setup-room install-room stop-room \
         open-projector vendor-three verify check-projector
 
@@ -10,6 +10,7 @@ help:
 	@echo "  make lint             - lint all layers (Python, Docker, shell, Kotlin)"
 	@echo "  make arch             - enforce clean-architecture boundaries"
 	@echo "  make i18n             - English/French catalog key parity"
+	@echo "  make version          - every part has the number of the newest version"
 	@echo "  make test-unit        - fast unit tests (domain/application/infrastructure)"
 	@echo "  make test-integration - end-to-end API tests"
 	@echo "  make test             - both Python suites"
@@ -104,6 +105,11 @@ arch:
 i18n:
 	python3 scripts/check_i18n_parity.py
 
+# The apps, the server and the Windows setup carry the number of the newest version in
+# CHANGELOG.md. BRANCHING.md tells how a version is made.
+version:
+	python3 scripts/check_version_numbers.py
+
 # -------------------- tests --------------------
 
 test-unit:
@@ -120,7 +126,7 @@ test-android:
 build-android:
 	cd android && ./gradlew assembleDebug
 
-verify: lint arch i18n test test-android
+verify: lint arch i18n version test test-android
 
 # The projector needs WebGL, a live server and a real EventSource. This target
 # plays every browser check, about ten minutes. Run it before a pull request that

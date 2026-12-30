@@ -27,9 +27,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Check the installer contract
+      - name: Check the installer contract, and that the tag has the number of the version
         shell: pwsh
-        run: python scripts/check_windows_installer.py
+        run: |
+          python scripts/check_windows_installer.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python scripts/check_version_numbers.py $env:GITHUB_REF_NAME
 
       - name: Build the installer
         shell: pwsh

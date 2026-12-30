@@ -257,8 +257,6 @@ def main() -> None:
             fail(f"KidsGalaxyServer.iss is missing {needle}")
     if "INSECURE_DEV" in iss:
         fail("the installer must not turn on INSECURE_DEV")
-    if '#define MyAppVersion "0.3.5"' not in iss:
-        fail("the installer patch version must be 0.3.5")
     program_folders = ("python", "houston", "nginx", "openssl", "scripts", "host")
     for section, wanted in (
         ("[InstallDelete]", program_folders),
