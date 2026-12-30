@@ -101,6 +101,7 @@ def test_behavior_changed_has_its_own_typed_sse_channel():
         flyby_asteroids_enabled=True,
         flyby_frequency=EventFrequency.RARE,
         planet_rendering=PlanetRendering.FRONT_VIEW,
+        wall_words="Bonne fête, Léa !",
     )
 
     assert serialize_event(GalaxyBehaviorChanged(behavior)) == (
@@ -121,6 +122,7 @@ def test_behavior_changed_has_its_own_typed_sse_channel():
             "clean_wall": False,
             "planet_visits": True,
             "newest_name_seconds": 30,
+            "wall_words": "Bonne fête, Léa !",
         },
     )
 

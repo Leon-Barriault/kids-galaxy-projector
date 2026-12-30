@@ -206,6 +206,30 @@
       text-shadow: 0 2px 28px rgba(2, 4, 16, 0.75);
     }
 
+    /* What the manager wrote for today. It comes and goes with the little moon. */
+    #wall-words {
+      position: absolute;
+      left: 50%;
+      top: 9%;
+      z-index: 19;
+      width: 80vw;
+      font: 700 clamp(34px, 4.6vw, 110px)/1.08 'Baloo 2', 'Nunito', sans-serif;
+      letter-spacing: -0.012em;
+      text-align: center;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+      color: #fff;
+      text-shadow: 0 0 4px rgba(2, 4, 16, 0.6), 0 2px 28px rgba(2, 4, 16, 0.85);
+      pointer-events: none;
+      opacity: var(--lift, 0);
+      transform: translate(-50%, calc((1 - var(--lift, 0)) * -3vh));
+    }
+
+    #wall-words[hidden] { display: none; }
+
+    /* A new planet has the first word. */
+    #celebration.show ~ #wall-words { opacity: 0; }
+
     #sparkles {
       position: absolute;
       inset: 0;
@@ -273,6 +297,7 @@
 
     body.clean-wall #ui,
     body.clean-wall #celebration,
+    body.clean-wall #wall-words,
     body.clean-wall #sparkles {
       display: none !important;
     }
@@ -314,6 +339,7 @@
   <div id="celebration" aria-hidden="true">
     <div class="msg"></div>
   </div>
+  <div id="wall-words" hidden></div>
 
   <div id="sparkles"></div>
   <div id="canvas-container"></div>

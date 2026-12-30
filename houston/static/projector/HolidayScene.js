@@ -49,6 +49,8 @@ export class HolidayScene {
     /** Half the width and height of the view, one unit away. */
     this.edge = [0.5435, 0.3057];
     this.shown = '';
+    /** What the manager wrote for today. It greets together with the little moon. */
+    this.words = '';
     this.calm = true;
     /** How far the camera is on its way to a planet. 0 is the wide view. */
     this.away = 0;
@@ -69,24 +71,33 @@ export class HolidayScene {
     const theme = normalizeTheme(behavior?.theme);
     this.calm = wallPrefersCalmMotion(behavior);
     const wanted = behavior?.ambient_effects === false || !HOLIDAY_SCENERY[theme] ? '' : theme;
-    if (wanted === this.shown) return;
-    this.clear();
-    this.shown = wanted;
-    if (!wanted) return;
-    try {
-      this.build(wanted);
+    const words = behavior?.wall_words || '';
+    const hasNewWords = words !== '' && words !== this.words;
+    const hasNewSky = wanted !== this.shown;
+    this.words = words;
+    if (hasNewSky) this.dress(wanted);
+    if (hasNewWords || (hasNewSky && this.shown)) {
       this.greeting.begin({ atOnce: this.awake < OPENING_SECONDS });
+    }
+  }
+
+  /** The greeting comes back, because somebody asked for it. */
+  greet() {
+    if (this.shown || this.words) this.greeting.begin();
+  }
+
+  dress(theme) {
+    this.clear();
+    this.shown = theme;
+    if (!theme) return;
+    try {
+      this.build(theme);
     } catch (error) {
       // The planets are worth more than a decoration.
       console.error('The holiday scene could not be built', error);
       this.clear();
       this.shown = '';
     }
-  }
-
-  /** The little moon comes back, because somebody asked for it. */
-  greet() {
-    if (this.shown) this.greeting.begin();
   }
 
   build(theme) {
@@ -137,16 +148,16 @@ export class HolidayScene {
     this.awake += seconds;
     this.time += seconds * (this.calm ? CALM_PACE : 1);
     this.clock.uTime.value = this.time;
-    if (!this.shown) return;
     // Nobody misses the greeting because the camera visits a planet.
     if (this.away === 0) this.greeting.advance(seconds);
+    if (!this.shown) return;
     const here = this.time - this.since;
     this.moon.visible = this.lift > 0;
     if (this.moon.visible) this.living.forEach(({ mesh, home, move }) => move(mesh, here, home));
     this.passages.forEach((passage) => passage.update(here, this.edge, this.lift));
   }
 
-  /** How high the little moon stands: it sinks while the camera leaves, and rises when it returns. */
+  /** How far the greeting is there: it sinks while the camera leaves, and rises when it returns. */
   get lift() {
     return this.greeting.lift * (1 - this.away);
   }

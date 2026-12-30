@@ -1,29 +1,6 @@
 import { h } from './dom.js';
+import { SkyChooser } from './SkyChooser.js';
 
-/** In the order of the year. The last two are not tied to a day. */
-const THEMES = [
-  ['new-year', 'themeNewYear'],
-  ['family-day', 'themeFamilyDay'],
-  ['easter', 'themeEaster'],
-  ['fete-nationale', 'themeFeteNationale'],
-  ['canada-day', 'themeCanadaDay'],
-  ['thanksgiving', 'themeThanksgiving'],
-  ['halloween', 'themeHalloween'],
-  ['remembrance-day', 'themeRemembrance'],
-  ['christmas', 'themeChristmas'],
-  ['default', 'themeDefault'],
-  ['night-sky', 'themeNightSky'],
-];
-const ANY_DAY = new Set(['default', 'night-sky']);
-const REGIONS = [
-  ['ca-qc', 'regionQuebec'],
-  ['ca-on', 'regionOntario'],
-  ['ca-ab', 'regionAlberta'],
-  ['ca-bc', 'regionBritishColumbia'],
-  ['ca-sk', 'regionSaskatchewan'],
-  ['ca-nb', 'regionNewBrunswick'],
-  ['ca-other', 'regionOther'],
-];
 const LOOKS = [
   ['front-view', 'lookDrawing'],
   ['classic', 'lookClassic'],
@@ -60,6 +37,8 @@ export class SkyTab {
     this.settings = null;
     /** @type {any} What was just pressed and is still on its way. */
     this.wanted = null;
+    /** @type {any} What the calendar shows today, and what comes. */
+    this.calendar = null;
     this.themeNow = 'default';
     this.saving = false;
     this.element = /** @type {HTMLElement} */ (h('div', { class: 'planets sky', hidden: true }));
@@ -80,23 +59,9 @@ export class SkyTab {
     const { words } = this;
     /** Each control repeats itself from the settings after every change. */
     this.controls = [];
+    this.sky = new SkyChooser({ words, change: (patch) => void this.#change(patch) });
     this.element.replaceChildren(
-      h(
-        'section',
-        { class: 'gallery', 'aria-labelledby': 'theme-title' },
-        h(
-          'div',
-          { class: 'headline' },
-          h('h1', { id: 'theme-title' }, words.say('theme')),
-          this.#choice('theme', 'mode', [
-            ['auto', 'themeAuto'],
-            ['manual', 'themeManual'],
-          ]),
-        ),
-        this.#sentence(),
-        this.#themes(),
-        this.#regions(),
-      ),
+      this.sky.element,
       h(
         'aside',
         { class: 'side' },
@@ -135,12 +100,14 @@ export class SkyTab {
 
   #take(state) {
     this.settings = state.settings;
+    this.calendar = state.calendar;
     this.themeNow = state.effective.theme;
   }
 
   #draw() {
     this.element.hidden = this.settings === null;
     if (this.settings === null) return;
+    this.sky.draw(this.#shown, this.calendar);
     for (const control of this.controls) control(this.#shown);
   }
 
@@ -165,79 +132,6 @@ export class SkyTab {
       this.saving = false;
       this.#draw();
     }
-  }
-
-  #sentence() {
-    const line = h('p', { class: 'hint' });
-    const about = h('p', { class: 'hint' });
-    this.controls.push((settings) => {
-      const manual = settings.mode === 'manual';
-      const name = THEMES.find(([theme]) => theme === this.themeNow)?.[1] ?? 'themeDefault';
-      line.textContent = manual
-        ? this.words.say('themeManualWhy')
-        : this.words.say('themeAutoWhy', { theme: this.words.say(name) });
-      const special = { easter: 'themeEasterWhy', 'remembrance-day': 'themeRemembranceWhy' }[
-        settings.manual_theme
-      ];
-      about.textContent = manual && special ? this.words.say(special) : '';
-    });
-    return h('div', {}, line, about);
-  }
-
-  /** Automatic: press a day to skip it. Manual: press the sky you want. */
-  #themes() {
-    const grid = h('div', { class: 'themes' });
-    for (const [theme, name] of THEMES) {
-      const badge = h('span', { class: 'badge' });
-      const card = h(
-        'button',
-        { type: 'button', class: 'theme', onclick: () => this.#pressTheme(theme) },
-        h('img', { src: new URL(`themes/${theme}.webp`, import.meta.url).href, alt: '' }),
-        badge,
-        h('span', { class: 'name' }, this.words.say(name)),
-      );
-      this.controls.push((settings) => {
-        const manual = settings.mode === 'manual';
-        const on = manual
-          ? settings.manual_theme === theme
-          : settings.enabled_themes.includes(theme);
-        const now = !manual && this.themeNow === theme;
-        card.hidden = !manual && ANY_DAY.has(theme);
-        card.setAttribute('aria-pressed', String(on));
-        card.className = `theme ${manual ? (on ? 'picked' : '') : now ? 'picked' : on ? '' : 'skipped'}`;
-        badge.textContent = manual ? '' : now ? this.words.say('themeNow') : on ? '' : this.words.say('themeSkipped');
-      });
-      grid.append(card);
-    }
-    return grid;
-  }
-
-  #pressTheme(theme) {
-    const settings = this.#shown;
-    if (settings.mode === 'manual') {
-      void this.#change({ manual_theme: theme });
-      return;
-    }
-    const enabled = settings.enabled_themes.includes(theme)
-      ? settings.enabled_themes.filter((one) => one !== theme)
-      : [...settings.enabled_themes, theme];
-    void this.#change({ enabled_themes: enabled });
-  }
-
-  #regions() {
-    const select = /** @type {HTMLSelectElement} */ (
-      h(
-        'select',
-        { id: 'region', onchange: () => this.#change({ region: select.value }) },
-        ...REGIONS.map(([value, name]) => h('option', { value }, this.words.say(name))),
-      )
-    );
-    const row = h('p', { class: 'region' }, h('label', { for: 'region' }, this.words.say('region')), select);
-    this.controls.push((settings) => {
-      row.hidden = settings.mode === 'manual';
-      select.value = settings.region;
-    });
-    return row;
   }
 
   #looks() {
@@ -318,8 +212,7 @@ export class SkyTab {
     const frequency =
       often && this.#choice('howOften', often, HOW_OFTEN, { what: this.words.say(wording(false)[0]) });
     this.controls.push((settings) => {
-      const easter = settings.mode === 'manual' && settings.manual_theme === 'easter';
-      const [title, hint] = wording(easter);
+      const [title, hint] = wording(this.themeNow === 'easter');
       name.textContent = this.words.say(title);
       why.textContent = this.words.say(hint);
       button.setAttribute('aria-checked', String(settings[setting]));

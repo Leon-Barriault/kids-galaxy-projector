@@ -1,7 +1,7 @@
 """Rules for the loopback first-run wizard.
 
-The wizard records the language, the room name, the time zone, Calm sky, and which
-Wi-Fi the room uses. Every tablet has its own card on either Wi-Fi: nothing here
+The wizard records the language, the room name, the time zone, the province, Calm sky,
+and which Wi-Fi the room uses. Every tablet has its own card on either Wi-Fi: nothing here
 turns certificate checks off.
 """
 
@@ -12,6 +12,7 @@ from enum import StrEnum
 
 from app.domain.errors import ValidationError
 from app.domain.galaxy import DEFAULT_NAME, MAX_NAME_LENGTH
+from app.domain.holidays import CanadianRegion
 
 DEFAULT_TIMEZONE = "America/Toronto"
 ALLOWED_TIMEZONES = (
@@ -25,6 +26,18 @@ ALLOWED_TIMEZONES = (
     "America/Whitehorse",
     "UTC",
 )
+#: A first answer to "Which province?". The person can choose another one.
+REGION_OF_TIMEZONE = {
+    "America/St_Johns": CanadianRegion.OTHER_CANADA,
+    "America/Halifax": CanadianRegion.NEW_BRUNSWICK,
+    "America/Toronto": CanadianRegion.QUEBEC,
+    "America/Winnipeg": CanadianRegion.OTHER_CANADA,
+    "America/Regina": CanadianRegion.SASKATCHEWAN,
+    "America/Edmonton": CanadianRegion.ALBERTA,
+    "America/Vancouver": CanadianRegion.BRITISH_COLUMBIA,
+    "America/Whitehorse": CanadianRegion.OTHER_CANADA,
+    "UTC": CanadianRegion.OTHER_CANADA,
+}
 
 
 class WizardLanguage(StrEnum):
@@ -85,6 +98,7 @@ class SetupChoices:
     language: WizardLanguage = WizardLanguage.ENGLISH
     system_name: str = DEFAULT_NAME
     timezone: str = DEFAULT_TIMEZONE
+    region: CanadianRegion = REGION_OF_TIMEZONE[DEFAULT_TIMEZONE]
     calm_sky: bool = True
     network_mode: NetworkMode = NetworkMode.ROOM_MTLS
     step: WizardStep = WizardStep.LANGUAGE
@@ -94,6 +108,7 @@ class SetupChoices:
         object.__setattr__(self, "language", parse_language(self.language))
         object.__setattr__(self, "system_name", clean_system_name(self.system_name))
         object.__setattr__(self, "timezone", parse_timezone(self.timezone))
+        object.__setattr__(self, "region", parse_region(self.region))
         object.__setattr__(self, "calm_sky", bool(self.calm_sky))
         object.__setattr__(self, "network_mode", parse_network_mode(self.network_mode))
         object.__setattr__(self, "step", parse_step(self.step))
@@ -159,6 +174,13 @@ def parse_timezone(value: object) -> str:
     if zone in ALLOWED_TIMEZONES:
         return zone
     raise ValidationError(message_key="setup_wizard_timezone")
+
+
+def parse_region(value: object) -> CanadianRegion:
+    try:
+        return CanadianRegion(str(value).strip().lower())
+    except ValueError as error:
+        raise ValidationError(message_key="setup_wizard_region") from error
 
 
 def clean_system_name(value: object) -> str:

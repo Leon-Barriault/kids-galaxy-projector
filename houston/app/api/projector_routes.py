@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 
 from app.api.auth import ClientRole
-from app.api.behavior_mapper import behavior_settings_to_payload, behavior_to_payload
+from app.api.behavior_mapper import behavior_state_to_payload
 from app.api.blocking import run_blocking
 from app.api.container import ApiContainer
 from app.api.export_access import export_target
@@ -17,13 +17,6 @@ from app.api.projector_assets import (
     render_projector_page,
 )
 from app.api.sse import build_planet_event_response
-
-
-def _behavior_state_payload(state) -> dict:
-    return {
-        "effective": behavior_to_payload(state.effective),
-        "settings": behavior_settings_to_payload(state.settings),
-    }
 
 
 def build_projector_router(container: ApiContainer) -> APIRouter:
@@ -59,7 +52,7 @@ def build_projector_router(container: ApiContainer) -> APIRouter:
 
     @router.get("/api/behavior", dependencies=[Depends(projector_or_manager)])
     async def galaxy_behavior():
-        return _behavior_state_payload(container.get_behavior.execute())
+        return behavior_state_to_payload(container.get_behavior.execute())
 
     @router.get("/api/planets", dependencies=[Depends(projector_or_manager)])
     async def planet_gallery(response: Response, limit: int | None = Query(default=None, ge=1)):

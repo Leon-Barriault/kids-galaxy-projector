@@ -35,6 +35,31 @@ python scripts/check_planet_visits.py
 
 Open the wall in a theme, wait for half a minute, click on the name of the holiday.
 
+## Bolt B2
+
+### Goal
+
+The room knows its holidays, says what comes next, and gives one child the sky for a day.
+
+### Acceptance criteria covered
+
+1. Story 2 and story 5, all criteria
+2. Story 3 and story 4, on the manager page. The tablet follows in B3.
+
+### Verification commands
+
+```bash
+make test
+bash scripts/js/run-checks.sh
+python scripts/check_seasonal_themes.py
+python scripts/check_manager_page.py
+python scripts/check_setup_page.py
+```
+
+### Demo for Léon
+
+On the manager page open Sky, press "Today only", type a few words, press Birthday.
+
 ## Mapping check
 
 - Every unit is assigned to a Bolt.

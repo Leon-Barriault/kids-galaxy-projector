@@ -348,7 +348,7 @@ jobs:
 
           # A name with an accent, saved as the setup page does it, comes back whole.
           $room = 'Salle des ' + [char]0x00C9 + 'toiles'
-          $answers = @{ language = 'en'; system_name = $room; timezone = 'America/Halifax'; calm_sky = $true; network_mode = 'room_mtls'; step = 'network'; finished = $false }
+          $answers = @{ language = 'en'; system_name = $room; timezone = 'America/Halifax'; region = 'ca-nb'; calm_sky = $true; network_mode = 'room_mtls'; step = 'network'; finished = $false }
           Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/setup/wizard' -ContentType 'application/json; charset=utf-8' `
             -Headers @{ 'Sec-Fetch-Site' = 'same-origin' } -Body ($answers | ConvertTo-Json) | Out-Null
           $status = Join-Path $program 'scripts\kids-galaxy-houston-status.ps1'

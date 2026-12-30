@@ -4,12 +4,20 @@ import { applyCleanWall } from './WallPresentation.js';
 
 /** Coordinates persisted galaxy behavior with the live projector scene. */
 export class ProjectorBehaviorController {
-  constructor({ scene, celebration, environment = null, cameraController = null, holidayName = null }) {
+  constructor({
+    scene,
+    celebration,
+    environment = null,
+    cameraController = null,
+    holidayName = null,
+    wallWords = null,
+  }) {
     this.scene = scene;
     this.celebration = celebration;
     this.environment = environment;
     this.cameraController = cameraController;
     this.holidayName = holidayName;
+    this.wallWords = wallWords;
     this.current = null;
     this.planetRendering = null;
     this.planetRenderingListener = null;
@@ -48,6 +56,7 @@ export class ProjectorBehaviorController {
     this.celebration.setLanguage(presented.projector_language);
     this.celebration.setNameSeconds(presented.newest_name_seconds);
     this.holidayName?.applyBehavior(presented);
+    this.wallWords?.applyBehavior(presented);
     applyCleanWall(presented.clean_wall === true);
     this.cameraController?.applyMotion(presented, reducedMotion);
     // Behavior arrives on every poll and SSE frame; only an actual change of

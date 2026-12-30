@@ -3,19 +3,12 @@
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.api.auth import ClientRole
-from app.api.behavior_mapper import behavior_settings_to_payload, behavior_to_payload
+from app.api.behavior_mapper import behavior_state_to_payload
 from app.api.behavior_models import BehaviorUpdateRequest
 from app.api.blocking import run_blocking
 from app.api.container import ApiContainer
 from app.api.export_access import export_target
 from app.i18n.catalog import negotiate
-
-
-def _behavior_state_payload(state) -> dict:
-    return {
-        "effective": behavior_to_payload(state.effective),
-        "settings": behavior_settings_to_payload(state.settings),
-    }
 
 
 def build_manager_router(container: ApiContainer) -> APIRouter:
@@ -24,10 +17,8 @@ def build_manager_router(container: ApiContainer) -> APIRouter:
 
     @router.put("/api/behavior", dependencies=[Depends(manager_only)])
     async def update_galaxy_behavior(request: BehaviorUpdateRequest):
-        current = container.get_behavior.execute().settings
-        return _behavior_state_payload(
-            container.update_behavior.execute(request.to_domain(current))
-        )
+        wanted = request.to_domain(container.get_behavior.execute())
+        return behavior_state_to_payload(container.update_behavior.execute(wanted))
 
     @router.get("/api/admin/room-health", dependencies=[Depends(manager_only)])
     async def room_health():
@@ -127,8 +118,12 @@ def build_manager_router(container: ApiContainer) -> APIRouter:
 
     @router.post("/api/planets/clear-names", dependencies=[Depends(manager_only)])
     async def clear_planet_names_route():
-        """Blank planet names. Drawings stay. A second tap is the same result."""
+        """Blank planet names. Drawings stay. A second tap is the same result.
+
+        The words for today can hold a first name too, so they leave the wall as well.
+        """
         planets = container.clear_planet_names.execute()
+        container.forget_wall_words.execute()
         return {"status": "cleared", "planets": planets}
 
     @router.delete("/api/planets/{planet_id}", dependencies=[Depends(manager_only)])

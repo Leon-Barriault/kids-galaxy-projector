@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -72,6 +74,7 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
             "birthday",
             "night-sky",
         ],
+        "today_only": None,
     }
     assert body["effective"]["mode"] == "auto"
     assert body["effective"]["planet_speed"] == 0.25
@@ -84,6 +87,7 @@ def test_default_behavior_is_auto_and_safe(tmp_path):
     assert body["effective"]["planet_rendering"] == "front-view"
     assert body["effective"]["planet_visits"] is True
     assert body["effective"]["newest_name_seconds"] == 30
+    assert body["effective"]["wall_words"] == ""
 
 
 def test_manager_can_configure_theme_region_motion_language_and_space_activity(tmp_path):
@@ -131,6 +135,7 @@ def test_manager_can_configure_theme_region_motion_language_and_space_activity(t
         "clean_wall": False,
         "planet_visits": False,
         "newest_name_seconds": 300,
+        "wall_words": "",
     }
 
 
@@ -144,6 +149,9 @@ def test_manager_can_select_every_new_theme_manually(tmp_path):
         "thanksgiving",
         "new-year",
         "family-day",
+        "valentine",
+        "saint-patrick",
+        "birthday",
         "night-sky",
     ):
         response = client.put(
@@ -176,6 +184,7 @@ def test_behavior_settings_survive_app_recreation(tmp_path):
             "flyby_asteroids_enabled": True,
             "flyby_frequency": "frequent",
             "enabled_themes": ["default", "christmas"],
+            "today_only": None,
         },
     )
 
@@ -194,7 +203,7 @@ def test_behavior_settings_survive_app_recreation(tmp_path):
     assert body["effective"]["projector_language"] == "fr"
 
 
-def test_disabled_manual_theme_falls_back_to_default(tmp_path):
+def test_a_sky_chosen_by_hand_is_shown_although_the_calendar_skips_it(tmp_path):
     client = TestClient(create_app(app_settings(tmp_path)))
 
     response = client.put(
@@ -207,7 +216,7 @@ def test_disabled_manual_theme_falls_back_to_default(tmp_path):
     )
 
     assert response.status_code == 200
-    assert response.json()["effective"]["theme"] == "default"
+    assert response.json()["effective"]["theme"] == "christmas"
 
 
 def test_unknown_region_is_rejected_by_http_contract(tmp_path):
@@ -338,3 +347,161 @@ def test_unknown_planet_rendering_is_rejected_by_http_contract(tmp_path):
     response = client.put("/api/behavior", json={"planet_rendering": "hologram"})
 
     assert response.status_code == 422
+
+
+class Room:
+    """A room whose day the test decides."""
+
+    def __init__(self, tmp_path, monkeypatch, day: date):
+        self.day = day
+        monkeypatch.setattr("app.factory.SystemClock", lambda **_: self)
+        self.client = TestClient(create_app(app_settings(tmp_path)))
+
+    def today(self) -> date:
+        return self.day
+
+    def look(self) -> dict:
+        return self.client.get("/api/behavior").json()
+
+    def change(self, **settings):
+        """What a page does: it sends every setting back, with what was pressed."""
+        return self.client.put("/api/behavior", json={**self.look()["settings"], **settings})
+
+
+def test_the_answer_has_the_dates_of_the_holidays(tmp_path, monkeypatch):
+    room = Room(tmp_path, monkeypatch, date(2026, 12, 24))
+
+    calendar = room.look()["calendar"]
+
+    assert calendar["today"] == "2026-12-24"
+    assert calendar["now"] == {
+        "theme": "christmas",
+        "from": "2026-12-01",
+        "day": "2026-12-25",
+        "until": "2026-12-26",
+    }
+    assert calendar["next"] == {
+        "theme": "new-year",
+        "from": "2026-12-27",
+        "day": "2027-01-01",
+        "until": "2027-01-06",
+    }
+    themes = [holiday["theme"] for holiday in calendar["holidays"]]
+    assert themes[:3] == ["christmas", "new-year", "valentine"]
+    assert "birthday" not in themes
+    assert "family-day" not in themes
+
+
+def test_the_dates_follow_the_province_and_what_is_skipped(tmp_path, monkeypatch):
+    room = Room(tmp_path, monkeypatch, date(2027, 2, 1))
+    without = [theme for theme in room.look()["settings"]["enabled_themes"] if theme != "valentine"]
+
+    calendar = room.change(region="ca-on", enabled_themes=without).json()["calendar"]
+
+    assert calendar["now"] is None
+    assert (calendar["next"]["theme"], calendar["next"]["from"]) == ("family-day", "2027-02-11")
+
+
+def test_one_sky_for_one_day(tmp_path, monkeypatch):
+    room = Room(tmp_path, monkeypatch, date(2027, 5, 4))
+
+    body = room.change(today_only={"theme": "birthday", "words": " Bonne fête, Léa ! "}).json()
+
+    assert body["effective"]["theme"] == "birthday"
+    assert body["effective"]["wall_words"] == "Bonne fête, Léa\u00a0!"
+    assert body["settings"]["today_only"] == {
+        "theme": "birthday",
+        "words": "Bonne fête, Léa\u00a0!",
+        "day": "2027-05-04",
+    }
+    assert room.look() == body
+
+    room.day = date(2027, 5, 5)
+    after_midnight = room.look()
+    assert after_midnight["effective"]["theme"] == "default"
+    assert after_midnight["effective"]["wall_words"] == ""
+    assert after_midnight["settings"]["today_only"] is None
+    assert "Léa" not in (tmp_path / "state" / "galaxy_behavior.json").read_text(encoding="utf-8")
+
+
+def test_a_page_that_stayed_open_does_not_bring_yesterday_back(tmp_path, monkeypatch):
+    room = Room(tmp_path, monkeypatch, date(2027, 5, 4))
+    of_yesterday = room.change(today_only={"theme": "birthday", "words": "Léa"}).json()["settings"]
+
+    room.day = date(2027, 5, 5)
+    body = room.client.put("/api/behavior", json={**of_yesterday, "calm_mode": False}).json()
+
+    assert body["settings"]["today_only"] is None
+    assert body["effective"]["theme"] == "default"
+
+
+def test_the_calendar_has_the_wall_again_when_the_manager_says_so(tmp_path, monkeypatch):
+    room = Room(tmp_path, monkeypatch, date(2026, 12, 24))
+    room.change(today_only={"theme": "birthday", "words": "Léa"})
+
+    body = room.change(today_only=None).json()
+
+    assert body["effective"]["theme"] == "christmas"
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"theme": "birthday", "words": "x" * 41},
+        {"theme": "party", "words": ""},
+        {"words": "Léa"},
+        "birthday",
+    ],
+)
+def test_a_sky_for_one_day_that_makes_no_sense_is_refused(tmp_path, monkeypatch, wrong):
+    room = Room(tmp_path, monkeypatch, date(2027, 5, 4))
+
+    assert room.change(today_only=wrong).status_code == 422
+
+
+def test_a_manager_tablet_from_before_leaves_the_sky_for_one_day_alone(tmp_path, monkeypatch):
+    room = Room(tmp_path, monkeypatch, date(2027, 5, 4))
+    settings = room.change(today_only={"theme": "birthday", "words": "Léa"}).json()["settings"]
+    del settings["today_only"]
+
+    body = room.client.put("/api/behavior", json={**settings, "calm_mode": False}).json()
+
+    assert body["settings"]["calm_mode"] is False
+    assert body["settings"]["today_only"]["words"] == "Léa"
+
+
+@pytest.mark.parametrize("valentine_is_on", [True, False])
+def test_a_manager_tablet_from_before_cannot_skip_a_holiday_it_does_not_know(
+    tmp_path, monkeypatch, valentine_is_on
+):
+    room = Room(tmp_path, monkeypatch, date(2027, 2, 14))
+    enabled = room.look()["settings"]["enabled_themes"]
+    if not valentine_is_on:
+        enabled = [theme for theme in enabled if theme != "valentine"]
+    settings = room.change(enabled_themes=enabled).json()["settings"]
+    # It keeps the holidays it knows, and skips Halloween.
+    of_the_tablet = [
+        theme
+        for theme in settings["enabled_themes"]
+        if theme not in ("valentine", "saint-patrick", "birthday", "halloween")
+    ]
+    del settings["today_only"]
+
+    body = room.client.put(
+        "/api/behavior", json={**settings, "enabled_themes": of_the_tablet}
+    ).json()
+
+    assert body["effective"]["theme"] == ("valentine" if valentine_is_on else "default")
+    assert "saint-patrick" in body["settings"]["enabled_themes"]
+    assert "halloween" not in body["settings"]["enabled_themes"]
+
+
+def test_removing_the_names_takes_the_words_too(tmp_path, monkeypatch):
+    room = Room(tmp_path, monkeypatch, date(2027, 5, 4))
+    room.change(today_only={"theme": "birthday", "words": "Bonne fête, Léa !"})
+
+    assert room.client.post("/api/planets/clear-names").status_code == 200
+
+    body = room.look()
+    assert body["effective"]["theme"] == "birthday"
+    assert body["effective"]["wall_words"] == ""

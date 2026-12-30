@@ -7,6 +7,7 @@ from app.application.setup_wizard import SetupWizard, live_room_facts
 from app.domain.behavior import GalaxyBehaviorSettings, ProjectorLanguage
 from app.domain.certificate_validity import CertificateValidity
 from app.domain.galaxy import Galaxy
+from app.domain.holidays import CanadianRegion
 from app.domain.setup_wizard import (
     FirewallFacts,
     FirewallStatus,
@@ -131,6 +132,30 @@ def test_a_new_room_suggests_what_this_computer_already_knows():
     assert status["system_name"] == "Salle des Lucioles"
     assert status["timezone"] == "America/Vancouver"
     assert "America/Regina" in status["timezones"]
+
+
+def test_a_new_room_proposes_the_province_of_its_time_zone():
+    wizard, _, _ = _wizard(timezone="America/Vancouver")
+    status = wizard.status()
+    assert status["region"] == "ca-bc"
+    assert status["region_of_timezone"]["America/Edmonton"] == "ca-ab"
+
+
+def test_the_province_that_the_manager_chose_wins_over_the_time_zone():
+    wizard, _, repo = _wizard(timezone="America/Vancouver")
+    repo.settings = replace(repo.settings, region=CanadianRegion.ONTARIO)
+    assert wizard.status()["region"] == "ca-on"
+
+
+def test_the_answer_decides_which_holidays_come():
+    wizard, store, repo = _wizard(timezone="America/Vancouver")
+    wizard.save(SetupChoices(region=CanadianRegion.ALBERTA, step=WizardStep.NETWORK))
+    assert repo.settings.region is CanadianRegion.ALBERTA
+
+    # The manager changes it later on the Sky tab, and the wizard shows it so.
+    repo.settings = replace(repo.settings, region=CanadianRegion.QUEBEC)
+    assert store.load() is not None
+    assert wizard.status()["region"] == "ca-qc"
 
 
 def test_a_later_visit_leaves_the_wall_as_the_manager_tablet_set_it():

@@ -13,6 +13,7 @@ SAVE = {
     "language": "fr",
     "system_name": "Salle Nord",
     "timezone": "America/Toronto",
+    "region": "ca-qc",
     "calm_sky": True,
     "network_mode": "room_mtls",
     "step": "network",
@@ -78,6 +79,28 @@ def test_wizard_rejects_an_unknown_timezone(tmp_path):
     client = browser(_app(tmp_path))
     bad = {**SAVE, "timezone": "Mars/Olympus"}
     assert client.post("/api/setup/wizard", json=bad).status_code == 400
+
+
+def test_wizard_rejects_an_unknown_province(tmp_path):
+    client = browser(_app(tmp_path))
+    assert client.post("/api/setup/wizard", json={**SAVE, "region": "mars"}).status_code == 400
+
+
+def test_the_province_decides_which_holidays_come(tmp_path, monkeypatch):
+    before_the_fete_nationale = datetime(2027, 6, 23, 16, tzinfo=UTC)
+    monkeypatch.setattr("app.infrastructure.clock.utc_now", lambda: before_the_fete_nationale)
+    client = browser(_app(tmp_path))
+    client.post("/api/setup/wizard", json=SAVE)
+    assert client.get("/api/behavior").json()["effective"]["theme"] == "fete-nationale"
+    client.post("/api/setup/wizard", json={**SAVE, "region": "ca-on"})
+    assert client.get("/api/behavior").json()["effective"]["theme"] == "default"
+
+
+def test_a_page_from_before_the_province_changes_nothing_about_it(tmp_path):
+    client = browser(_app(tmp_path))
+    client.post("/api/setup/wizard", json={**SAVE, "region": "ca-bc"})
+    from_before = {name: answer for name, answer in SAVE.items() if name != "region"}
+    assert client.post("/api/setup/wizard", json=from_before).json()["region"] == "ca-bc"
 
 
 def test_a_tablet_sees_the_name_that_was_typed_here(tmp_path):

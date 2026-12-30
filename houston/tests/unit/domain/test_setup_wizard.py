@@ -3,7 +3,10 @@
 import pytest
 
 from app.domain.errors import ValidationError
+from app.domain.holidays import CanadianRegion
 from app.domain.setup_wizard import (
+    ALLOWED_TIMEZONES,
+    REGION_OF_TIMEZONE,
     CertificateFacts,
     CertificateState,
     FirewallFacts,
@@ -17,6 +20,7 @@ from app.domain.setup_wizard import (
     clean_system_name,
     network_problems,
     next_step,
+    parse_region,
     parse_timezone,
     previous_step,
     tablet_join_url,
@@ -40,6 +44,18 @@ def test_timezone_must_be_on_the_list():
 def test_every_province_finds_its_time_zone():
     """Saskatchewan does not change its clocks, so no neighbour can stand in for it."""
     assert parse_timezone("America/Regina") == "America/Regina"
+
+
+def test_every_time_zone_proposes_a_province():
+    assert set(REGION_OF_TIMEZONE) == set(ALLOWED_TIMEZONES)
+    assert REGION_OF_TIMEZONE["America/Vancouver"] is CanadianRegion.BRITISH_COLUMBIA
+    assert REGION_OF_TIMEZONE["America/Toronto"] is CanadianRegion.QUEBEC
+
+
+def test_the_province_must_be_on_the_list():
+    assert parse_region("ca-on") is CanadianRegion.ONTARIO
+    with pytest.raises(ValidationError):
+        parse_region("mars")
 
 
 def test_steps_move_forward_and_back():

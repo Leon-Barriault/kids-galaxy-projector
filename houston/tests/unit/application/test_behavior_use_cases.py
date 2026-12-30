@@ -1,6 +1,8 @@
+from dataclasses import replace
 from datetime import date
 
 from app.application.behavior_use_cases import (
+    ForgetWallWordsUseCase,
     GetGalaxyBehaviorUseCase,
     UpdateGalaxyBehaviorUseCase,
 )
@@ -9,6 +11,7 @@ from app.domain.behavior import (
     BehaviorMode,
     GalaxyBehaviorSettings,
     GalaxyTheme,
+    OneDaySky,
     SeasonalThemeResolver,
 )
 
@@ -94,3 +97,59 @@ def test_auto_update_publishes_the_season_that_is_active_now():
 
     assert state.effective.theme == GalaxyTheme.CHRISTMAS
     assert publisher.published[0].behavior.theme == GalaxyTheme.CHRISTMAS
+
+
+def test_the_answer_says_what_the_calendar_shows_and_what_comes():
+    use_case = GetGalaxyBehaviorUseCase(
+        FakeBehaviorRepository(), FixedClock(date(2026, 12, 24)), SeasonalThemeResolver()
+    )
+
+    outlook = use_case.execute().outlook
+
+    assert outlook.today == date(2026, 12, 24)
+    assert outlook.now.theme == GalaxyTheme.CHRISTMAS
+    assert outlook.next.theme == GalaxyTheme.NEW_YEAR
+
+
+def test_after_midnight_the_room_forgets_the_sky_and_the_words_of_yesterday():
+    yesterday = OneDaySky(GalaxyTheme.BIRTHDAY, date(2027, 5, 4), "Bonne fête, Léa !")
+    settings = GalaxyBehaviorSettings(planet_speed=1.5, today_only=yesterday)
+    repository = FakeBehaviorRepository(settings)
+    use_case = GetGalaxyBehaviorUseCase(
+        repository, FixedClock(date(2027, 5, 5)), SeasonalThemeResolver()
+    )
+
+    state = use_case.execute()
+
+    assert state.settings == replace(settings, today_only=None)
+    assert repository.saved == [state.settings]
+    use_case.execute()
+    assert len(repository.saved) == 1
+
+
+def test_removing_the_names_takes_the_words_off_the_wall_and_leaves_the_sky():
+    birthday = OneDaySky(GalaxyTheme.BIRTHDAY, date(2027, 5, 4), "Bonne fête, Léa !")
+    repository = FakeBehaviorRepository(GalaxyBehaviorSettings(today_only=birthday))
+    publisher = FakePublisher()
+    update = UpdateGalaxyBehaviorUseCase(
+        repository, publisher, FixedClock(date(2027, 5, 4)), SeasonalThemeResolver()
+    )
+
+    ForgetWallWordsUseCase(repository, update).execute()
+
+    assert repository.settings.today_only == replace(birthday, words="")
+    assert publisher.published[0].behavior.theme == GalaxyTheme.BIRTHDAY
+    assert publisher.published[0].behavior.wall_words == ""
+
+
+def test_a_wall_without_words_has_nothing_to_forget():
+    repository = FakeBehaviorRepository()
+    publisher = FakePublisher()
+    update = UpdateGalaxyBehaviorUseCase(
+        repository, publisher, FixedClock(date(2027, 5, 4)), SeasonalThemeResolver()
+    )
+
+    ForgetWallWordsUseCase(repository, update).execute()
+
+    assert repository.saved == []
+    assert publisher.published == []

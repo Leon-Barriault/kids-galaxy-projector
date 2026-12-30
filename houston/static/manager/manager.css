@@ -197,10 +197,16 @@ nav [aria-current] { background: var(--raised); color: #fff; }
 .choice button[aria-pressed='true'] { background: var(--gold); color: #2a1700; }
 
 .sky .headline + div { margin-top: .75rem; display: grid; gap: .4rem; }
+.now { font-weight: 700; font-size: 1.15rem; }
+.wall-words { margin-top: 1.1rem; display: grid; gap: .45rem; }
+.wall-words input { max-width: 34rem; }
+.wall-words[hidden] { display: none; }
 .themes { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 1rem; }
 .theme { position: relative; min-height: 0; padding: 0; border-radius: 1.4rem; overflow: hidden; display: block; background: var(--card); }
 .theme img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .theme .name { position: absolute; inset: auto 0 0; padding: 2rem 1rem .75rem; text-align: left; font-weight: 600; font-size: 1.2rem; line-height: 1.1; background: linear-gradient(transparent, rgb(4 6 20 / .85)); }
+.theme .dates { display: block; margin-top: .3rem; font: 600 .95rem/1.2 Nunito, 'Segoe UI', sans-serif; color: #d5e0ff; }
+.theme .dates:empty { display: none; }
 .theme.picked { box-shadow: 0 0 0 3px #ffc861; }
 .theme.skipped img { filter: grayscale(1) brightness(.45); }
 .theme.skipped .name { color: #c5d0ec; }
@@ -257,9 +263,9 @@ img.square { padding: .9rem; background: #fff; image-rendering: pixelated; }
 .foot .countdown { font-size: 1.25rem; }
 .on .foot button { background: #33459a; }
 .wifi-form { display: grid; gap: .5rem; }
-.wifi-form label { font-weight: 700; }
-.wifi-form input { width: 100%; min-height: 3rem; padding: 0 1rem; border: 2px solid #3a4a94; border-radius: 1.1rem; background: #131b45; color: inherit; font: 700 1.125rem/1.2 Nunito, 'Segoe UI', sans-serif; }
-.wifi-form input:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:is(.wifi-form, .wall-words) label { font-weight: 700; }
+:is(.wifi-form, .wall-words) input { width: 100%; min-height: 3rem; padding: 0 1rem; border: 2px solid #3a4a94; border-radius: 1.1rem; background: #131b45; color: inherit; font: 700 1.125rem/1.2 Nunito, 'Segoe UI', sans-serif; }
+:is(.wifi-form, .wall-words) input:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .wifi-form .main { margin-top: .5rem; }
 .countdown { color: var(--gold); font: 700 1.5rem/1.2 'Baloo 2', Nunito, sans-serif; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .knob, .knob::after { transition: none; } }

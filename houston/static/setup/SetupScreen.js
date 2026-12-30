@@ -184,6 +184,7 @@ export class SetupScreen {
       language: status.step === 'language' ? this.words.language : status.language,
       system_name: String(draft.system_name ?? '').trim() || status.system_name,
       timezone: draft.timezone ?? status.timezone,
+      region: draft.region ?? status.region,
       calm_sky: draft.calm_sky ?? status.calm_sky,
       network_mode: draft.network_mode ?? status.network_mode,
       finished: status.finished,

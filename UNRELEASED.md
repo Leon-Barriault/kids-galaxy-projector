@@ -145,6 +145,17 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   maple leaf. The planets pass in front of all of it, and Remembrance Day stays quiet.
 - **A leprechaun for St. Patrick's Day.** The sky turns green, clovers fall, a rainbow ends
   in a pot of gold, and a leprechaun on a lucky clover takes the place of the astronaut.
+- **A calendar for the holidays.** Each one begins days before, so that the children see it:
+  Christmas on December 1, Halloween on October 15, Easter two weeks early. Valentine's Day
+  and St. Patrick's Day are new. The Sky tab of the manager page shows the dates of every
+  holiday, what is on the wall now, and what comes next. When two holidays meet, the one
+  whose day comes first has the wall until its day is over.
+- **A sky for one day.** **Today only** on the manager page dresses the wall for a birthday,
+  or for any other day, with a few words such as "Happy birthday, Léa!". They greet in large
+  letters and then stand small beside "Kids Galaxy". At midnight the wall goes on as before
+  and the room has forgotten the words. "Erase the names" removes them too.
+- **The setup page asks for the province**, because each one has its own holidays. The time
+  zone proposes it.
 - **One link for the Windows installer.** It is the first thing in the README, in both
   languages, and needs no GitHub account. Every merge to `main` puts the newest installer
   that passed its test behind it.
@@ -268,6 +279,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   step has a place for the code of the Start menu.
 - Opening the setup page again no longer puts Calm sky and the language of the wall back
   to what they were on the first day.
+- A sky chosen with **Manual** is on the wall also when the calendar skips that holiday. The
+  wall stayed with the everyday sky.
 - The setup page asks Windows about its firewall every half minute instead of every two
   seconds, and every few seconds while something is wrong. It says when the room is not
   announced on the network, and no longer names `galaxy.local`, which answers nowhere.

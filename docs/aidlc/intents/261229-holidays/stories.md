@@ -91,9 +91,10 @@ so that I do not have to think of switching back.
    again, without anybody touching it, also after the computer was off.
 2. A few words can stand on the wall that day, 40 characters at most. They greet in large
    letters together with the little moon, and then stand small beside "Kids Galaxy".
-3. After midnight the room has forgotten the words. "Remove the names" removes them too.
+3. After midnight the room has forgotten the words. "Erase the names" removes them too.
 4. "Clean wall" hides them.
 5. An older manager tablet keeps working.
+6. A mark such as "!" stays on the line of its word, also after the space of the French.
 
 ### English and French copy
 
@@ -109,5 +110,11 @@ so that the right holidays come.
 ### Acceptance criteria
 
 1. The setup wizard asks for it in the step with the name and the time zone.
-2. The time zone proposes an answer.
+2. The time zone proposes an answer. Another answer stays when the time zone changes.
 3. The manager can still change it later.
+
+### English and French copy
+
+- "Province" / « Province »
+- "The wall shows the holidays of this province." / « Le mur montre les fêtes de cette
+  province. »

@@ -6,7 +6,7 @@ load or save settings, resolve the effective behaviour for "today", and
 publish a change event when the operator updates the configuration.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.application.events import GalaxyBehaviorChanged
 from app.domain.behavior import (
@@ -14,6 +14,7 @@ from app.domain.behavior import (
     GalaxyBehaviorSettings,
     SeasonalThemeResolver,
 )
+from app.domain.holidays import HolidayOutlook
 from app.ports import BehaviorRepository, Clock, EventPublisher
 
 
@@ -27,10 +28,12 @@ class GalaxyBehaviorState:
             speed, ambient effects).
         effective: The behaviour that should actually be applied right now
             (theme may have been resolved from the calendar).
+        outlook: What the calendar shows today, and which holiday comes next.
     """
 
     settings: GalaxyBehaviorSettings
     effective: GalaxyBehavior
+    outlook: HolidayOutlook
 
 
 class GetGalaxyBehaviorUseCase:
@@ -47,10 +50,21 @@ class GetGalaxyBehaviorUseCase:
         self._resolver = resolver
 
     def execute(self) -> GalaxyBehaviorState:
-        """Load settings and resolve the theme that should be active today."""
-        settings = self._repository.load()
-        effective = self._resolver.effective(settings, self._clock.today())
-        return GalaxyBehaviorState(settings=settings, effective=effective)
+        """Load settings and resolve the theme that should be active today.
+
+        The first question after midnight also takes the words of yesterday off the
+        disk: they can hold the first name of a child.
+        """
+        today = self._clock.today()
+        saved = self._repository.load()
+        settings = saved.on(today)
+        if settings != saved:
+            self._repository.save(settings)
+        return GalaxyBehaviorState(
+            settings=settings,
+            effective=self._resolver.effective(settings, today),
+            outlook=self._resolver.outlook(settings, today),
+        )
 
 
 class UpdateGalaxyBehaviorUseCase:
@@ -77,7 +91,26 @@ class UpdateGalaxyBehaviorUseCase:
         Returns:
             The resulting GalaxyBehaviorState after persistence and resolution.
         """
+        today = self._clock.today()
         self._repository.save(settings)
-        effective = self._resolver.effective(settings, self._clock.today())
+        effective = self._resolver.effective(settings, today)
         self._publisher.publish(GalaxyBehaviorChanged(effective))
-        return GalaxyBehaviorState(settings=settings, effective=effective)
+        return GalaxyBehaviorState(
+            settings=settings,
+            effective=effective,
+            outlook=self._resolver.outlook(settings, today),
+        )
+
+
+class ForgetWallWordsUseCase:
+    """ "Erase the names" also takes the words of the day off the wall. The sky stays."""
+
+    def __init__(self, repository: BehaviorRepository, update: UpdateGalaxyBehaviorUseCase):
+        self._repository = repository
+        self._update = update
+
+    def execute(self) -> None:
+        settings = self._repository.load()
+        sky = settings.today_only
+        if sky is not None and sky.words:
+            self._update.execute(replace(settings, today_only=replace(sky, words="")))

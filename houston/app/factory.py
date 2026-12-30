@@ -22,6 +22,7 @@ from app.api.routes import build_router
 from app.api.sse import install_graceful_stream_shutdown
 from app.application.app_sharing import AppSharing
 from app.application.behavior_use_cases import (
+    ForgetWallWordsUseCase,
     GetGalaxyBehaviorUseCase,
     UpdateGalaxyBehaviorUseCase,
 )
@@ -313,6 +314,7 @@ def create_app(
                 clear_planet_names=clear_planet_names,
                 get_behavior=get_behavior,
                 update_behavior=update_behavior,
+                forget_wall_words=ForgetWallWordsUseCase(behavior_repository, update_behavior),
                 get_room_health=get_room_health,
                 repository=repository,
                 export_renderer=export_renderer,
