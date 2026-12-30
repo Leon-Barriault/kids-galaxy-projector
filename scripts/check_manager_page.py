@@ -20,7 +20,7 @@ from _projector_deps import require as _require_projector_dependencies
 _require_projector_dependencies()
 
 import httpx
-from playwright.sync_api import Browser, Page, expect, sync_playwright
+from playwright.sync_api import Browser, Page, Route, expect, sync_playwright
 
 from check_projector import FAILURES, REPO_ROOT, SERVER_DIR, Server, check, chromium_executable
 
@@ -175,6 +175,11 @@ class Desk:
 
 def button(page: Page, name: str):
     return page.get_by_role("button", name=name, exact=True)
+
+
+def card(page: Page, holiday: str):
+    """A holiday of the Sky tab. Its button also says its dates, and whether it is on."""
+    return page.locator(".theme").filter(has_text=holiday)
 
 
 def type_pin(page: Page, pin: str) -> None:
@@ -336,16 +341,21 @@ def sky(browser: Browser, room: Room) -> None:
     )
     check(broken == [0], f"every theme and look has its picture ({broken})")
 
-    button(page, "Halloween").click()
+    check(
+        "Oct 15 – Nov 1" in card(page, "Halloween").inner_text(), "a holiday says when it is on the wall"
+    )
+    card(page, "Halloween").click()
     check(
         eventually(lambda: "halloween" not in room.settings()["enabled_themes"]),
-        "in automatic mode, pressing a day skips it",
+        "in automatic mode, pressing a holiday turns it off",
     )
-    button(page, "Off Halloween").click()
+    check(card(page, "Halloween").inner_text().startswith("Off"), "and it says so")
+    card(page, "Halloween").click()
     check(
         eventually(lambda: "halloween" in room.settings()["enabled_themes"]),
         "pressing it again brings it back",
     )
+    check(card(page, "Birthday").is_hidden(), "a birthday is not in the calendar")
     button(page, "Manual").click()
     button(page, "Night sky").click()
     check(
@@ -400,9 +410,120 @@ def sky(browser: Browser, room: Room) -> None:
     room.change_from_the_tablet(
         mode="auto", planet_rendering="classic", calm_mode=True, comets_enabled=False
     )
-    page.get_by_label("Canadian region").select_option(label="Alberta")
-    check(eventually(lambda: room.settings()["region"] == "ca-ab"), "the region can be chosen")
+    page.get_by_label("Province").select_option(label="Alberta")
+    check(eventually(lambda: room.settings()["region"] == "ca-ab"), "the province can be chosen")
+    check(
+        eventually(lambda: card(page, "Family Day").is_visible())
+        and card(page, "Fête nationale").is_hidden(),
+        "the page shows the holidays of that province",
+    )
     desk.close("sky")
+
+
+def calendar(browser: Browser, room: Room) -> None:
+    """What is on the wall now and what comes, whatever day this check runs."""
+    print("\ncalendar")
+    desk = Desk(browser, room)
+    today: dict = {}
+
+    def on_another_day(route: Route) -> None:
+        answer = route.fetch()
+        state = answer.json()
+        state["calendar"].update(today)
+        route.fulfill(response=answer, json=state)
+
+    desk.page.route("**/api/behavior", on_another_day)
+    today.update(
+        now={"theme": "christmas", "until": "2026-12-26"},
+        next={"theme": "new-year", "from": "2026-12-27"},
+    )
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, PIN)
+    button(page, "Sky").click()
+    check(
+        shows(page, "Now: Christmas, until December 26. Next: New Year, from December 27."),
+        "the page says what is on the wall and what comes",
+    )
+    check(card(page, "Christmas").inner_text().startswith("Now"), "the holiday of today stands out")
+    today.update(now=None, next={"theme": "canada-day", "from": "2027-07-01"})
+    check(
+        shows(page, "Now: an everyday sky. Next: Canada Day, from July 1.", 10_000),
+        "it also says when no holiday is on",
+    )
+    button(page, "Switch between English and French").click()
+    check(
+        shows(
+            page,
+            "En ce moment\u00a0: le ciel de tous les jours. Ensuite\u00a0: Fête du Canada, dès le 1er juillet.",
+        )
+        and "15 oct. – 1er nov." in card(page, "Halloween").inner_text(),
+        "and in French",
+    )
+    desk.close("calendar")
+
+
+def today_only(browser: Browser, room: Room) -> None:
+    print("\ntoday only")
+    room.change_from_the_tablet(mode="manual", manual_theme="night-sky")
+    desk = Desk(browser, room)
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, PIN)
+    button(page, "Sky").click()
+    button(page, "Today only").click()
+    check(
+        shows(page, "Choose the sky for today. At midnight the wall goes on as before."),
+        "a sky for one day can be chosen",
+    )
+    page.wait_for_timeout(300)
+    check(room.settings()["today_only"] is None, "the wall waits until one is chosen")
+
+    words = page.get_by_label("Words on the wall")
+    words.press_sequentially("Happy birthday, Léa! " * 3)
+    check(len(words.input_value()) == 40, "forty letters are the most")
+    words.fill("Happy birthday, Léa!")
+    button(page, "Birthday").click()
+
+    def chosen() -> tuple | None:
+        sky = room.settings()["today_only"]
+        return sky and (sky["theme"], sky["words"])
+
+    check(
+        eventually(lambda: chosen() == ("birthday", "Happy birthday, Léa!")),
+        "one press sends the sky and the words to the wall",
+    )
+    check(
+        shows(page, "Birthday stays until midnight. Then the wall goes on as before."),
+        "the page says how long it stays",
+    )
+    words.fill("Bonne fête, Léa\u00a0!")
+    words.press("Enter")
+    check(
+        eventually(lambda: chosen() == ("birthday", "Bonne fête, Léa\u00a0!")),
+        "other words need no second choice of the sky",
+    )
+    page.get_by_role("switch", name=re.compile("^Clean wall")).click()
+    check(
+        shows(page, "The clean wall is on, so nobody sees these words."),
+        "the page says when a clean wall hides them",
+    )
+    page.get_by_role("switch", name=re.compile("^Clean wall")).click()
+
+    room.change_from_the_tablet(today_only={"theme": "easter", "words": "Bravo"})
+    words.blur()
+    check(
+        eventually(lambda: words.input_value() == "Bravo", 10),
+        "words from the tablet show here too",
+    )
+    button(page, "Manual").click()
+    check(eventually(lambda: chosen() is None), "another choice ends it at once")
+    kept = room.settings()
+    check(
+        (kept["mode"], kept["manual_theme"]) == ("manual", "night-sky"),
+        "and the wall goes on as before",
+    )
+    desk.close("today only")
 
 
 def health(browser: Browser, room: Room) -> None:
@@ -791,6 +912,8 @@ def main() -> int:
             first_use,
             planets,
             sky,
+            calendar,
+            today_only,
             health,
             new_tablet,
             tablets,

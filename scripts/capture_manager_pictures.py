@@ -5,6 +5,7 @@ Their Sky tab shows every theme, and both ways a drawing can lie on a planet. Ru
 this again after a change to the wall, then commit what changed:
 
     python scripts/capture_manager_pictures.py
+    python scripts/capture_manager_pictures.py halloween   # only this theme
 """
 
 from __future__ import annotations
@@ -29,8 +30,9 @@ from check_projector import REPO_ROOT, Server, chromium_executable
 PAGE = REPO_ROOT / "houston" / "static" / "manager"
 TABLET = REPO_ROOT / "android" / "manager" / "src" / "main" / "res" / "drawable-nodpi"
 THEMES = (
-    *("default", "new-year", "family-day", "easter", "fete-nationale", "canada-day"),
-    *("thanksgiving", "halloween", "remembrance-day", "christmas", "night-sky"),
+    *("new-year", "valentine", "family-day", "saint-patrick", "easter", "fete-nationale"),
+    *("canada-day", "thanksgiving", "halloween", "remembrance-day", "christmas"),
+    *("birthday", "default", "night-sky"),
 )
 # When each holiday looks its best, in seconds after it began: the balloon is in the sky,
 # the bats pass the moon, the first fireworks are open. The New Year shows the year of
@@ -38,6 +40,7 @@ THEMES = (
 MOMENTS = {
     **{"new-year": 4.5, "family-day": 24, "easter": 24, "fete-nationale": 4.5, "canada-day": 4.5},
     **{"thanksgiving": 12.5, "halloween": 11.5, "remembrance-day": 5, "christmas": 14},
+    **{"valentine": 24, "saint-patrick": 20, "birthday": 28},
 }
 GO_TO_MOMENT = """
 (seconds) => {
@@ -114,13 +117,13 @@ def wait_for_wall(page: Page, planets: int) -> None:
     )
 
 
-def themes(browser) -> None:
+def themes(browser, wanted: tuple[str, ...]) -> None:
     with Server() as server:
         for number, planet in enumerate(SKY):
             server.upload(f"{number}", **planet)
         server.update_behavior(mode="manual", manual_theme="default", clean_wall=True)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
-        for theme in THEMES:
+        for theme in wanted:
             server.update_behavior(manual_theme=theme)
             # On a wall that has just opened, the planets have the same place on every card.
             page.goto(server.base)
@@ -160,18 +163,23 @@ def looks(browser) -> None:
             page.close()
 
 
-def main() -> int:
+def main(only: list[str]) -> int:
+    unknown = set(only) - set(THEMES)
+    if unknown:
+        print(f"No such theme: {', '.join(sorted(unknown))}", file=sys.stderr)
+        return 2
     software = [] if os.environ.get("KIDS_GALAXY_GPU") else ["--use-angle=swiftshader"]
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
             executable_path=chromium_executable(),
             args=[*software, "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
         )
-        themes(browser)
-        looks(browser)
+        themes(browser, tuple(only) or THEMES)
+        if not only:
+            looks(browser)
         browser.close()
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
