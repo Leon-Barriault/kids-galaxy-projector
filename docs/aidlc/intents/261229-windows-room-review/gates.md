@@ -19,9 +19,7 @@ Times are America/Toronto.
 
 ## Release
 
-- Tag:
-- Ready for Léon:
-- Decision:
-- Decided at:
-- Physical checklist:
-- Notes:
+- Tag: `v1.4.0`
+- Decision: see [the release in 261229-holidays](../261229-holidays/gates.md#release)
+- Decided at: 2026-12-30 08:29
+- Physical checklist: open
