@@ -15,8 +15,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  apps:
+    uses: ./.github/workflows/app-files.yml
+    permissions:
+      contents: read
+    secrets:
+      APP_SIGNING_KEY: ${{ secrets.APP_SIGNING_KEY }}
+
   publish:
     name: Publish KidsGalaxyServer-Setup.exe
+    needs: apps
     runs-on: windows-latest
     timeout-minutes: 50
     steps:
@@ -33,6 +41,12 @@ jobs:
           python scripts/check_windows_installer.py
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python scripts/check_version_numbers.py $env:GITHUB_REF_NAME
+
+      - name: Take the two tablet apps
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-files
+          path: packaging/windows/apps
 
       - name: Build the installer
         shell: pwsh
@@ -51,7 +65,7 @@ jobs:
             throw "KidsGalaxyServer-Setup.exe.sha256 was not produced"
           }
 
-      - name: Attach the installer to the GitHub Release
+      - name: Attach the installer and the tablet apps to the GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,4 +77,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag --title $tag --notes "Kids Galaxy Houston $tag"
           }
-          gh release upload $tag $setup $checksum --clobber
+          # An Ubuntu room fetches the apps from here: scripts/get_app_files.sh.
+          $apps = @('kids-galaxy.apk', 'kids-galaxy-manager.apk', 'app-files.sha256') |
+            ForEach-Object { Join-Path $env:GITHUB_WORKSPACE "packaging\windows\apps\$_" }
+          gh release upload $tag $setup $checksum @apps --clobber

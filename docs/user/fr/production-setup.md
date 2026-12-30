@@ -864,19 +864,18 @@ Le mode verrouillé de la tablette enfant est différent. `provision_kid_tablet.
 
 <!-- step: qr-files -->
 
-1. Mettez les deux fichiers d’application sur l’ordinateur de la galaxie. Faites-le une fois, puis à chaque nouvelle version.
-   Collez cette ligne.
+1. Les deux applications viennent avec la salle. L’installateur Windows les apporte.
+   Dans Ubuntu, l’installation et la mise à jour les téléchargent. S’il en manque une, collez cette ligne.
 
 ```bash
-bash scripts/build_tablets.sh --share
+bash scripts/get_app_files.sh
 ```
 
-   Les deux fichiers ne contiennent aucune carte d’identité. Ils vont dans le dossier `houston/apps`.
-   Avec l’installateur Windows, copiez-les de là vers `C:\ProgramData\KidsGalaxy\apps`.
+   Une salle qui signe ses propres applications utilise plutôt `bash scripts/build_tablets.sh --share`.
 
-   **Ce que vous devez voir.** Les mots `Both apps are in houston/apps.`
+   **Ce que vous devez voir.** Les mots `Both tablet apps are ready to share.`
 
-   **Sinon.** Si les outils Android manquent, une personne-ressource doit installer Android Studio.
+   **Sinon.** Cette ligne demande Internet. Réessayez à la maison, avant la visite.
 
 <!-- step: qr-setup -->
 
@@ -1132,11 +1131,11 @@ bash scripts/setup_room.sh
 
 1. Faites d’abord une copie de secours, comme dans la section plus haut.
    Ouvrez ensuite la page de la [plus récente version](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest). Elle dit ce qui est nouveau.
-   Son nom est en haut, comme `v1.4.0`.
+   Son nom est en haut, comme `v1.4.1`.
    Collez cette ligne avec ce nom.
 
 ```bash
-bash scripts/update_room.sh --version v1.4.0
+bash scripts/update_room.sh --version v1.4.1
 ```
 
    **Ce que vous devez voir.** La vérification de la salle réussit à la fin.

@@ -103,19 +103,12 @@ Get-FileHash .\KidsGalaxyServer-Setup.exe
 
 <!-- step: win-apps -->
 
-6. Mettez les deux fichiers des applications dans ce dossier.
-   Une personne-ressource les fait une fois, sur un PC avec Ubuntu et Android Studio.
-   Tapez la ligne ci-dessous dans la barre d’adresse d’un dossier. Windows cache ce dossier.
+6. L’installation a déjà mis les deux applications sur ce PC. Vous n’avez rien à construire ni à copier.
+   L’étape suivante les donne à une tablette par code QR.
 
-```text
-C:\ProgramData\KidsGalaxy\apps
-```
+   **Ce que vous devez voir.** Le bouton Partager l’application, sous Obtenir l’application, à l’étape suivante.
 
-   Windows demande la permission. Choisissez Continuer.
-
-   **Ce que vous devez voir.** `app-release.apk` et `manager-release.apk` dans ce dossier.
-
-   **Sinon.** Les tablettes qui ont déjà les applications peuvent être associées sans ces fichiers.
+   **Sinon.** Relancez le `KidsGalaxyServer-Setup.exe` le plus récent.
 
 <!-- step: win-tablets -->
 

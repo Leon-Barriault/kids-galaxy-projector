@@ -74,6 +74,13 @@ EOF
 
 stand_in "$tmp/bin/curl" <<'EOF'
 #!/usr/bin/env bash
+if [[ "$*" == *releases/download/* ]]; then
+  # "release" holds what the page of the version offers.
+  while [[ "$1" != -o ]]; do shift; done
+  printf 'download %s\n' "$3" >>"$FAKE/calls"
+  cp "$FAKE/release/$(basename "$3")" "$2" 2>/dev/null || exit 22
+  exit 0
+fi
 [[ -e "$FAKE/running" ]] || exit 7
 echo '{"status":"ok"}'
 EOF
@@ -132,7 +139,7 @@ export PATH="$tmp/bin:$PATH"
 
 mkdir -p "$template/houston/uploads" "$template/houston/state"
 cp -a "$ROOT/scripts" "$ROOT/deployment" "$ROOT/.gitignore" \
-  "$ROOT/docker-compose.yml" "$ROOT/docker-compose.secure.yml" "$template/"
+  "$ROOT/docker-compose.yml" "$ROOT/docker-compose.secure.yml" "$ROOT/CHANGELOG.md" "$template/"
 cp -a "$ROOT/houston/app" "$template/houston/"
 bash "$template/scripts/production_certs.sh" init >/dev/null 2>&1
 
@@ -330,6 +337,29 @@ update_goes_in() {
   [[ -f "$room/VERSION" ]] || fail "The new files are not here."
   grep -q ' up .*--force-recreate' "$FAKE/calls" || fail "The tablet door kept its old rules."
   signer_answers || fail "The signer does not answer after the update."
+}
+
+tablet_apps_come_with_an_update() {
+  room_with_two_versions
+  mkdir -p "$FAKE/release"
+  (
+    cd "$FAKE/release"
+    echo kid >kids-galaxy.apk
+    echo manager >kids-galaxy-manager.apk
+    sha256sum -- *.apk >app-files.sha256
+  )
+  touch "$FAKE/internet"
+  update --version v2
+  [[ "$(cat "$room/houston/apps/kids-galaxy-manager.apk")" == manager ]] || fail "The apps did not come."
+  [[ -z "$(git -C "$room" status --porcelain)" ]] || fail "The apps block the next update."
+
+  echo broken >"$FAKE/release/kids-galaxy.apk"
+  if bash "$room/scripts/get_app_files.sh"; then fail "A broken app was taken."; fi
+  [[ "$(cat "$room/houston/apps/kids-galaxy.apk")" == kid ]] || fail "The good app was lost."
+
+  mkdir -p "$room/android"
+  touch "$room/android/keystore.properties"
+  bash "$room/scripts/get_app_files.sh" | grep -q 'signs its own' || fail "Apps of another key were replaced."
 }
 
 failed_update_changes_nothing() {
@@ -638,6 +668,7 @@ scenario "setup restarts the signer" restarts_the_signer
 scenario "setup restarts the signer under systemd" restarts_the_signer systemd
 scenario "setup says when tablets cannot be linked" says_when_tablets_cannot_be_linked
 scenario "an update goes in" update_goes_in
+scenario "the tablet apps come with an update" tablet_apps_come_with_an_update
 scenario "an update that cannot be built changes nothing" failed_update_changes_nothing
 scenario "an update explains a ZIP folder" update_explains_a_zip_folder
 scenario "a room of version 1.3.0 moves to this version" old_room_moves_to_this_version

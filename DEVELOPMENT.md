@@ -276,6 +276,9 @@ export KIDS_GALAXY_CERT_PASSWORD=<manager-install-secret>
 
 ### Build the apps that a tablet gets by QR code
 
+GitHub builds and signs these two for every version (`app-files.yml`). They are in the
+Windows installer and on the page of the version. You need this only to try a change.
+
 These two hold no card and no password. A tablet asks for its own card when it is
 linked. `bash scripts/build_tablets.sh --share` builds them and puts them in
 `houston/apps`. In PowerShell:
@@ -425,6 +428,6 @@ updated to a tag only after the physical checklist in
 - Short-lived branches are deleted after merge.
 - A room update to a tag receives the required server-side, tablet, projector,
   print, and STL validation.
-- Versions are tagged on `main` with semantic version tags such as `v1.4.0`. The steps are
+- Versions are tagged on `main` with semantic version tags such as `v1.4.1`. The steps are
   in [BRANCHING.md](BRANCHING.md).
 - A red pipeline blocks the merge.

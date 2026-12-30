@@ -2,7 +2,7 @@
 """Every part of the kit has the number of the newest version in CHANGELOG.md.
 
 People see it on the page that gives a tablet its app, in the list of Windows apps and on
-the release page. With a tag, such as v1.4.0, this also checks that the tag says the same:
+the release page. With a tag, such as v1.4.1, this also checks that the tag says the same:
 
     python3 scripts/check_version_numbers.py [TAG]
 """
@@ -28,7 +28,7 @@ def found(name: str, pattern: str) -> str:
 
 
 def android_code(version: str) -> str:
-    """Android only looks at this number to know which app is newer: 1.4.0 is 10400."""
+    """Android only looks at this number to know which app is newer: 1.4.1 is 10401."""
     major, minor, patch = (int(part) for part in version.split("."))
     return str(major * 10_000 + minor * 100 + patch)
 

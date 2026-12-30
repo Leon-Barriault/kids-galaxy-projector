@@ -292,6 +292,9 @@ These routes require the manager role in secure deployments, by owner decision.
 - An app that a tablet may get is built with `-PkidsGalaxyWithoutCard=true`
   (`scripts/build_tablets.sh --share`). The server refuses a file with a `.p12`
   inside, one without a signature, and a test build.
+- `app-files.yml` signs both apps with the owner's key, on `main` and for tags only.
+  `android/app-key.sha256` pins the certificate. Never replace that key: tablets would
+  refuse every update. Pull requests use `make_stand_in_apps.py`.
 - A link's code must not reach a log or an error list. `link_privacy.py` hides it.
 - The three codes stand side by side, so the app's scanner passes over the two that
   are for the camera (`QrCodeReader.kt`).
@@ -426,9 +429,8 @@ useful next improvements:
 3. Measure the wall with a holiday and twelve planets on a laptop with Intel Iris Xe
    graphics, and walk both checklists in a real room
    ([release readiness](docs/release-readiness.md)).
-4. Publish the two tablet apps with a version. They need a signing key that only the owner
-   holds, and from January 2027 Android asks who the developer is
-   ([ADR 0009](docs/decisions/0009-apps-over-a-plain-link.md)).
+4. Register the developer and the signing key with Google: from January 2027 Android asks
+   who made an app ([ADR 0009](docs/decisions/0009-apps-over-a-plain-link.md)).
 
 Dependency versions stay pinned unless a deliberate upgrade is requested.
 

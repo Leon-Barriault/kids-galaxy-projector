@@ -103,19 +103,12 @@ Get-FileHash .\KidsGalaxyServer-Setup.exe
 
 <!-- step: win-apps -->
 
-6. Put the two app files of the tablets in this folder.
-   A helper makes them once, on a PC with Ubuntu and Android Studio.
-   Type the line below in the address bar of a folder window. Windows hides this folder.
+6. Setup already put both tablet apps on this PC. You build nothing and copy nothing.
+   The next step gives them to a tablet by QR code.
 
-```text
-C:\ProgramData\KidsGalaxy\apps
-```
+   **What you should see.** The button Share the app, under Get the app, in the next step.
 
-   Windows asks for permission. Choose Continue.
-
-   **What you should see.** `app-release.apk` and `manager-release.apk` in that folder.
-
-   **If not.** Tablets that already have the apps can be linked without these files.
+   **If not.** Run the newest `KidsGalaxyServer-Setup.exe` again.
 
 <!-- step: win-tablets -->
 

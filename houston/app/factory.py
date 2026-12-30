@@ -264,7 +264,7 @@ def create_app(
         lifespan=lifespan,
         title="Kids Galaxy Projector",
         description="Secure backend for the kid planet drawing project",
-        version="1.4.0",
+        version="1.4.1",
         docs_url="/docs" if settings.is_development else None,
         redoc_url=None,
     )

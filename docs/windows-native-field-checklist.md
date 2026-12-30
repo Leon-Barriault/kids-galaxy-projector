@@ -63,7 +63,7 @@ Record the date, the PC name, and the setup checksum.
 
 - [ ] A kid tablet joins on the mTLS door at port 8443.
 - [ ] A manager tablet can open the manager tools.
-- [ ] With the two app files in `%ProgramData%\KidsGalaxy\apps`, Add a tablet on the manager page shows three codes. An Android phone joins the Wi-Fi, gets the kid app and is linked, without a cable.
+- [ ] Right after setup, with nothing copied by hand, Add a tablet on the manager page shows three codes. An Android phone joins the Wi-Fi, gets the kid app and is linked, without a cable.
 - [ ] After Stop sharing, the same link on the phone shows that it is closed.
 - [ ] After Remove in the manager tools, the next launch on that kid tablet shows This tablet is no longer linked. A code from Link again brings it back, also on a tablet in lock mode.
 - [ ] A second install keeps the planets and the room cards. One planet stands beside the clock afterwards.

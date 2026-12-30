@@ -80,6 +80,7 @@ jobs:
             scripts/replace_kid_tablet.sh scripts/wsl_bringup.sh \
             scripts/check_wsl_detect.sh scripts/print_windows_commands.sh \
             scripts/install_room.sh scripts/check_install_room.sh \
+            scripts/get_app_files.sh scripts/use_app_key.sh \
             scripts/check_room_scripts.sh \
             scripts/js/run-checks.sh \
             scripts/lib/room.sh scripts/lib/wsl.sh scripts/lib/room_address.sh \

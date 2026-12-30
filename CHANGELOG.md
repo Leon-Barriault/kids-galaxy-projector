@@ -4,6 +4,25 @@ Released versions of Kids Galaxy Projector, in
 [Keep a Changelog](https://keepachangelog.com/) form. Work merged to `main`
 that is not tagged yet is staged in [UNRELEASED.md](UNRELEASED.md).
 
+## [1.4.1] - 2026-12-30
+
+Physical release validation is still open, as for 1.4.0.
+
+### Fixed
+
+- **The QR code for the app works right after the installation.** Version 1.4.0 had the
+  three steps, but no app to give: somebody had to build both apps with Android Studio
+  first. The Windows installer now brings them, and an Ubuntu room fetches them when it is
+  installed or updated (`scripts/get_app_files.sh`). The link still closes after 10 minutes,
+  or with Stop sharing.
+
+### Changed
+
+- GitHub builds and signs both tablet apps with the key of the project. They are on the page
+  of the version too. A tablet that has an app with another key must remove it first.
+- The test of the Windows installer downloads both apps through the tablet door, as a phone
+  does.
+
 ## [1.4.0] - 2026-12-30
 
 From this version on, every part has the number of the version. The kid tablet and the
@@ -225,5 +244,6 @@ the real tablets, gateway and projector before a room is updated to this tag.
 - Raw exception text in responses to a rejected projector snapshot.
 - A relief-geometry test that had gone stale outside CI.
 
+[1.4.1]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.2.1...v1.3.0

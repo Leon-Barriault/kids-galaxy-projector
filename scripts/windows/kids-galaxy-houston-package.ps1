@@ -19,6 +19,8 @@ $packaging = Join-Path $RepoRoot 'packaging\windows'
 $pinsPath = Join-Path $packaging 'pins.json'
 $downloadDir = Join-Path $packaging 'downloads'
 $stageDir = Join-Path $packaging 'stage'
+# GitHub puts the two signed tablet apps here before it builds the installer.
+$appFiles = @('kids-galaxy.apk', 'kids-galaxy-manager.apk') | ForEach-Object { Join-Path $packaging "apps\$_" }
 if (-not $OutputDir) {
     $OutputDir = Join-Path $packaging 'output'
 }
@@ -90,6 +92,7 @@ if ($WhatIfPreference) {
     Write-Output ("OpenSSL {0} {1}" -f $pins.openssl.version, $pins.openssl.sha256)
     Write-Output ("Inno Setup {0} {1}" -f $pins.innoSetup.version, $pins.innoSetup.sha256)
     Write-Output ("WebView2 {0}" -f $pins.webView2.version)
+    Write-Output 'Would put the two signed tablet apps in the setup file.'
     Write-Output 'Would build the windowless KidsGalaxyHidden.exe launcher.'
     Write-Output "Would stage files in $stageDir"
     Write-Output "Would write KidsGalaxyServer-Setup.exe to $OutputDir"
@@ -105,6 +108,12 @@ if ($WhatIfPreference) {
 
 if (-not $PSCmdlet.ShouldProcess($stageDir, 'Build the native Windows installer')) {
     exit 0
+}
+
+foreach ($file in $appFiles) {
+    if (-not (Test-Path -LiteralPath $file)) {
+        throw "The tablet app $file is missing. For a test, run: python scripts/make_stand_in_apps.py packaging/windows/apps"
+    }
 }
 
 New-Item -ItemType Directory -Force -Path $downloadDir, $stageDir, $OutputDir | Out-Null
@@ -129,11 +138,13 @@ $opensslDir = Join-Path $stageDir 'openssl'
 $serviceDir = Join-Path $stageDir 'service'
 $scriptDir = Join-Path $stageDir 'scripts'
 $hostDir = Join-Path $stageDir 'host'
+$appStage = Join-Path $stageDir 'apps'
 
 if (Test-Path -LiteralPath $stageDir) {
     Get-ChildItem -LiteralPath $stageDir -Force | Remove-Item -Recurse -Force
 }
-New-Item -ItemType Directory -Force -Path $pythonDir, $houstonDir, $nginxDir, $opensslDir, $serviceDir, $scriptDir, $hostDir | Out-Null
+New-Item -ItemType Directory -Force -Path $pythonDir, $houstonDir, $nginxDir, $opensslDir, $serviceDir, $scriptDir, $hostDir, $appStage | Out-Null
+Copy-Item -LiteralPath $appFiles -Destination $appStage -Force
 
 Expand-Archive -LiteralPath $pythonZip -DestinationPath $pythonDir -Force
 $pth = Get-ChildItem -LiteralPath $pythonDir -Filter 'python*._pth' | Select-Object -First 1

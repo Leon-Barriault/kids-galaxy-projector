@@ -146,6 +146,10 @@ try {
     Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyGateway'
     Stop-KidsGalaxyServiceIfPresent -Name 'KidsGalaxyHouston'
 
+    # The apps of this version, for the QR code. Other files in that folder stay.
+    Get-ChildItem -LiteralPath (Join-Path $ProgramRoot 'apps') -Filter '*.apk' |
+        Copy-Item -Destination $appsDir -Force
+
     $certs = Join-Path $PSScriptRoot 'kids-galaxy-houston-certs.ps1'
     & $certs -CertDir $certDir -OpenSsl $opensslExe
     foreach ($name in @(

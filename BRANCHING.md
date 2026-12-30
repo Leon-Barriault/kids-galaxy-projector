@@ -78,8 +78,8 @@ When Léon decides a version is ready:
 5. Write the page of the version on GitHub: what is new, in both languages, and what nobody
    has tried yet.
 6. Let `publish-image.yml` publish the GHCR image for that tag, and
-   `publish-windows-installer.yml` attach `KidsGalaxyServer-Setup.exe` and
-   `KidsGalaxyServer-Setup.exe.sha256` to that page. Compare the checksum. The download link
+   `publish-windows-installer.yml` attach `KidsGalaxyServer-Setup.exe`,
+   `KidsGalaxyServer-Setup.exe.sha256` and both tablet apps to that page. Compare the checksum. The download link
    of the README now gives this version.
 
 Between two versions, every merge to `main` publishes the server image as `latest`, and
@@ -87,6 +87,14 @@ the installer that passed its test in the pre-release `windows-installer`. The R
 second link to it, for people who want to try what comes next.
 
 There is no `release/x.y.z` branch.
+
+### The key of the apps
+
+One key signs the kid app and the manager app of every version. Léon keeps it, with a copy
+on a USB stick. GitHub has it as the secret `APP_SIGNING_KEY`, on one line: the password, a
+colon, and the key file in base64. `android/app-key.sha256` holds the fingerprint of its
+certificate, which is public. A build with another key stops. A lost key means that every
+tablet must remove its app before it can get a new one.
 
 ## Normal lifecycle
 

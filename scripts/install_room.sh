@@ -184,6 +184,9 @@ if [[ "$PULLED" -eq 1 ]]; then
 fi
 bash "$ROOT/scripts/setup_room.sh"
 
+# Without them the room still works. The script says what to paste later.
+bash "$ROOT/scripts/get_app_files.sh" || true
+
 say "The room is ready."
 say "Tablets can find this computer as kids-galaxy.local or galaxy.local."
 say "If discovery is blocked, enter the address by hand on the tablet."

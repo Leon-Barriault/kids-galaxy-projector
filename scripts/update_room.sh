@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the galaxy program again, and keep the previous copy for rollback.
 # Paste one of these:
-#   bash scripts/update_room.sh --version v1.4.0
+#   bash scripts/update_room.sh --version v1.4.1
 #   bash scripts/update_room.sh --rebuild
 
 set -euo pipefail
@@ -123,6 +123,9 @@ if ! bash "$ROOT/scripts/check_room.sh"; then
   fi
   exit 1
 fi
+
+# Without them the room still works. The script says what to paste later.
+bash "$ROOT/scripts/get_app_files.sh" || true
 
 echo "The update is in place. If the wall looks wrong, run:"
 echo "  bash scripts/rollback_room.sh"

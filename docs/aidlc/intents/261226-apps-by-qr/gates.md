@@ -26,3 +26,4 @@ Approved artifacts:
 | B2, manager tablet | #121, `feat/app-links-manager-tablet` | 2026-12-29 12:43 | Approved. "please do the merges please" | 2026-12-29 13:59 | The same three steps in the manager app. Its pictures were looked at in four sizes. Not yet tried with a real tablet |
 | B1 | | | | | Waits for a tablet that may be wiped |
 | B3 | | | | | |
+| B4, the apps come with the room | `feat/apps-in-the-installer` | 2026-12-30 | Asked for: "make the key and build version 1.4.1" | 2026-12-30 17:25 | Léon found that 1.4.0 has no app to give. The same words are the decision to release 1.4.1. The physical checklist is open |

@@ -865,19 +865,18 @@ a factory reset and a USB cable.
 
 <!-- step: qr-files -->
 
-1. Put the two app files on the galaxy computer. Do this once, and again for a new version.
-   Paste this line.
+1. Both tablet apps come with the room. The Windows installer brings them.
+   In Ubuntu, the install and the update fetch them. If one is missing, paste this line.
 
 ```bash
-bash scripts/build_tablets.sh --share
+bash scripts/get_app_files.sh
 ```
 
-   The two files hold no ID card. They go to the folder `houston/apps`.
-   With the Windows installer, copy them from there to `C:\ProgramData\KidsGalaxy\apps`.
+   A room that signs its own apps uses `bash scripts/build_tablets.sh --share` instead.
 
-   **What you should see.** The words `Both apps are in houston/apps.`
+   **What you should see.** The words `Both tablet apps are ready to share.`
 
-   **If not.** If Android tools are missing, a helper must install Android Studio.
+   **If not.** This line needs the internet. Try again at home, before the visit.
 
 <!-- step: qr-setup -->
 
@@ -1133,11 +1132,11 @@ bash scripts/setup_room.sh
 
 1. Make a safety copy first, as in the section above.
    Then look at the page of the [newest version](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest). It says what is new.
-   Its name is at the top, such as `v1.4.0`.
+   Its name is at the top, such as `v1.4.1`.
    Paste this line with that name.
 
 ```bash
-bash scripts/update_room.sh --version v1.4.0
+bash scripts/update_room.sh --version v1.4.1
 ```
 
    **What you should see.** The room check passed at the end.

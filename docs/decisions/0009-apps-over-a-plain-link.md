@@ -64,5 +64,19 @@ not affected. The dates and the two kinds of accounts are in the
 - **HTTPS with the room's own certificate.** The browser warns with a full page,
   on the first contact with the room.
 - **`kids-galaxy.local` in the link.** Older Android versions cannot look it up.
-- **Ship the apps in the server image or the Windows installer.** They are signed
-  with the key of the owner, and that key does not belong on GitHub.
+- **Leave the apps out of the installer.** This was the decision until 1.4.0, to keep the
+  key of the owner away from GitHub. See the change below.
+
+## Change on 2026-12-30: the apps come with the room
+
+A room installed with 1.4.0 had no app to give, and asked for Ubuntu and Android Studio.
+Léon reported it and approved a key for the project: "make the key and build version
+1.4.1".
+
+- GitHub signs both apps with that key, on `main` and for version tags only. The key is an
+  encrypted secret. A pull request never gets it.
+- The Windows installer carries the apps. An Ubuntu room fetches them from the page of its
+  version and compares their checksums.
+- The apps are public, as their source is. They hold no card, so they reach no room without
+  a linking code. The link of a room keeps its limits.
+- Whoever can push to `main` could have an app signed. Before, only the owner could.
