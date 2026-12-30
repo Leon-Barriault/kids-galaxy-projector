@@ -48,4 +48,5 @@ Artifacts:
 - Notes: The long wall checks were green on `main` at 08:43. At 08:35 he added: "adjust the
   documentation as well". Pull request #132 has the number, the notes and the documentation.
   The update guide was tried in a pretend Ubuntu room with the real scripts of 1.3.0. After
-  the update no tablet could connect, so the same pull request repairs that.
+  the update no tablet could connect, so the same pull request repairs that. It is merged on
+  these two messages, once its checks are green. There was no separate question about it.
