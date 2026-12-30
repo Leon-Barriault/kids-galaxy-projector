@@ -96,6 +96,13 @@ def test_the_province_decides_which_holidays_come(tmp_path, monkeypatch):
     assert client.get("/api/behavior").json()["effective"]["theme"] == "default"
 
 
+def test_a_page_from_before_the_province_changes_nothing_about_it(tmp_path):
+    client = browser(_app(tmp_path))
+    client.post("/api/setup/wizard", json={**SAVE, "region": "ca-bc"})
+    from_before = {name: answer for name, answer in SAVE.items() if name != "region"}
+    assert client.post("/api/setup/wizard", json=from_before).json()["region"] == "ca-bc"
+
+
 def test_a_tablet_sees_the_name_that_was_typed_here(tmp_path):
     client = browser(_app(tmp_path))
     assert client.get("/api/galaxy").json()["name"] == "Kids Galaxy"
