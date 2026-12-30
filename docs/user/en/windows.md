@@ -56,8 +56,8 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\kids-galaxy-portproxy.p
 
 <!-- step: win-file -->
 
-2. Download [`KidsGalaxyServer-Setup.exe`](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe), or get it from a helper.
-   Get the file [`KidsGalaxyServer-Setup.exe.sha256`](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/windows-installer/KidsGalaxyServer-Setup.exe.sha256) too.
+2. Download [`KidsGalaxyServer-Setup.exe`](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest/download/KidsGalaxyServer-Setup.exe), or get it from a helper.
+   Get the file [`KidsGalaxyServer-Setup.exe.sha256`](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest/download/KidsGalaxyServer-Setup.exe.sha256) too.
    Open PowerShell in that folder and paste this line.
 
 ```powershell
@@ -178,7 +178,9 @@ C:\ProgramData\KidsGalaxy\apps
 
 <!-- step: win-update -->
 
-1. Run the new `KidsGalaxyServer-Setup.exe`.
+1. Look at the page of the [newest version](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest). It says what is new.
+   Download `KidsGalaxyServer-Setup.exe` there and run it on this PC.
+   Do this before the children come. No planet can arrive for a few minutes.
 
    **What you should see.** The planets, the settings and the tablets are the same as before.
 

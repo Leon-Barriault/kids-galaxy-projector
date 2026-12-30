@@ -40,13 +40,13 @@ ACL = ROOT / "scripts" / "windows" / "kids-galaxy-houston-acl.ps1"
 OPEN_MANAGER = ROOT / "scripts" / "windows" / "kids-galaxy-houston-open-manager.ps1"
 WORKFLOW = ROOT / ".github" / "workflows" / "windows-installer.yml"
 RELEASE = ROOT / ".github" / "workflows" / "publish-windows-installer.yml"
-# The one address of the newest installer. The pages below send people there.
-ADDRESS = "windows-installer"
-DOWNLOAD = (
-    "https://github.com/Leon-Barriault/kids-galaxy-projector/releases/download/"
-    f"{ADDRESS}/KidsGalaxyServer-Setup.exe"
-)
+RELEASES = "https://github.com/Leon-Barriault/kids-galaxy-projector/releases"
+# The installer of the newest version. GitHub moves this address along with every version.
+DOWNLOAD = f"{RELEASES}/latest/download/KidsGalaxyServer-Setup.exe"
 DOWNLOAD_PAGES = ("README.md", "README.fr.md", "docs/user/en/windows.md", "docs/user/fr/windows.md")
+# Where main puts its tested installer between two versions.
+ADDRESS = "windows-installer"
+NEWEST = f"{RELEASES}/download/{ADDRESS}/KidsGalaxyServer-Setup.exe"
 
 
 def fail(message: str) -> None:
@@ -202,6 +202,8 @@ def check_download_link(workflow: str) -> None:
     for page in ("README.md", "README.fr.md"):
         if DOWNLOAD not in "\n".join(read(ROOT / page).splitlines()[:15]):
             fail(f"{page} must offer the installer at its top")
+        if NEWEST not in read(ROOT / page):
+            fail(f"{page} must link to the newest build of main")
 
     _, _, publish = workflow.partition("\n  publish:\n")
     if f"ADDRESS: {ADDRESS}\n" not in publish:
