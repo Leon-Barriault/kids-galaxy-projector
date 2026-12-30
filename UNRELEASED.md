@@ -147,13 +147,14 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   in a pot of gold, and a leprechaun on a lucky clover takes the place of the astronaut.
 - **A calendar for the holidays.** Each one begins days before, so that the children see it:
   Christmas on December 1, Halloween on October 15, Easter two weeks early. Valentine's Day
-  and St. Patrick's Day are new. The Sky tab of the manager page shows the dates of every
-  holiday, what is on the wall now, and what comes next. When two holidays meet, the one
-  whose day comes first has the wall until its day is over.
-- **A sky for one day.** **Today only** on the manager page dresses the wall for a birthday,
-  or for any other day, with a few words such as "Happy birthday, Léa!". They greet in large
-  letters and then stand small beside "Kids Galaxy". At midnight the wall goes on as before
-  and the room has forgotten the words. "Erase the names" removes them too.
+  and St. Patrick's Day are new. The Sky tab, on the manager page and on the manager
+  tablet, shows the dates of every holiday, what is on the wall now, and what comes next.
+  When two holidays meet, the one whose day comes first has the wall until its day is over.
+- **A sky for one day.** **Today only**, on the manager page and on the manager tablet,
+  dresses the wall for a birthday, or for any other day, with a few words such as "Happy
+  birthday, Léa!". They greet in large letters and then stand small beside "Kids Galaxy". At
+  midnight the wall goes on as before and the room has forgotten the words. "Erase the
+  names" removes them too.
 - **The setup page asks for the province**, because each one has its own holidays. The time
   zone proposes it.
 - **One link for the Windows installer.** It is the first thing in the README, in both

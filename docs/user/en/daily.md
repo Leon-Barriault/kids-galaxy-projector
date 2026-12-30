@@ -178,7 +178,7 @@ It is not locked.
 <!-- step: manager-calm -->
 
 4. Open the Sky tab.
-   With Automatic, the sky follows the calendar. Tap a day to skip it.
+   With Automatic, the sky follows the calendar. Tap a holiday to turn it off.
    With Manual, tap the sky you want. Night sky is one of them.
    Calm sky starts on, so the wall already moves slowly.
    Turn Calm sky off if the wall should move faster.
@@ -192,9 +192,20 @@ It is not locked.
 
    **If not.** Look at the bottom of the tablet. It says when the PC does not answer.
 
+<!-- step: manager-today -->
+
+5. For a birthday, tap Today only in the Sky tab.
+   Type a few words for the wall.
+   Then tap Birthday.
+
+   **What you should see.** The cake and your words on the wall.
+   At midnight the wall goes on as before, and the words are gone.
+
+   **If not.** Turn off Clean wall. It hides the words.
+
 <!-- step: manager-health -->
 
-5. Open the Health tab.
+6. Open the Health tab.
    Check that the server, the wall, and the tablets are listed.
    An orange dot on this tab means the wall or the PC needs a look.
 

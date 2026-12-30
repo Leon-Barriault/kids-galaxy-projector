@@ -178,7 +178,7 @@ Elle n’est pas verrouillée.
 <!-- step: manager-calm -->
 
 4. Ouvrez l’onglet Ciel.
-   Avec Automatique, le ciel suit le calendrier. Touchez un jour pour le sauter.
+   Avec Automatique, le ciel suit le calendrier. Touchez une fête pour la désactiver.
    Avec Manuel, touchez le ciel voulu. Ciel de nuit en est un.
    Ciel calme est déjà activé, donc le mur bouge déjà lentement.
    Désactivez Ciel calme si le mur doit bouger plus vite.
@@ -192,9 +192,20 @@ Elle n’est pas verrouillée.
 
    **Sinon.** Regardez au bas de la tablette. Elle dit quand le PC ne répond pas.
 
+<!-- step: manager-today -->
+
+5. Pour un anniversaire, touchez Aujourd’hui seulement dans l’onglet Ciel.
+   Écrivez quelques mots pour le mur.
+   Touchez ensuite Anniversaire.
+
+   **Ce que vous devez voir.** Le gâteau et vos mots sur le mur.
+   À minuit, le mur reprend comme avant, et les mots ont disparu.
+
+   **Sinon.** Désactivez Mur dégagé. Il cache les mots.
+
 <!-- step: manager-health -->
 
-5. Ouvrez l’onglet Santé.
+6. Ouvrez l’onglet Santé.
    Vérifiez que le serveur, le mur et les tablettes sont indiqués.
    Un point orange sur cet onglet veut dire que le mur ou le PC est à vérifier.
 

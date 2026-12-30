@@ -60,6 +60,26 @@ python scripts/check_setup_page.py
 
 On the manager page open Sky, press "Today only", type a few words, press Birthday.
 
+## Bolt B3
+
+### Goal
+
+The manager tablet shows the same calendar as the page, and gives the same sky for one day.
+
+### Acceptance criteria covered
+
+1. Story 3 and story 4, on the manager tablet
+
+### Verification commands
+
+```bash
+cd android && ./gradlew :manager:testDebugUnitTest :manager:lintDebug
+```
+
+### Demo for Léon
+
+Open the Sky tab of the tablet, press "Today only", type a few words, press Birthday.
+
 ## Mapping check
 
 - Every unit is assigned to a Bolt.
