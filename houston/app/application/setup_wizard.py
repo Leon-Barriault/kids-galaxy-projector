@@ -13,9 +13,11 @@ from app.application.behavior_use_cases import (
 from app.application.room_identity import RoomIdentity
 from app.domain.behavior import GalaxyBehaviorSettings, ProjectorLanguage
 from app.domain.certificate_validity import CertificateValidity
+from app.domain.holidays import CanadianRegion
 from app.domain.setup_wizard import (
     ALLOWED_TIMEZONES,
     DEFAULT_TIMEZONE,
+    REGION_OF_TIMEZONE,
     CertificateFacts,
     CertificateState,
     LiveRoomFacts,
@@ -91,6 +93,10 @@ class SetupWizard:
             "network_mode": choices.network_mode.value,
             "step": choices.step.value,
             "timezones": list(ALLOWED_TIMEZONES),
+            "region": choices.region.value,
+            "region_of_timezone": {
+                zone: region.value for zone, region in REGION_OF_TIMEZONE.items()
+            },
             "lan_ipv4": network.lan_ipv4,
             "mdns_advertising": network.mdns_advertising,
             "mdns_names": list(network.mdns_names),
@@ -124,13 +130,25 @@ class SetupWizard:
         return self.status()
 
     def _choices(self) -> SetupChoices:
-        """The saved answers. The name and Calm sky are shown as the room has them now."""
+        """The saved answers. What the wall has too is shown as it is there now."""
         wall = self._get_behavior.execute().settings
-        choices = self._store.load() or SetupChoices(
+        saved = self._store.load()
+        choices = saved or SetupChoices(
             language=self._first_language(wall),
             timezone=self._first_timezone,
         )
-        return replace(choices, system_name=self._identity.galaxy().name, calm_sky=wall.calm_mode)
+        return replace(
+            choices,
+            system_name=self._identity.galaxy().name,
+            region=wall.region if saved else self._first_region(wall),
+            calm_sky=wall.calm_mode,
+        )
+
+    def _first_region(self, wall: GalaxyBehaviorSettings) -> CanadianRegion:
+        """The time zone proposes a province, unless a manager has already chosen one."""
+        if wall.region is not GalaxyBehaviorSettings().region:
+            return wall.region
+        return REGION_OF_TIMEZONE.get(self._first_timezone, wall.region)
 
     def _first_language(self, wall: GalaxyBehaviorSettings) -> WizardLanguage:
         """The language of the installer. A room without an installer has the wall's."""
@@ -142,7 +160,7 @@ class SetupWizard:
     def _apply_to_the_wall(self, before: SetupChoices | None, saved: SetupChoices) -> None:
         """Change what was changed on this page. A manager tablet can have set the rest since."""
         wall = self._get_behavior.execute().settings
-        wanted = replace(wall, calm_mode=saved.calm_sky)
+        wanted = replace(wall, calm_mode=saved.calm_sky, region=saved.region)
         if before is None or before.language is not saved.language:
             wanted = replace(wanted, projector_language=ProjectorLanguage(saved.language.value))
         if wanted != wall:

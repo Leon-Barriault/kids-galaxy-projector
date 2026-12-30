@@ -1,4 +1,5 @@
 import { h, icon } from '../manager/dom.js';
+import { provinceList } from '../manager/Provinces.js';
 import { kindButtons } from '../manager/TabletCode.js';
 
 const COMMAND = 'bash scripts/enroll_tablet.sh --role manager';
@@ -50,6 +51,7 @@ function language({ words, status, nameField, change, speak }) {
     h('div', { class: 'choice', role: 'group' }, speaks('en', 'English'), speaks('fr', 'Français')),
     ...labelled(words, 'setup-system-name', 'setupSystemName', 'setupSystemNameWhy', nameField),
     ...labelled(words, 'setup-timezone', 'setupTimezone', 'setupTimezoneWhy', zones(words, status, change)),
+    ...labelled(words, 'setup-region', 'region', 'setupRegionWhy', provinces(words, status, change)),
     h(
       'label',
       { class: 'setup-check' },
@@ -70,11 +72,21 @@ function zones(words, status, change) {
   const choices = (status.timezones ?? [status.timezone]).map((zone) =>
     h('option', { value: zone, selected: zone === status.timezone }, ZONES[zone] ? words.say(ZONES[zone]) : zone),
   );
-  return h(
-    'select',
-    { id: 'setup-timezone', onchange: (event) => change('timezone', event.target.value) },
-    ...choices,
-  );
+  const provinceOf = status.region_of_timezone;
+  const choose = (zone) => {
+    // The province goes along with the time zone, unless another one was chosen by hand.
+    if (status.region === provinceOf[status.timezone]) change('region', provinceOf[zone]);
+    change('timezone', zone);
+  };
+  return h('select', { id: 'setup-timezone', onchange: (event) => choose(event.target.value) }, ...choices);
+}
+
+function provinces(words, status, change) {
+  return provinceList(words, {
+    id: 'setup-region',
+    chosen: status.region,
+    choose: (region) => change('region', region),
+  });
 }
 
 /** @param {Desk} desk */

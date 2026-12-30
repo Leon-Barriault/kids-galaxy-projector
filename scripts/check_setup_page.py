@@ -110,7 +110,12 @@ def language_and_room(browser: Browser, room: Room) -> None:
     expect(page.locator("html")).to_have_attribute("lang", "en")
 
     page.get_by_label("Name of the room").fill("Salle des Lucioles")
+    province = page.get_by_label("Province")
+    zone.select_option("America/Edmonton")
+    check(province.input_value() == "ca-ab", "the province goes along with the time zone")
+    province.select_option(label="Ontario")
     zone.select_option("America/Halifax")
+    check(province.input_value() == "ca-on", "a province chosen by hand stays")
     page.route(
         "**/api/setup/wizard",
         lambda route: (
@@ -126,7 +131,7 @@ def language_and_room(browser: Browser, room: Room) -> None:
     page.wait_for_timeout(2_500)
     check(
         page.get_by_label("Name of the room").input_value() == "Salle des Lucioles"
-        and zone.input_value() == "America/Halifax",
+        and (zone.input_value(), province.input_value()) == ("America/Halifax", "ca-on"),
         "and what was typed is still there",
     )
     page.unroute("**/api/setup/wizard")
@@ -136,6 +141,7 @@ def language_and_room(browser: Browser, room: Room) -> None:
     go_on(page, "Network and safety")
     name = httpx.get(f"{room.base}/api/galaxy", timeout=10).json()["name"]
     check(name == "Salle des Lucioles", f"a tablet sees the new name of the room ({name})")
+    check(room.settings()["region"] == "ca-on", "the wall shows the holidays of that province")
     desk.close("language and room")
 
 

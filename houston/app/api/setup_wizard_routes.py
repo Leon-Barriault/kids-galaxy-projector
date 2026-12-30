@@ -18,6 +18,7 @@ class WizardSaveRequest(BaseModel):
     language: str = Field(min_length=2, max_length=8)
     system_name: str = Field(min_length=1, max_length=63)
     timezone: str = Field(min_length=1, max_length=64)
+    region: str = Field(min_length=1, max_length=16)
     calm_sky: bool
     network_mode: str = Field(min_length=4, max_length=16)
     step: str = Field(min_length=4, max_length=16)
@@ -55,6 +56,7 @@ def build_setup_wizard_router(container: ApiContainer) -> APIRouter:
             language=body.language,
             system_name=body.system_name,
             timezone=body.timezone,
+            region=body.region,
             calm_sky=body.calm_sky,
             network_mode=body.network_mode,
             step=body.step,
