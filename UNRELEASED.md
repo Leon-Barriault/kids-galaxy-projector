@@ -143,8 +143,18 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   sky has the colours of the holiday, its weather and a visitor now and then: the sleigh
   under the northern lights, wild geese in front of the harvest moon, fireworks that draw a
   maple leaf. The planets pass in front of all of it, and Remembrance Day stays quiet.
-- **A leprechaun for St. Patrick's Day.** The sky turns green, clovers fall, a rainbow ends
-  in a pot of gold, and a leprechaun on a lucky clover takes the place of the astronaut.
+- **The friends of a planet dress up.** On five holidays somebody else takes the place of the
+  astronaut and of the satellite: Cupid and a heart with wings on Valentine's Day, a
+  leprechaun and a pot of gold on St. Patrick's Day, a rabbit on a carrot and a painted egg
+  at Easter, a little witch and a pumpkin at Halloween, Santa and a gift at Christmas. They
+  always show the children their faces. After the holiday the friend that the child chose is
+  back. At Christmas, firs with lights grow round the mountains of a planet.
+- **Every friend is whole on the printed card.** Each one has a corner of its own. Before, a
+  friend could stand in front of the drawing, or be hidden behind the planet.
+- **Astronauts in real spacewalk suits.** The crew has three: one waves, one drifts, and one
+  in orange flies on its backpack. They have a golden visor, lamps, a Canadian flag and a
+  safety rope. A planet keeps the same astronaut. The children see the new one on their
+  tablet, where they choose the friends of their planet.
 - **A calendar for the holidays.** Each one begins days before, so that the children see it:
   Christmas on December 1, Halloween on October 15, Easter two weeks early. Valentine's Day
   and St. Patrick's Day are new. The Sky tab, on the manager page and on the manager
@@ -425,11 +435,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - Long planet names with no spaces stay visible on the wall.
 - The French connection prompt is again « Ou entrer une adresse ».
 - Spiky-planet help text is present in English and French.
-- Christmas mode on the galaxy wall reads as Christmas again. The astronaut
-  wears a red suit with white fur trim, a white beard, and a red tuque with a
-  white brim and pompom. The satellite carries a wrapped gift, ribbon and bow,
-  between its panels. The floating baubles are glossy glass ornaments with a
-  specular highlight, a metal cap, and a hook on top.
+- The baubles that float on the wall at Christmas are glossy glass ornaments with
+  a specular highlight, a metal cap, and a hook on top.
 - GPU memory leak: every planet that left the wall left textures and
   geometry behind (roughness and crease maps, replaced materials and the
   original sphere). After removing all planets the projector is now back to

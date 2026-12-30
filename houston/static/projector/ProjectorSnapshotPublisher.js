@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { createCardFriend } from './CardFriends.js';
+import { letGoOfFriend } from './FriendShapes.js';
 import { createCardLights, createCardRim, wearCardFinish } from './CardLight.js';
 import { leanRingForCard } from './SaturnPlanetRings.js';
 
@@ -30,6 +31,14 @@ const CAMERA_ELEVATION_RATIO = 0.075;
 // open into an ellipse, but the old -0.5 ratio looked strongly tilted on paper.
 const RING_CAMERA_ELEVATION_RATIO = -0.24;
 const MAX_UPLOAD_ATTEMPTS = 3;
+const HALF_FOV = THREE.MathUtils.degToRad(SNAPSHOT_FOV_DEGREES / 2);
+
+/** From where the planet, with its ring and its mountains, fits on the card. */
+function cameraDistance(bounds) {
+  if (!bounds?.isBox3 || bounds.isEmpty()) return MIN_CAMERA_DISTANCE;
+  const { radius } = bounds.getBoundingSphere(new THREE.Sphere());
+  return Math.max(MIN_CAMERA_DISTANCE, (radius / Math.sin(HALF_FOV)) * CAMERA_FRAME_PADDING);
+}
 
 /**
  * Captures the finalized Three.js planet as an isolated hero frame and stores
@@ -172,7 +181,7 @@ export class ProjectorSnapshotPublisher {
 
   capture(entity) {
     const exportScene = this.createExportScene(entity);
-    const wearWallFinish = wearCardFinish(entity.mesh.material);
+    const wearWallFinish = wearCardFinish(entity);
     // A card shows the finished drawing, also while the wall still paints it.
     const strokes = entity.strokeReveal?.uPaintedUpTo;
     const painted = strokes?.value;
@@ -254,6 +263,7 @@ export class ProjectorSnapshotPublisher {
         object.shadow.map = null;
       }
       if (object.isLight) object.dispose?.();
+      letGoOfFriend(object);
       if (object.userData.kidsGalaxyCardOnly) {
         object.geometry.dispose();
         object.material.dispose();
@@ -301,14 +311,13 @@ export class ProjectorSnapshotPublisher {
     for (const object of framingObjects) framingBounds.expandByObject(object, true);
     scene.userData.kidsGalaxyExportFramingBounds = framingBounds;
 
-    // Companions are visible parts of the child's selected planet design. Keep
-    // their live relative positions, but omit the large gallery orbit guide. They
-    // do not pull the main planet away from the centre of the hero frame.
-    for (const record of entity.companions || []) {
-      const friend = createCardFriend(record);
-      friend.position.copy(record.object.position).sub(entity.mesh.position);
-      scene.add(friend);
-    }
+    // Companions are visible parts of the child's selected planet design, so every
+    // one of them is on the card. They do not pull the main planet away from the
+    // centre of the hero frame.
+    const edge = cameraDistance(framingBounds) * Math.tan(HALF_FOV);
+    (entity.companions || []).forEach((record, index) => {
+      scene.add(createCardFriend(record, index, edge));
+    });
 
     const { ambient, fill, key } = createCardLights(this.galaxyScene.theme);
     // Direction from the live sun, distance fixed. With the true distance the same
@@ -339,17 +348,9 @@ export class ProjectorSnapshotPublisher {
       : CAMERA_ELEVATION_RATIO;
 
     const target = new THREE.Vector3(0, 0, 0);
-    let distance = MIN_CAMERA_DISTANCE * frameScale;
     const bounds = exportScene?.userData?.kidsGalaxyExportFramingBounds;
-    if (bounds?.isBox3 && !bounds.isEmpty()) {
-      const sphere = bounds.getBoundingSphere(new THREE.Sphere());
-      target.copy(sphere.center);
-      const halfFov = THREE.MathUtils.degToRad(SNAPSHOT_FOV_DEGREES / 2);
-      const fittedDistance = (
-        sphere.radius / Math.sin(halfFov)
-      ) * CAMERA_FRAME_PADDING * frameScale;
-      distance = Math.max(MIN_CAMERA_DISTANCE * frameScale, fittedDistance);
-    }
+    if (bounds?.isBox3 && !bounds.isEmpty()) bounds.getCenter(target);
+    const distance = cameraDistance(bounds) * frameScale;
 
     const elevation = distance * elevationRatio;
     camera.position.set(target.x, target.y + elevation, target.z + distance);

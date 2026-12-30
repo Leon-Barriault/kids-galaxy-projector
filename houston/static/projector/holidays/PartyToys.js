@@ -263,8 +263,8 @@ export function cloverShape(size = 1) {
   });
 }
 
-/** What waits at the end of the rainbow. */
-export function potOfGold({ seed = 2 } = {}) {
+/** What waits at the end of the rainbow. @param {{ seed?: number, spilled?: boolean }} [wish] spilled for a pot on the ground */
+export function potOfGold({ seed = 2, spilled = true } = {}) {
   const random = seeded(seed);
   const parts = [
     part(turned([[0, 0.1], [0.5, 0.14], [0.78, 0.5], [0.72, 0.92], [0.62, 1.04]], 40), 0x2a2d3a, { shine: 0.5 }),
@@ -276,7 +276,7 @@ export function potOfGold({ seed = 2 } = {}) {
   ];
   for (let coin = 0; coin < 34; coin += 1) {
     const [angle, out] = [coin * 2.4, Math.sqrt(coin / 34) * 0.56];
-    const fallen = coin > 29;
+    const fallen = spilled && coin > 29;
     const heap = 1.12 + Math.sqrt(Math.max(0, 0.36 - out * out)) * 0.42;
     const at = fallen
       ? [Math.cos(angle) * 1.05, 0.05, Math.sin(angle) * 0.9 + 0.3]

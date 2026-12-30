@@ -53,6 +53,7 @@ async (frames) => {
   const { engine, renderer } = window.kidsGalaxy;
   const projector = document.querySelector('script[type=module]').src.replace('galaxy.js', 'projector/');
   const { studioEnvironment } = await import(`${projector}StudioEnvironment.js`);
+  const { showFriend } = await import(`${projector}FriendShapes.js`);
   engine.lifecycle.pause();
   document.querySelectorAll('body > :not(#canvas-container):not(script)').forEach((one) => one.remove());
 
@@ -86,16 +87,21 @@ async (frames) => {
 
   const friend = (kind) => {
     const object = planetOf('classic').createCompanion(kind);
+    showFriend(object, true);
     object.traverse(({ material }) => {
       if (!material?.isMeshStandardMaterial) return;
       Object.assign(material, { envMap: studioEnvironment(renderer), envMapIntensity: 0.55 });
     });
-    if (kind === 'satellite') object.rotation.set(0.1, 0.5, -0.35);
-    if (kind === 'astronaut') object.rotation.set(0.05, 0.35, 0.12);
+    if (kind === 'satellite') {
+      object.children[0].rotation.y = 0;
+      object.rotation.set(0.1, 0.5, -0.35);
+    }
+    if (kind === 'astronaut') object.rotation.set(0.05, 0.3, 0);
     object.updateMatrixWorld(true);
     const { center, radius } = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
     object.position.sub(center);
-    return { object, half: radius * (kind === 'moon' ? 0.62 : 0.92) };
+    // The moon fills its ball, and the rope of the astronaut may come near the edge.
+    return { object, half: radius * ({ moon: 0.62, astronaut: 0.8 }[kind] ?? 0.92) };
   };
 
   window.photograph = (name, background) => {
@@ -197,7 +203,8 @@ def main() -> int:
         page = browser.new_page()
         page.route("**/api/planets?*", with_steady_names)
         page.route("**/api/events", lambda route: route.abort())
-        page.goto(server.base)
+        # The astronaut that waves.
+        page.goto(f"{server.base}/?astronaut=1")
         page.wait_for_function(
             "(count) => [...(window.kidsGalaxy?.kidPlanets.values() ?? [])]"
             ".filter((one) => one.isFinished).length === count",

@@ -77,6 +77,7 @@ FRAME_SCRIPT = """
     return { x: focus.x, y: focus.y, z: focus.z };
   }
 
+  planet.showFullBody(true);
   const astronaut = planet.companions.find((record) => record.type === 'astronaut').object;
   const satellite = planet.companions.find((record) => record.type === 'satellite').object;
   window.__christmasFrames = {
@@ -127,8 +128,8 @@ FRAME_SCRIPT = """
     },
   };
   return {
-    santa: Boolean(astronaut.userData.kidsGalaxySanta),
-    gift: Boolean(satellite.userData.kidsGalaxyGiftSatellite),
+    santa: astronaut.userData.kidsGalaxyHolidayFriend === 'santa',
+    gift: satellite.userData.kidsGalaxyHolidayFriend === 'gift',
   };
 }
 """
@@ -187,7 +188,7 @@ def main() -> int:
             page.wait_for_function(
                 f"() => window.kidsGalaxy.kidPlanets.get('{planet_id}')?.companions"
                 ".find((record) => record.type === 'astronaut')?.object?.userData"
-                "?.kidsGalaxySanta === true",
+                "?.kidsGalaxyHolidayFriend === 'santa'",
                 timeout=15_000,
             )
             page.evaluate("(id) => { window.__christmasPlanetId = id; }", planet_id)

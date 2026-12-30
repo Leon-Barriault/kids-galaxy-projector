@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 import {
-  ball, box, colour, cone, cutOut, mix, part, pill, post, put, ring, seeded, shaped, softBox, string, turned,
+  ball, box, colour, cone, cutOut, facets, mix, part, pill, post, put, ring, seeded, shaped, softBox, string, turned,
 } from './ToyKit.js';
 
 const SNOW = colour(0xf3f8ff);
@@ -26,7 +26,7 @@ export function starShape(reach = 1, waist = 0.46) {
 
 /** One ring of branches: they hang, end in points and carry snow. */
 function branches(radius, high, points, snow) {
-  const tier = shaped(new THREE.ConeGeometry(radius, high, points * 4, 5, true), (at) => {
+  const tier = shaped(new THREE.ConeGeometry(radius, high, facets(points * 4, points * 2), 5, true), (at) => {
     const down = 0.5 - at.y / high;
     const angle = Math.atan2(at.z, at.x);
     const finger = Math.cos(angle * points);
@@ -44,8 +44,8 @@ function branches(radius, high, points, snow) {
   return part(tier, 0xffffff, { paint });
 }
 
-/** @param {{ high?: number, lights?: number, star?: boolean, snow?: number, seed?: number }} [wish] */
-export function firTree({ high = 4, lights = 0, star = false, snow = 0.95, seed = 1 } = {}) {
+/** @param {{ high?: number, lights?: number, lamp?: number, star?: boolean, snow?: number, seed?: number }} [wish] a lamp is a share of the height */
+export function firTree({ high = 4, lights = 0, lamp = 0.024, star = false, snow = 0.95, seed = 1 } = {}) {
   const random = seeded(seed);
   const wide = high * 0.29;
   const parts = [part(post(0.035 * high, 0.05 * high, 0.24 * high), 0x6b4a33, { at: [0, 0.1 * high, 0] })];
@@ -59,11 +59,11 @@ export function firTree({ high = 4, lights = 0, star = false, snow = 0.95, seed 
     parts.push(put(branches(radius, tall, 7 - (tier > 2 ? 2 : 0), snow), { at: [0, middle, 0], turn: [0, tier * 1.3, 0] }));
     spots.push({ radius, bottom: middle - tall / 2 });
   }
-  for (let lamp = 0; lamp < lights; lamp += 1) {
-    const { radius, bottom } = spots[lamp % tiers];
+  for (let light = 0; light < lights; light += 1) {
+    const { radius, bottom } = spots[light % tiers];
     const angle = random() * Math.PI * 2;
-    parts.push(part(ball(0.021 * high + 0.012, 10, 8), LIGHTS[lamp % LIGHTS.length], {
-      lamp: LIGHTS[lamp % LIGHTS.length],
+    parts.push(part(ball(lamp * high, 10, 8), LIGHTS[light % LIGHTS.length], {
+      lamp: LIGHTS[light % LIGHTS.length],
       at: [Math.cos(angle) * radius * 1.03, bottom + 0.03 * high, Math.sin(angle) * radius * 1.03],
       glow: 0.75,
       shine: 0.8,

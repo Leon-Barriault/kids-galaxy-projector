@@ -1,8 +1,12 @@
 /** Hearts in February, clover in March, and a birthday on any day. */
+import * as THREE from 'three';
+
+import { cupid } from './Cupid.js';
 import { buildMoon, onTheWall, scatter } from './HolidayMoon.js';
 import { leprechaun } from './Leprechaun.js';
+import { floats } from './Moves.js';
 import { balloons, cake, heartShape, heartTree, letterBox, partyHat, potOfGold, shamrock, teddy } from './PartyToys.js';
-import { box, colour, cutOut, mix, part, put } from './ToyKit.js';
+import { box, colour, cutOut, join, mix, part, put } from './ToyKit.js';
 import { garland } from './SummerToys.js';
 import { gift } from './WinterToys.js';
 
@@ -33,6 +37,13 @@ export function valentineMoon() {
   const paint = (x, z, up) => mix(ROSE, ROSE_LIGHT, 0.45 + up * 0.42 + 0.1 * Math.sin(x * 2 + z * 2.4));
   return buildMoon({ paint, toys: [...toys, ...hearts], lamps: [] });
 }
+
+/** Cupid floats over the letter box and aims at the balloons, which are hearts too. */
+export const flyingCupid = ({ material }) => ({
+  mesh: new THREE.Mesh(join(cupid()), material),
+  at: { x: -3.7, z: 1.2, yaw: 0.14, size: 1.25 },
+  move: floats({ over: 2.3 }),
+});
 
 const POT = Object.freeze({ x: 2.8, z: 1.0 });
 

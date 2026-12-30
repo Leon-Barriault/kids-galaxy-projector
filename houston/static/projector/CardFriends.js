@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 
+import { copyOfFriend } from './FriendShapes.js';
 import { createPolishedFeatureMaterial } from './PlanetSurface.js';
 
 function cardMoon() {
@@ -48,22 +49,43 @@ function cardSatellite() {
   add(0.36, 0.025, 0.2, -0.29, 0x2878d0, 0.45, 0.3);
   add(0.36, 0.025, 0.2, 0.29, 0x2878d0, 0.45, 0.3);
   group.scale.setScalar(0.9);
-  return group;
+  // Its wings are flat. It leans, so that they can be seen.
+  group.rotation.x = 0.8;
+  const satellite = new THREE.Group();
+  satellite.add(group);
+  return satellite;
 }
 
-/**
- * The friend as the card shows it, at the angle it has on the wall. A friend in
- * its holiday clothes, and an astronaut, go on the card as they are.
- *
- * @param {{ type: string, object: any }} record
- */
-export function createCardFriend({ type, object }) {
-  if (type === 'astronaut' || object.userData.kidsGalaxyGiftSatellite) return object.clone(true);
+/** A friend in its holiday clothes, and an astronaut, go on the card as they are. */
+function friendOnPaper({ type, object }) {
+  if (type === 'astronaut' || object.userData.kidsGalaxyHolidayFriend) return copyOfFriend(object);
   const friend = { moon: cardMoon, stars: cardStars, satellite: cardSatellite }[type]();
-  friend.quaternion.copy(object.quaternion);
-  friend.scale.multiply(object.scale);
   friend.traverse((part) => {
     part.userData.kidsGalaxyCardOnly = part.isMesh;
   });
+  return friend;
+}
+
+/** The corners of the card. There a friend is beside the planet, and outside its ring. */
+const CORNERS = Object.freeze([[1, 1], [-1, -1], [-1, 1], [1, -1]]);
+/** How far a corner is from the middle, as a share of the way to the edge of the card. */
+const [ASIDE, HIGH] = [0.58, 0.42];
+
+/**
+ * The friend as the card shows it.
+ *
+ * On the wall it flies round the planet. A picture of that moment could show it before the
+ * drawing, or not at all while it is behind the planet. On paper every friend has a corner
+ * of its own and looks at us, so the card is the same each time.
+ *
+ * @param {{ type: string, object: any }} record
+ * @param {number} index its place among the friends of the planet
+ * @param {number} edge how far the edge of the card is from its middle
+ */
+export function createCardFriend(record, index, edge) {
+  const friend = friendOnPaper(record);
+  const [side, up] = CORNERS[index % CORNERS.length];
+  friend.position.set(side * ASIDE * edge, up * HIGH * edge, 0.3);
+  friend.rotation.set(0.1, side * -0.4, side * -0.08);
   return friend;
 }

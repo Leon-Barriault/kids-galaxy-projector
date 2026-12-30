@@ -25,7 +25,7 @@ so that the room feels like the feast, and I still find my planet.
    name with the other words.
 8. Whoever asks the computer for less motion sees the little moon stand still.
 9. On St. Patrick's Day the sky is green, clovers fall all day, and a leprechaun flies in
-   the place of the astronaut, on the wall and on the printed card.
+   the place of the astronaut, on the wall and on the printed card. Story 6 has the others.
 
 ### English and French copy
 
@@ -118,3 +118,31 @@ so that the right holidays come.
 - "Province" / « Province »
 - "The wall shows the holidays of this province." / « Le mur montre les fêtes de cette
   province. »
+
+## Story 6: the friends dress up
+
+As a child
+I see the friends of my planet dressed for the holiday
+so that my own planet has a part in the feast.
+
+### Acceptance criteria
+
+| Holiday | In the place of the astronaut | In the place of the satellite |
+|---|---|---|
+| Valentine's Day | Cupid with his bow | a heart with wings |
+| St. Patrick's Day | a leprechaun on a lucky clover | a pot of gold |
+| Easter | a rabbit on a carrot | a painted egg, one of six |
+| Halloween | a little witch on her broom, with her cat | a pumpkin that smiles |
+| Christmas | Santa with his sack | a gift, one of four |
+
+1. The table holds on the wall and on the printed card. The moon and the stars stay.
+2. They fly on the same way round the planet and never touch it. They always show their
+   faces to the room.
+3. After the holiday the astronaut and the satellite that the child chose are back.
+4. On every other day the astronaut wears a real spacewalk suit. There are three, and a
+   planet always has the same one.
+5. On the printed card every friend has a corner of its own. None of them hides the drawing,
+   and none is hidden by the planet.
+6. At Christmas, firs with lights grow round the mountains of a planet, and never on them.
+7. A friend is drawn in one go, or two for an astronaut. On the wide wall, where it is as
+   small as a thumb, it has a light shape.

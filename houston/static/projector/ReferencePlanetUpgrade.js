@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-import { enableShadows } from './PlanetShadows.js';
-import { createWhiteBunny, normalizeTheme } from './ThemeVisualFactory.js';
-
 /**
  * Almost-imperceptible molded body softness on the high-fidelity sphere.
  *
@@ -36,42 +33,4 @@ export function applyHandmadeSoftness(entity, geometry) {
   geometry.userData.kidsGalaxyHandmadeSoftness = true;
   geometry.userData.handmadeVariation = 0.0081;
   return geometry;
-}
-
-/**
- * Easter companion substitution. Christmas owns the Santa suit; Halloween
- * replacement stays with the high-fidelity holiday pass.
- *
- * @param {import('./PlanetEntity.js').PlanetEntity} entity
- * @param {string | undefined} theme
- */
-export function syncEasterBunnies(entity, theme) {
-  const easter = normalizeTheme(theme) === 'easter';
-  entity.companions.forEach((record) => {
-    if (record.type !== 'astronaut') return;
-    // Christmas owns the Santa suit. This pass only swaps the Easter bunny.
-    if (!easter && record.object?.userData?.kidsGalaxySanta) return;
-    const isBunny = Boolean(record.object?.userData?.kidsGalaxyWhiteBunny);
-    const isWitch = Boolean(record.object?.userData?.kidsGalaxyWitchOnBroom);
-
-    const { visible } = record.object;
-    if (easter && !isBunny) {
-      entity.disposeObject(record.object);
-      record.object = Object.assign(createWhiteBunny(), { visible });
-      enableShadows(record.object);
-      entity.scene.add(record.object);
-      return;
-    }
-
-    if (!easter && isBunny) {
-      entity.disposeObject(record.object);
-      record.object = Object.assign(entity.createCompanion('astronaut'), { visible });
-      enableShadows(record.object);
-      entity.scene.add(record.object);
-      return;
-    }
-
-    // Halloween replacement is owned by HighFidelityPlanetFeatures.
-    if (isWitch) enableShadows(record.object);
-  });
 }

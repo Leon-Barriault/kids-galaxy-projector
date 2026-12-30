@@ -140,7 +140,7 @@ check-projector:
 	python3 scripts/check_graphics_recovery.py
 	python3 scripts/check_planet_visits.py
 	python3 scripts/check_seasonal_themes.py
-	python3 scripts/check_spherical_projection_and_astronauts.py
+	python3 scripts/check_astronauts.py
 	python3 scripts/check_projector_snapshot_framing.py
 	python3 scripts/check_front_view_rendering.py
 	python3 scripts/check_stroke_edges.py

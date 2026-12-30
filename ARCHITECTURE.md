@@ -153,7 +153,9 @@ by Projector CI.
 | `projector/GalaxyScene.js`, `GalaxyEnvironment.js` | Scene, lighting, background/environment composition |
 | `projector/SkyBackdrop.js`, `LivingSun.js`, `PaintedOnce.js` | The sky and the sun. The graphics card paints their rich pictures once and then only looks them up |
 | `projector/HolidayScene.js`, `HolidayRegistry.js`, `HolidayName.js`, `WallWords.js`, `holidays/` | The holidays: the colours, the weather and the visitors of the whole day, the little moon that greets, the words of the manager for that day, and the name that calls the greeting back. `holidays/index.js` has one entry for each holiday |
-| `projector/CompanionModels.js`, `AstronautCompanionOptions.js`, `Comet.js` | The friends of a planet, and the comets |
+| `projector/CompanionModels.js`, `Astronauts.js`, `SpaceSuit.js`, `GoldenVisor.js`, `Comet.js` | The friends of a planet, and the comets |
+| `projector/HolidayFriends.js`, `ChristmasGrove.js` | Who takes the place of a friend on a holiday, and the firs of a planet at Christmas. They are toys of `holidays/` |
+| `projector/FriendShapes.js` | The shapes of holiday friends and astronauts: a rich one from close by, a light one for the wide wall. All planets share them, and one that nobody shows leaves the graphics card |
 | `projector/CelebrationEffect.js`, `WallPresentation.js`, `messages.js`, `fonts/` | The words on the wall, in English and French, in the two fonts the room serves |
 | `projector/CameraController.js`, `GalleryView.js` | Camera and OrbitControls behavior, and where the wall looks from |
 | `projector/PlanetLoader.js`, `PlanetAnimator.js` | Planet loading, lifecycle and animation, and the three shared orbits |

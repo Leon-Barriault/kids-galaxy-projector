@@ -5,7 +5,7 @@ import { ghosts, halloweenMoon, thanksgivingMoon } from './AutumnScenes.js';
 import { ghost, mapleLeafShape } from './AutumnToys.js';
 import { Fireworks } from './Fireworks.js';
 import { batsPass, butterflies, geesePass } from './FlockToys.js';
-import { birthdayMoon, POT_ON_THE_WALL, saintPatrickMoon, valentineMoon } from './PartyScenes.js';
+import { birthdayMoon, flyingCupid, POT_ON_THE_WALL, saintPatrickMoon, valentineMoon } from './PartyScenes.js';
 import { airBalloon, balloons, cloverShape, heartShape, numberLine } from './PartyToys.js';
 import { balloonPasses, balloonsRise, ghostPasses, santaPasses } from './Passages.js';
 import { greatMoon, northernLights, Rainbow } from './SkyShows.js';
@@ -52,6 +52,7 @@ export const HOLIDAY_SCENERY = Object.freeze({
   }),
   valentine: (kit) => ({
     shapes: valentineMoon(),
+    living: [flyingCupid(kit)],
     sun: 0.9,
     weather: [flutter({ ...kit, shape: flat(heartShape(1)), tints: [0xff3b5c, 0xff8fb8, 0xffffff], many: 42, size: 0.46, speed: 0.7 })],
     passages: [balloonPasses(kit, airBalloon({ stripes: [0xff4f7d, 0xffffff], heart: 0xe0263f }))],

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 import { heartShape } from './PartyToys.js';
-import { ball, cutOut, part, pill, post, put, shaped, softBox, string, turned, UP } from './ToyKit.js';
+import { ball, cutOut, onTheWay, part, pill, post, put, shaped, softBox, string, turned } from './ToyKit.js';
 
 const [COAT, COAT_DARK, BREECHES] = [0x23a04c, 0x167a38, 0x135f2f];
 const [BEARD, BEARD_LIGHT] = [0xe5661c, 0xf58a35];
@@ -10,13 +10,6 @@ const [SKIN, ROSY] = [0xffcda4, 0xffa48c];
 const [LEATHER, CREAM, GOLD] = [0x231a18, 0xfff6e2, 0xffc93c];
 const TURN = Math.PI * 2;
 const SIDES = [-1, 1];
-
-/** Stand something that is upright on the end of an arm. */
-function atTheEndOf(from, to) {
-  const [start, end] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
-  const turn = new THREE.Quaternion().setFromUnitVectors(UP, end.clone().sub(start).normalize());
-  return new THREE.Matrix4().compose(end, turn, new THREE.Vector3(1, 1, 1));
-}
 
 const buckle = (size) => [
   part(softBox(size, size * 0.86, 0.06, 0.025), GOLD, { shine: 1 }),
@@ -55,7 +48,7 @@ function arms() {
     put([
       part(post(0.15, 0.145, 0.09, 16), CREAM),
       part(ball(0.12, 14, 12), SKIN, { at: [0, 0.12, 0] }),
-    ], atTheEndOf(way[1], way[2])),
+    ], onTheWay(way[1], way[2])),
   ].flat();
   return [
     arm([[0.32, 1.16, 0], [0.62, 1.12, 0.06], [0.78, 1.42, 0.14]]),

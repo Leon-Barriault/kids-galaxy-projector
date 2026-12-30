@@ -55,6 +55,13 @@ export function put(parts, where) {
   return parts.flat().map((entry) => ({ ...entry, matrix: new THREE.Matrix4().multiplyMatrices(move, entry.matrix) }));
 }
 
+/** Stand something that is upright on the way from one point to the next. A share of 1 is the end of it. */
+export function onTheWay(from, to, share = 1) {
+  const [start, end] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
+  const turn = new THREE.Quaternion().setFromUnitVectors(UP, end.clone().sub(start).normalize());
+  return new THREE.Matrix4().compose(start.lerp(end, share), turn, new THREE.Vector3(1, 1, 1));
+}
+
 /** One shape out of many parts. */
 export function join(parts) {
   const all = parts.flat();
@@ -144,6 +151,7 @@ export function toyMaterial(renderer, clock, { wings = 0 } = {}) {
     envMap: studioEnvironment(renderer),
     envMapIntensity: 0.42,
   });
+  material.userData.kidsGalaxyToy = true;
   material.customProgramCacheKey = () => `kids-galaxy-toy-${wings}`;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, clock);
@@ -186,19 +194,40 @@ export function seeded(seed) {
   };
 }
 
+/** The share of the faces that the next shapes get. */
+let detail = 1;
+
+/** Build something with fewer faces than it asks for. */
+export function withDetail(share, build) {
+  detail = share;
+  try {
+    return build();
+  } finally {
+    detail = 1;
+  }
+}
+
+/** How many faces a shape gets along one side. @param {number} many @param {number} [least] */
+export const facets = (many, least = 1) => (detail === 1 ? many : Math.max(least, Math.round(many * detail)));
+
 /** A toy is a hand high on the wall: a fifth fewer faces than asked look the same. */
 const FINE = 0.8;
 export const ball = (radius = 1, across = 24, high = 16) => new THREE.SphereGeometry(
-  radius, Math.max(6, Math.round(across * FINE)), Math.max(5, Math.round(high * FINE)),
+  radius, facets(Math.max(6, Math.round(across * FINE)), 5), facets(Math.max(5, Math.round(high * FINE)), 4),
 );
-export const cone = (radius, height, across = 20, high = 1) => new THREE.ConeGeometry(radius, height, across, high);
-export const post = (top, bottom, height, across = 12) => new THREE.CylinderGeometry(top, bottom, height, across);
+export const cone = (radius, height, across = 20, high = 1) => new THREE.ConeGeometry(
+  radius, height, facets(across, 6), facets(high, Math.min(high, 5)),
+);
+export const post = (top, bottom, height, across = 12) => new THREE.CylinderGeometry(top, bottom, height, facets(across, 5));
 export const box = (wide, high, deep) => new THREE.BoxGeometry(wide, high, deep);
-export const pill = (radius, length, across = 12) => new THREE.CapsuleGeometry(radius, length, 6, across);
-export const ring = (radius, thick, around = 24, arc = Math.PI * 2) => new THREE.TorusGeometry(radius, thick, 8, around, arc);
+export const pill = (radius, length, across = 12) => new THREE.CapsuleGeometry(radius, length, facets(6, 2), facets(across, 5));
+export const ring = (radius, thick, around = 24, arc = Math.PI * 2) => new THREE.TorusGeometry(
+  radius, thick, facets(8, 3), facets(around, 8), arc,
+);
 
-/** A box with soft edges. */
+/** A box with soft edges. From afar it is a box. */
 export function softBox(wide, high, deep, edge = 0.08) {
+  if (detail < 1) return box(wide, high, deep);
   const shape = new THREE.Shape();
   const [x, y] = [wide / 2 - edge, high / 2 - edge];
   shape.absarc(x, y, edge, 0, Math.PI / 2);
@@ -224,8 +253,8 @@ export function cutOut(shape, thick = 0.14, edge = 0.05, { smooth = 9, soft = 2 
     bevelThickness: edge,
     bevelSize: edge,
     bevelOffset: -edge * 0.4,
-    bevelSegments: soft,
-    curveSegments: smooth,
+    bevelSegments: facets(soft),
+    curveSegments: facets(smooth, 2),
   });
   geometry.translate(0, 0, -thick / 2);
   return geometry;
@@ -249,13 +278,13 @@ export function paperCut(shape, smooth = 4) {
 /** Turned on a lathe: pairs of a radius and a height, from the bottom up. */
 export function turned(profile, across = 28, along = profile.length * 5) {
   const line = new THREE.SplineCurve(profile.map(([radius, height]) => new THREE.Vector2(radius, height)));
-  return new THREE.LatheGeometry(line.getPoints(along), across);
+  return new THREE.LatheGeometry(line.getPoints(facets(along, profile.length)), facets(across, 9));
 }
 
 /** A round string along a line of points. */
 export function string(points, thick, { around = 8, along = points.length * 4, closed = false } = {}) {
   const line = new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point)), closed);
-  return new THREE.TubeGeometry(line, along, thick, around, closed);
+  return new THREE.TubeGeometry(line, facets(along, points.length), thick, facets(around, 4), closed);
 }
 
 /** Move every point of a shape. */
