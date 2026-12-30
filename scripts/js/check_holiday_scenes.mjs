@@ -257,7 +257,27 @@ check('stands still for whoever asks for less motion', steps[0] === 1 && steps[3
 const plain = dressedFor('default');
 plain.greet();
 live(plain, 1);
-check('stays away on a day without a holiday', plain.group === null && plain.moon.children.length === 0);
+check('stays away on a day without a holiday', plain.lift === 0 && plain.group === null && plain.moon.children.length === 0);
+
+console.log('\nThe words for today');
+const party = dressedFor('default');
+live(party, 60);
+const words = { theme: 'default', ambient_effects: true, wall_words: 'Bonne fête, Léa !' };
+party.applyBehavior(words);
+live(party, 4);
+check('greet on an everyday sky too', party.lift === 1 && party.group === null);
+live(party, 40);
+party.applyBehavior({ ...words });
+check('do not greet again with every answer of the room', party.lift === 0);
+party.greet();
+live(party, 4);
+check('come back when somebody asks', party.lift === 1);
+live(party, 40);
+party.applyBehavior({ ...words, wall_words: '' });
+live(party, 4);
+check('leave without a greeting', party.lift === 0);
+party.greet();
+check('and there is nothing left to show again', party.lift === 0);
 
 console.log('\nEvery holiday');
 const without = dressedFor('christmas');

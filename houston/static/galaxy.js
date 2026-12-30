@@ -36,6 +36,7 @@ import { ProjectorSnapshotPublisher } from './projector/ProjectorSnapshotPublish
 import { ScreenWakeLock } from './projector/ScreenWakeLock.js';
 import { ShuttlePointer } from './projector/ShuttlePointer.js';
 import { installThemedGalaxyEnvironment } from './projector/ThemedGalaxyEnvironment.js';
+import { WallWords } from './projector/WallWords.js';
 
 const GALLERY_SIZE = 12;
 
@@ -96,18 +97,21 @@ applyDesktopVisualUpgrade(galaxyScene);
 const environment = new GalaxyEnvironment(galaxyScene.scene);
 const cameraController = new CameraController(galaxyScene.renderer);
 galaxyScene.gallery = cameraController.camera;
+const holidayName = document.getElementById('holiday-name');
+const wallWords = new WallWords({ large: document.getElementById('wall-words'), small: holidayName });
 const behaviorController = new ProjectorBehaviorController({
   scene: galaxyScene,
   celebration,
   environment,
   cameraController,
   holidayName: new HolidayName({
-    button: document.getElementById('holiday-name'),
+    button: holidayName,
     onPress: () => {
       visits.stayWide();
       galaxyScene.holidayScene.greet();
     },
   }),
+  wallWords,
 });
 const snapshotPublisher = new ProjectorSnapshotPublisher({ galaxyScene });
 // Reloads the wall once when the server starts serving a newer projector, so an
@@ -152,6 +156,7 @@ function animate(timestamp) {
   pictureRate.tick(timestamp);
   const t = timer.getElapsed();
   galaxyScene.update(t);
+  wallWords.follow(galaxyScene.holidayScene.lift);
   environment.update(t);
   planetLoader.update(t);
   cameraController.update();

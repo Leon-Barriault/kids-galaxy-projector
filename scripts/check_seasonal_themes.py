@@ -209,6 +209,52 @@ def little_moon(page) -> None:
     page.evaluate(HURRY, 60)
 
 
+WORDS_ON_THE_WALL = """
+() => {
+  const [large, small] = ['wall-words', 'holiday-name'].map((id) => document.getElementById(id));
+  const seen = (one) => one.checkVisibility({ opacityProperty: true }) ? one.innerText.trim() : '';
+  const place = large.getBoundingClientRect();
+  return {
+    large: seen(large),
+    small: seen(small),
+    size: Number.parseFloat(getComputedStyle(large).fontSize) / Number.parseFloat(getComputedStyle(small).fontSize),
+    onTheWall: place.left >= 0 && place.right <= innerWidth && place.top >= 0 && place.bottom < innerHeight / 3,
+  };
+}
+"""
+
+
+def words_for_today(server: Server, page) -> None:
+    """One sky for one day, with a few words that greet and then stand beside the name."""
+    words = "Bonne fête à Léa et à Noah, 5 ans déjà\u00a0!"
+    server.update_behavior(manual_theme="default", today_only={"theme": "birthday", "words": words})
+    wait_for(page, "() => window.kidsGalaxy.engine.behaviorController.current?.theme === 'birthday'")
+    wait_for(page, f"() => {LIFT} === 1")
+    wait_for(page, "() => document.getElementById('wall-words').style.getPropertyValue('--lift') === '1.000'")
+    wall = page.evaluate(WORDS_ON_THE_WALL)
+    check(wall["large"] == words, f"the words for today greet with the little moon ({wall['large']})")
+    check(wall["size"] > 1.7, f"in large letters ({wall['size']:.1f} times the small ones)")
+    check(wall["onTheWall"], "all of them are on the wall, above the planets")
+    check(wall["small"] == "", "and only there")
+    page.evaluate(HURRY, 60)
+    page.wait_for_timeout(300)
+    wall = page.evaluate(WORDS_ON_THE_WALL)
+    check(wall["large"] == "" and wall["small"] == words, "then they stand small beside the name of the wall")
+    page.locator("#holiday-name").dispatch_event("click")
+    wait_for(page, f"() => {LIFT} === 1")
+    page.wait_for_timeout(200)
+    check(page.evaluate(WORDS_ON_THE_WALL)["large"] == words, "a press on them brings the large ones back")
+    server.update_behavior(clean_wall=True)
+    wait_for(page, "() => document.body.classList.contains('clean-wall')")
+    wall = page.evaluate(WORDS_ON_THE_WALL)
+    check(wall["large"] == "" and wall["small"] == "", "a clean wall has no words")
+    server.update_behavior(clean_wall=False, today_only=None)
+    wait_for(page, "() => window.kidsGalaxy.engine.behaviorController.current?.theme === 'default'")
+    page.wait_for_timeout(300)
+    wall = page.evaluate(WORDS_ON_THE_WALL)
+    check(wall["large"] == "" and wall["small"] == "", "and nothing is left when the day is over")
+
+
 def theme_state(page, planet_id: str) -> dict:
     return page.evaluate(
         """
@@ -555,6 +601,8 @@ def main() -> int:
                         state["holidayShapes"] == 0,
                         f"{theme}: quiet sky has no holiday decorations",
                     )
+
+            words_for_today(server, page)
 
             # A holiday can be told with the belt and the fly-bys off, which is the room
             # default, and with calm sky both on and off.
