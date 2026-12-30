@@ -22,7 +22,8 @@ if [[ "${1:-}" == "--check" ]]; then
   apksigner="$2"
   shift 2
   for app in "$@"; do
-    "$apksigner" verify --print-certs "$app" | tr 'A-F' 'a-f' | grep -q "sha-256 digest: ${expected}" \
+    signer="$("$apksigner" verify --print-certs "$app")" || die "$(basename "$app") has no valid signature."
+    grep -qi "SHA-256 digest: ${expected}" <<<"$signer" \
       || die "$(basename "$app") is not signed with the key of the project."
     echo "$(basename "$app") is signed with the key of the project."
   done
