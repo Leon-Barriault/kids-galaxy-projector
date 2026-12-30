@@ -1,6 +1,6 @@
 # Native Windows field checklist
 
-Léon walks this list on a real Windows room PC before a room tag.
+Léon walks this list on a real Windows room PC before a room is updated to a tag.
 CI builds the installer and runs a silent smoke test. It cannot see the
 projector, the tablets, or SmartScreen on that PC.
 
@@ -8,8 +8,7 @@ Record the date, the PC name, and the setup checksum.
 
 ## Before the visit
 
-- [ ] `KidsGalaxyServer-Setup.exe` comes from the download link of the README, or
-      from a tagged release.
+- [ ] `KidsGalaxyServer-Setup.exe` comes from the page of the version that the room gets.
 - [ ] The SHA-256 matches `KidsGalaxyServer-Setup.exe.sha256`.
 - [ ] If SmartScreen warns, the checksum still matches before anyone runs
       the file.
@@ -17,6 +16,7 @@ Record the date, the PC name, and the setup checksum.
 ## Install
 
 - [ ] The installer runs as administrator.
+- [ ] Windows shows the number of the version in Settings, Apps, beside Kids Galaxy Houston.
 - [ ] The PC does not need Git or another OpenSSL install.
 - [ ] On French Windows, setup locks the certs folder and does not stop at icacls.
 - [ ] A failed setup does not show the success page. While another galaxy runs in Ubuntu or Docker, setup stops and names port 8000 or 8443.
@@ -50,6 +50,14 @@ Record the date, the PC name, and the setup checksum.
 - [ ] Service status and logs shows a box that waits for an answer.
 - [ ] Stopping Houston lets the wall reconnect after the next start.
 - [ ] After a reboot, Houston starts and the wall can open.
+
+## The wall
+
+- [ ] The movement stays smooth with twelve planets, also with a holiday on the wall.
+- [ ] When the wall opens, the little moon of a holiday greets for half a minute and leaves. A click on the name of the holiday brings it back.
+- [ ] The Sky tab shows the holidays of the province of the room, on the manager page and on the manager tablet.
+- [ ] Today only puts the words on the wall. The next morning they are gone.
+- [ ] During a visit, the astronaut and the satellite of a planet are whole and sharp. The printed card shows them beside the planet.
 
 ## Tablets and upgrade
 

@@ -36,8 +36,8 @@ containers. The Windows entry point is
 and tablet cards. The installer never prints private keys or the PKCS#12
 password.
 
-The secure stack advertises `_kidsgalaxy._tcp` with hostnames
-`kids-galaxy.local` and `galaxy.local`. Tablets browse with `NsdManager`,
+The secure stack advertises `_kidsgalaxy._tcp` with the hostname
+`kids-galaxy.local`. Tablets browse with `NsdManager`,
 connect by that name, and keep the last resolved address so `.local` lookup
 does not depend on the tablet DNS stack. Hostname verification and CA pinning
 stay on. A discovered name that is not a room name is dropped. If discovery
@@ -91,9 +91,9 @@ repairs a secret folder left with no usable ACEs. The bilingual `/setup` wizard 
 page of that path. Open `http://127.0.0.1:8000/setup` on the same computer.
 Start Menu shortcuts and the tray open the wizard, the wall, and the manager
 page, and they start or stop Houston. An upgrade keeps room data and the
-mTLS cards. A merge to `main` publishes the tested setup file and
-`KidsGalaxyServer-Setup.exe.sha256` in the pre-release `windows-installer`, and a
-tagged release keeps its own copy. Sign the file only when
+mTLS cards. A tagged version has the setup file and
+`KidsGalaxyServer-Setup.exe.sha256` on its page, and a merge to `main` publishes its
+tested one in the pre-release `windows-installer`. Sign the file only when
 `KIDS_GALAXY_SIGN_PFX` is set. The field checklist is in
 [docs/windows-native-field-checklist.md](docs/windows-native-field-checklist.md).
 The stories live in
@@ -101,8 +101,8 @@ The stories live in
 The server folder is `houston/`. The former path was `pi-server/`.
 
 From the repository root, `make verify` runs the normal application gates: lint,
-architecture boundaries, English/French catalog parity, both Python suites, and
-Android JVM tests.
+architecture boundaries, English/French catalog parity, the version numbers, both Python
+suites, and Android JVM tests.
 
 `make i18n` checks that the kid app, manager app, server catalogs, and projector
 page expose the same message keys in English and Canadian French. A missing key,
@@ -167,8 +167,9 @@ operation. Read [ARCHITECTURE.md](ARCHITECTURE.md) before adding a layer.
 ## Offline assets
 
 The projector is designed to operate on a local network with no internet access,
-so Three.js is vendored into `houston/static/vendor/` and served locally; the
-page uses a system font stack rather than a web font. To update the pinned version:
+so Three.js is vendored into `houston/static/vendor/` and served locally. The two
+fonts of the wall and of its pages are in `houston/static/fonts/`. To update the pinned
+version of Three.js:
 
 ```bash
 make vendor-three
@@ -236,11 +237,17 @@ uvicorn main:app --host 127.0.0.1 --port 8443 \
 
 ### Give each app its client certificate
 
-Both apps currently read their certificate from application assets rather than
-the Android system credential store. Production rooms issue a **per-tablet**
-card and rebuild that tablet's APK. `scripts/production_certs.sh` and
-`scripts/provision_kid_tablet.sh` are the default path; they copy that tablet's
-PKCS#12 into assets as `client.p12` or `manager.p12`.
+A tablet gets its card in one of two ways:
+
+- **By QR code**, the usual way. The app makes a key in the Android Keystore and sends a
+  signing request with the scanned code. The signer of the room answers with a card for
+  that one tablet. The app is the same for every tablet. See
+  [ADR 0005](docs/decisions/0005-qr-tablet-enrollment.md).
+- **By cable**, for a kid tablet in lock mode. The card is a file in the assets of the app.
+  `scripts/production_certs.sh` makes a **per-tablet** PKCS#12 and puts it there as
+  `client.p12` or `manager.p12`. Then the app of that tablet is built:
+  `scripts/build_tablets.sh` for the first two, `scripts/provision_kid_tablet.sh` for a later
+  kid tablet.
 
 Lab and CI still use the shared role identities from `generate_certs.sh`:
 
@@ -296,16 +303,13 @@ build type. **Debug** builds use cleartext HTTP for lab work and their debug-onl
 network-security policy permits it. **Release** builds use HTTPS + mTLS and their
 main network-security policy rejects cleartext fallback.
 
-The kid app presents `client.p12`; the manager app presents `manager.p12`. The
-shared `MutualTls` implementation pins trust to the project CA and installs the
-client identity. Missing or invalid deployment assets fail setup rather than
-silently downgrading to unauthenticated transport.
+The shared `MutualTls` implementation pins trust to the CA of the room and installs the
+client identity: the card of the Android Keystore when the tablet was linked with a QR
+code, or else the `.p12` of the assets. Without either, setup fails. It never downgrades
+silently to unauthenticated transport.
 
-Existing tablet provisioning stays on embedded `.p12` assets. A later enrollment
-path may install the identity into the Android Keystore through Device Owner
-APIs so a replacement no longer rebuilds the APK. That work must keep reading
-the current assets until every field tablet has been re-enrolled. See
-[docs/decisions/0003-tablet-certificate-enrollment.md](docs/decisions/0003-tablet-certificate-enrollment.md).
+Tablets with a card in their assets keep working. See
+[ADR 0003](docs/decisions/0003-tablet-certificate-enrollment.md).
 
 The application-level mTLS boundary is independent of the Wi-Fi or LAN technology.
 The system may run on an existing private LAN, dedicated Wi-Fi, or another local
@@ -421,5 +425,6 @@ updated to a tag only after the physical checklist in
 - Short-lived branches are deleted after merge.
 - A room update to a tag receives the required server-side, tablet, projector,
   print, and STL validation.
-- Releases are tagged on `main` using semantic version tags such as `v1.2.0`.
+- Versions are tagged on `main` with semantic version tags such as `v1.4.0`. The steps are
+  in [BRANCHING.md](BRANCHING.md).
 - A red pipeline blocks the merge.

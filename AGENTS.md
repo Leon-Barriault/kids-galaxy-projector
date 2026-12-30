@@ -64,6 +64,12 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 - The long checks of the wall play at night and before a release, not on pull
   requests. Owner decision, December 26, 2026. See
   [ADR 0007](docs/decisions/0007-long-wall-checks-at-night.md).
+- The little moon of a holiday greets for half a minute when the wall opens, and comes back
+  with a click on the name of the holiday. It does not stay all day. On five holidays
+  somebody else takes the place of the astronaut and of the satellite. The astronaut of
+  every other day wears a realistic spacewalk suit. Night sky and Remembrance Day stay
+  quiet. Owner decisions, December 29, 2026. See
+  [the plan](docs/aidlc/intents/261229-holidays/gates.md).
 - The server-side directory, Compose service, and image name are `houston`
   and `kids-galaxy-houston`. Owner decision, December 28, 2026. The former
   path was `pi-server/`.
@@ -90,14 +96,17 @@ it is an HTTP-only field app.
 
 Current release path:
 
-1. Production rooms issue a **per-tablet** PKCS#12 with
-   `scripts/production_certs.sh` and copy that tablet's card into the matching
-   app assets before `assembleRelease`. `houston/certs/generate_certs.sh`
-   remains the lab/CI chain and still writes role-specific `client.p12` and
-   `manager.p12`.
+1. A tablet gets a card of its own. The usual way is a QR code: the app makes its key in the
+   Android Keystore, and the signer of the room signs a card for it
+   ([ADR 0005](docs/decisions/0005-qr-tablet-enrollment.md)). That app holds no card and is
+   the same for every tablet. A kid tablet in lock mode gets its card by cable instead:
+   `scripts/production_certs.sh` issues a **per-tablet** PKCS#12 into the app assets before
+   `assembleRelease`. `houston/certs/generate_certs.sh` remains the lab/CI chain and still
+   writes role-specific `client.p12` and `manager.p12`.
 2. Release Android builds set `USE_MTLS=true` and HTTPS server URLs. They fail
    if `kidsGalaxyServerHost`, the client certificate password, or
-   `android/keystore.properties` is missing. Debug keeps emulator defaults.
+   `android/keystore.properties` is missing. With `-PkidsGalaxyWithoutCard=true` only the
+   keystore is needed. Debug keeps emulator defaults.
    The certificate password may be supplied as `KIDS_GALAXY_CERT_PASSWORD`
    instead of a `-P` argument.
 3. Shared `MutualTls` installs the client identity and project CA trust.
@@ -164,6 +173,8 @@ cd android && ktlint --relative --editorconfig=.editorconfig \
     "app/src/**/*.kt" "manager/src/**/*.kt" "connection/src/**/*.kt" \
     "look/src/**/*.kt"
 make arch
+make i18n
+make version
 cd houston && python -m pytest tests/ -q
 bash scripts/check_production_certs.sh
 bash scripts/check_wsl_detect.sh
@@ -235,6 +246,19 @@ Delete success includes `planet_id` and `name`.
 Projector code must keep matching `url` / `name`; legacy aliases are fallback
 compatibility only.
 
+### Holidays and "Today only"
+
+- `holidays.py` has the days of every holiday and the provinces that keep it. `behavior.py`
+  decides which sky the wall shows. No browser and no tablet works out a date.
+- `GET /api/behavior` answers with the `settings`, the `effective` sky, and the `calendar`:
+  what is on the wall `now`, what comes `next`, and the days of all `holidays`.
+- `PUT /api/behavior` with `today_only` (a `theme` and up to 40 letters of `words`) dresses the
+  wall until midnight. An older app that does not send it changes nothing about it. The words
+  can hold a first name, so `POST /api/planets/clear-names` forgets them too.
+- A holiday on the wall has one entry in `static/projector/holidays/index.js`. Who takes the
+  place of a friend is in `HolidayFriends.js`. After a change, take the pictures of the Sky
+  tab again with `scripts/capture_manager_pictures.py`.
+
 ### Export routes
 
 - `GET /api/admin/planets/{planet_id}/preview.png`
@@ -280,10 +304,10 @@ These routes require the manager role in secure deployments, by owner decision.
 - Register a new planet in the Map **synchronously**, before its texture starts
   loading. Deferring insertion breaks dedupe, delete-while-loading, and eviction.
 - Eviction is by arrival order, not image decode completion.
-- Orbits are deterministic from planet id so reload/deletion does not reshuffle
-  the sky. A slot is a place on one of three shared orbits. Change the orbits and
-  the view (`GalleryView.js`) together: `check_orbit_lanes.mjs` holds the promise
-  that nothing touches, nothing leaves the wall and nothing gets too small.
+- The server gives a planet its place, `orbit_slot`, when it arrives, so a reload or a
+  deletion does not reshuffle the sky. A slot is a place on one of three shared orbits.
+  Change the orbits and the view (`GalleryView.js`) together: `check_orbit_lanes.mjs` holds
+  the promise that nothing touches, nothing leaves the wall and nothing gets too small.
 - Keep the polling fallback alongside SSE; buffering proxies can otherwise leave
   a projector frozen. Polls must not pile up while the server is down, or they
   fill the browser's connection pool and the wall stops asking.
@@ -399,8 +423,12 @@ useful next improvements:
 1. Continue migrating legacy projector prototype-extension stages into explicit
    stage collaborators as those modules are changed for real features.
 2. Keep accessibility semantics covered as new kid/manager controls are added.
-3. Add per-planet projector labels / richer arrival animation only after the
-   existing visual contracts stay green.
+3. Measure the wall with a holiday and twelve planets on a laptop with Intel Iris Xe
+   graphics, and walk both checklists in a real room
+   ([release readiness](docs/release-readiness.md)).
+4. Publish the two tablet apps with a version. They need a signing key that only the owner
+   holds, and from January 2027 Android asks who the developer is
+   ([ADR 0009](docs/decisions/0009-apps-over-a-plain-link.md)).
 
 Dependency versions stay pinned unless a deliberate upgrade is requested.
 

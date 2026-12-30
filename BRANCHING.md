@@ -14,7 +14,7 @@ and release tags all meet on `main`. The lifecycle around that flow is
 - Open every pull request into `main`.
 - Merge to `main` only after green CI, review, and Léon's approval, or an
   explicit written delegation of that approval.
-- Tag released versions on `main`, for example `v1.2.0`.
+- Tag released versions on `main`, for example `v1.4.0`.
 - Keep `main` protected and require successful CI before merge.
 
 A merge to `main` should be safe to deploy. Physical room checks still happen
@@ -63,19 +63,28 @@ back-merge.
 When Léon decides a version is ready:
 
 1. Confirm the physical checklist in [docs/release-readiness.md](docs/release-readiness.md).
+   Léon can decide to tag before it is walked, as he did for 1.3.0 and 1.4.0. Then the notes
+   of the version say so, and no room is updated to the tag until it is done.
 2. In GitHub Actions, open *Long wall checks* and press **Run workflow** for `main`.
    Wait until it is green.
-3. Tag the chosen `main` commit as `vX.Y.Z`.
-4. Move the matching notes from [UNRELEASED.md](UNRELEASED.md) into
-   [CHANGELOG.md](CHANGELOG.md).
-5. Let `publish-image.yml` publish the GHCR image for that tag and for
-   `latest` on `main`.
-6. Let `publish-windows-installer.yml` attach `KidsGalaxyServer-Setup.exe`
-   and `KidsGalaxyServer-Setup.exe.sha256` to the GitHub Release.
+3. Open a pull request with the new number:
+   - Move the matching notes from [UNRELEASED.md](UNRELEASED.md) into
+     [CHANGELOG.md](CHANGELOG.md). Say what changed since the last version, not each step on
+     the way.
+   - Give the number to the two apps, the server and the Windows setup. `make version` names
+     every place that still has another one.
+   - Read the guides and the README once more, in both languages.
+4. After the merge, tag that commit of `main` as `vX.Y.Z`.
+5. Write the page of the version on GitHub: what is new, in both languages, and what nobody
+   has tried yet.
+6. Let `publish-image.yml` publish the GHCR image for that tag, and
+   `publish-windows-installer.yml` attach `KidsGalaxyServer-Setup.exe` and
+   `KidsGalaxyServer-Setup.exe.sha256` to that page. Compare the checksum. The download link
+   of the README now gives this version.
 
 Between two versions, every merge to `main` publishes the server image as `latest`, and
-the installer that passed its test in the pre-release `windows-installer`. The download
-link of the README points there.
+the installer that passed its test in the pre-release `windows-installer`. The README has a
+second link to it, for people who want to try what comes next.
 
 There is no `release/x.y.z` branch.
 

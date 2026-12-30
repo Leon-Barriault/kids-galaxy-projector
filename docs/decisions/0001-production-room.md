@@ -3,6 +3,12 @@
 Status: accepted for the production procedure on this branch.
 Date: 2026-10-27.
 
+Changed since: tablets usually get their card by QR code, and no app is built again for them
+([ADR 0005](0005-qr-tablet-enrollment.md)). The server image is also published, so a room can
+pull it ([BRANCHING.md](../../BRANCHING.md)). A Windows room needs no Ubuntu
+([ADR 0008](0008-windows-native-server.md)). Points 2, 3 and 4 below still describe an Ubuntu
+room with a kid tablet in lock mode.
+
 The repository did not have an ADR folder. This is the first one.
 It records the room shape used by the operating pages.
 
