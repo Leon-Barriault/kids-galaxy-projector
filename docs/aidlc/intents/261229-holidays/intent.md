@@ -111,6 +111,14 @@ give one child the sky for one day.
 |---|
 | ![The wall with the words Happy birthday, Léa! in large letters, a cake, balloons and presents on the little moon](screens/birthday.jpg) |
 
-| On St. Patrick's Day a leprechaun flies in the place of the astronaut |
+| The friends of a planet on five holidays, and on every other day |
 |---|
-| ![The wall near a planet: a leprechaun on a lucky clover flies beside it, under a green sky](screens/leprechaun.jpg) |
+| ![Six pictures of a planet from close by. Beside it fly Cupid and a heart with wings, a leprechaun and a pot of gold, a rabbit on a carrot and a painted egg, a little witch and a pumpkin, Santa and a gift, an astronaut and a satellite](screens/friends.jpg) |
+
+| The three astronauts |
+|---|
+| ![An astronaut in a white suit with red stripes waves, one with blue stripes drifts, and one in orange flies with an arm stretched out](screens/astronauts.jpg) |
+
+| The same friends on the printed card |
+|---|
+| ![Six printed cards. On each one a friend is above the planet on the right, and the other one below it on the left](screens/cards.jpg) |

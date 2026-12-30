@@ -8,6 +8,7 @@ Profile: feature
 | B1 | U1 | 2 | `feat/holiday-moons` | Measured scenes, season check in a real browser, memory of the wall, Léon's laptop |
 | B2 | U2, U3, U4, U5 | 2 | `feat/holiday-calendar` | Every day of thirty years, page and wizard in a real browser, settings of an older room |
 | B3 | U6 | 1 | `feat/manager-tablet-holidays` | Unit tests, lint, pictures of four devices |
+| B4 | U8 | 2 | `feat/holiday-friends` | Measured friends, astronauts and seasons in a real browser, memory of the wall, Léon's laptop |
 
 Sizes are building time. They do not include CI, or Léon's checks in the room.
 
@@ -79,6 +80,31 @@ cd android && ./gradlew :manager:testDebugUnitTest :manager:lintDebug
 ### Demo for Léon
 
 Open the Sky tab of the tablet, press "Today only", type a few words, press Birthday.
+
+## Bolt B4
+
+### Goal
+
+The friends of every planet dress up on five holidays, and the astronaut looks real.
+
+### Acceptance criteria covered
+
+1. Story 6, all criteria
+
+### Verification commands
+
+```bash
+bash scripts/js/run-checks.sh
+python scripts/check_astronauts.py
+python scripts/check_seasonal_themes.py
+python scripts/check_wall_memory.py
+python scripts/check_planet_visits.py
+```
+
+### Demo for Léon
+
+Open the wall in a theme with a planet that has an astronaut and a satellite. Wait for a
+visit. Then print its card.
 
 ## Mapping check
 

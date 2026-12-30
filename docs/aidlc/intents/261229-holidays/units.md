@@ -11,6 +11,7 @@ Intent: 261229-holidays
 | U5 The province in the setup wizard | 5 | none | |
 | U6 The manager tablet | 3, 4 | U2, U3 | |
 | U7 Guides | all | U4, U5, U6 | English and French, with the unit they describe. |
+| U8 The friends of the planets | 6 | U1 | Added on 2026-12-29 after Léon's ideas for the friends. Replaces the bot's witch, rabbit, Santa and gift, and the old astronauts. |
 
 ## Mapping check
 
