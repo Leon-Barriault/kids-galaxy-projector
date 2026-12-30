@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 
 import { createAstronaut, CREW, crewMember } from './Astronauts.js';
+import { createCardFriend } from './CardFriends.js';
 import { copyOfFriend, letGoOfFriend, showFriend, toyFriend } from './FriendShapes.js';
 import { dressFriends, HOLIDAY_FRIENDS } from './HolidayFriends.js';
 import { ball, part } from './holidays/ToyKit.js';
@@ -167,6 +168,24 @@ dressFriends(visited, 'default');
 check('after the holiday the friends of the child are back',
   visited.companions.every(({ type, object }) => object.userData.chosen === type && !object.userData.kidsGalaxyHolidayFriend));
 check('nobody stays behind', visited.scene.all.size === 4 && visited.companions.every(({ object }) => visited.scene.all.has(object)));
+
+console.log('\non the printed card');
+/** The edge of a card is 2.69 from the middle, and 0.25 of that stays white. */
+const EDGE = 2.69;
+const all = planet('planet-5', ['moon', 'astronaut', 'satellite', 'stars']);
+all.companions.forEach(({ object }) => { object.position.set(0, 0, -1.8); object.visible = false; });
+for (const theme of ['default', ...Object.keys(HOLIDAY_FRIENDS)]) {
+  dressFriends(all, theme);
+  const onCard = all.companions.map((record, index) => createCardFriend(record, index, EDGE));
+  const boxes = onCard.map((friend) => new THREE.Box3().setFromObject(friend, true));
+  check(`${theme}: every friend can be seen, beside the planet and on the paper`, onCard.every(({ visible }) => visible)
+    && boxes.every(({ min, max }) => Math.hypot(Math.max(min.x, -max.x, 0), Math.max(min.y, -max.y, 0)) > 1.1
+      && Math.max(-min.x, -min.y, max.x, max.y) < EDGE - 0.25));
+  check(`${theme}: none of them stands before another one`, boxes.every((box, index) => boxes.every((next, other) => other <= index || !box.intersectsBox(next))));
+}
+const astronaut = createCardFriend(all.companions[1], 1, EDGE);
+check('the card shows all of a friend, the wall keeps the light shape',
+  triangles(astronaut) > MOST_FROM_AFAR && triangles(all.companions[1].object) <= MOST_FROM_AFAR);
 
 console.log('\nin the memory of the graphics card');
 const left = [];
