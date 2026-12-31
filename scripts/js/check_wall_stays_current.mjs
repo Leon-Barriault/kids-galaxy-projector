@@ -4,7 +4,7 @@
  * Names disappear when the manager clears them, a theme changes at midnight, a
  * dropped event is caught later, and the screen does not go to sleep.
  */
-import { PlanetLoader, RECHECK_INTERVAL_MS } from './PlanetLoader.js';
+import { PlanetLoader, RECHECK_INTERVAL_MS, RETRY_PICTURE_MS } from './PlanetLoader.js';
 import { ScreenWakeLock } from './ScreenWakeLock.js';
 
 let failures = 0;
@@ -64,7 +64,7 @@ const loader = new PlanetLoader({
     displayName: (payload) => payload.name || 'New planet',
     setPlanetName: (name) => shown.push(name),
     resetWaiting: () => shown.push('waiting'),
-    textureLoadFailed: () => (missingPictures += 1),
+    textureLoadFailed: () => (missingPictures += 1, shown.push('on its way')),
     show: () => (celebrations += 1),
   },
   gallerySize: 20,
@@ -152,8 +152,46 @@ for (const id of ['g', 'i']) loader.loadTexture({ id }, loader.kidPlanets.get(id
 stream.planet({ data: JSON.stringify({ has_planet: false, id: 'g', removed: true }) });
 pictures.get('g')();
 check('nobody misses the picture of a planet that has left', missingPictures === 0);
+const waiting = [];
+globalThis.setTimeout = (callback, ms) => waiting.push({ callback, ms });
+const look = async () => {
+  intervals.values().next().value.callback();
+  await settled();
+};
+sky = [launched, planet('j', 'Noa', 'Noa', 7)];
+await look();
+const [named, welcomed] = [shown.length, celebrations];
 pictures.get('i')();
 check('the wall says that a planet is still on its way', missingPictures === 1);
+const said = shown.slice(named).join();
+check('under the name of a planet that is there', said === 'Noa,on its way', said);
+check('it will ask again in ten seconds', waiting.length === 1 && waiting[0].ms === RETRY_PICTURE_MS);
+check('which is ten seconds', RETRY_PICTURE_MS === 10_000);
+await look();
+check('and not before, however often it looks', !loader.kidPlanets.has('i'));
+loader.loadTexture({ id: 'j' }, loader.kidPlanets.get('j'), 'j');
+pictures.get('j')();
+check('two missing pictures wait for the same moment', waiting.length === 1);
+waiting.shift().callback();
+await settled();
+check('then both are asked for again', loader.kidPlanets.has('i') && loader.kidPlanets.has('j'));
+check('their return is not news', celebrations === welcomed, `${celebrations}`);
+const arrived = {};
+loader.textureLoader = { load: (url, done, _progress, failed) => (arrived[url] = { done, failed }) };
+for (const id of ['i', 'j']) loader.loadTexture({ id }, loader.kidPlanets.get(id), id);
+arrived.j.failed();
+check('a picture that is broken for good waits ten seconds again', waiting.length === 1 && !loader.kidPlanets.has('j'));
+loader.kidPlanets.get('i').applyTexture = () => {};
+arrived.i.done({});
+check('a planet that came after all gets its name back', shown.at(-1) === 'Lou', shown.at(-1));
+
+const answer = globalThis.fetch;
+globalThis.fetch = (url) => (String(url).endsWith('.drawing.json') ? Promise.resolve({ ok: false }) : answer(url));
+waiting.shift().callback();
+await settled();
+await settled();
+check('a drawing that does not come is asked for again too', waiting.length === 1 && !loader.kidPlanets.has('j'));
+globalThis.fetch = answer;
 
 console.log('\n6. without a stream it goes back to asking all the time');
 stream.error();
