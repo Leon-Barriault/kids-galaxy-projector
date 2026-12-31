@@ -6,7 +6,7 @@ name: Publish server image
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     tags: ["v*.*.*"]
 
 permissions:
