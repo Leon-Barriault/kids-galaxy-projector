@@ -27,4 +27,5 @@ Approved artifacts:
 | B1 | | | | | Waits for a tablet that may be wiped |
 | B3 | | | | | |
 | B4, the apps come with the room | `feat/apps-in-the-installer` | 2026-12-30 | Asked for: "make the key and build version 1.4.1" | 2026-12-30 17:25 | Léon found that 1.4.0 has no app to give. The same words are the decision to release 1.4.1. The physical checklist is open |
-| B5, join with a number | #135, `feat/ask-to-join` | 2026-12-30 | | | Asked for on 2026-12-30 18:32: "yes this seems ok, let's do that". Not yet tried with a real tablet |
+| B5, join with a number | #135, `feat/ask-to-join` | 2026-12-30 18:55 | Léon merged it himself. "no, leave it merged" | 2026-12-30 19:03 | Asked for on 2026-12-30 18:32: "yes this seems ok, let's do that". Tried with a real phone at 19:27. It joined but could not talk to the room. The repair is in the next pull request: "ok, that fixed it" (19:49) |
+| B6, the repair, clean room and list of tablets | `feat/clean-room` | 2026-12-30 | Approved. "once that is done, you can merge it to main and have a new release ready" | 2026-12-30 20:02 | Asked for at 19:49 and 20:01: a clean start, clearing removed tablets, kinds apart, the name of the device. The same words are the decision to release 1.5.0. The physical checklist is open |

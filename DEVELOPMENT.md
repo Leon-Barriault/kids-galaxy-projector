@@ -428,6 +428,6 @@ updated to a tag only after the physical checklist in
 - Short-lived branches are deleted after merge.
 - A room update to a tag receives the required server-side, tablet, projector,
   print, and STL validation.
-- Versions are tagged on `main` with semantic version tags such as `v1.4.1`. The steps are
+- Versions are tagged on `main` with semantic version tags such as `v1.5.0`. The steps are
   in [BRANCHING.md](BRANCHING.md).
 - A red pipeline blocks the merge.
