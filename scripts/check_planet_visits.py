@@ -286,12 +286,12 @@ def main() -> int:
         wait_for(page, "document.querySelector('#holiday-name').hidden", 10_000)
 
         print("\non a full wall")
-        for number in range(12 - page.evaluate("window.kidsGalaxy.kidPlanets.size")):
+        for number in range(20 - page.evaluate("window.kidsGalaxy.kidPlanets.size")):
             server.upload(f"Planet {number}", body_color="#26a69a", style=("ringed", "classic")[number % 2])
             page.evaluate(f"{PLAN}.waiting.length = 0; {PLAN}.rested = 0")
         page.evaluate(f"{VISITS}.handsOn = 60")
         wait_for(page, IN_THE_WIDE_VIEW, 40_000)
-        wait_for(page, "window.kidsGalaxy.kidPlanets.size === 12", 20_000)
+        wait_for(page, "window.kidsGalaxy.kidPlanets.size === 20", 20_000)
         page.evaluate(f"{VISITS}.handsOn = 0; {PLAN}.rested = 0")
         lea = server.upload("Léa", body_color="#e91e63")
         wait_for(page, f"{PLAN}.current?.id === '{lea}'", 10_000)

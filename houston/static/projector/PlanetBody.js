@@ -2,7 +2,7 @@
  * Two shapes for one planet.
  *
  * The full body carries every brush stroke in its points. In the wide view all
- * twelve planets are on the wall and each is only as wide as a hand, so drawing
+ * twenty planets are on the wall and each is only as wide as a hand, so drawing
  * the full one there costs a lot and shows nothing more. The light body is every
  * fourth point of the full one, and the light still falls on every stroke: the
  * directions of the full surface are kept in a picture that both bodies use.

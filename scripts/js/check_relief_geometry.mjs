@@ -235,16 +235,16 @@ const triangles = geometry.index ? geometry.index.count / 3 : position.count / 3
 console.log(
   `       ${position.count.toLocaleString()} verts, ${triangles.toLocaleString()} tris, built in ${elapsed}ms`,
 );
-// Deliberately not elapsed * 12: eleven of those twelve hit the sphere template
+// Deliberately not elapsed * 20: nineteen of those twenty hit the sphere template
 // cache and cost a fraction of the first. The honest per-gallery build number is
 // reported once the cached build has been measured, further down.
-console.log(`       gallery of 12 ≈ ${(triangles * 12).toLocaleString()} tris`);
+console.log(`       gallery of 20 ≈ ${(triangles * 20).toLocaleString()} tris`);
 // Raised from 2.5M when the grid was matched to the mask at 512x256. That is a
 // measured optimum rather than a splurge - see RELIEF_SEGMENTS_W - and 3.1M
 // triangles in one opaque pass with no shadow casters is comfortable on the
 // desktop GPU this projector now targets. Still a budget, so it still has a
 // ceiling.
-check('gallery stays under 3.5M triangles', triangles * 12 < 3_500_000);
+check('gallery stays under 3.5M triangles', triangles * 20 < 3_500_000);
 
 let minRadius = Infinity;
 let maxRadius = -Infinity;
@@ -393,7 +393,7 @@ console.log(`       first build ${elapsed}ms, cached build ${secondElapsed}ms`);
 // everyone to ignore it, which is worse than not having it.
 check('cached build is materially faster', secondElapsed < elapsed * 0.7);
 console.log(
-  `       gallery of 12 ≈ ${elapsed + secondElapsed * 11}ms of build on this machine ` +
+  `       gallery of 20 ≈ ${elapsed + secondElapsed * 19}ms of build on this machine ` +
     '(informational - wall clock, not a bound)',
 );
 check(

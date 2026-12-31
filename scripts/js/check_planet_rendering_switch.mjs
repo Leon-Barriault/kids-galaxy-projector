@@ -82,7 +82,7 @@ const loader = new PlanetLoader({
     setPlanetName(name) { captions.push(name); },
     resetWaiting() { captions.push('waiting'); },
   },
-  gallerySize: 12,
+  gallerySize: 20,
 });
 ['a', 'b', 'c'].forEach((id) =>
   loader.add({ id, url: `/uploads/${id}.png`, drawing_manifest_url: `/uploads/${id}.json` }),

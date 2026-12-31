@@ -3,7 +3,7 @@
  * the place of a friend on a holiday.
  *
  * Builds each of them without a graphics card. A friend is one shape, it never touches its
- * planet, every planet shares it, and on the wide wall it is light: twelve planets with two
+ * planet, every planet shares it, and on the wide wall it is light: twenty planets with two
  * friends each may not slow a small computer down. After the holiday the friend that the
  * child chose is back.
  */

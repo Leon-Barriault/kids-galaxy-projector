@@ -67,7 +67,7 @@ const loader = new PlanetLoader({
     textureLoadFailed: () => (missingPictures += 1),
     show: () => (celebrations += 1),
   },
-  gallerySize: 12,
+  gallerySize: 20,
   behaviorController: { refresh: async () => (behaviorRefreshes += 1), handleEvent() {} },
 });
 

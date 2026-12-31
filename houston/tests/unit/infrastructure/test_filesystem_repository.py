@@ -341,26 +341,26 @@ class TestSeveralTabletsAtOnce:
             tablet.join()
 
         assert failures == []
-        lanes = [planet.orbit_slot for planet in repo.recent(12)]
-        assert sorted(lanes) == list(range(12))
+        lanes = [planet.orbit_slot for planet in repo.recent(20)]
+        assert sorted(lanes) == list(range(20))
 
 
 class TestOrbitLanes:
     def test_a_planet_that_comes_back_into_view_takes_the_free_lane(self, repo, tmp_path):
         """
-        The wall shows twelve planets and the server keeps more. Removing one
+        The wall shows twenty planets and the server keeps more. Removing one
         brings an older one back, with a lane that a newer planet has now.
         """
         import os
 
-        for i in range(13):
+        for i in range(21):
             planet = repo.save(f"planet{i:02d}", "Planet", PNG)
             os.utime(tmp_path / planet.filename, (1000 + i, 1000 + i))
-        before = {planet.id: planet.orbit_slot for planet in repo.recent(12)}
+        before = {planet.id: planet.orbit_slot for planet in repo.recent(20)}
 
         repo.delete("planet07")
 
-        after = {planet.id: planet.orbit_slot for planet in repo.recent(12)}
+        after = {planet.id: planet.orbit_slot for planet in repo.recent(20)}
         assert after.pop("planet00") == before.pop("planet07")
         assert after == before
 
@@ -376,7 +376,7 @@ class TestOrbitLanes:
 
         repo.recent(1)
 
-        newer_lane, older_lane = (planet.orbit_slot for planet in repo.recent(12))
+        newer_lane, older_lane = (planet.orbit_slot for planet in repo.recent(20))
         assert older_lane == older.orbit_slot
         assert newer_lane != older_lane
 

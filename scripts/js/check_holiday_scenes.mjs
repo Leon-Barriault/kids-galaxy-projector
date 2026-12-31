@@ -22,7 +22,7 @@ const check = (name, ok, detail = '') => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 };
 
-/** What one scene may ask of a small graphics card, next to twelve planets. */
+/** What one scene may ask of a small graphics card, next to twenty planets. */
 const MOST_TRIANGLES = 160_000;
 const MOST_MEGABYTES = 9;
 const MOST_DRAWS = 14;

@@ -1,5 +1,5 @@
 import { normalizePlanetRendering } from './FrontViewProjection.js';
-import { effectivePlanetSpeed, prefersReducedMotion } from './MotionPolicy.js';
+import { effectiveFriendSpeed, effectivePlanetSpeed, prefersReducedMotion } from './MotionPolicy.js';
 import { applyCleanWall } from './WallPresentation.js';
 
 /** Coordinates persisted galaxy behavior with the live projector scene. */
@@ -48,6 +48,7 @@ export class ProjectorBehaviorController {
     const presented = {
       ...behavior,
       effective_planet_speed: effectivePlanetSpeed(behavior, reducedMotion),
+      effective_friend_speed: effectiveFriendSpeed(behavior, reducedMotion),
     };
     this.current = presented;
     this.scene.applyBehavior(presented);

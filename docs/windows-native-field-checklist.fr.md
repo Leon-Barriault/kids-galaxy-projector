@@ -53,7 +53,7 @@ Notez la date, le nom du PC et l’empreinte du fichier d’installation.
 
 ## Le mur
 
-- [ ] Le mouvement reste fluide avec douze planètes, aussi avec une fête sur le mur.
+- [ ] Le mouvement reste fluide avec vingt planètes, aussi avec une fête sur le mur.
 - [ ] Quand le mur s’ouvre, la petite lune d’une fête salue pendant une demi-minute et s’en va. Un clic sur le nom de la fête la ramène.
 - [ ] L’onglet Ciel montre les fêtes de la province de la salle, sur la page et sur la tablette de gestion.
 - [ ] Aujourd’hui seulement met les mots sur le mur. Le lendemain matin, ils ont disparu.

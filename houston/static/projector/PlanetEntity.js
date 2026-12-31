@@ -97,7 +97,7 @@ export class PlanetEntity {
     this.strokeReveal = null;
     /** The full shape, for a close look and for the printed card. */
     this.fullBody = null;
-    /** A light shape for the wide view, where all twelve planets are drawn. */
+    /** A light shape for the wide view, where all twenty planets are drawn. */
     this.wideBody = null;
     /** The light shape once more, for the shadow on the ring during a close look. */
     this.shadowBody = null;
@@ -360,7 +360,7 @@ export class PlanetEntity {
       ring.position.copy(this.mesh.position);
       if (this.scene.viewer) faceRingToViewer(ring, this.scene.viewer);
     });
-    this.updateCompanions(animatedTime);
+    this.updateCompanions(t * (Number(behavior.effective_friend_speed) || speed));
 
     if (behavior.ambient_effects === false) return;
     switch (behavior.theme) {

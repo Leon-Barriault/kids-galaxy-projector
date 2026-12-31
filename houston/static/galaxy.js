@@ -37,7 +37,7 @@ import { ShuttlePointer } from './projector/ShuttlePointer.js';
 import { installThemedGalaxyEnvironment } from './projector/ThemedGalaxyEnvironment.js';
 import { WallWords } from './projector/WallWords.js';
 
-const GALLERY_SIZE = 12;
+const GALLERY_SIZE = 20;
 
 /** Planet helpers are composed on PlanetEntity; the name remains the contract. */
 function declareComposedPlanetStage() {}
