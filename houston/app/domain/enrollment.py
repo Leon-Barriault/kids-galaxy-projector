@@ -29,6 +29,7 @@ NOT_BEFORE_SKEW = timedelta(hours=24)
 TOKEN_BYTES = 32
 ALLOWED_EC_CURVES = frozenset({"secp256r1", "prime256v1", "p-256"})
 MIN_RSA_BITS = 2048
+MAX_DEVICE_NAME = 60
 
 
 class TabletRole(StrEnum):
@@ -61,6 +62,7 @@ class TabletRecord:
     last_seen_at: datetime | None = None
     removed_at: datetime | None = None
     public_key_sha256: str | None = None
+    device_name: str | None = None
 
     @property
     def is_in_use(self) -> bool:
@@ -100,6 +102,12 @@ def max_active_tokens(role: TabletRole) -> int:
 
 def certificate_days(role: TabletRole) -> int:
     return CERTIFICATE_DAYS[role.value]
+
+
+def clean_device_name(value: str | None) -> str | None:
+    """The name that a tablet gives itself, short and on one line. Nobody checked it."""
+    shown = "".join(character for character in value or "" if character.isprintable())
+    return " ".join(shown.split())[:MAX_DEVICE_NAME] or None
 
 
 def new_tablet_id() -> str:
@@ -176,7 +184,11 @@ def can_remove_tablet(
         return
     if actor_serial and normalize_serial(target.serial) == normalize_serial(actor_serial):
         raise PermissionError("self")
-    if target.role is TabletRole.MANAGER and len(linked_managers(tablets)) <= 1:
+    # The computer of the room has no card. It manages the room without any tablet, so only a
+    # tablet has to leave another manager tablet behind.
+    from_a_tablet = bool(actor_serial)
+    is_last = target.role is TabletRole.MANAGER and len(linked_managers(tablets)) <= 1
+    if from_a_tablet and is_last:
         raise PermissionError("last_manager")
 
 

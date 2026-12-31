@@ -41,6 +41,9 @@ def open_the_steps(page: Page, choice: str) -> bool:
     """Press one of the large buttons. The server looks at the setup code first."""
     with page.expect_response("**/api/setup/apps") as answer:
         page.get_by_role("button", name=choice).click()
+    if answer.value.ok:
+        # The card underneath has a button Back too.
+        expect(page.locator(".steps")).to_be_visible(timeout=5_000)
     return answer.value.ok
 
 

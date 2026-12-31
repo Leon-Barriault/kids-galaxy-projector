@@ -65,7 +65,7 @@ def test_cannot_remove_last_manager_or_self():
         TabletRecord("tablet-b", TabletRole.KID, 1, "BB", TabletStatus.LINKED, False),
     ]
     try:
-        can_remove_tablet(tablets, "tablet-a", None)
+        can_remove_tablet(tablets, "tablet-a", "CC")
         raise AssertionError("last manager must stay")
     except PermissionError as error:
         assert str(error) == "last_manager"
@@ -74,3 +74,4 @@ def test_cannot_remove_last_manager_or_self():
         raise AssertionError("self revoke must fail")
     except PermissionError as error:
         assert str(error) == "self"
+    can_remove_tablet(tablets, "tablet-a", None)  # The computer of the room has no card.

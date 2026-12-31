@@ -25,6 +25,7 @@ import com.kidsgalaxy.connection.MutualTls
 import com.kidsgalaxy.connection.SessionClient
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
 import com.kidsgalaxy.connection.SharedPreferencesUiLanguageStore
+import com.kidsgalaxy.connection.deviceName
 import com.kidsgalaxy.connection.withUiLanguage
 import com.kidsgalaxy.look.GalaxyTheme
 import com.kidsgalaxy.manager.data.ApiFactory
@@ -80,7 +81,7 @@ class MainActivity : ComponentActivity() {
             expectedRole = "manager",
             hasCard = hasCard,
             baseUrl = galaxy.baseUrl,
-            isRemoved = { BuildConfig.USE_MTLS && SessionClient.isRemoved(httpClient, galaxy.baseUrl) },
+            isRemoved = { BuildConfig.USE_MTLS && SessionClient.isRemoved(httpClient, galaxy.baseUrl, deviceName()) },
             onLinked = ::startWithTheNewCard,
         ) { link ->
             Tools(

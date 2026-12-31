@@ -52,6 +52,18 @@ class JoinClientTest {
     }
 
     @Test
+    fun `a removed tablet gets a new card with a new key`() {
+        store.save("former", "former", "")
+        store.saveActiveAlias(TabletKeyStore.ALIAS)
+        val asked = ask()!!
+        assertEquals(JoinAnswer.WAITING, client.hear(asked))
+        assertEquals(TabletKeyStore.ALIAS, store.activeAlias())
+        state = "allowed"
+        assertEquals(JoinAnswer.LINKED, client.hear(asked))
+        assertEquals(TabletKeyStore.STAGING_ALIAS, store.activeAlias())
+    }
+
+    @Test
     fun `a refused tablet keeps nothing`() {
         val asked = ask()!!
         state = "refused"

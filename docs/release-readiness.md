@@ -9,6 +9,7 @@ checklist is walked, the notes of the version say so. See [BRANCHING.md](../BRAN
 | 1.3.0 | 2026-11-04 | green | open |
 | 1.4.0 | 2026-12-30 | green, with the long wall checks | open |
 | 1.4.1 | 2026-12-30 | green, with both tablet apps | open |
+| 1.5.0 | 2026-12-30 | green, with the night checks and an emulated tablet | open, joining with a number was tried with one phone |
 
 ## The audit of October 2026
 

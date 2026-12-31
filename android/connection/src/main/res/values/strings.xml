@@ -69,8 +69,8 @@
     <string name="linking_interrupted_title">Linking was interrupted.</string>
     <string name="linking_interrupted_body">Check the Wi-Fi, then try again. Ask for a new QR code if this one no longer works.</string>
     <string name="removed_title">This tablet is no longer linked</string>
-    <string name="removed_body_kid">Ask an adult to link it again with a new QR code.</string>
-    <string name="removed_body_manager">Scan a new QR code to link it again.</string>
+    <string name="removed_body_kid">Ask an adult to choose Add a tablet on the manager page. This tablet finds the room by itself.</string>
+    <string name="removed_body_manager">Choose Add a tablet on the galaxy computer. This tablet finds the room by itself.</string>
     <string name="removed_relink_adult">Link again (adult)</string>
     <string name="removed_adult_hint">An adult holds this button, then answers a short question.</string>
     <string name="too_many_attempts">Too many tries. Wait a moment.</string>

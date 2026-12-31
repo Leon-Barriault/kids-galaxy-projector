@@ -112,10 +112,33 @@ def test_cannot_remove_last_manager(tmp_path):
         ]
     )
     try:
-        cases.remove_tablet("tablet-mgr", None)
+        cases.remove_tablet("tablet-mgr", "CC")
         raise AssertionError("last manager must stay")
     except LastManagerError:
         pass
+
+
+def test_the_computer_of_the_room_can_remove_the_last_manager(tmp_path):
+    cases, _store, _signer = _cases(tmp_path)
+    linked = cases.enroll(cases.mint_token("manager")["token"], CSR)
+    cases.remove_tablet(linked["tablet_id"], None)
+    assert not cases.manager_already_linked()
+
+
+def test_a_forgotten_tablet_stays_refused(tmp_path):
+    cases, _store, _signer = _cases(tmp_path)
+    cases.import_legacy_tablet(name="kid-1", role_value="kid", serial="AB12")
+    linked = cases.enroll(cases.mint_token("kid")["token"], CSR)
+    made_ahead = cases.list_tablets()["tablets"][0]
+    assert [item["in_use"] for item in cases.list_tablets()["tablets"]] == [False, True]
+    cases.remove_tablet(made_ahead["tablet_id"], None)
+    assert cases.forget_removed_tablets() == {"forgotten": 1}
+
+    names = [item["tablet_id"] for item in cases.list_tablets()["tablets"]]
+    assert names == [linked["tablet_id"]]
+    assert cases.is_revoked("AB12")
+    cases.import_legacy_tablet(name="kid-1", role_value="kid", serial="AB12")
+    assert len(cases.list_tablets()["tablets"]) == 1, "a restart does not bring it back"
 
 
 def test_remove_kid_revokes_serial(tmp_path):
@@ -149,6 +172,18 @@ def test_relink_and_legacy_import(tmp_path):
     assert minted["role"] == "kid"
     cases.mark_seen("DD")
     assert store.load_tablets()[0].last_seen_at is not None
+
+
+def test_a_tablet_tells_its_name_and_keeps_it(tmp_path):
+    cases, _store, _signer = _cases(tmp_path)
+    linked = cases.enroll(cases.mint_token("kid")["token"], CSR)
+    cases.mark_seen(linked["serial"], "  Tablette\n de Léon\u202e" + "x" * 90)
+    cases.mark_seen(linked["serial"])
+    name = cases.list_tablets()["tablets"][0]["device_name"]
+    assert name.startswith("Tablette de Léonx")
+    assert len(name) == 60
+    cases.remove_tablet(linked["tablet_id"], None)
+    assert cases.list_tablets()["tablets"][0]["device_name"] == name
 
 
 def test_mark_seen_cannot_restore_a_burned_token(tmp_path):

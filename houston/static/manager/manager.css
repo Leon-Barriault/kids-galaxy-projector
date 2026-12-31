@@ -189,6 +189,7 @@ nav [aria-current] { background: var(--raised); color: #fff; }
 .words { min-width: 0; overflow-wrap: anywhere; }
 .words strong { display: block; font-weight: 700; font-size: 1.125rem; }
 .words span { color: var(--soft); font-weight: 500; }
+.words .device { display: block; color: var(--text); }
 .words .good { color: #bff0d6; }
 .words .bad { color: #ffd9a0; }
 
@@ -242,6 +243,8 @@ select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .health li { font-weight: 700; font-size: 1.125rem; }
 .errors li { padding: .7rem 1.25rem; color: var(--soft); }
 .tablet-list .words { flex: 1 1 12rem; }
+.tablet-group { width: 100%; margin-top: .75rem; display: grid; gap: .6rem; }
+.tablet-group h2 { font-size: 1.6rem; }
 .kinds { display: flex; flex-wrap: wrap; gap: 1rem; }
 .kind { flex: 1 1 18rem; justify-content: flex-start; gap: 1.1rem; padding: 1.4rem 1.6rem; border-radius: 1.75rem; text-align: left; }
 .kind .icon { width: 2.4rem; height: 2.4rem; }

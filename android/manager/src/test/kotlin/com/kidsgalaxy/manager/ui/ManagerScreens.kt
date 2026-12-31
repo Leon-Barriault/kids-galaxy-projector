@@ -51,7 +51,14 @@ private val PlanetsInTheRoom =
 
 private val TabletsInTheRoom =
     listOf(
-        TabletDto(tabletId = "t1", role = "kid", name = "Kid tablet 1", status = "linked", serial = "01"),
+        TabletDto(
+            tabletId = "t1",
+            role = "kid",
+            name = "Kid tablet 1",
+            status = "linked",
+            serial = "01",
+            deviceName = "Tablette de Mia",
+        ),
         TabletDto(tabletId = "t2", role = "kid", name = "Kid tablet 2", status = "removed", serial = "02"),
         TabletDto(tabletId = "t3", role = "manager", name = "Manager tablet 1", status = "linked", serial = "03"),
     )

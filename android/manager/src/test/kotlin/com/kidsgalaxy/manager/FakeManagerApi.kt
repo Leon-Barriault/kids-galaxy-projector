@@ -8,6 +8,7 @@ import com.kidsgalaxy.manager.data.ClearNamesResponse
 import com.kidsgalaxy.manager.data.ClearResponse
 import com.kidsgalaxy.manager.data.DeleteResponse
 import com.kidsgalaxy.manager.data.EffectiveBehaviorDto
+import com.kidsgalaxy.manager.data.ForgottenDto
 import com.kidsgalaxy.manager.data.HolidayDto
 import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.MintTokenDto
@@ -196,6 +197,13 @@ class FakeManagerApi : ManagerApi {
         if (removeTabletCode !in 200..299) return Response.error(removeTabletCode, "{}".toResponseBody(JSON))
         tablets = tablets.map { if (it.tabletId == id) it.copy(status = "removed") else it }
         return Response.success(TabletStatusDto(id, "removed"))
+    }
+
+    override suspend fun forgetRemovedTablets(): Response<ForgottenDto> {
+        if (throwOnTablets) throw IOException("network down")
+        val before = tablets.size
+        tablets = tablets.filter { it.isLinked }
+        return Response.success(ForgottenDto(before - tablets.size))
     }
 
     override suspend fun relinkTablet(id: String): Response<MintedTokenDto> {

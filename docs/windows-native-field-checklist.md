@@ -68,7 +68,9 @@ Record the date, the PC name, and the setup checksum.
 - [ ] After Remove in the manager tools, the next launch on that kid tablet shows This tablet is no longer linked. A code from Link again brings it back, also on a tablet in lock mode.
 - [ ] A second install keeps the planets and the room cards. One planet stands beside the clock afterwards.
 - [ ] Uninstall removes the services and the Private firewall rules.
-- [ ] Uninstall leaves `%ProgramData%\KidsGalaxy\` in place.
+- [ ] Uninstall asks whether to erase the room too. After No, `%ProgramData%\KidsGalaxy\` is in place, and the next setup asks whether to keep that room.
+- [ ] After Yes, that folder is gone, and the next setup starts with an empty room.
+- [ ] The list of tablets shows manager and kid tablets apart, with the name of each device. Clear this list takes the removed ones away.
 
 ## Sign-off
 

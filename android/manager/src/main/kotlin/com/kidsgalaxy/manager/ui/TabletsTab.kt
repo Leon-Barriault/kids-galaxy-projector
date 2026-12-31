@@ -1,6 +1,7 @@
 package com.kidsgalaxy.manager.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,8 +43,12 @@ import com.kidsgalaxy.manager.R
 import com.kidsgalaxy.manager.TabletsUiState
 import com.kidsgalaxy.manager.TabletsViewModel
 import com.kidsgalaxy.manager.data.TabletDto
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
-/** The tablets of the room: see them, add one with a code, link one again, remove one. */
+/** The tablets of the room by kind: add one, link one again, remove one, clear the removed ones. */
 @Composable
 internal fun TabletsTab(
     layout: ManagerLayout,
@@ -79,6 +85,7 @@ internal fun TabletsTab(
                         onAdd = viewModel.sharing::open,
                         onRemove = { leaving = it },
                         onLinkAgain = { viewModel.relink(it.tabletId, it.role) },
+                        onClearRemoved = viewModel::clearRemoved,
                     )
             }
         }
@@ -107,6 +114,7 @@ private fun TabletList(
     onAdd: () -> Unit,
     onRemove: (TabletDto) -> Unit,
     onLinkAgain: (TabletDto) -> Unit,
+    onClearRemoved: () -> Unit,
 ) {
     val tablets = state.tablets ?: return
     FlowRow(
@@ -127,7 +135,7 @@ private fun TabletList(
     }
     if (state.minting) Hint(stringResource(R.string.qr_minting))
     if (tablets.isEmpty()) Hint(stringResource(R.string.tablets_empty))
-    tablets.forEach { tablet ->
+    val row: @Composable (TabletDto) -> Unit = { tablet ->
         TabletRow(
             tablet = tablet,
             isMinting = state.minting,
@@ -135,6 +143,51 @@ private fun TabletList(
             onLinkAgain = { onLinkAgain(tablet) },
         )
     }
+    val (linked, removed) = tablets.partition { it.isLinked }
+    val (managers, others) = linked.partition { it.role == "manager" }
+    TabletGroup(R.string.tablets_managers, R.string.tablets_managers_why, managers, row)
+    TabletGroup(R.string.tablets_kids, R.string.tablets_kids_why, others, row)
+    TabletGroup(R.string.tablets_removed, R.string.tablets_removed_why, removed, row)
+    if (removed.isNotEmpty()) {
+        QuietButton(onClick = onClearRemoved, textStyle = MaterialTheme.typography.titleSmall) {
+            Text(stringResource(R.string.tablets_clear_removed))
+        }
+    }
+}
+
+@Composable
+private fun TabletGroup(
+    @StringRes title: Int,
+    @StringRes why: Int,
+    tablets: List<TabletDto>,
+    row: @Composable (TabletDto) -> Unit,
+) {
+    if (tablets.isEmpty()) return
+    Column(modifier = Modifier.padding(top = 10.dp)) {
+        PanelTitle(stringResource(title))
+        Hint(stringResource(why))
+    }
+    tablets.forEach { row(it) }
+}
+
+@Composable
+private fun statusOf(tablet: TabletDto): String {
+    if (!tablet.isLinked) return stringResource(R.string.tablet_status_removed)
+    if (tablet.inUse == false) return stringResource(R.string.tablet_status_not_used)
+    val lastSeen = tablet.lastSeenAt ?: return stringResource(R.string.tablet_status_linked)
+    val locale = LocalConfiguration.current.locales[0]
+    val whenOpened =
+        remember(lastSeen, locale) {
+            runCatching {
+                OffsetDateTime
+                    .parse(lastSeen)
+                    .atZoneSameInstant(ZoneId.systemDefault())
+                    .format(
+                        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale),
+                    )
+            }.getOrNull()
+        } ?: return stringResource(R.string.tablet_status_linked)
+    return stringResource(R.string.tablet_status_last_opened, whenOpened)
 }
 
 @Composable
@@ -144,7 +197,7 @@ private fun TabletRow(
     onRemove: () -> Unit,
     onLinkAgain: () -> Unit,
 ) {
-    val isLinked = tablet.status == "linked"
+    val isLinked = tablet.isLinked
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -162,8 +215,9 @@ private fun TabletRow(
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(text = tablet.name, style = MaterialTheme.typography.titleMedium)
+            tablet.deviceName?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
             Text(
-                text = stringResource(if (isLinked) R.string.tablet_status_linked else R.string.tablet_status_removed),
+                text = statusOf(tablet),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (isLinked) GalaxyColors.good else GalaxyColors.warning,
             )

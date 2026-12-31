@@ -63,7 +63,11 @@ class JoinClient internal constructor(
         persistTarget = { room -> EnrollmentClient.remember(context, room) },
     )
 
-    private val identity by lazy { NewIdentity(store.activeAlias(), keys) }
+    /** A removed tablet keeps its former key until the new card is here. */
+    private val identity by lazy {
+        val active = store.activeAlias()
+        NewIdentity(if (store.isEnrolled()) EnrollmentAliases.stagingAlias(active) else active, keys)
+    }
 
     /** Null when no adult lets a tablet in now. Throws when nobody answers. */
     fun ask(
@@ -103,7 +107,9 @@ class JoinClient internal constructor(
             when (EnrollmentClient.jsonField(answer, "state")) {
                 "allowed" -> {
                     EnrollmentClient.keepCard(store, answer, question.room, question.publicKey)
+                    val former = store.activeAlias()
                     store.saveActiveAlias(question.alias)
+                    if (former != question.alias) keys.delete(former)
                     persistTarget(question.room)
                     JoinAnswer.LINKED
                 }

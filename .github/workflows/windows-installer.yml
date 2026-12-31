@@ -713,6 +713,20 @@ jobs:
           if (-not (Test-Path -LiteralPath (Join-Path $data 'certs\ca.crt'))) {
             throw 'Uninstall removed the room card'
           }
+          # A new setup finds the room that stayed. Only who asks for it erases that room.
+          Invoke-KidsGalaxySetup -Setup $setup -Log (Join-Path $env:RUNNER_TEMP 'kids-galaxy-again.log')
+          if (-not (Test-Path -LiteralPath $uninstallMarker)) {
+            throw 'A silent setup erased the room that was there'
+          }
+          $uninstaller = Get-ChildItem -LiteralPath $program -Filter 'unins*.exe' | Select-Object -First 1
+          Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ERASEROOM=yes') -Wait
+          for ($i = 0; $i -lt 20 -and (Test-Path -LiteralPath $data); $i++) {
+            Start-Sleep -Seconds 1
+          }
+          if (Test-Path -LiteralPath $data) {
+            Get-ChildItem -LiteralPath $data -Recurse -Force | Select-Object -First 20 | ForEach-Object { Write-Output $_.FullName }
+            throw 'An uninstall with /ERASEROOM=yes left the room behind'
+          }
           Write-Output 'Silent install, upgrade, wizard, recovery, and uninstall checks passed.'
 
       - name: Upload the installer

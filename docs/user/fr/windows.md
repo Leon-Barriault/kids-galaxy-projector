@@ -212,9 +212,11 @@ La copie contient les clés de la salle. Rangez la clé USB sous clé.
 <!-- step: win-remove -->
 
 1. Ouvrez les Paramètres de Windows, puis Applications. Choisissez Kids Galaxy Houston, puis Désinstaller.
+   Windows demande s’il faut aussi effacer la salle. Choisissez Non pour garder les planètes, les réglages et les tablettes.
+   Choisissez Oui pour repartir à neuf. C’est définitif, et chaque tablette devra être associée de nouveau.
 
    **Ce que vous devez voir.** La planète à côté de l’horloge n’est plus là.
-   Les planètes des enfants restent dans `C:\ProgramData\KidsGalaxy`.
+   Une salle gardée reste dans `C:\ProgramData\KidsGalaxy`. La prochaine installation demande s’il faut l’utiliser.
 
    **Sinon.** Redémarrez le PC et essayez encore.
    N’effacez ce dossier à la main que si vous n’en avez plus jamais besoin.

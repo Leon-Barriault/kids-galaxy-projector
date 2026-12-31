@@ -212,9 +212,11 @@ The copy holds the keys of the room. Lock the USB stick away like a key.
 <!-- step: win-remove -->
 
 1. Open Windows Settings, then Apps. Choose Kids Galaxy Houston, then Uninstall.
+   Windows asks whether to erase the room too. Choose No to keep the planets, the settings and the tablets.
+   Choose Yes to start clean. That cannot be undone, and each tablet has to be linked again.
 
    **What you should see.** The planet beside the clock is gone.
-   The planets of the children stay in `C:\ProgramData\KidsGalaxy`.
+   A room that you kept stays in `C:\ProgramData\KidsGalaxy`. The next installation asks whether to use it.
 
    **If not.** Restart the PC and try again.
    Delete that folder by hand only if you never need it again.

@@ -4,6 +4,38 @@ Released versions of Kids Galaxy Projector, in
 [Keep a Changelog](https://keepachangelog.com/) form. Work merged to `main`
 that is not tagged yet is staged in [UNRELEASED.md](UNRELEASED.md).
 
+## [1.5.0] - 2026-12-30
+
+Joining with a number was tried with one real phone and a Windows room. The rest of the
+physical release validation is still open, as for 1.4.0.
+
+**Tablets that were linked with a QR code in 1.4.0 or 1.4.1 have to be linked once more.**
+Update their apps first.
+
+### Added
+
+- A new tablet no longer needs the third code. Its app finds the room by itself and shows a
+  number. The manager page and the setup page show the same number, and an adult chooses
+  Allow. The QR code stays for a tablet that finds nothing
+  ([ADR 0010](docs/decisions/0010-join-with-a-number.md)).
+- The uninstaller asks whether to erase the room too: its planets, settings and tablets. A new
+  installation that finds an old room asks whether to keep it.
+- The list of tablets shows manager tablets and kid tablets apart, the name of each
+  device, and when it was last opened. The removed ones can be cleared from it. Their
+  cards stay refused.
+
+### Changed
+
+- The computer of the room can remove the last manager tablet.
+- A removed tablet can come back with a number too, without a QR code.
+- The night checks try a linked tablet on an emulated Android too.
+
+### Fixed
+
+- A tablet that was linked with a QR code could not talk to the room afterwards: "The system
+  server does not answer". Its key was not allowed to open a secure connection. A tablet
+  linked by an older app shows the linking screen again. Link it once more.
+
 ## [1.4.1] - 2026-12-30
 
 Physical release validation is still open, as for 1.4.0.
@@ -244,6 +276,7 @@ the real tablets, gateway and projector before a room is updated to this tag.
 - Raw exception text in responses to a rejected projector snapshot.
 - A relief-geometry test that had gone stale outside CI.
 
+[1.5.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.2.1...v1.3.0

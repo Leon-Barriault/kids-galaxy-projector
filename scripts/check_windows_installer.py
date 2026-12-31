@@ -415,6 +415,9 @@ def main() -> None:
     if "Close-KidsGalaxyWindows" not in uninstall:
         fail("uninstall must close the tray and the setup window first")
 
+    if iss.count("MB_YESNO or MB_DEFBUTTON2) = IDYES") != 2 or "{param:ERASEROOM|no}" not in iss:
+        fail("the room is erased only after a clear yes")
+
     stop = read(STOP)
     if "KidsGalaxyGateway" not in stop or "KidsGalaxyHouston" not in stop:
         fail("stop must close the tablet door and Houston")

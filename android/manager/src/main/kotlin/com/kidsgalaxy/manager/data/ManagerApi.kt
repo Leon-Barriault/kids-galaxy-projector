@@ -199,6 +199,9 @@ interface ManagerApi {
         @Path("id") id: String,
     ): Response<TabletStatusDto>
 
+    @DELETE("api/admin/tablets/removed")
+    suspend fun forgetRemovedTablets(): Response<ForgottenDto>
+
     @POST("api/admin/tablets/{id}/relink")
     suspend fun relinkTablet(
         @Path("id") id: String,
@@ -278,6 +281,17 @@ data class TabletDto(
     @SerializedName("name") val name: String,
     @SerializedName("status") val status: String,
     @SerializedName("serial") val serial: String = "",
+    /** An older room does not say this. */
+    @SerializedName("in_use") val inUse: Boolean? = null,
+    @SerializedName("last_seen_at") val lastSeenAt: String? = null,
+    /** The name that the owner gave to the device. */
+    @SerializedName("device_name") val deviceName: String? = null,
+) {
+    val isLinked: Boolean get() = status == "linked"
+}
+
+data class ForgottenDto(
+    @SerializedName("forgotten") val forgotten: Int = 0,
 )
 
 data class MintTokenDto(

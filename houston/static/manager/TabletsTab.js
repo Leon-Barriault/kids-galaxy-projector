@@ -4,7 +4,7 @@ import { ask } from './question.js';
 import { Refused } from './RoomServer.js';
 import { TabletCode } from './TabletCode.js';
 
-/** See the linked tablets, add one, link one again, remove one. */
+/** See the tablets of each kind, add one, link one again, remove one, clear the removed ones. */
 export class TabletsTab {
   /**
    * @param {{
@@ -82,8 +82,44 @@ export class TabletsTab {
         this.#button('addTablet', 'main', () => this.#add()),
       ),
       this.tablets.length === 0 && h('p', { class: 'hint' }, words.say('noTablets')),
-      h('ul', { class: 'tablet-list' }, ...this.tablets.map((tablet) => this.#row(tablet))),
+      this.#group('managerTablets', 'managerTabletWhy', this.#linked('manager')),
+      this.#group('kidTablets', 'kidTabletWhy', this.#linked('kid')),
+      this.#group(
+        'removedTablets',
+        'removedTabletsWhy',
+        this.tablets.filter((tablet) => tablet.status !== 'linked'),
+        this.#button('clearRemoved', '', () => this.#clearRemoved()),
+      ),
     ];
+  }
+
+  #linked(role) {
+    return this.tablets.filter((tablet) => tablet.status === 'linked' && tablet.role === role);
+  }
+
+  /** @returns {HTMLElement | false} */
+  #group(title, why, tablets, tool = null) {
+    if (tablets.length === 0) return false;
+    const { words } = this;
+    return h(
+      'section',
+      { class: 'tablet-group' },
+      h('div', { class: 'headline' }, h('h2', {}, words.say(title)), tool),
+      h('p', { class: 'hint' }, words.say(why)),
+      h('ul', { class: 'tablet-list' }, ...tablets.map((tablet) => this.#row(tablet))),
+    );
+  }
+
+  #status(tablet) {
+    const { words } = this;
+    if (tablet.status !== 'linked') return words.say('removedTablet');
+    if (tablet.in_use === false) return words.say('cardNotUsed');
+    if (!tablet.last_seen_at) return words.say('linked');
+    const when = new Date(tablet.last_seen_at).toLocaleString(`${words.language}-CA`, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    return words.say('linkedLastOpened', { when });
   }
 
   #row(tablet) {
@@ -97,8 +133,9 @@ export class TabletsTab {
         'span',
         { class: 'words' },
         h('strong', {}, tablet.name),
+        tablet.device_name && h('span', { class: 'device' }, tablet.device_name),
         ' ',
-        h('span', { class: linked ? 'good' : 'bad' }, words.say(linked ? 'linked' : 'removedTablet')),
+        h('span', { class: linked ? 'good' : 'bad' }, this.#status(tablet)),
       ),
       linked
         ? this.#button('remove', 'danger', () => this.#remove(tablet))
@@ -180,9 +217,10 @@ export class TabletsTab {
 
   async #remove(tablet) {
     const { words } = this;
+    const isOnlyManager = tablet.role === 'manager' && this.#linked('manager').length === 1;
     const agreed = await ask({
       title: words.say('removeTabletTitle'),
-      why: words.say('removeTabletWhy', { name: tablet.name }),
+      why: words.say(isOnlyManager ? 'removeOnlyManagerWhy' : 'removeTabletWhy', { name: tablet.name }),
       yes: words.say('remove'),
       no: words.say('keep'),
     });
@@ -192,6 +230,14 @@ export class TabletsTab {
       await this.refresh();
     } catch (error) {
       this.complain((error instanceof Refused && error.detail) || words.say('somethingWentWrong'));
+    }
+  }
+  async #clearRemoved() {
+    try {
+      await this.server.forgetRemovedTablets();
+      await this.refresh();
+    } catch (error) {
+      this.complain((error instanceof Refused && error.detail) || this.words.say('somethingWentWrong'));
     }
   }
 }

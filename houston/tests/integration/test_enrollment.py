@@ -122,20 +122,22 @@ def test_revoked_serial_is_rejected_immediately(tmp_path):
     )
     serial = enrolled.json()["serial"]
     tablet_id = enrolled.json()["tablet_id"]
+    card = {
+        "X-Kids-Galaxy-Proxy": "mtls-gateway",
+        "X-Kids-Galaxy-Client-Verified": "SUCCESS",
+        "X-Kids-Galaxy-Role": "kid",
+        "X-Kids-Galaxy-Client-Id": serial,
+    }
+    named = card | {"X-Kids-Galaxy-Device-Name": "Tablette%20de%20L%C3%A9o"}
+    assert client.get("/api/session", headers=named).status_code == 200
+    listed = client.get("/api/admin/tablets", headers=_manager_headers("MGR1")).json()["tablets"]
+    assert next(t for t in listed if t["serial"] == serial)["device_name"] == "Tablette de Léo"
     removed = client.post(
         f"/api/admin/tablets/{tablet_id}/remove",
         headers=_manager_headers("MGR1"),
     )
     assert removed.status_code == 200, removed.text
-    denied = client.get(
-        "/api/session",
-        headers={
-            "X-Kids-Galaxy-Proxy": "mtls-gateway",
-            "X-Kids-Galaxy-Client-Verified": "SUCCESS",
-            "X-Kids-Galaxy-Role": "kid",
-            "X-Kids-Galaxy-Client-Id": serial,
-        },
-    )
+    denied = client.get("/api/session", headers=card)
     assert denied.status_code == 403
 
 

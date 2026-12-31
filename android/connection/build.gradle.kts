@@ -13,6 +13,7 @@ android {
 
     defaultConfig {
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {
@@ -32,10 +33,18 @@ android {
 
     sourceSets {
         getByName("main") { java.srcDirs("src/main/kotlin") }
+        getByName("androidTest") { java.srcDirs("src/androidTest/kotlin") }
         getByName("test") {
             java.srcDirs("src/test/kotlin")
             // Every module puts the pictures of its screens on a page in the same way.
             kotlin.srcDirs("../look/src/pictures/kotlin")
+        }
+    }
+
+    packaging {
+        resources {
+            // Two libraries of the test on a tablet bring the same description of themselves.
+            excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         }
     }
 
@@ -75,6 +84,13 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+
+    androidTestImplementation(platform(libs.okhttp.bom))
+    androidTestImplementation(libs.okhttp.tls)
+    androidTestImplementation(libs.mockwebserver)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

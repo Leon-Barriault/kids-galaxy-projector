@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -18,6 +19,7 @@ from app.i18n.catalog import negotiate, render
 
 SETUP_PAGE = Path(__file__).resolve().parents[2] / "static" / "setup.html"
 SETUP_CODE_HEADER = "x-kids-galaxy-setup-code"
+DEVICE_NAME_HEADER = "x-kids-galaxy-device-name"
 LOOPBACK_ORIGINS = {
     "http://127.0.0.1:8000",
     "http://localhost:8000",
@@ -125,7 +127,8 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
                     "not_allowed",
                 ),
             )
-        await run_blocking(enrollment.mark_seen, serial)
+        device_name = unquote(request.headers.get(DEVICE_NAME_HEADER) or "")
+        await run_blocking(enrollment.mark_seen, serial, device_name)
         return _no_store({"role": role.value if role else None, "serial": serial})
 
     @router.get("/api/admin/tablets", dependencies=[Depends(manager_only)])
@@ -141,6 +144,10 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
     @router.delete("/api/admin/tablets/enroll-tokens", dependencies=[Depends(manager_only)])
     async def cancel_manager_tokens(role: str | None = None):
         return _no_store(await run_blocking(enrollment.cancel_tokens, role))
+
+    @router.delete("/api/admin/tablets/removed", dependencies=[Depends(manager_only)])
+    async def forget_removed_tablets():
+        return await run_blocking(enrollment.forget_removed_tablets)
 
     @router.post("/api/admin/tablets/{tablet_id}/remove", dependencies=[Depends(manager_only)])
     async def remove_tablet(tablet_id: str, request: Request):

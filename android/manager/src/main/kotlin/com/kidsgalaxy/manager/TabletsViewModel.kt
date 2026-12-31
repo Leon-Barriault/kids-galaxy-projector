@@ -38,6 +38,8 @@ sealed interface TabletNews {
     ) : TabletNews
 
     data object RemoveFailed : TabletNews
+
+    data object ClearFailed : TabletNews
 }
 
 data class TabletsUiState(
@@ -103,6 +105,16 @@ class TabletsViewModel(
         viewModelScope.launch {
             if (answerOrNull { api.removeTablet(tablet.tabletId) } == null) {
                 _uiState.update { it.copy(news = TabletNews.RemoveFailed) }
+            }
+            look()
+        }
+    }
+
+    /** The removed tablets leave the list. The room still refuses them. */
+    fun clearRemoved() {
+        viewModelScope.launch {
+            if (answerOrNull { api.forgetRemovedTablets() } == null) {
+                _uiState.update { it.copy(news = TabletNews.ClearFailed) }
             }
             look()
         }
