@@ -33,8 +33,14 @@ export class AddTablet {
   /** What the room has now. Throws when the server refuses. */
   async look() {
     const askedAt = performance.now();
-    const news = await this.sharing.look();
-    const changed = [this.wifi.update(news, askedAt), this.app.update(news, askedAt)];
+    const role = this.role;
+    // While this page asks, a new tablet of this kind may ask to join. Nobody else can.
+    const [news, { requests }] = await Promise.all([this.sharing.look(), this.sharing.watchForTablets(role)]);
+    const changed = [
+      this.wifi.update(news, askedAt),
+      this.app.update(news, askedAt),
+      role === this.role && this.link.update(requests),
+    ];
     if (changed.includes(true)) this.redraw();
   }
 

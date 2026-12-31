@@ -252,7 +252,7 @@ L’appareil reçoit l’application de dessin par code QR, sans câble et sans 
 
 1. Prenez une tablette de gestion, ou ouvrez la page de gestion sur l’ordinateur de la galaxie.
    Choisissez Tablettes, puis Ajouter une tablette, puis Tablette ou téléphone d’enfant.
-   Scannez les trois codes dans l’ordre. La page de production explique chacun.
+   Suivez les trois étapes dans l’ordre. La page de production explique chacun.
 
    **Ce que vous devez voir.** L’application de dessin s’ouvre sur l’appareil, et ses planètes arrivent sur le mur.
 

@@ -57,7 +57,7 @@ class EnrollmentReplaceTest {
     }
 }
 
-private class MemoryKeys : TabletIdentityStore {
+internal class MemoryKeys : TabletIdentityStore {
     private val pairs = mutableMapOf<String, KeyPair>()
 
     override fun generate(alias: String): Pair<PrivateKey, PublicKey> {
@@ -210,7 +210,7 @@ private class ReplaceFixture {
     }
 }
 
-private class TestCa(
+internal class TestCa(
     private val dir: File,
 ) {
     val pem: String

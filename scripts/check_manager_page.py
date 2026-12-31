@@ -8,6 +8,7 @@ page's own code: only at what a person can see, press and save.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import subprocess
@@ -25,6 +26,8 @@ from playwright.sync_api import Browser, Page, Route, expect, sync_playwright
 from check_projector import FAILURES, REPO_ROOT, SERVER_DIR, Server, check, chromium_executable
 
 sys.path.append(str(SERVER_DIR))
+from app.domain.enrollment import TabletRole
+from app.domain.joining import join_number
 from tests.helpers_apk import write_apk
 
 PIN = "204713"
@@ -104,6 +107,46 @@ class Room(Server):
         httpx.post(
             f"{self.base}/api/enroll", json={"token": token, "csr": request.stdout}, timeout=20
         ).raise_for_status()
+
+    def ask_to_join(self, role: str) -> tuple[str, str, str]:
+        """What the app does when it has found the room: the number, and how to hear the answer."""
+        word = "0f" * 16
+        request = subprocess.run(
+            [
+                *("openssl", "req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"),
+                *("-nodes", "-keyout", str(self.root / "new.key"), "-subj", "/CN=tablet"),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        question = {
+            "role": role,
+            "csr": request,
+            "commitment": hashlib.sha256(word.encode()).hexdigest(),
+        }
+        asked = httpx.post(f"{self.base}/api/join", json=question, timeout=20)
+        asked.raise_for_status()
+        path = f"{self.base}/api/join/{asked.json()['id']}"
+        self.hear(path, word)
+        ca = subprocess.run(
+            ["openssl", "x509", "-in", str(self.certs / "ca.crt"), "-outform", "der"],
+            check=True,
+            capture_output=True,
+        ).stdout
+        number = join_number(
+            role=TabletRole(role),
+            fingerprint=hashlib.sha256(ca).hexdigest(),
+            csr=request,
+            tablet_word=word,
+            room_word=asked.json()["word"],
+        )
+        return number, path, word
+
+    def hear(self, path: str, word: str) -> str:
+        answer = httpx.post(path, json={"word": word}, timeout=20)
+        answer.raise_for_status()
+        return answer.json()["state"]
 
     def settings(self) -> dict:
         return httpx.get(f"{self.base}/api/behavior", timeout=10).json()["settings"]
@@ -664,6 +707,40 @@ def new_tablet(browser: Browser, room: Room) -> None:
     desk.close("a new tablet")
 
 
+def joins_by_itself(browser: Browser, room: Room) -> None:
+    """The app finds the room, and the adult compares one number."""
+    print("\na tablet that joins by itself")
+    desk = Desk(browser, room)
+    page = desk.open()
+    shows(page, "Type your PIN")
+    type_pin(page, PIN)
+    button(page, "Tablets").click()
+    button(page, "Add a tablet").click()
+    check(shows(page, "Waiting for the tablet…"), "the page waits for a tablet")
+    refused = httpx.post(
+        f"{room.base}/api/join",
+        json={"role": "manager", "csr": "x" * 40, "commitment": "0" * 64},
+        timeout=10,
+    )
+    check(refused.status_code == 409, "the other kind of tablet cannot ask meanwhile")
+
+    number, path, word = room.ask_to_join("kid")
+    on_screen = f"{number[:3]} {number[3:]}"
+    check(shows(page, on_screen), "the page shows the number of the tablet")
+    page.screenshot(path=str(REPO_ROOT / "artifacts" / "join-asks.png"), full_page=True)
+    button(page, "No, refuse").click()
+    check(shows(page, "Waiting for the tablet…"), "a refused tablet is gone")
+    check(room.hear(path, word) == "refused", "and hears it")
+
+    number, path, word = room.ask_to_join("kid")
+    check(shows(page, f"{number[:3]} {number[3:]}"), "it can ask again")
+    check(room.hear(path, word) == "waiting", "nothing happens before the adult decides")
+    button(page, "Allow").click()
+    check(shows(page, re.compile(r"Kid tablet \d+ is linked")), "one press links the tablet")
+    check(room.hear(path, word) == "allowed", "and the tablet gets its card")
+    desk.close("a tablet that joins by itself")
+
+
 def tablets(browser: Browser, room: Room) -> None:
     print("\ntablets")
     desk = Desk(browser, room)
@@ -917,6 +994,7 @@ def main() -> int:
             health,
             new_tablet,
             tablets,
+            joins_by_itself,
             language,
             keyboard_only,
             zoomed,

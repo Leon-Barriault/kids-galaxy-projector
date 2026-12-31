@@ -27,6 +27,7 @@ from app.application.behavior_use_cases import (
     UpdateGalaxyBehaviorUseCase,
 )
 from app.application.enrollment_use_cases import EnrollmentUseCases
+from app.application.joining import Joining
 from app.application.manager_page_access import ManagerPageAccess
 from app.application.room_health import GetRoomHealthUseCase
 from app.application.room_identity import RoomIdentity
@@ -330,6 +331,7 @@ def create_app(
                 setup_wizard=setup_wizard,
                 page_language=current_page_language,
                 app_sharing=app_sharing,
+                joining=Joining(enrollment),
                 wifi_store=JsonWifiStore(settings.state_dir),
             )
         )

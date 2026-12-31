@@ -19,6 +19,8 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import com.kidsgalaxy.look.GalaxyTheme
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -63,6 +65,7 @@ class EnrollmentFlowTest {
         role: String = "kid",
         removed: Boolean = false,
         onKeep: (() -> Unit)? = null,
+        roomJoin: RoomJoin = RoomJoin { _, _ -> awaitCancellation() },
     ) {
         screen.lifecycle.currentState = Lifecycle.State.RESUMED
         composeRule.setContent {
@@ -76,6 +79,7 @@ class EnrollmentFlowTest {
                         removed = removed,
                         onKeep = onKeep,
                         onLinked = {},
+                        roomJoin = roomJoin,
                         scanner = { onCancel, onCode ->
                             cancel = onCancel
                             readCode = onCode
@@ -95,6 +99,36 @@ class EnrollmentFlowTest {
     private fun see(words: String) {
         composeRule.waitForIdle()
         composeRule.onNodeWithText(words).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a new tablet shows a number and is linked once an adult allows it`() {
+        val adult = CompletableDeferred<JoinAnswer>()
+        show(
+            roomJoin = { _, onNumber ->
+                onNumber("482913")
+                adult.await()
+            },
+        )
+        see("482 913")
+        see("Is this number on the manager page too?")
+        adult.complete(JoinAnswer.LINKED)
+        see("Tablet linked!")
+    }
+
+    @Test
+    fun `a refused tablet can ask again`() {
+        var asked = 0
+        show(
+            roomJoin = { _, _ ->
+                asked += 1
+                if (asked == 1) JoinAnswer.REFUSED else awaitCancellation()
+            },
+        )
+        see("This tablet was not allowed in.")
+        press("Try again")
+        see("Welcome to Kids Galaxy")
+        assertTrue(asked == 2)
     }
 
     @Test

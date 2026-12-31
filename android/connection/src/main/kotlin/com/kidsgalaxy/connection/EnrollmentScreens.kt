@@ -53,12 +53,18 @@ import com.kidsgalaxy.look.GalaxyColors
 import com.kidsgalaxy.look.GalaxySky
 import com.kidsgalaxy.look.GoldButton
 import com.kidsgalaxy.look.QuietButton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.kidsgalaxy.look.R as LookR
 
 private sealed class EnrollUi {
     data object Welcome : EnrollUi()
+
+    /** The adult compares this number with the one on the manager page. */
+    data class Compare(
+        val number: String,
+    ) : EnrollUi()
 
     data object Scan : EnrollUi()
 
@@ -77,6 +83,7 @@ private sealed class EnrollUi {
         val primaryRes: Int = R.string.scan_again,
         val secondaryRes: Int = 0,
         val retryable: Boolean = false,
+        val startOver: Boolean = false,
     ) : EnrollUi()
 
     data class ConfirmReplace(
@@ -89,7 +96,8 @@ private sealed class EnrollUi {
  *
  * [removed] is a tablet that the room refuses. A tablet that is linked and works has [onKeep]: it
  * looks for the new code at once, and goes back to its room when nobody wants to replace the link.
- * [scanner] looks for the code. The tests use one that needs no camera.
+ * A new tablet also looks for its room by itself: [roomJoin] finds it, and an adult compares a
+ * number. [scanner] looks for the code. The tests use ones that need no network and no camera.
  */
 @Composable
 fun TabletEnrollmentFlow(
@@ -98,6 +106,7 @@ fun TabletEnrollmentFlow(
     removed: Boolean = false,
     onKeep: (() -> Unit)? = null,
     onLinked: () -> Unit,
+    roomJoin: RoomJoin? = null,
     scanner: @Composable (onCancel: () -> Unit, onCode: (String) -> Unit) -> Unit = { onCancel, onCode ->
         QrScanPane(onCancel, onCode)
     },
@@ -126,6 +135,23 @@ fun TabletEnrollmentFlow(
         onPauseOrDispose {}
     }
     val isKid = expectedRole == "kid"
+    val finder = remember { roomJoin ?: AndroidRoomJoin(context) }
+    val looksForRoom = !removed && onKeep == null && (ui == EnrollUi.Welcome || ui is EnrollUi.Compare)
+    LaunchedEffect(looksForRoom) {
+        if (!looksForRoom) return@LaunchedEffect
+        ui =
+            try {
+                when (finder.join(expectedRole) { number -> ui = EnrollUi.Compare(number) }) {
+                    JoinAnswer.LINKED -> EnrollUi.Linked
+                    JoinAnswer.REFUSED -> startOver(R.string.join_refused_title, R.string.join_refused_body)
+                    else -> startOver(R.string.join_gone_title, R.string.join_gone_body)
+                }
+            } catch (stopped: CancellationException) {
+                throw stopped
+            } catch (_: Exception) {
+                startOver(R.string.linking_interrupted_title, R.string.join_gone_body)
+            }
+    }
 
     Box(Modifier.fillMaxSize()) {
         GalaxySky()
@@ -136,7 +162,8 @@ fun TabletEnrollmentFlow(
                     sentence =
                         stringResource(
                             when {
-                                !removed -> R.string.welcome_body
+                                !removed && isKid -> R.string.welcome_find_kid
+                                !removed -> R.string.welcome_find_manager
                                 isKid -> R.string.removed_body_kid
                                 else -> R.string.removed_body_manager
                             },
@@ -148,6 +175,14 @@ fun TabletEnrollmentFlow(
                     ) {
                         ui = context.lookForCode()
                     }
+                }
+            is EnrollUi.Compare ->
+                LinkingCard(
+                    title = stringResource(R.string.join_compare_title),
+                    sentence = stringResource(R.string.join_compare_body),
+                    sign = { JoinDigits(state.number) },
+                ) {
+                    SecondaryButton(stringResource(R.string.join_use_code)) { ui = context.lookForCode() }
                 }
             EnrollUi.CameraNeeded ->
                 LinkingCard(
@@ -249,10 +284,10 @@ fun TabletEnrollmentFlow(
                 ) {
                     PrimaryButton(stringResource(state.primaryRes)) {
                         ui =
-                            if (state.retryable && lastPayload != null) {
-                                EnrollUi.Linking
-                            } else {
-                                EnrollUi.Scan
+                            when {
+                                state.startOver -> EnrollUi.Welcome
+                                state.retryable && lastPayload != null -> EnrollUi.Linking
+                                else -> EnrollUi.Scan
                             }
                     }
                     if (state.secondaryRes != 0) {
@@ -268,6 +303,11 @@ private fun Context.mayUseCamera(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
 private fun Context.lookForCode(): EnrollUi = if (mayUseCamera()) EnrollUi.Scan else EnrollUi.CameraNeeded
+
+private fun startOver(
+    titleRes: Int,
+    bodyRes: Int,
+) = EnrollUi.Message(titleRes, bodyRes, primaryRes = R.string.retry, startOver = true)
 
 /** The code is a good one, but it belongs to the other kind of tablet. */
 private fun codeFor(role: String): EnrollUi.Message =
@@ -318,6 +358,7 @@ private fun whyNotLinked(
 
 internal object EnrollmentTestTags {
     const val PRIMARY_BUTTON = "enrollment_primary_button"
+    const val SECONDARY_BUTTON = "enrollment_secondary_button"
 }
 
 /** One thing at a time, in the middle of the sky. */
@@ -368,6 +409,17 @@ private fun LinkingCard(
 private val SignSize = 72.dp
 
 @Composable
+private fun JoinDigits(number: String) {
+    Text(
+        text = "${number.take(3)} ${number.drop(3)}",
+        style = MaterialTheme.typography.displayLarge,
+        color = GalaxyColors.gold,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+    )
+}
+
+@Composable
 private fun PlanetSign() {
     Image(
         painter = painterResource(LookR.drawable.look_planet),
@@ -415,7 +467,11 @@ private fun SecondaryButton(
     label: String,
     onClick: () -> Unit,
 ) {
-    QuietButton(onClick = onClick, minHeight = 56.dp, modifier = Modifier.fillMaxWidth()) {
+    QuietButton(
+        onClick = onClick,
+        minHeight = 56.dp,
+        modifier = Modifier.fillMaxWidth().testTag(EnrollmentTestTags.SECONDARY_BUTTON),
+    ) {
         Text(label, textAlign = TextAlign.Center)
     }
 }

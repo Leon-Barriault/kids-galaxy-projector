@@ -12,6 +12,7 @@ from app.api.client_identity import client_key
 from app.api.container import ApiContainer
 from app.api.enrollment_routes import build_enrollment_router
 from app.api.get_app_routes import build_get_app_router
+from app.api.join_routes import build_join_router
 from app.api.kid_routes import build_kid_router
 from app.api.manager_page_routes import build_manager_page_router
 from app.api.manager_routes import build_manager_router
@@ -37,6 +38,8 @@ def build_router(
     router.include_router(build_setup_wizard_router(container))
     if container.enrollment is not None:
         router.include_router(build_enrollment_router(container))
+    if container.joining is not None:
+        router.include_router(build_join_router(container, container.joining))
     if container.app_sharing is not None and container.wifi_store is not None:
         router.include_router(
             build_app_sharing_router(container, container.app_sharing, container.wifi_store)

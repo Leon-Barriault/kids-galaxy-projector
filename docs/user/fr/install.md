@@ -661,7 +661,7 @@ bash scripts/prepare_manager_tablet.sh
 
 5. Ajoutez plus tard une autre tablette de gestion ou un téléphone Android sans câble.
    Sur la tablette de gestion, choisissez Tablettes, puis Ajouter une tablette. La page de gestion du PC l’a aussi.
-   Scannez les trois codes dans l’ordre. La page de production explique chacun.
+   Suivez les trois étapes dans l’ordre. La page de production explique chacun.
 
    **Ce que vous devez voir.** La nouvelle tablette est dans la liste.
 

@@ -22,7 +22,15 @@
     <string name="discovery_search_unavailable">Could not search for systems</string>
     <string name="discovery_stop_failed">Could not stop system search (error %1$d)</string>
     <string name="welcome_title">Welcome to Kids Galaxy</string>
-    <string name="welcome_body">Scan the QR code shown on the manager tablet or on the galaxy computer.</string>
+    <string name="welcome_find_kid">On the manager page, choose Tablets, then Add a tablet. This tablet finds the room by itself.</string>
+    <string name="welcome_find_manager">On the galaxy computer, open Add a tablet and choose the manager tablet. This tablet finds the room by itself.</string>
+    <string name="join_compare_title">Is this number on the manager page too?</string>
+    <string name="join_compare_body">If it is the same, press Allow there. If not, press No.</string>
+    <string name="join_use_code">Scan a QR code instead</string>
+    <string name="join_refused_title">This tablet was not allowed in.</string>
+    <string name="join_refused_body">If that was a mistake, try again.</string>
+    <string name="join_gone_title">Nobody answered.</string>
+    <string name="join_gone_body">Open Add a tablet on the manager page again, then try again here.</string>
     <string name="scan_qr">Scan the QR code</string>
     <string name="scan_title">Scan the QR code</string>
     <string name="scan_hint">Place the QR code inside the frame.</string>

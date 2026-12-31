@@ -10,7 +10,7 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
-/** First-contact TLS: pin the room CA fingerprint from the QR, never trust-all. */
+/** First-contact TLS: pin the room CA fingerprint, never trust-all. */
 object PinnedTls {
     private const val SERVER_AUTH = "1.3.6.1.5.5.7.3.1"
 
@@ -19,7 +19,24 @@ object PinnedTls {
         fingerprintSha256: String,
         expectedHost: String,
     ) {
-        val trustManager = PinningTrustManager(fingerprintSha256.lowercase())
+        apply(builder, PinningTrustManager(fingerprintSha256.lowercase()), expectedHost)
+    }
+
+    /**
+     * For a tablet that found the room by itself. [onFingerprint] gets the certificate of whoever
+     * answers. It proves nothing until an adult has compared the number made from it.
+     */
+    fun learn(
+        builder: OkHttpClient.Builder,
+        expectedHost: String,
+        onFingerprint: (String) -> Unit,
+    ) = apply(builder, LearningTrustManager(onFingerprint), expectedHost)
+
+    private fun apply(
+        builder: OkHttpClient.Builder,
+        trustManager: X509TrustManager,
+        expectedHost: String,
+    ) {
         val sslContext =
             SSLContext.getInstance("TLS").apply {
                 init(null, arrayOf(trustManager), null)
@@ -58,6 +75,29 @@ object PinnedTls {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { byte ->
             "%02x".format(byte)
         }
+
+    internal class LearningTrustManager(
+        private val onFingerprint: (String) -> Unit,
+    ) : X509TrustManager {
+        override fun checkClientTrusted(
+            chain: Array<X509Certificate>,
+            authType: String,
+        ): Unit = throw CertificateException("Client certificates are unused.")
+
+        override fun checkServerTrusted(
+            chain: Array<X509Certificate>,
+            authType: String,
+        ) {
+            val room =
+                chain.lastOrNull { it.basicConstraints >= 0 }
+                    ?: throw CertificateException("The room did not show its own certificate.")
+            val fingerprint = sha256(room.encoded)
+            PinningTrustManager(fingerprint).checkServerTrusted(chain, authType)
+            onFingerprint(fingerprint)
+        }
+
+        override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+    }
 
     internal class PinningTrustManager(
         private val fingerprint: String,
