@@ -15,3 +15,9 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - A drawing that a tablet sends twice, because the answer was lost, becomes one planet.
 - A power cut while a planet arrives no longer leaves an empty planet on the wall.
 - A tablet says when the room is another one, or was erased, and looks for the room that is here.
+
+### Changed
+
+- The Windows gateway no longer writes a line for each request into a file that nothing limits.
+  Errors are still written.
+- The server opens only PNG and JPEG pictures, also when a file says that it is something else.

@@ -339,6 +339,8 @@ def main() -> None:
         fail("the Windows gateway must hide /setup")
     if "X-Kids-Galaxy-Proxy mtls-gateway" not in nginx:
         fail("the Windows gateway must mark trusted role headers")
+    if "access_log off;" not in nginx.split("server {")[0]:
+        fail("the Windows gateway must not write a line for each request: nothing limits that file")
     if "error_page 497 = @plain" not in nginx:
         fail("the Windows gateway must let a new phone get its app")
 

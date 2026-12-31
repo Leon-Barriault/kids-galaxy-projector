@@ -90,6 +90,13 @@ class TestNormalizeToPng:
                 b"definitely not an image", max_dimension=2048, target_size=1024
             )
 
+    def test_rejects_every_other_kind_of_picture(self, processor):
+        """Pillow reads dozens of formats. Each one is code that a stranger could reach."""
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 64)).save(buf, format="TIFF")
+        with pytest.raises(ImageValidationError):
+            processor.normalize_to_png(buf.getvalue(), max_dimension=2048, target_size=1024)
+
     def test_rejects_truncated_png(self, processor):
         truncated = png_bytes()[:40]
         with pytest.raises(ImageValidationError):

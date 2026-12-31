@@ -12,4 +12,5 @@ Times are America/Toronto.
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | [#140](https://github.com/Leon-Barriault/kids-galaxy-projector/pull/140) | 2026-12-31 | | | |
+| B1 | [#140](https://github.com/Leon-Barriault/kids-galaxy-projector/pull/140) | 2026-12-31 | Approved: "the pr seems ok to merge" | 2026-12-31 | Merged as `59645bd` |
+| B3 | `chore/visible-warnings` | | | | |
