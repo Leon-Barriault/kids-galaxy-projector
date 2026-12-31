@@ -202,6 +202,14 @@
     <string name="app_downloads">Downloads started: %1$d</string>
     <string name="step_link">Link it to the room</string>
     <string name="step_link_why">Open the app on the new tablet and tap “Scan the QR code”. This last code works only once.</string>
+    <string name="step_link_finds">Open the app on the tablet. It finds this room by itself, and shows a number.</string>
+    <string name="step_link_code">If the tablet finds nothing, tap “Scan the QR code” on it and show it this code.</string>
+    <string name="join_waiting">Waiting for the tablet…</string>
+    <string name="join_asks">A new tablet wants to join.</string>
+    <string name="join_same">Does the tablet show this number?</string>
+    <string name="join_allow">Allow</string>
+    <string name="join_refuse">No, refuse</string>
+    <string name="join_allowed">Allowed. The tablet is joining.</string>
     <string name="show_code">Show the code</string>
     <string name="back_to_tablets">Back to the tablets</string>
     <string name="qr_title_kid">Add a kid tablet</string>

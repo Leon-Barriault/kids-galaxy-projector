@@ -207,6 +207,22 @@ interface ManagerApi {
         @Path("id") id: String,
     ): Response<MintedTokenDto>
 
+    /** Tablets of this kind may ask to join for a little longer. An older room answers 404. */
+    @POST("api/admin/join")
+    suspend fun watchForTablets(
+        @Body body: JoinWatchDto,
+    ): Response<JoinRequestsDto>
+
+    @POST("api/admin/join/{id}/allow")
+    suspend fun allowTablet(
+        @Path("id") id: String,
+    ): Response<ResponseBody>
+
+    @POST("api/admin/join/{id}/refuse")
+    suspend fun refuseTablet(
+        @Path("id") id: String,
+    ): Response<ResponseBody>
+
     /** What the room can give to a new tablet now. An older room answers 404. */
     @GET("api/admin/apps")
     suspend fun sharedApps(): Response<SharedAppsDto>
@@ -292,6 +308,20 @@ data class TabletDto(
 
 data class ForgottenDto(
     @SerializedName("forgotten") val forgotten: Int = 0,
+)
+
+data class JoinWatchDto(
+    @SerializedName("role") val role: String,
+)
+
+data class JoinRequestsDto(
+    @SerializedName("requests") val requests: List<JoinRequestDto> = emptyList(),
+)
+
+/** A tablet that waits for an adult. It shows the same number. */
+data class JoinRequestDto(
+    @SerializedName("id") val id: String,
+    @SerializedName("number") val number: String,
 )
 
 data class MintTokenDto(

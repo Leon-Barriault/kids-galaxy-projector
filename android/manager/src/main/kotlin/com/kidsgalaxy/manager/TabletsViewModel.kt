@@ -6,16 +6,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.kidsgalaxy.manager.data.ApiFactory
+import com.kidsgalaxy.manager.data.JoinRequestDto
+import com.kidsgalaxy.manager.data.JoinWatchDto
 import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.MintTokenDto
 import com.kidsgalaxy.manager.data.MintedTokenDto
 import com.kidsgalaxy.manager.data.TabletDto
 import com.kidsgalaxy.manager.data.answerOrNull
+import com.kidsgalaxy.manager.data.responseOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.ResponseBody
 import retrofit2.Response
 import java.io.IOException
 
@@ -52,6 +56,13 @@ data class TabletsUiState(
     val lastRole: String? = null,
     val minting: Boolean = false,
     val news: TabletNews? = null,
+    /** New tablets find this room by themselves. An older room needs the code. */
+    val hearsTablets: Boolean = false,
+    /** The new tablets that wait for a yes or a no. */
+    val asking: List<JoinRequestDto> = emptyList(),
+    val isDeciding: Boolean = false,
+    val wasAllowed: Boolean = false,
+    val joinTrouble: StepTrouble? = null,
 )
 
 private sealed interface LastQrAction {
@@ -79,19 +90,79 @@ class TabletsViewModel(
     /** Somebody waits for the code that was asked for last. */
     private var isCodeWanted = false
 
-    /** The certificates that were in the room before the code was made. */
+    /** The certificates that were in the room before somebody began to link a tablet. */
     private var serialsBefore: Set<String> = emptySet()
+
+    /** An answer that was on its way must not bring back a tablet that got its yes or no. */
+    private val decided = mutableSetOf<String>()
 
     /** Look at the tablets of the room once. What is known stays when the room does not answer. */
     suspend fun look() {
         sharing.look()
+        watchForTablets()
         val tablets = answerOrNull { api.tablets() }?.tablets ?: return
-        val arrived = if (_uiState.value.minted == null) null else tablets.firstOrNull(::isTheNewOne)
+        val isWaiting = _uiState.value.minted != null || sharing.state.value.role != null
+        val arrived = if (isWaiting) tablets.firstOrNull(::isTheNewOne) else null
         _uiState.update { it.copy(tablets = tablets) }
         if (arrived != null) {
+            forgetQuestions()
             _uiState.update { it.copy(minted = null, news = TabletNews.Linked(arrived.name)) }
             sharing.close()
         }
+    }
+
+    /** While this tablet asks, a new tablet of this kind may ask to join. */
+    private suspend fun watchForTablets() {
+        val role = sharing.state.value.role ?: return
+        val response = responseOrNull { api.watchForTablets(JoinWatchDto(role)) } ?: return
+        if (role != sharing.state.value.role) return
+        val asking =
+            response
+                .body()
+                ?.requests
+                .orEmpty()
+                .filter { it.id !in decided }
+        _uiState.update {
+            it.copy(
+                hearsTablets = response.isSuccessful,
+                asking = asking,
+                wasAllowed = it.wasAllowed && asking.isEmpty(),
+                joinTrouble = it.joinTrouble.takeIf { asking.isNotEmpty() },
+            )
+        }
+    }
+
+    fun allow(id: String) = decide(id, isAllowed = true) { api.allowTablet(id) }
+
+    fun refuse(id: String) = decide(id, isAllowed = false) { api.refuseTablet(id) }
+
+    private fun decide(
+        id: String,
+        isAllowed: Boolean,
+        request: suspend () -> Response<ResponseBody>,
+    ) {
+        if (_uiState.value.isDeciding) return
+        val role = sharing.state.value.role
+        _uiState.update { it.copy(isDeciding = true, joinTrouble = null) }
+        viewModelScope.launch {
+            val response = responseOrNull(request)
+            _uiState.update { it.copy(isDeciding = false) }
+            // The person went back before the room answered.
+            if (role != sharing.state.value.role) return@launch
+            if (response?.isSuccessful == true) {
+                decided += id
+                _uiState.update { state ->
+                    state.copy(asking = state.asking.filter { it.id != id }, wasAllowed = isAllowed)
+                }
+            } else {
+                val trouble = StepTrouble(AddStep.LINK, response?.let(::sentenceOf))
+                _uiState.update { it.copy(joinTrouble = trouble) }
+            }
+        }
+    }
+
+    private fun forgetQuestions() {
+        _uiState.update { it.copy(asking = emptyList(), wasAllowed = false, joinTrouble = null) }
     }
 
     private fun isTheNewOne(tablet: TabletDto): Boolean {
@@ -126,10 +197,20 @@ class TabletsViewModel(
     /** Another code for the same tablet: a new one, or the one that is linked again. */
     fun renewCode() = retry()
 
+    /** Somebody has a new tablet in the hand. */
+    fun addTablet() {
+        lastAction = null
+        rememberTablets()
+        sharing.open()
+        viewModelScope.launch { watchForTablets() }
+    }
+
     /** Another kind of tablet gets another app and another code. */
     fun addTabletFor(role: String) {
+        if (role == sharing.state.value.role) return
         cancelCode()
         sharing.choose(role)
+        viewModelScope.launch { watchForTablets() }
     }
 
     fun backToList() {
@@ -141,6 +222,7 @@ class TabletsViewModel(
     fun cancelCode() {
         isCodeWanted = false
         clearError()
+        forgetQuestions()
         val role = _uiState.value.minted?.role ?: return
         _uiState.update { it.copy(minted = null) }
         viewModelScope.launch { answerOrNull { api.cancelEnrollTokens(role) } }
@@ -192,15 +274,19 @@ class TabletsViewModel(
         _uiState.update { it.copy(mintError = null) }
     }
 
-    private suspend fun applyMintResult(
-        role: String,
-        request: suspend () -> Response<MintedTokenDto>,
-    ) {
+    private fun rememberTablets() {
         serialsBefore =
             _uiState.value.tablets
                 .orEmpty()
                 .map { it.serial }
                 .toSet()
+    }
+
+    private suspend fun applyMintResult(
+        role: String,
+        request: suspend () -> Response<MintedTokenDto>,
+    ) {
+        rememberTablets()
         try {
             val response = request()
             if (response.isSuccessful) {

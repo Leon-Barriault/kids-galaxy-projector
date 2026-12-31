@@ -51,7 +51,7 @@ class Joining:
         role = _role(role_value)
         with self._lock:
             now = self._tidy()
-            self._open_until = {role: now + DOOR_STAYS_OPEN}
+            self._open_until[role] = now + DOOR_STAYS_OPEN
             return [
                 request
                 for request in self._requests.values()

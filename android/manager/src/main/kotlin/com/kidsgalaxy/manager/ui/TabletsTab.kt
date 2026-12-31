@@ -82,7 +82,7 @@ internal fun TabletsTab(
                     TabletList(
                         layout = layout,
                         state = state,
-                        onAdd = viewModel.sharing::open,
+                        onAdd = viewModel::addTablet,
                         onRemove = { leaving = it },
                         onLinkAgain = { viewModel.relink(it.tabletId, it.role) },
                         onClearRemoved = viewModel::clearRemoved,

@@ -1,5 +1,6 @@
 package com.kidsgalaxy.manager
 
+import com.kidsgalaxy.manager.data.JoinRequestDto
 import com.kidsgalaxy.manager.data.MintedTokenDto
 import com.kidsgalaxy.manager.data.TabletDto
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +14,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -174,6 +176,95 @@ class TabletsViewModelTest {
             advanceUntilIdle()
             assertNull(viewModel.sharing.state.value.role)
             assertEquals(listOf("kid"), api.stoppedRoles)
+        }
+
+    private val newTablet = JoinRequestDto(id = "q1", number = "482913")
+
+    @Test
+    fun `an allowed tablet is asked about once and then named`() =
+        runTest(dispatcher) {
+            api.tablets = listOf(kid)
+            api.asking = mapOf("kid" to listOf(newTablet))
+            viewModel.look()
+            assertEquals("nobody adds a tablet", emptyList<String>(), api.watchedRoles)
+
+            viewModel.addTablet()
+            advanceUntilIdle()
+            assertEquals(listOf(newTablet), viewModel.uiState.value.asking)
+            viewModel.allow("q1")
+            viewModel.allow("q1")
+            advanceUntilIdle()
+            assertEquals(listOf("q1"), api.allowed)
+            assertTrue(viewModel.uiState.value.wasAllowed)
+            assertEquals(emptyList<JoinRequestDto>(), viewModel.uiState.value.asking)
+
+            viewModel.look()
+            assertNull(viewModel.uiState.value.news)
+            api.tablets = listOf(kid, newKid)
+            viewModel.look()
+            assertEquals(TabletNews.Linked("Kid tablet 2"), viewModel.uiState.value.news)
+            assertNull(viewModel.sharing.state.value.role)
+            assertFalse(viewModel.uiState.value.wasAllowed)
+        }
+
+    @Test
+    fun `an answer that was on its way does not bring back a refused tablet`() =
+        runTest(dispatcher) {
+            api.asking = mapOf("kid" to listOf(newTablet))
+            viewModel.addTablet()
+            advanceUntilIdle()
+            api.beforeWatchAnswer = {
+                api.beforeWatchAnswer = {}
+                viewModel.refuse("q1")
+                advanceUntilIdle()
+            }
+            viewModel.look()
+            assertEquals(listOf("q1"), api.refused)
+            assertEquals(emptyList<JoinRequestDto>(), viewModel.uiState.value.asking)
+            assertFalse(viewModel.uiState.value.wasAllowed)
+        }
+
+    @Test
+    fun `a slow yes is still said`() =
+        runTest(dispatcher) {
+            api.asking = mapOf("kid" to listOf(newTablet))
+            viewModel.addTablet()
+            advanceUntilIdle()
+            api.beforeDecideAnswer = { viewModel.look() }
+            viewModel.allow("q1")
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.wasAllowed)
+        }
+
+    @Test
+    fun `each kind of tablet has its own questions`() =
+        runTest(dispatcher) {
+            api.asking = mapOf("kid" to listOf(newTablet))
+            viewModel.addTablet()
+            advanceUntilIdle()
+            viewModel.addTabletFor("manager")
+            assertEquals(emptyList<JoinRequestDto>(), viewModel.uiState.value.asking)
+            advanceUntilIdle()
+            assertEquals(listOf("kid", "manager"), api.watchedRoles)
+
+            viewModel.backToList()
+            viewModel.look()
+            assertEquals("the door closes", listOf("kid", "manager"), api.watchedRoles)
+        }
+
+    @Test
+    fun `a yes that the room refuses leaves the question, with the reason`() =
+        runTest(dispatcher) {
+            api.asking = mapOf("kid" to listOf(newTablet))
+            viewModel.addTablet()
+            advanceUntilIdle()
+            api.refusal = "This tablet does not wait any more."
+            viewModel.allow("q1")
+            advanceUntilIdle()
+            val state = viewModel.uiState.value
+            assertEquals(StepTrouble(AddStep.LINK, "This tablet does not wait any more."), state.joinTrouble)
+            assertEquals(listOf(newTablet), state.asking)
+            assertFalse(state.isDeciding)
         }
 
     @Test
