@@ -176,7 +176,10 @@ class Desk:
 
     def __init__(self, browser: Browser, room: Room, *, two_screens: bool = True, **options):
         self.context = browser.new_context(
-            viewport={"width": 1280, "height": 800}, locale="en-CA", accept_downloads=True, **options
+            viewport={"width": 1280, "height": 800},
+            locale="en-CA",
+            accept_downloads=True,
+            **options,
         )
         # Headless Chromium has one screen. The room has the wall as a second one.
         self.context.add_init_script(
@@ -324,7 +327,8 @@ def planets(browser: Browser, room: Room) -> None:
     button(page, "Remove this planet").click()
     question = page.get_by_role("dialog")
     check(
-        "“Océana” will leave" in question.inner_text(), "removing a planet asks first, with its name"
+        "“Océana” will leave" in question.inner_text(),
+        "removing a planet asks first, with its name",
     )
     page.keyboard.press("Escape")
     check("Océana" in room.names(), "Escape keeps the planet")
@@ -350,9 +354,7 @@ def planets(browser: Browser, room: Room) -> None:
     check("Jungle" not in page.content(), "no name is left on the page")
 
     button(page, "Clear all").click()
-    check(
-        "This deletes all 2 planet(s)" in question.inner_text(), "clearing the wall asks first"
-    )
+    check("This deletes all 2 planet(s)" in question.inner_text(), "clearing the wall asks first")
     button(page, "Keep them").click()
     check(len(room.names()) == 2, "“Keep them” keeps them")
     button(page, "Clear all").click()
@@ -385,7 +387,8 @@ def sky(browser: Browser, room: Room) -> None:
     check(broken == [0], f"every theme and look has its picture ({broken})")
 
     check(
-        "Oct 15 – Nov 1" in card(page, "Halloween").inner_text(), "a holiday says when it is on the wall"
+        "Oct 15 – Nov 1" in card(page, "Halloween").inner_text(),
+        "a holiday says when it is on the wall",
     )
     card(page, "Halloween").click()
     check(
@@ -403,8 +406,10 @@ def sky(browser: Browser, room: Room) -> None:
     button(page, "Night sky").click()
     check(
         eventually(
-            lambda: (room.settings()["mode"], room.settings()["manual_theme"])
-            == ("manual", "night-sky")
+            lambda: (
+                (room.settings()["mode"], room.settings()["manual_theme"])
+                == ("manual", "night-sky")
+            )
         ),
         "in manual mode, pressing a sky chooses it",
     )
@@ -437,7 +442,13 @@ def sky(browser: Browser, room: Room) -> None:
         (kept["manual_theme"], kept["planet_rendering"]) == ("night-sky", "front-view"),
         "one change does not undo another",
     )
-    for name in ("Calm sky", "Clean wall", "Visit each planet", "Asteroid belt", "Asteroid fly-bys"):
+    for name in (
+        "Calm sky",
+        "Clean wall",
+        "Visit each planet",
+        "Asteroid belt",
+        "Asteroid fly-bys",
+    ):
         page.get_by_role("switch", name=re.compile(f"^{name}")).click()
     after = {**kept, "calm_mode": False, "clean_wall": True, "planet_visits": False}
     after |= {"asteroid_belt_enabled": True, "flyby_asteroids_enabled": True}
@@ -604,9 +615,11 @@ class Phone:
         self.page.on("pageerror", lambda error: self.problems.append(f"error: {error}"))
         self.page.on(
             "console",
-            lambda message: message.type == "error"
-            and "status of 404" not in message.text
-            and self.problems.append(message.text),
+            lambda message: (
+                message.type == "error"
+                and "status of 404" not in message.text
+                and self.problems.append(message.text)
+            ),
         )
         self.page.goto(self.link)
 
@@ -774,6 +787,26 @@ def tablets(browser: Browser, room: Room) -> None:
         button(page, "Link again").click()
     room.link_a_tablet(answer.value.json()["token"])
     check(shows(page, "Kid tablet 2 is linked"), "and linked again")
+    check("Linked. Last opened" in row.inner_text(), "the list says when a tablet was last opened")
+
+    group = page.locator(".tablet-group")
+    managers = group.filter(has=page.get_by_role("heading", name="Manager tablets"))
+    kids = group.filter(has=page.get_by_role("heading", name="Kid tablets"))
+    check(
+        managers.get_by_role("listitem").count() == 1
+        and kids.get_by_role("listitem").filter(has_text="Kid tablet 2").count() == 1,
+        "manager tablets and kid tablets stand apart",
+    )
+    page.screenshot(path=str(REPO_ROOT / "artifacts" / "tablets.png"), full_page=True)
+    row.get_by_role("button", name="Remove", exact=True).click()
+    question.get_by_role("button", name="Remove", exact=True).click()
+    button(page, "Clear this list").click()
+    expect(row).to_have_count(0, timeout=SOON_MS)
+    check(True, "the removed tablets can be cleared from the list")
+    managers.get_by_role("button", name="Remove", exact=True).click()
+    check("is the only manager tablet" in question.inner_text(), "the last manager tablet warns")
+    question.get_by_role("button", name="Remove", exact=True).click()
+    check(shows(page, "Removed tablets"), "this computer can remove the last manager tablet")
 
     button(page, "Add a tablet").click()
     button(page, "Manager tablet or phone").click()
@@ -794,7 +827,9 @@ def language(browser: Browser, room: Room) -> None:
     check(shows(page, "Tapez votre NIP"), "the PIN screen speaks French")
     type_pin(page, PIN)
     check(
-        shows(page, "Aucune planète pour le moment — les enfants peuvent commencer à dessiner\u00a0!"),
+        shows(
+            page, "Aucune planète pour le moment — les enfants peuvent commencer à dessiner\u00a0!"
+        ),
         "the page speaks French",
     )
     check(page.locator("html").get_attribute("lang") == "fr", "the browser knows the language")

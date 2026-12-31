@@ -142,6 +142,10 @@ def build_enrollment_router(container: ApiContainer) -> APIRouter:
     async def cancel_manager_tokens(role: str | None = None):
         return _no_store(await run_blocking(enrollment.cancel_tokens, role))
 
+    @router.delete("/api/admin/tablets/removed", dependencies=[Depends(manager_only)])
+    async def forget_removed_tablets():
+        return await run_blocking(enrollment.forget_removed_tablets)
+
     @router.post("/api/admin/tablets/{tablet_id}/remove", dependencies=[Depends(manager_only)])
     async def remove_tablet(tablet_id: str, request: Request):
         actor = container.authorizer.client_identity(request)

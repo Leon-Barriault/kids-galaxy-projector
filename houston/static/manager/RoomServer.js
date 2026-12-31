@@ -89,6 +89,10 @@ export class RoomServer {
     return this.#json('POST', `/api/admin/tablets/${encodeURIComponent(tabletId)}/remove`);
   }
 
+  forgetRemovedTablets() {
+    return this.#json('DELETE', '/api/admin/tablets/removed');
+  }
+
   /** Whether the setup command was run, and whether a manager tablet is linked. */
   setupStatus() {
     return this.#json('GET', '/api/setup/status');

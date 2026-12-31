@@ -176,7 +176,11 @@ def can_remove_tablet(
         return
     if actor_serial and normalize_serial(target.serial) == normalize_serial(actor_serial):
         raise PermissionError("self")
-    if target.role is TabletRole.MANAGER and len(linked_managers(tablets)) <= 1:
+    # The computer of the room has no card. It manages the room without any tablet, so only a
+    # tablet has to leave another manager tablet behind.
+    from_a_tablet = bool(actor_serial)
+    is_last = target.role is TabletRole.MANAGER and len(linked_managers(tablets)) <= 1
+    if from_a_tablet and is_last:
         raise PermissionError("last_manager")
 
 

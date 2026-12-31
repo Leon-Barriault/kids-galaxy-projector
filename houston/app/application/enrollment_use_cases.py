@@ -250,6 +250,7 @@ class EnrollmentUseCases:
                     "status": item.status.value,
                     "serial": item.serial,
                     "legacy": item.legacy,
+                    "in_use": item.is_in_use,
                     "last_seen_at": item.last_seen_at.isoformat() if item.last_seen_at else None,
                     "removed_at": item.removed_at.isoformat() if item.removed_at else None,
                     "display_index": item.display_index,
@@ -262,6 +263,14 @@ class EnrollmentUseCases:
             removed = self._remove_tablet_locked(tablet_id, actor_serial)
         self._refresh_cancel_list(removed)
         return {"tablet_id": tablet_id, "status": TabletStatus.REMOVED.value}
+
+    def forget_removed_tablets(self) -> dict:
+        """Clear the removed tablets from the list. Their cards stay refused."""
+        with self._store.locked():
+            tablets = self._store.load_tablets()
+            kept = [item for item in tablets if item.status is not TabletStatus.REMOVED]
+            self._store.save_tablets(kept)
+        return {"forgotten": len(tablets) - len(kept)}
 
     def _refresh_cancel_list(self, tablet: TabletRecord) -> None:
         """Second revocation layer. The first, the denylist, is already on disk.
@@ -405,6 +414,8 @@ class EnrollmentUseCases:
         with self._store.locked():
             tablets = self._store.load_tablets()
             if any(normalize_serial(item.serial) == serial for item in tablets):
+                return
+            if serial in self._store.revoked_serials():
                 return
             index = next_display_index(tablets, role)
             tablets.append(
