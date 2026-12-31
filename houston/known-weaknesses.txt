@@ -1,0 +1,3 @@
+# Known weaknesses that do not concern the room. CI is red for every other one.
+# One line each: the id, the last day of this exception, and the reason.
+CVE-2026-137940 2027-03-31 ImageMath is not used, and no repaired Pillow exists.

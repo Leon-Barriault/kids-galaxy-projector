@@ -39,7 +39,7 @@ and `android/ANDROID_STUDIO.md` Android Studio usage.
 
 Do not re-litigate these unless the owner explicitly asks to change them.
 
-- Gallery size is 12; server retention is up to 30 planets.
+- Gallery size is 20; server retention is up to 30 planets.
 - Kid-authored shape and colour composition must remain recognizable on the
   rendered planet. The projector owns the spherical interpretation.
 - New tablet uploads keep the original authored drawing and send an explicit

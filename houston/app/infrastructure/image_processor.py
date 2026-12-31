@@ -23,6 +23,9 @@ from app.ports import ImageProcessor
 
 logger = logging.getLogger(__name__)
 
+# Pillow would try every decoder that it has.
+ACCEPTED_FORMATS = ("PNG", "JPEG")
+
 
 class PillowImageProcessor(ImageProcessor):
     """Concrete ImageProcessor that uses Pillow for decode / re-encode."""
@@ -49,10 +52,10 @@ class PillowImageProcessor(ImageProcessor):
         """Confirm the bytes form a valid image within the allowed size."""
         try:
             # First pass: detect truncated or corrupt data.
-            with Image.open(BytesIO(content)) as img:
+            with Image.open(BytesIO(content), formats=ACCEPTED_FORMATS) as img:
                 img.verify()
             # verify() leaves the stream unusable, so re-open to read the size.
-            with Image.open(BytesIO(content)) as img:
+            with Image.open(BytesIO(content), formats=ACCEPTED_FORMATS) as img:
                 width, height = img.size
         except ImageValidationError:
             raise
@@ -72,7 +75,7 @@ class PillowImageProcessor(ImageProcessor):
         carried over.
         """
         try:
-            with Image.open(BytesIO(content)) as img:
+            with Image.open(BytesIO(content), formats=ACCEPTED_FORMATS) as img:
                 cleaned = img.convert("RGBA") if img.mode in ("RGBA", "P") else img.convert("RGB")
                 if max(cleaned.size) > target_size:
                     cleaned.thumbnail((target_size, target_size), Image.Resampling.LANCZOS)

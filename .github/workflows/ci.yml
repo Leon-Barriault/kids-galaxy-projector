@@ -179,27 +179,20 @@ jobs:
             houston/requirements-dev.txt
             houston/requirements-projector.txt
       - name: Audit pinned Python dependencies
-        # Findings are reported here. Version bumps live in houston/, which
-        # this Android/CI change is not allowed to edit. Keep the job visible
-        # without blocking this wave on advisories the parallel server PR owns.
-        continue-on-error: true
+        # Red for a weakness that nobody has looked at yet. This check is not required for a
+        # merge, so that a new advisory does not hold back an urgent fix.
         run: |
-          python -m pip install --upgrade pip
           pip install "pip-audit==2.9.0"
-          mkdir -p artifacts
-          pip-audit -r houston/requirements.txt -f json -o artifacts/pip-audit-runtime.json || true
-          pip-audit -r houston/requirements-dev.txt -f json -o artifacts/pip-audit-dev.json || true
-          pip-audit -r houston/requirements-projector.txt -f json -o artifacts/pip-audit-projector.json || true
-          pip-audit -r houston/requirements.txt || true
-          pip-audit -r houston/requirements-dev.txt || true
-          pip-audit -r houston/requirements-projector.txt || true
-      - name: Upload pip-audit reports
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: pip-audit
-          path: artifacts/pip-audit-*.json
-          if-no-files-found: warn
+          known=()
+          while read -r id until reason; do
+            if [[ "$(date +%F)" > "$until" ]]; then
+              echo "::error::Look at $id again ($reason). Its date in houston/known-weaknesses.txt is past."
+              exit 1
+            fi
+            known+=(--ignore-vuln "$id")
+          done < <(grep -v '^#' houston/known-weaknesses.txt)
+          # This file brings the other two with it.
+          pip-audit -r houston/requirements-projector.txt "${known[@]}"
 
   unit-tests:
     name: Unit tests (domain / application / infrastructure)

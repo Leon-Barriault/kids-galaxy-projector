@@ -139,6 +139,8 @@ def real_gateway(
         ]
     )
     if "http {" in site:
+        # The room of Windows writes no log. The tests write one, to see what would be in it.
+        site = site.replace("\n    access_log off;\n", "\n", 1)
         site = site.replace("http {", f"http {{\n{here}", 1)
     else:
         site = (
