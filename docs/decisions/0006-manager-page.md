@@ -44,7 +44,8 @@ All of these must be true:
 
 It keeps a child at the keyboard away from the tools. It does not protect the
 room from someone who owns the computer: that person can read the files, and can
-make the computer forget the PIN with `scripts/reset_manager_pin.sh`.
+make the computer forget the PIN with `scripts/reset_manager_pin.sh`, or with
+**Forget the manager PIN** in the Start menu of a Windows room.
 
 The PIN is stored as a slow hash in `houston/state/manager-page.json`, readable
 by its owner only. When that file is damaged the page stays closed until the

@@ -49,6 +49,8 @@ english.OpenWall=Open the projector wall
 french.OpenWall=Ouvrir le mur du projecteur
 english.OpenManager=Open the manager page
 french.OpenManager=Ouvrir la page de gestion
+english.ForgetPin=Forget the manager PIN
+french.ForgetPin=Oublier le NIP de gestion
 english.StartHouston=Start Houston
 french.StartHouston=Démarrer Houston
 english.StopHouston=Stop Houston
@@ -110,6 +112,7 @@ Name: "{group}\{cm:OpenSetup}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Par
 Name: "{group}\{cm:LinkTablet}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-enroll.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
 Name: "{group}\{cm:OpenWall}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-open-wall.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
 Name: "{group}\{cm:OpenManager}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-open-manager.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
+Name: "{group}\{cm:ForgetPin}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-forget-pin.ps1"" -Show"; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
 Name: "{group}\{cm:StartHouston}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-start.ps1"" -Show"; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
 Name: "{group}\{cm:StopHouston}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-stop.ps1"" -Show"; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"
 Name: "{group}\{cm:ServiceStatus}"; Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-File ""{app}\scripts\kids-galaxy-houston-status.ps1"" -Show"; WorkingDir: "{app}"; IconFilename: "{app}\host\kids-galaxy.ico"

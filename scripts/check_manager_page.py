@@ -996,6 +996,13 @@ def locking(browser: Browser, room: Room) -> None:
 def wrong_pins(browser: Browser, room: Room) -> None:
     print("\nwrong PINs")
     desk = Desk(browser, room)
+    platform = "linux"
+
+    def on_that_computer(route: Route) -> None:
+        answer = route.fetch()
+        route.fulfill(response=answer, json={**answer.json(), "platform": platform})
+
+    desk.page.route("**/api/manager-page/status", on_that_computer)
     page = desk.open()
     shows(page, "Type your PIN")
     type_pin(page, OTHER_PIN)
@@ -1013,6 +1020,14 @@ def wrong_pins(browser: Browser, room: Room) -> None:
     check(
         page.get_by_text("scripts/reset_manager_pin.sh").is_visible(),
         "the page says what to do about a forgotten PIN",
+    )
+    platform = "windows"
+    page.reload()
+    sentence = "Forgot the PIN? Open the Start menu and choose Forget the manager PIN."
+    check(shows(page, sentence), "on Windows it names the entry of the Start menu")
+    check(
+        page.get_by_text("scripts/reset_manager_pin.sh").count() == 0,
+        "and no line for Ubuntu",
     )
     desk.close("wrong PINs")
 

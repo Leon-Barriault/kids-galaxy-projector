@@ -165,6 +165,9 @@ Get-FileHash .\KidsGalaxyServer-Setup.exe
 
    **If not.** The manager page has the same button. Open it from the planet beside the clock.
 
+If you forget the PIN of the manager page, open the Start menu.
+Choose Forget the manager PIN, then choose a new one on the page. The planets stay.
+
 <!-- section: update -->
 
 ## Update the room

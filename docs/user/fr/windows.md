@@ -165,6 +165,9 @@ Get-FileHash .\KidsGalaxyServer-Setup.exe
 
    **Sinon.** La page de gestion a le même bouton. Ouvrez-la depuis la planète à côté de l’horloge.
 
+Si vous oubliez le NIP de la page de gestion, ouvrez le menu Démarrer.
+Choisissez Oublier le NIP de gestion, puis un nouveau NIP sur la page. Les planètes restent.
+
 <!-- section: update -->
 
 ## Mettre la salle à jour

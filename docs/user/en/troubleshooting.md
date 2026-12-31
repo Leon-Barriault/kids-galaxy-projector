@@ -475,7 +475,9 @@ NEW_CERTIFICATES=1 bash scripts/setup_room.sh
 
 <!-- step: page-forgot -->
 
-1. If you forgot the PIN, paste this line in Ubuntu.
+1. If you forgot the PIN of a Windows room, open the Start menu.
+   Choose Forget the manager PIN. Windows asks for permission: choose Yes.
+   In a room with Ubuntu, paste this line in Ubuntu instead.
 
 ```bash
 bash scripts/reset_manager_pin.sh
@@ -485,7 +487,8 @@ bash scripts/reset_manager_pin.sh
 
    **What you should see.** The page says Choose a PIN.
 
-   **If not.** Go to the project folder and paste the line again.
+   **If not.** On Windows, an administrator of the computer must choose Yes.
+   In Ubuntu, go to the project folder and paste the line again.
 
 <!-- step: page-extend -->
 

@@ -4,6 +4,7 @@ The tools themselves are the routes the manager app uses. An open page gets the
 manager role for them in ``AuthorizationPolicy``.
 """
 
+import os
 from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -45,6 +46,7 @@ def build_manager_page_router(container: ApiContainer) -> APIRouter:
 
     def state(token: str | None) -> JSONResponse:
         payload = asdict(access.status(token))
+        payload["platform"] = "windows" if os.name == "nt" else "linux"
         if container.page_language is not None:
             payload["language"] = container.page_language()
         return JSONResponse(payload, headers=NO_STORE)

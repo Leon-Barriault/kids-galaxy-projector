@@ -475,7 +475,9 @@ NEW_CERTIFICATES=1 bash scripts/setup_room.sh
 
 <!-- step: page-forgot -->
 
-1. Si vous avez oublié le NIP, collez cette ligne dans Ubuntu.
+1. Si vous avez oublié le NIP d’une salle Windows, ouvrez le menu Démarrer.
+   Choisissez Oublier le NIP de gestion. Windows demande la permission : choisissez Oui.
+   Dans une salle avec Ubuntu, collez plutôt cette ligne dans Ubuntu.
 
 ```bash
 bash scripts/reset_manager_pin.sh
@@ -485,7 +487,8 @@ bash scripts/reset_manager_pin.sh
 
    **Ce que vous devez voir.** La page dit Choisissez un NIP.
 
-   **Sinon.** Allez dans le dossier du projet et collez la ligne de nouveau.
+   **Sinon.** Sous Windows, un administrateur de l’ordinateur doit choisir Oui.
+   Dans Ubuntu, allez dans le dossier du projet et collez la ligne de nouveau.
 
 <!-- step: page-extend -->
 
