@@ -4,6 +4,16 @@ Released versions of Kids Galaxy Projector, in
 [Keep a Changelog](https://keepachangelog.com/) form. Work merged to `main`
 that is not tagged yet is staged in [UNRELEASED.md](UNRELEASED.md).
 
+## [1.6.0] - 2026-12-31
+
+The physical release validation is still open, as for 1.5.0.
+
+### Changed
+
+- The wall shows twenty planets at a time instead of twelve. They are as large as before.
+- The moon, the satellite, the stars and the astronaut go round their planet in about
+  twenty seconds, also in the calm sky. It took more than a minute, and looked like a stop.
+
 ## [1.5.0] - 2026-12-30
 
 Joining with a number was tried with one real phone and a Windows room. The rest of the
@@ -276,6 +286,7 @@ the real tablets, gateway and projector before a room is updated to this tag.
 - Raw exception text in responses to a rejected projector snapshot.
 - A relief-geometry test that had gone stale outside CI.
 
+[1.6.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.3.0...v1.4.0
