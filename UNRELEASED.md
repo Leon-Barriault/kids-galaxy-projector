@@ -11,4 +11,4 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 - The wall shows twenty planets at a time instead of twelve. They are as large as before.
 - The moon, the satellite, the stars and the astronaut go round their planet in about
-  eighteen seconds, also in the calm sky. It took more than a minute, and looked like a stop.
+  twenty seconds, also in the calm sky. It took more than a minute, and looked like a stop.

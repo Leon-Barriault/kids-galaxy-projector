@@ -1,7 +1,7 @@
 /** Wall motion policy: manager calm mode and the browser reduced-motion hint. */
 
 export const CALM_PLANET_SPEED = 0.25;
-/** A friend goes round its planet in about eighteen seconds, so that children see it move. */
+/** A friend goes round its planet in about twenty seconds, so that children see it move. */
 export const FRIEND_SPEED = 0.8;
 /** On these days nothing on the wall hurries. */
 export const QUIET_THEMES = new Set(['night-sky', 'remembrance-day']);
