@@ -1134,11 +1134,11 @@ bash scripts/setup_room.sh
 
 1. Faites d’abord une copie de secours, comme dans la section plus haut.
    Ouvrez ensuite la page de la [plus récente version](https://github.com/Leon-Barriault/kids-galaxy-projector/releases/latest). Elle dit ce qui est nouveau.
-   Son nom est en haut, comme `v1.5.0`.
+   Son nom est en haut, comme `v1.6.0`.
    Collez cette ligne avec ce nom.
 
 ```bash
-bash scripts/update_room.sh --version v1.5.0
+bash scripts/update_room.sh --version v1.6.0
 ```
 
    **Ce que vous devez voir.** La vérification de la salle réussit à la fin.
