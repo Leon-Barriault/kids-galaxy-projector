@@ -215,6 +215,7 @@ private fun TabletRow(
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(text = tablet.name, style = MaterialTheme.typography.titleMedium)
+            tablet.deviceName?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
             Text(
                 text = statusOf(tablet),
                 style = MaterialTheme.typography.bodyMedium,

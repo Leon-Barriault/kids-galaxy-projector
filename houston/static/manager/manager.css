@@ -189,6 +189,7 @@ nav [aria-current] { background: var(--raised); color: #fff; }
 .words { min-width: 0; overflow-wrap: anywhere; }
 .words strong { display: block; font-weight: 700; font-size: 1.125rem; }
 .words span { color: var(--soft); font-weight: 500; }
+.words .device { display: block; color: var(--text); }
 .words .good { color: #bff0d6; }
 .words .bad { color: #ffd9a0; }
 

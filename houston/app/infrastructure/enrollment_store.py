@@ -105,6 +105,7 @@ class JsonEnrollmentStore(EnrollmentStore):
                     last_seen_at=_parse_time(item.get("last_seen_at")),
                     removed_at=_parse_time(item.get("removed_at")),
                     public_key_sha256=item.get("public_key_sha256"),
+                    device_name=item.get("device_name"),
                 )
             )
         return tablets
@@ -126,6 +127,7 @@ class JsonEnrollmentStore(EnrollmentStore):
                 "last_seen_at": tablet.last_seen_at.isoformat() if tablet.last_seen_at else None,
                 "removed_at": tablet.removed_at.isoformat() if tablet.removed_at else None,
                 "public_key_sha256": tablet.public_key_sha256,
+                "device_name": tablet.device_name,
             }
             for tablet in tablets
         ]

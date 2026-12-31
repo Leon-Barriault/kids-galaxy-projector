@@ -20,6 +20,7 @@ import com.kidsgalaxy.connection.MutualTls
 import com.kidsgalaxy.connection.SessionClient
 import com.kidsgalaxy.connection.SharedPreferencesGalaxyTargetStore
 import com.kidsgalaxy.connection.SharedPreferencesUiLanguageStore
+import com.kidsgalaxy.connection.deviceName
 import com.kidsgalaxy.connection.withUiLanguage
 import com.kidsgalaxy.data.remote.ApiClient
 import com.kidsgalaxy.kiosk.KioskEnforcer
@@ -73,7 +74,8 @@ class MainActivity : ComponentActivity() {
                     hasCard = hasCard,
                     baseUrl = selectedGalaxy.baseUrl,
                     isRemoved = {
-                        BuildConfig.USE_MTLS && SessionClient.isRemoved(reconnectClient, selectedGalaxy.baseUrl)
+                        BuildConfig.USE_MTLS &&
+                            SessionClient.isRemoved(reconnectClient, selectedGalaxy.baseUrl, deviceName())
                     },
                     onLinked = ::startWithTheNewCard,
                 ) { link ->

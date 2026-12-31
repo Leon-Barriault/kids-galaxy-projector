@@ -284,6 +284,8 @@ data class TabletDto(
     /** An older room does not say this. */
     @SerializedName("in_use") val inUse: Boolean? = null,
     @SerializedName("last_seen_at") val lastSeenAt: String? = null,
+    /** The name that the owner gave to the device. */
+    @SerializedName("device_name") val deviceName: String? = null,
 ) {
     val isLinked: Boolean get() = status == "linked"
 }

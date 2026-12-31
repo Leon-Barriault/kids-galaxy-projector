@@ -174,6 +174,18 @@ def test_relink_and_legacy_import(tmp_path):
     assert store.load_tablets()[0].last_seen_at is not None
 
 
+def test_a_tablet_tells_its_name_and_keeps_it(tmp_path):
+    cases, _store, _signer = _cases(tmp_path)
+    linked = cases.enroll(cases.mint_token("kid")["token"], CSR)
+    cases.mark_seen(linked["serial"], "  Tablette\n de Léon\u202e" + "x" * 90)
+    cases.mark_seen(linked["serial"])
+    name = cases.list_tablets()["tablets"][0]["device_name"]
+    assert name.startswith("Tablette de Léonx")
+    assert len(name) == 60
+    cases.remove_tablet(linked["tablet_id"], None)
+    assert cases.list_tablets()["tablets"][0]["device_name"] == name
+
+
 def test_mark_seen_cannot_restore_a_burned_token(tmp_path):
     import threading
 

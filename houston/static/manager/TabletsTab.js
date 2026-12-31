@@ -133,6 +133,7 @@ export class TabletsTab {
         'span',
         { class: 'words' },
         h('strong', {}, tablet.name),
+        tablet.device_name && h('span', { class: 'device' }, tablet.device_name),
         ' ',
         h('span', { class: linked ? 'good' : 'bad' }, this.#status(tablet)),
       ),

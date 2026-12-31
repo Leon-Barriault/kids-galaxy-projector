@@ -273,6 +273,7 @@ class ManagerToolsTest {
         tablet.open(ManagerTab.TABLETS)
         tablet.reach("Manager tablets").assertIsDisplayed()
         tablet.reach("Kid tablets").assertIsDisplayed()
+        tablet.reach("Tablette de Mia").assertIsDisplayed()
         press("Clear this list")
         assertEquals(listOf("t1", "t3"), room.tablets.map { it.tabletId })
         composeRule.onNodeWithText("Removed tablets").assertDoesNotExist()

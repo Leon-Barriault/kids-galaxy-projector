@@ -14,11 +14,13 @@ import java.io.IOException
 
 class SessionClientTest {
     private var askedPath = ""
+    private var toldName: String? = null
 
     @Test
     fun `a tablet is removed only when the room says so`() {
         assertTrue(isRemovedWhenTheRoomAnswers(403))
         assertEquals("/api/session", askedPath)
+        assertEquals("Tablette%20de%20L%C3%A9o", toldName)
         assertFalse(isRemovedWhenTheRoomAnswers(200))
         assertFalse("the room cannot check cards now", isRemovedWhenTheRoomAnswers(503))
     }
@@ -36,6 +38,7 @@ class SessionClientTest {
                 .Builder()
                 .addInterceptor { chain ->
                     askedPath = chain.request().url.encodedPath
+                    toldName = chain.request().header("X-Kids-Galaxy-Device-Name")
                     Response
                         .Builder()
                         .request(chain.request())
@@ -48,5 +51,5 @@ class SessionClientTest {
         )
 
     private fun isRemoved(client: OkHttpClient): Boolean =
-        runBlocking { SessionClient.isRemoved(client, "https://10.0.0.5:8443/") }
+        runBlocking { SessionClient.isRemoved(client, "https://10.0.0.5:8443/", "Tablette de Léo") }
 }

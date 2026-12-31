@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from app.domain.certificate_validity import CertificateValidity
@@ -14,6 +15,7 @@ from app.domain.enrollment import (
     can_mint_token,
     can_remove_tablet,
     certificate_window,
+    clean_device_name,
     default_display_name,
     ensure_csr_size,
     ensure_public_key,
@@ -251,6 +253,7 @@ class EnrollmentUseCases:
                     "serial": item.serial,
                     "legacy": item.legacy,
                     "in_use": item.is_in_use,
+                    "device_name": item.device_name,
                     "last_seen_at": item.last_seen_at.isoformat() if item.last_seen_at else None,
                     "removed_at": item.removed_at.isoformat() if item.removed_at else None,
                     "display_index": item.display_index,
@@ -306,16 +309,7 @@ class EnrollmentUseCases:
             if item.tablet_id != tablet_id:
                 updated.append(item)
                 continue
-            removed = TabletRecord(
-                tablet_id=item.tablet_id,
-                role=item.role,
-                display_index=item.display_index,
-                serial=item.serial,
-                status=TabletStatus.REMOVED,
-                legacy=item.legacy,
-                last_seen_at=item.last_seen_at,
-                removed_at=now,
-            )
+            removed = replace(item, status=TabletStatus.REMOVED, removed_at=now)
             updated.append(removed)
         if removed is None:
             raise TabletNotFoundError()
@@ -373,7 +367,7 @@ class EnrollmentUseCases:
             return False
         return normalize_serial(serial) in self._store.revoked_serials()
 
-    def mark_seen(self, serial: str | None) -> None:
+    def mark_seen(self, serial: str | None, device_name: str | None = None) -> None:
         if not serial:
             return
         now = self._clock()
@@ -384,18 +378,8 @@ class EnrollmentUseCases:
             for item in tablets:
                 same_serial = normalize_serial(item.serial) == normalize_serial(serial)
                 if same_serial and item.status is TabletStatus.LINKED:
-                    updated.append(
-                        TabletRecord(
-                            tablet_id=item.tablet_id,
-                            role=item.role,
-                            display_index=item.display_index,
-                            serial=item.serial,
-                            status=item.status,
-                            legacy=item.legacy,
-                            last_seen_at=now,
-                            removed_at=item.removed_at,
-                        )
-                    )
+                    name = clean_device_name(device_name) or item.device_name
+                    updated.append(replace(item, last_seen_at=now, device_name=name))
                     changed = True
                 else:
                     updated.append(item)
