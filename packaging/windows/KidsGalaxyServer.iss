@@ -67,6 +67,14 @@ english.CouldNotStop=The old Kids Galaxy Houston could not be stopped, so nothin
 french.CouldNotStop=L'ancien Kids Galaxy Houston n'a pas pu être arrêté, donc rien n'a changé. Redémarrez cet ordinateur, puis relancez l'installation.
 english.SetupFailed=Kids Galaxy Houston setup failed. See ProgramData\KidsGalaxy\logs\install.log.
 french.SetupFailed=L'installation de Kids Galaxy Houston a échoué. Consultez ProgramData\KidsGalaxy\logs\install.log.
+english.KeepOldRoom=This computer still has a Kids Galaxy room from before: its planets, settings and tablets.%n%nDo you want to keep it? Choose No to start with an empty room.
+french.KeepOldRoom=Cet ordinateur a encore une salle Kids Galaxy d'avant : ses planètes, ses réglages et ses tablettes.%n%nVoulez-vous la garder? Choisissez Non pour commencer avec une salle vide.
+english.EraseOldRoomSure=Every planet, setting and linked tablet of the old room will be erased. This cannot be undone, and each tablet has to be linked again.%n%nErase the old room?
+french.EraseOldRoomSure=Toutes les planètes, tous les réglages et toutes les tablettes associées de l'ancienne salle seront effacés. C'est définitif, et chaque tablette devra être associée de nouveau.%n%nEffacer l'ancienne salle?
+english.EraseRoomToo=Do you also want to erase the room: its planets, settings and linked tablets?%n%nThis cannot be undone. Choose No to keep the room for a later installation.
+french.EraseRoomToo=Voulez-vous aussi effacer la salle : ses planètes, ses réglages et ses tablettes associées?%n%nC'est définitif. Choisissez Non pour garder la salle pour une prochaine installation.
+english.CouldNotErase=The room could not be erased completely. Restart this computer, then delete the folder ProgramData\KidsGalaxy.
+french.CouldNotErase=La salle n'a pas pu être effacée au complet. Redémarrez cet ordinateur, puis supprimez le dossier ProgramData\KidsGalaxy.
 
 [Files]
 ; Setup stops the old Houston with its own script: an older one may not know every window.
@@ -74,7 +82,7 @@ Source: "stage\scripts\kids-galaxy-houston-common.ps1"; Flags: dontcopy
 Source: "stage\scripts\kids-galaxy-houston-stop.ps1"; Flags: dontcopy
 Source: "stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Room data is in ProgramData and is never touched here. These folders hold only the program:
+; Room data is in ProgramData. Only an adult who says so erases it, see [Code]. These folders hold only the program:
 ; without this, an upgrade mixes the libraries of two versions, and an uninstall leaves files.
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\python"
@@ -117,6 +125,27 @@ Filename: "{app}\host\KidsGalaxyHidden.exe"; Parameters: "-Wait -NonInteractive 
 [Code]
 var
   PostInstallFailed: Boolean;
+  EraseRoomToo: Boolean;
+
+{ The planets, the settings, the cards of the tablets, and what the setup window remembers. }
+function EraseRoom: Boolean;
+begin
+  DelTree(ExpandConstant('{localappdata}\KidsGalaxySetup'), True, True, True);
+  DelTree(ExpandConstant('{commonappdata}\KidsGalaxy'), True, True, True);
+  Result := not DirExists(ExpandConstant('{commonappdata}\KidsGalaxy'));
+end;
+
+{ An update keeps the room without a question. A room that an uninstall left behind is asked about. }
+function OldRoomIsUnwanted: Boolean;
+begin
+  Result := False;
+  if WizardSilent or FileExists(ExpandConstant('{app}\scripts\kids-galaxy-houston-install.ps1')) then
+    Exit;
+  if not FileExists(ExpandConstant('{commonappdata}\KidsGalaxy\certs\ca.crt')) then
+    Exit;
+  if MsgBox(ExpandConstant('{cm:KeepOldRoom}'), mbConfirmation, MB_YESNO) = IDNO then
+    Result := MsgBox(ExpandConstant('{cm:EraseOldRoomSure}'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
@@ -126,7 +155,26 @@ begin
   ExtractTemporaryFile('kids-galaxy-houston-common.ps1');
   ExtractTemporaryFile('kids-galaxy-houston-stop.ps1');
   if not Exec('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\kids-galaxy-houston-stop.ps1') + '" -CloseWindows', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
-    Result := ExpandConstant('{cm:CouldNotStop}');
+    Result := ExpandConstant('{cm:CouldNotStop}')
+  else if OldRoomIsUnwanted then
+    if not EraseRoom then
+      Result := ExpandConstant('{cm:CouldNotErase}');
+end;
+
+{ The services have let go of the room only after the uninstall. A silent one erases it
+  with /ERASEROOM=yes, and never without. }
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    if UninstallSilent then
+      EraseRoomToo := ExpandConstant('{param:ERASEROOM|no}') = 'yes'
+    else
+      EraseRoomToo := MsgBox(ExpandConstant('{cm:EraseRoomToo}'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+  end;
+  if (CurUninstallStep = usPostUninstall) and EraseRoomToo then
+    if not EraseRoom and not UninstallSilent then
+      MsgBox(ExpandConstant('{cm:CouldNotErase}'), mbError, MB_OK);
 end;
 
 procedure SaveKidsGalaxyLanguage;
