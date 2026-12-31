@@ -7,7 +7,9 @@ or simple payload dictionaries. No framework (FastAPI, Pillow, filesystem)
 imports are allowed here.
 """
 
+import hashlib
 import uuid
+from functools import partial
 
 from app.application.events import (
     GalaxyCleared,
@@ -15,6 +17,7 @@ from app.application.events import (
     PlanetNamesCleared,
     PlanetRemoved,
 )
+from app.application.recent_launches import RecentLaunches
 from app.domain.drawing_manifest import normalize_drawing_manifest
 from app.domain.errors import NotFoundError, ValidationError
 from app.domain.image_rules import (
@@ -42,6 +45,19 @@ DEFAULT_TARGET_SIZE = 1024
 DEFAULT_RETENTION = 30
 DEFAULT_GALLERY_SIZE = 20
 
+# The picture is left out: it is painted from the manifest.
+SAME_LAUNCH = (
+    "client_key",
+    "drawing_manifest_bytes",
+    "raw_name",
+    "raw_style",
+    "raw_companions",
+    "raw_body_color",
+    "raw_ring_color",
+    "raw_crater_color",
+    "raw_mountain_color",
+)
+
 
 class SubmitPlanetUseCase:
     """Orchestrates the manifest-backed child-draws-a-planet workflow."""
@@ -52,15 +68,28 @@ class SubmitPlanetUseCase:
         publisher: EventPublisher,
         rate_limiter: RateLimiter,
         image_processor: ImageProcessor,
+        recent_launches: RecentLaunches,
         retention: int = DEFAULT_RETENTION,
     ):
         self._repository = repository
         self._publisher = publisher
         self._rate_limiter = rate_limiter
         self._image_processor = image_processor
+        self._recent_launches = recent_launches
         self._retention = retention
 
-    def execute(
+    def execute(self, **launch) -> Planet:
+        """Launch a planet. The same launch sent again is answered with the same planet."""
+        key = hashlib.sha256(repr([launch.get(part) for part in SAME_LAUNCH]).encode()).hexdigest()
+        return self._recent_launches.once(
+            key,
+            partial(self._launch, **launch),
+            lambda planet_id: any(
+                planet.id == planet_id for planet in self._repository.recent(self._retention)
+            ),
+        )
+
+    def _launch(
         self,
         image_bytes: bytes,
         content_type: str | None,

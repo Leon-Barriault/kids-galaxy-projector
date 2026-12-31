@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from app.application.events import GalaxyCleared, PlanetCreated, PlanetNamesCleared, PlanetRemoved
+from app.application.recent_launches import RecentLaunches
 from app.application.use_cases import (
     ClearPlanetNamesUseCase,
     ClearPlanetsUseCase,
@@ -197,6 +198,7 @@ def submit(repository, publisher, limiter, image_processor):
         publisher=publisher,
         rate_limiter=limiter,
         image_processor=image_processor,
+        recent_launches=RecentLaunches(),
         retention=3,
     )
 
