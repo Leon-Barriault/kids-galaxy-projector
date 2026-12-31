@@ -216,7 +216,8 @@ bash scripts/setup_room.sh
 
 ## Une tablette n’est plus associée, ou vient d’une autre salle
 
-**Vous voyez.** `Cette tablette n’est plus associée`, ou une tablette qu’une autre salle utilisait.
+**Vous voyez.** `Cette tablette n’est plus associée`, ou `Cette tablette appartient à une autre salle.`
+La deuxième phrase vient aussi quand la salle a été effacée et installée de nouveau.
 
 <!-- step: not-linked-code -->
 
@@ -241,7 +242,9 @@ bash scripts/setup_room.sh
 
 <!-- step: not-linked-other-room -->
 
-3. Sur une tablette d’une autre salle, ouvrez la liste des systèmes.
+3. Si la tablette dit qu’elle appartient à une autre salle, ouvrez Ajouter une tablette sur la page de gestion.
+   Comparez le numéro sur les deux écrans, puis choisissez Autoriser.
+   Si la tablette montre encore ses outils, ouvrez la liste des systèmes.
    Dans l’application de dessin, maintenez le nom de la galaxie. Répondez à la question de nombres, puis touchez Changer la galaxie.
    Dans l’application de gestion, touchez le nom du système.
    Touchez Scanner le code QR de la salle, scannez le code, puis touchez Remplacer.

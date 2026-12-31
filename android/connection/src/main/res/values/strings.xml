@@ -73,6 +73,9 @@
     <string name="removed_body_manager">Choose Add a tablet on the galaxy computer. This tablet finds the room by itself.</string>
     <string name="removed_relink_adult">Link again (adult)</string>
     <string name="removed_adult_hint">An adult holds this button, then answers a short question.</string>
+    <string name="other_room_title">This tablet belongs to another room.</string>
+    <string name="other_room_body">Ask an adult to open Add a tablet on the manager page.</string>
+    <string name="other_room_keep">Keep this link</string>
     <string name="too_many_attempts">Too many tries. Wait a moment.</string>
     <string name="clock_error_title">The tablet date looks wrong.</string>
     <string name="clock_error_body">Ask an adult to set the date and time, then try again.</string>

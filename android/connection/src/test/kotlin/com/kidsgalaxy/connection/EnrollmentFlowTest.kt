@@ -64,6 +64,7 @@ class EnrollmentFlowTest {
     private fun show(
         role: String = "kid",
         removed: Boolean = false,
+        otherRoom: Boolean = false,
         onKeep: (() -> Unit)? = null,
         roomJoin: RoomJoin = RoomJoin { _, _ -> awaitCancellation() },
     ) {
@@ -77,6 +78,7 @@ class EnrollmentFlowTest {
                     TabletEnrollmentFlow(
                         expectedRole = role,
                         removed = removed,
+                        otherRoom = otherRoom,
                         onKeep = onKeep,
                         onLinked = {},
                         roomJoin = roomJoin,
@@ -114,6 +116,26 @@ class EnrollmentFlowTest {
         see("Is this number on the manager page too?")
         adult.complete(JoinAnswer.LINKED)
         see("Tablet linked!")
+    }
+
+    @Test
+    fun `a tablet of another room looks for this room until somebody keeps the link`() {
+        var isKept = false
+        lateinit var showNumber: (String) -> Unit
+        show(
+            otherRoom = true,
+            onKeep = { isKept = true },
+            roomJoin = { _, onNumber ->
+                showNumber = onNumber
+                awaitCancellation()
+            },
+        )
+        see("This tablet belongs to another room.")
+        see("Ask an adult to open Add a tablet on the manager page.")
+        press("Keep this link")
+        assertTrue(isKept)
+        composeRule.runOnIdle { showNumber("482913") }
+        see("482 913")
     }
 
     @Test

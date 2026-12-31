@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import com.kidsgalaxy.connection.GalaxyAutoReconnect
 import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
+import com.kidsgalaxy.connection.LinkCheck
 import com.kidsgalaxy.connection.LinkedTablet
 import com.kidsgalaxy.connection.MutualTls
 import com.kidsgalaxy.connection.SessionClient
@@ -73,9 +74,12 @@ class MainActivity : ComponentActivity() {
                     expectedRole = "kid",
                     hasCard = hasCard,
                     baseUrl = selectedGalaxy.baseUrl,
-                    isRemoved = {
-                        BuildConfig.USE_MTLS &&
-                            SessionClient.isRemoved(reconnectClient, selectedGalaxy.baseUrl, deviceName())
+                    check = {
+                        if (BuildConfig.USE_MTLS) {
+                            SessionClient.check(reconnectClient, selectedGalaxy.baseUrl, deviceName())
+                        } else {
+                            LinkCheck.FINE
+                        }
                     },
                     onLinked = ::startWithTheNewCard,
                 ) { link ->

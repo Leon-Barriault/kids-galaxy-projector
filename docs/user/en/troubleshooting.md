@@ -216,7 +216,8 @@ bash scripts/setup_room.sh
 
 ## A tablet is no longer linked, or comes from another room
 
-**You see:** `This tablet is no longer linked`, or a tablet that another room used before.
+**You see:** `This tablet is no longer linked`, or `This tablet belongs to another room.`
+The second one also comes when the room was erased and installed again.
 
 <!-- step: not-linked-code -->
 
@@ -241,7 +242,9 @@ bash scripts/setup_room.sh
 
 <!-- step: not-linked-other-room -->
 
-3. On a tablet from another room, open the list of systems.
+3. If the tablet says that it belongs to another room, open Add a tablet on the manager page.
+   Compare the number on both screens, then choose Allow.
+   If the tablet still shows its tools, open the list of systems.
    In the drawing app, press and hold the galaxy name. Answer the number question, then tap Change the galaxy.
    In the manager app, tap the name of the system.
    Tap Scan the QR code of the room, scan the code, then tap Replace.

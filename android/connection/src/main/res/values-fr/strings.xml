@@ -73,6 +73,9 @@
     <string name="removed_body_manager">Choisissez Ajouter une tablette sur l’ordinateur de la galaxie. Cette tablette trouve la salle toute seule.</string>
     <string name="removed_relink_adult">Réassocier (adulte)</string>
     <string name="removed_adult_hint">Un adulte maintient ce bouton, puis répond à une petite question.</string>
+    <string name="other_room_title">Cette tablette appartient à une autre salle.</string>
+    <string name="other_room_body">Demandez à un adulte d’ouvrir Ajouter une tablette sur la page de gestion.</string>
+    <string name="other_room_keep">Garder cette association</string>
     <string name="too_many_attempts">Trop d’essais. Attendez un moment.</string>
     <string name="clock_error_title">La date de la tablette semble incorrecte.</string>
     <string name="clock_error_body">Demandez à un adulte de régler la date et l’heure, puis réessayez.</string>

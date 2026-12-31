@@ -279,6 +279,26 @@ internal class TestCa(
         return File(dir, "tablet.crt").readText()
     }
 
+    /** What the server of a room on this computer shows. [days] below zero makes a certificate that is too old. */
+    fun roomIdentity(days: Int = 2): SSLContext {
+        File(dir, "server.ext").writeText(
+            "basicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:127.0.0.1\n",
+        )
+        listOf(
+            "openssl req -new -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj /CN=room",
+            "openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt " +
+                "-days $days -sha256 -extfile server.ext",
+            "openssl pkcs12 -export -inkey server.key -in server.crt -certfile ca.crt -out server.p12 " +
+                "-passout pass:test-pass",
+        ).forEach { run(*it.split(" ").toTypedArray()) }
+        val password = "test-pass".toCharArray()
+        val keyStore = KeyStore.getInstance("PKCS12")
+        File(dir, "server.p12").inputStream().use { keyStore.load(it, password) }
+        val keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
+        keys.init(keyStore, password)
+        return SSLContext.getInstance("TLS").apply { init(keys.keyManagers, null, SecureRandom()) }
+    }
+
     fun run(vararg command: String) = runIn(dir, *command)
 
     fun runIn(
