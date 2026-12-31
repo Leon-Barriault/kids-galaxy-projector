@@ -279,15 +279,21 @@ internal class TestCa(
         return File(dir, "tablet.crt").readText()
     }
 
-    /** What the server of a room on this computer shows. [days] below zero makes a certificate that is too old. */
-    fun roomIdentity(days: Int = 2): SSLContext {
+    /** What the server of a room on this computer shows, with a certificate that ends on [endDate]. */
+    fun roomIdentity(endDate: String = "20490101000000Z"): SSLContext {
         File(dir, "server.ext").writeText(
             "basicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:127.0.0.1\n",
         )
+        // `openssl x509 -days` cannot make a certificate that is too old already.
+        File(dir, "index.txt").writeText("")
+        File(dir, "room.cnf").writeText(
+            "[ca]\ndefault_ca=room\n[room]\ndatabase=index.txt\nnew_certs_dir=.\nrand_serial=yes\n" +
+                "default_md=sha256\npolicy=names\n[names]\ncommonName=supplied\n",
+        )
         listOf(
             "openssl req -new -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj /CN=room",
-            "openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt " +
-                "-days $days -sha256 -extfile server.ext",
+            "openssl ca -batch -notext -config room.cnf -cert ca.crt -keyfile ca.key -in server.csr " +
+                "-out server.crt -extfile server.ext -startdate 20200101000000Z -enddate $endDate",
             "openssl pkcs12 -export -inkey server.key -in server.crt -certfile ca.crt -out server.p12 " +
                 "-passout pass:test-pass",
         ).forEach { run(*it.split(" ").toTypedArray()) }

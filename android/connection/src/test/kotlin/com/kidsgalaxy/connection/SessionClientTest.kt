@@ -49,9 +49,9 @@ class SessionClientTest {
     @Test
     fun `a certificate that is too old is not another room`() {
         val room = newRoom()
-        assertEquals(LinkCheck.NO_ANSWER, checkAt(room.roomIdentity(days = -1), tabletOf(room)))
+        assertEquals(LinkCheck.NO_ANSWER, checkAt(room.roomIdentity(endDate = "20200102000000Z"), tabletOf(room)))
         // A tablet with a wrong date sees every room like this.
-        assertEquals(LinkCheck.NO_ANSWER, checkAt(newRoom().roomIdentity(days = -1), tabletOf(room)))
+        assertEquals(LinkCheck.NO_ANSWER, checkAt(newRoom().roomIdentity(endDate = "20200102000000Z"), tabletOf(room)))
     }
 
     private fun newRoom() = TestCa(Files.createTempDirectory("room").toFile())

@@ -37,6 +37,7 @@ internal fun ComposeContentTestRule.showKidTablet(
     wall: PlanetRepository,
     language: UiLanguage = UiLanguage.ENGLISH,
     onNotLinked: () -> Unit = {},
+    onNoAnswer: () -> Unit = {},
     onView: (View) -> Unit = {},
 ): DrawingViewModel {
     val viewModel = DrawingViewModel(SendPlanetUseCase(wall))
@@ -49,6 +50,7 @@ internal fun ComposeContentTestRule.showKidTablet(
                 onConfigureGalaxy = {},
                 onToggleLanguage = {},
                 onNotLinked = onNotLinked,
+                onNoAnswer = onNoAnswer,
                 viewModel = viewModel,
             )
         }

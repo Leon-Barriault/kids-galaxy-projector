@@ -44,6 +44,7 @@ fun PlanetDrawerScreen(
     onConfigureGalaxy: () -> Unit,
     onToggleLanguage: () -> Unit,
     onNotLinked: () -> Unit,
+    onNoAnswer: () -> Unit,
     viewModel: DrawingViewModel =
         viewModel(
             key = "drawing:${galaxy.baseUrl}",
@@ -128,7 +129,10 @@ fun PlanetDrawerScreen(
     }
 
     state.error?.let { failure ->
-        LaunchedEffect(failure) { if (failure == SendFailure.NotLinked) onNotLinked() }
+        LaunchedEffect(failure) {
+            if (failure == SendFailure.NotLinked) onNotLinked()
+            if (failure == SendFailure.Unreachable) onNoAnswer()
+        }
         wordsFor(failure)?.let { words -> FailureDialog(words, onDismiss = viewModel::clearError) }
     }
 

@@ -25,6 +25,7 @@ class LinkedTabletTest {
     val composeRule = createComposeRule()
 
     private lateinit var link: TabletLink
+    private var answer = LinkCheck.FINE
     private var readCode: (String) -> Unit = {}
     private var cancel: () -> Unit = {}
 
@@ -38,13 +39,14 @@ class LinkedTabletTest {
         hasCard: Boolean = true,
         check: LinkCheck = LinkCheck.FINE,
     ) {
+        answer = check
         composeRule.setContent {
             GalaxyTheme {
                 LinkedTablet(
                     expectedRole = "kid",
                     hasCard = hasCard,
                     baseUrl = "https://10.0.0.5:8443/",
-                    check = { check },
+                    check = { answer },
                     onLinked = {},
                     scanner = { onCancel, onCode ->
                         cancel = onCancel
@@ -89,6 +91,20 @@ class LinkedTabletTest {
     @Test
     fun `a room that does not answer changes nothing`() {
         show(check = LinkCheck.NO_ANSWER)
+        see("the app")
+    }
+
+    @Test
+    fun `a room that is erased while the app runs is another room, until somebody keeps the link`() {
+        show()
+        answer = LinkCheck.NO_ANSWER
+        composeRule.runOnIdle { link.onNoAnswer() }
+        see("the app")
+        answer = LinkCheck.OTHER_ROOM
+        composeRule.runOnIdle { link.onNoAnswer() }
+        see("This tablet belongs to another room.")
+        press("Keep this link")
+        composeRule.runOnIdle { link.onNoAnswer() }
         see("the app")
     }
 

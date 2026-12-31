@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
                 galaxy = galaxy,
                 onConfigureGalaxy = { isPickingGalaxy = true },
                 onRefused = link.onRefused,
+                onNoAnswer = link.onNoAnswer,
             )
 
             if (isPickingGalaxy) {
@@ -131,6 +132,7 @@ class MainActivity : ComponentActivity() {
         galaxy: GalaxyTarget,
         onConfigureGalaxy: () -> Unit,
         onRefused: () -> Unit,
+        onNoAnswer: () -> Unit,
     ) {
         val languageStore = remember { SharedPreferencesUiLanguageStore(this) }
         val language = remember { languageStore.load() }
@@ -148,6 +150,7 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     managerViewModel.look()
+                    if (managerViewModel.uiState.value.lookError == ManagerError.Network) onNoAnswer()
                     tabletsViewModel.look()
                     delay(LOOK_EVERY_MILLIS)
                 }

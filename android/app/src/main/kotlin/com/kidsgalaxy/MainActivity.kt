@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity() {
                             recreate()
                         },
                         onNotLinked = link.onRefused,
+                        onNoAnswer = link.onNoAnswer,
                     )
 
                     if (showGalaxyPicker) {
