@@ -480,6 +480,7 @@ private fun newsText(news: TabletNews): String =
     when (news) {
         is TabletNews.Linked -> stringResource(R.string.tablet_is_linked, news.name)
         TabletNews.RemoveFailed -> stringResource(R.string.tablet_remove_failed)
+        TabletNews.ClearFailed -> stringResource(R.string.tablets_clear_failed)
     }
 
 @Composable

@@ -69,8 +69,8 @@
     <string name="linking_interrupted_title">L’association a été interrompue.</string>
     <string name="linking_interrupted_body">Vérifiez le Wi-Fi, puis réessayez. Demandez un nouveau code QR si celui-ci ne fonctionne plus.</string>
     <string name="removed_title">Cette tablette n’est plus associée</string>
-    <string name="removed_body_kid">Demandez à un adulte de la réassocier avec un nouveau code QR.</string>
-    <string name="removed_body_manager">Scannez un nouveau code QR pour la réassocier.</string>
+    <string name="removed_body_kid">Demandez à un adulte de choisir Ajouter une tablette sur la page de gestion. Cette tablette trouve la salle toute seule.</string>
+    <string name="removed_body_manager">Choisissez Ajouter une tablette sur l’ordinateur de la galaxie. Cette tablette trouve la salle toute seule.</string>
     <string name="removed_relink_adult">Réassocier (adulte)</string>
     <string name="removed_adult_hint">Un adulte maintient ce bouton, puis répond à une petite question.</string>
     <string name="too_many_attempts">Trop d’essais. Attendez un moment.</string>

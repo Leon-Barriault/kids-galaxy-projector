@@ -96,7 +96,7 @@ private sealed class EnrollUi {
  *
  * [removed] is a tablet that the room refuses. A tablet that is linked and works has [onKeep]: it
  * looks for the new code at once, and goes back to its room when nobody wants to replace the link.
- * A new tablet also looks for its room by itself: [roomJoin] finds it, and an adult compares a
+ * A tablet without a link also looks for its room by itself: [roomJoin] finds it, and an adult compares a
  * number. [scanner] looks for the code. The tests use ones that need no network and no camera.
  */
 @Composable
@@ -136,7 +136,7 @@ fun TabletEnrollmentFlow(
     }
     val isKid = expectedRole == "kid"
     val finder = remember { roomJoin ?: AndroidRoomJoin(context) }
-    val looksForRoom = !removed && onKeep == null && (ui == EnrollUi.Welcome || ui is EnrollUi.Compare)
+    val looksForRoom = onKeep == null && (ui == EnrollUi.Welcome || ui is EnrollUi.Compare)
     LaunchedEffect(looksForRoom) {
         if (!looksForRoom) return@LaunchedEffect
         ui =

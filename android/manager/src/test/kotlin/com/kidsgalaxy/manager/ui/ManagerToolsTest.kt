@@ -269,6 +269,16 @@ class ManagerToolsTest {
     }
 
     @Test
+    fun `removed tablets can be cleared from the list`() {
+        tablet.open(ManagerTab.TABLETS)
+        tablet.reach("Manager tablets").assertIsDisplayed()
+        tablet.reach("Kid tablets").assertIsDisplayed()
+        press("Clear this list")
+        assertEquals(listOf("t1", "t3"), room.tablets.map { it.tabletId })
+        composeRule.onNodeWithText("Removed tablets").assertDoesNotExist()
+    }
+
+    @Test
     fun `each step says why its code is not there`() {
         tablet.open(ManagerTab.TABLETS)
         press("Add a tablet")
