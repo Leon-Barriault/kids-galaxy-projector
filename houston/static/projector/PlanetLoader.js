@@ -15,6 +15,8 @@ const DEFAULT_POLL_INTERVAL_MS = 2500;
  * that falls behind drops events. Nobody is there to reload the page.
  */
 export const RECHECK_INTERVAL_MS = 5 * 60 * 1000;
+/** How long the wall waits before it asks again for a picture that did not come. */
+export const RETRY_PICTURE_MS = 10_000;
 const RGB_HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Owns the projector's planet collection and all server synchronization. */
@@ -44,6 +46,9 @@ export class PlanetLoader {
     this.galleryReady = false;
     this.pollTimer = null;
     this.recheckTimer = null;
+    this.retryTimer = null;
+    // Planets whose picture did not come, until it does.
+    this.missing = new Set();
     this.pollInFlight = false;
     // Questions to the server and news from it, in the order they happened. An
     // answer older than the latest news must not undo it.
@@ -97,7 +102,8 @@ export class PlanetLoader {
     while (this.kidPlanets.size >= this.gallerySize) {
       let oldest = null;
       for (const entry of this.kidPlanets.values()) {
-        if (!oldest || entry.order < oldest.order) oldest = entry;
+        // Not by `order`: a planet whose picture came late got a new one.
+        if (!oldest || entry.sourcePayload.timestamp < oldest.sourcePayload.timestamp) oldest = entry;
       }
       if (!oldest) return;
       this.remove(oldest.id);
@@ -136,6 +142,7 @@ export class PlanetLoader {
           return;
         }
         entity.applyTexture(texture);
+        if (this.missing.delete(payload.id)) this.nameNewest();
         // The manifest surface finishes asynchronously (its maps are built off
         // the main thread). Capture the print/PDF snapshot only once the final
         // WebGL object graph is in place.
@@ -146,13 +153,33 @@ export class PlanetLoader {
       undefined,
       () => {
         // The picture of a planet that was just removed is gone too.
-        if (this.kidPlanets.get(payload.id) === entity) this.celebration.textureLoadFailed();
+        if (this.kidPlanets.get(payload.id) !== entity) return;
+        this.askAgainLater(payload.id);
+        this.celebration.textureLoadFailed();
       },
     );
   }
 
+  /** Off the wall until the next try, so that the gallery puts it back like a new one. */
+  askAgainLater(id) {
+    this.missing.add(id);
+    this.remove(id);
+    this.retrySoon();
+  }
+
+  /** One look for everything that is missing, however many pictures failed. */
+  retrySoon() {
+    if (this.retryTimer !== null) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.reconcile();
+    }, RETRY_PICTURE_MS);
+  }
+
   add(payload, celebrate = false) {
     if (!payload || !payload.id) return;
+    // A wall without a stream looks every few seconds. That is too often for a broken picture.
+    if (this.retryTimer !== null && this.missing.has(payload.id)) return;
     const textureUrl = this.textureUrlOf(payload);
     const manifestUrl = this.manifestUrlOf(payload);
     if (!textureUrl || !manifestUrl || this.kidPlanets.has(payload.id)) {
@@ -188,7 +215,7 @@ export class PlanetLoader {
     this.loadDrawingManifest(payload, entity).then((loaded) => {
       if (entity.disposed || this.kidPlanets.get(payload.id) !== entity) return;
       if (!loaded) {
-        this.remove(payload.id);
+        this.askAgainLater(payload.id);
         return;
       }
       this.loadTexture(payload, entity, textureUrl);

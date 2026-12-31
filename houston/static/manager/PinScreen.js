@@ -15,7 +15,7 @@ export class PinScreen {
    * @param {{
    *   words: import('./messages.js').Words,
    *   server: import('./RoomServer.js').RoomServer,
-   *   status: { pin_chosen: boolean, tries_left: number, wait_seconds: number },
+   *   status: { pin_chosen: boolean, tries_left: number, wait_seconds: number, platform: string },
    *   languageButton: () => HTMLElement,
    *   onOpened: (status: any) => void,
    *   onWaitOver: () => void,
@@ -60,7 +60,13 @@ export class PinScreen {
         h('p', { class: 'why' }, why),
         h('p', { class: 'complaint', role: 'alert' }, this.message),
         this.pinChosen &&
-          h('p', { class: 'forgot' }, words.say('forgotPin'), h('code', {}, RESET_COMMAND)),
+          h(
+            'p',
+            { class: 'forgot' },
+            ...(this.platform === 'windows'
+              ? [words.say('forgotPinWindows')]
+              : [words.say('forgotPin'), h('code', {}, RESET_COMMAND)]),
+          ),
       ),
       ...(this.waitUntil ? [] : [this.#pad()]),
     );
@@ -76,6 +82,7 @@ export class PinScreen {
 
   #take(status) {
     this.pinChosen = status.pin_chosen;
+    this.platform = status.platform;
     clearInterval(this.timer);
     this.waitUntil = status.wait_seconds ? performance.now() + status.wait_seconds * 1000 : 0;
     if (!this.waitUntil) return;

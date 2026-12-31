@@ -218,6 +218,7 @@ $windowsScripts = Join-Path $RepoRoot 'scripts\windows'
     'kids-galaxy-houston-uninstall.ps1',
     'kids-galaxy-houston-open-setup.ps1',
     'kids-galaxy-houston-enroll.ps1',
+    'kids-galaxy-houston-forget-pin.ps1',
     'kids-galaxy-houston-open-wall.ps1',
     'kids-galaxy-houston-open-manager.ps1',
     'kids-galaxy-houston-status.ps1',

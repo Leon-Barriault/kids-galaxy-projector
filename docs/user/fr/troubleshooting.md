@@ -216,7 +216,8 @@ bash scripts/setup_room.sh
 
 ## Une tablette n’est plus associée, ou vient d’une autre salle
 
-**Vous voyez.** `Cette tablette n’est plus associée`, ou une tablette qu’une autre salle utilisait.
+**Vous voyez.** `Cette tablette n’est plus associée`, ou `Cette tablette appartient à une autre salle.`
+La deuxième phrase vient aussi quand la salle a été effacée et installée de nouveau.
 
 <!-- step: not-linked-code -->
 
@@ -241,7 +242,9 @@ bash scripts/setup_room.sh
 
 <!-- step: not-linked-other-room -->
 
-3. Sur une tablette d’une autre salle, ouvrez la liste des systèmes.
+3. Si la tablette dit qu’elle appartient à une autre salle, ouvrez Ajouter une tablette sur la page de gestion.
+   Comparez le numéro sur les deux écrans, puis choisissez Autoriser.
+   Si la tablette montre encore ses outils, ouvrez la liste des systèmes.
    Dans l’application de dessin, maintenez le nom de la galaxie. Répondez à la question de nombres, puis touchez Changer la galaxie.
    Dans l’application de gestion, touchez le nom du système.
    Touchez Scanner le code QR de la salle, scannez le code, puis touchez Remplacer.
@@ -475,7 +478,9 @@ NEW_CERTIFICATES=1 bash scripts/setup_room.sh
 
 <!-- step: page-forgot -->
 
-1. Si vous avez oublié le NIP, collez cette ligne dans Ubuntu.
+1. Si vous avez oublié le NIP d’une salle Windows, ouvrez le menu Démarrer.
+   Choisissez Oublier le NIP de gestion. Windows demande la permission : choisissez Oui.
+   Dans une salle avec Ubuntu, collez plutôt cette ligne dans Ubuntu.
 
 ```bash
 bash scripts/reset_manager_pin.sh
@@ -485,7 +490,8 @@ bash scripts/reset_manager_pin.sh
 
    **Ce que vous devez voir.** La page dit Choisissez un NIP.
 
-   **Sinon.** Allez dans le dossier du projet et collez la ligne de nouveau.
+   **Sinon.** Sous Windows, un administrateur de l’ordinateur doit choisir Oui.
+   Dans Ubuntu, allez dans le dossier du projet et collez la ligne de nouveau.
 
 <!-- step: page-extend -->
 

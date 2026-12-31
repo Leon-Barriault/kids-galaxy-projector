@@ -533,6 +533,28 @@ def main() -> int:
             executable_path=chromium_executable(),
             args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"],
         )
+        print("\na picture that fails once")
+        unlucky = browser.new_page()
+        asked: list[str] = []
+
+        def fail_the_first(route) -> None:
+            asked.append(route.request.url)
+            if len(asked) == 1:
+                route.abort()
+            else:
+                route.continue_()
+
+        unlucky.route("**/uploads/*.png", fail_the_first)
+        unlucky.goto(f"{server.base}/", wait_until="load")
+        wait_for(
+            unlucky,
+            "window.kidsGalaxy?.kidPlanets.size === 3 &&"
+            " [...window.kidsGalaxy.kidPlanets.values()].every((planet) => planet.isFinished)",
+            30_000,
+        )
+        check(asked.count(asked[0]) == 2, "the wall asked for it once more, and shows it")
+        unlucky.close()
+
         page = browser.new_page(viewport={"width": 2560, "height": 1440})
         errors: list[str] = []
         # HTTP errors and browser-level network failures are different events in

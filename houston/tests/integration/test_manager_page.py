@@ -1,5 +1,7 @@
 """The manager tools in the browser of the room computer, behind a PIN."""
 
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -238,6 +240,7 @@ def test_the_page_says_what_it_needs(app):
         "wait_seconds": 0,
         "locks_in_seconds": 0,
         "language": "en",
+        "platform": "windows" if os.name == "nt" else "linux",
     }
     client.post("/api/manager-page/pin", json=PIN)
     assert client.get("/api/manager-page/status").json()["unlocked"] is True

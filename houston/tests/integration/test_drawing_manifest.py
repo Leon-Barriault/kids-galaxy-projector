@@ -2,9 +2,13 @@
 
 import io
 import json
+from dataclasses import replace
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
+
+from app.factory import create_app
 
 
 def _png() -> bytes:
@@ -61,15 +65,66 @@ def test_manifest_is_required_for_every_new_planet(raw_client: TestClient):
     assert any(error.get("loc", [])[-1:] == ["manifest"] for error in response.json()["detail"])
 
 
-def test_manifest_is_stored_and_exposed_with_planet_payload(client: TestClient):
-    response = client.post(
+def send_planet(client: TestClient, headers: dict | None = None, **changes: str):
+    return client.post(
         "/api/upload",
         files={
             "file": ("planet.png", _png(), "image/png"),
             "manifest": ("drawing-manifest.json", _manifest(), "application/json"),
         },
-        data={"name": "Manifest Planet", "body_color": "#ffffff"},
+        data={"name": "Manifest Planet", "body_color": "#ffffff", **changes},
+        headers=headers,
     )
+
+
+@pytest.fixture
+def busy_room(settings):
+    """A room with its usual cooldown between two launches."""
+    return TestClient(create_app(replace(settings, rate_limit_seconds=60.0)))
+
+
+def test_a_launch_that_is_sent_again_is_the_same_planet(busy_room: TestClient):
+    first, second = send_planet(busy_room), send_planet(busy_room)
+    assert (first.status_code, second.status_code) == (200, 200)
+    assert first.json() == second.json()
+    assert len(busy_room.get("/api/planets").json()["planets"]) == 1
+
+
+def test_a_different_drawing_still_waits_for_its_turn(busy_room: TestClient):
+    assert send_planet(busy_room).status_code == 200
+    assert send_planet(busy_room, name="Another").status_code == 429
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"name": "Another"},
+        {"style": "ringed"},
+        {"companions": "moon"},
+        {"ring_color": "#123456"},
+    ],
+)
+def test_a_planet_that_differs_is_another_planet(client: TestClient, changes):
+    first, second = send_planet(client), send_planet(client, **changes)
+    assert first.json()["planet_id"] != second.json()["planet_id"]
+
+
+def test_another_tablet_may_send_the_same_drawing(app):
+    first, second = (
+        send_planet(TestClient(app, client=(address, 5000))) for address in ("10.0.0.7", "10.0.0.8")
+    )
+    assert first.json()["planet_id"] != second.json()["planet_id"]
+
+
+def test_a_deleted_drawing_may_be_launched_again(client: TestClient):
+    first = send_planet(client).json()["planet_id"]
+    assert client.delete(f"/api/planets/{first}").status_code == 200
+    second = send_planet(client).json()["planet_id"]
+    assert [planet["id"] for planet in client.get("/api/planets").json()["planets"]] == [second]
+
+
+def test_manifest_is_stored_and_exposed_with_planet_payload(client: TestClient):
+    response = send_planet(client)
     assert response.status_code == 200, response.text
     payload = response.json()
     assert payload["body_color"] == "#ffffff"

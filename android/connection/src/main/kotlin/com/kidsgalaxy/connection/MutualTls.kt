@@ -115,7 +115,7 @@ object MutualTls {
         return trustManagerFor(caCertificate as X509Certificate)
     }
 
-    private fun trustManagerFromPem(pem: String): X509TrustManager {
+    internal fun trustManagerFromPem(pem: String): X509TrustManager {
         val certificate =
             CertificateFactory
                 .getInstance("X.509")

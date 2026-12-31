@@ -14,7 +14,7 @@ def test_design_metadata_round_trips(tmp_path):
     saved = repository.save_designed(
         planet_id="abc123",
         display_name="Adventure World",
-        image_bytes=b"png-bytes",
+        image_bytes=b"\x89PNG\r\n\x1a\n picture",
         style="spiky",
         companions=("moon", "astronaut"),
         ring_color="#4fc3f7",
@@ -35,7 +35,7 @@ def test_design_metadata_round_trips(tmp_path):
 def test_legacy_name_only_sidecar_defaults_to_classic(tmp_path):
     repository = FileSystemPlanetRepository(tmp_path)
     image = tmp_path / "old123_Old_World.png"
-    image.write_bytes(b"png-bytes")
+    image.write_bytes(b"\x89PNG\r\n\x1a\n picture")
     image.with_suffix(".json").write_text(
         json.dumps({"name": "Old World"}),
         encoding="utf-8",

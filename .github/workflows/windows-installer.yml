@@ -315,6 +315,7 @@ jobs:
               'Open the setup wizard.lnk',
               'Open the projector wall.lnk',
               'Open the manager page.lnk',
+              'Forget the manager PIN.lnk',
               'Start Houston.lnk',
               'Stop Houston.lnk'
             )) {
@@ -388,6 +389,29 @@ jobs:
               throw "A stopped link still answers with $after"
             }
           }
+
+          # A forgotten PIN goes away, and nothing else does.
+          $own = @{ 'Sec-Fetch-Site' = 'same-origin' }
+          Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/manager-page/pin' -ContentType 'application/json' `
+            -Headers $own -Body '{"pin": "204713"}' | Out-Null
+          $drawing = Join-Path $data 'uploads\pintest001_Stays.png'
+          [System.IO.File]::WriteAllBytes($drawing, [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
+          $pinStatus = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/manager-page/status'
+          if (-not $pinStatus.pin_chosen -or $pinStatus.platform -ne 'windows') {
+            throw "The manager page did not take the PIN: $($pinStatus | ConvertTo-Json -Compress)"
+          }
+          & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $program 'scripts\kids-galaxy-houston-forget-pin.ps1')
+          if ($LASTEXITCODE -ne 0) {
+            throw "Forgetting the PIN failed with exit code $LASTEXITCODE"
+          }
+          if ((Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/manager-page/status').pin_chosen) {
+            throw 'The manager page still has its PIN'
+          }
+          $sky = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/planets'
+          if (@($sky.planets.id) -notcontains 'pintest001') {
+            throw 'Forgetting the PIN removed a planet'
+          }
+          Get-ChildItem -LiteralPath (Join-Path $data 'uploads') -Filter 'pintest001_*' | Remove-Item -Force
 
           # A name with an accent, saved as the setup page does it, comes back whole.
           $room = 'Salle des ' + [char]0x00C9 + 'toiles'

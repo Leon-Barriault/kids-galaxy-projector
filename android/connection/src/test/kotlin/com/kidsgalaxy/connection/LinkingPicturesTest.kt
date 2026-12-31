@@ -65,7 +65,8 @@ class LinkingPicturesTest {
                     TabletEnrollmentFlow(
                         expectedRole = "kid",
                         removed = tablet == REMOVED,
-                        onKeep = if (tablet == LINKED) ({}) else null,
+                        otherRoom = tablet == OTHER_ROOM,
+                        onKeep = if (tablet == LINKED || tablet == OTHER_ROOM) ({}) else null,
                         onLinked = {},
                         roomJoin = { _, onNumber ->
                             showNumber = onNumber
@@ -88,6 +89,8 @@ class LinkingPicturesTest {
         keep("a code for the other tablet")
         tablet = REMOVED
         keep("a tablet that was removed")
+        tablet = OTHER_ROOM
+        keep("a tablet that belongs to another room")
         tablet = LINKED
         composeRule.waitForIdle()
         readCode(codeFor("kid"))
@@ -102,5 +105,6 @@ class LinkingPicturesTest {
         const val NEW = "new"
         const val REMOVED = "removed"
         const val LINKED = "linked"
+        const val OTHER_ROOM = "other room"
     }
 }

@@ -11,11 +11,13 @@ import contextlib
 import functools
 import json
 import logging
+import os
 import threading
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
+from app.domain.image_rules import PNG_MAGIC
 from app.domain.naming import build_stored_filename
 from app.domain.orbit import GALLERY_LANE_COUNT, assign_orbit_slot, occupied_slots
 from app.domain.planet import Planet
@@ -41,7 +43,11 @@ def planet_id_from_name(filename: str) -> str:
 
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_bytes(data)
+    with temporary.open("wb") as file:
+        file.write(data)
+        file.flush()
+        # Without this a power cut can keep the name and lose the content.
+        os.fsync(file.fileno())
     temporary.replace(path)
 
 
@@ -81,6 +87,7 @@ class FileSystemPlanetRepository(PlanetRepository):
         # Requests run on several threads. Without this, a launch could list a
         # planet that another launch was pruning, or take the lane it took.
         self._lock = threading.RLock()
+        self._damaged: set[str] = set()
 
     @property
     def directory(self) -> Path:
@@ -221,7 +228,7 @@ class FileSystemPlanetRepository(PlanetRepository):
 
     @_one_at_a_time
     def latest(self) -> Planet | None:
-        images = self._images_newest_first()
+        images = self._whole_images_newest_first()
         if not images:
             return None
         return self._to_planet(*images[0])
@@ -231,14 +238,34 @@ class FileSystemPlanetRepository(PlanetRepository):
         if limit <= 0:
             return []
         # Lanes belong to the whole gallery. Settle them before cutting the list.
-        images = self._images_newest_first()[: max(limit, self._gallery_size)]
+        images = self._whole_images_newest_first()[: max(limit, self._gallery_size)]
         planets = self._give_each_a_lane([self._to_planet(*image) for image in images])
         return planets[:limit]
 
     @_one_at_a_time
     def stored_ids(self) -> set[str]:
         """The id of every planet in the store, in view or not."""
-        return {planet_id_from_name(path.name) for path, _ in self._images_newest_first()}
+        return {planet_id_from_name(path.name) for path, _ in self._whole_images_newest_first()}
+
+    def _whole_images_newest_first(self) -> list[tuple[Path, float]]:
+        return [image for image in self._images_newest_first() if self._is_whole(image[0])]
+
+    def _is_whole(self, path: Path) -> bool:
+        """Whether there is a picture in the file. A power cut can leave it empty."""
+        try:
+            with path.open("rb") as file:
+                if file.read(len(PNG_MAGIC)) == PNG_MAGIC:
+                    return True
+        except FileNotFoundError:
+            return False
+        except OSError:
+            # Another program holds it for a moment. That says nothing about the picture.
+            return True
+        planet_id = planet_id_from_name(path.name)
+        if planet_id not in self._damaged:
+            self._damaged.add(planet_id)
+            logger.warning("The picture of planet %s is damaged and is not shown", planet_id)
+        return False
 
     def _images_newest_first(self) -> list[tuple[Path, float]]:
         """Each picture with its date."""

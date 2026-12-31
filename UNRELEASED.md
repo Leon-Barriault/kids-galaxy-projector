@@ -6,3 +6,12 @@ Move a version section into [CHANGELOG.md](CHANGELOG.md) when `vX.Y.Z` is
 tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ## Unreleased
+
+### Fixed
+
+- A forgotten manager PIN has a way out on Windows: Forget the manager PIN in the Start menu.
+  The planets and the tablets stay.
+- The wall asks again for a picture of a planet that did not load.
+- A drawing that a tablet sends twice, because the answer was lost, becomes one planet.
+- A power cut while a planet arrives no longer leaves an empty planet on the wall.
+- A tablet says when the room is another one, or was erased, and looks for the room that is here.

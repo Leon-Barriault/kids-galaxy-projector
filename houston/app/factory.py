@@ -29,6 +29,7 @@ from app.application.behavior_use_cases import (
 from app.application.enrollment_use_cases import EnrollmentUseCases
 from app.application.joining import Joining
 from app.application.manager_page_access import ManagerPageAccess
+from app.application.recent_launches import RecentLaunches
 from app.application.room_health import GetRoomHealthUseCase
 from app.application.room_identity import RoomIdentity
 from app.application.setup_wizard import SetupWizard, live_room_facts
@@ -164,6 +165,7 @@ def create_app(
         publisher=publisher,
         rate_limiter=rate_limiter,
         image_processor=image_processor,
+        recent_launches=RecentLaunches(),
         retention=settings.max_stored_planets,
     )
     get_current_planet = GetCurrentPlanetUseCase(repository)

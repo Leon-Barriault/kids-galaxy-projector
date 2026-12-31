@@ -96,6 +96,7 @@ private sealed class EnrollUi {
  *
  * [removed] is a tablet that the room refuses. A tablet that is linked and works has [onKeep]: it
  * looks for the new code at once, and goes back to its room when nobody wants to replace the link.
+ * With [otherRoom] it says first that the room here is not its own, and looks for this room as well.
  * A tablet without a link also looks for its room by itself: [roomJoin] finds it, and an adult compares a
  * number. [scanner] looks for the code. The tests use ones that need no network and no camera.
  */
@@ -104,6 +105,7 @@ fun TabletEnrollmentFlow(
     expectedRole: String,
     wifiName: String = "KidsGalaxy",
     removed: Boolean = false,
+    otherRoom: Boolean = false,
     onKeep: (() -> Unit)? = null,
     onLinked: () -> Unit,
     roomJoin: RoomJoin? = null,
@@ -117,10 +119,10 @@ fun TabletEnrollmentFlow(
         onDispose { (context as? ComponentActivity)?.keepScreenSecure(false) }
     }
     var ui by remember {
-        mutableStateOf<EnrollUi>(if (onKeep == null) EnrollUi.Welcome else context.lookForCode())
+        mutableStateOf<EnrollUi>(if (onKeep == null || otherRoom) EnrollUi.Welcome else context.lookForCode())
     }
     var lastPayload by remember { mutableStateOf<QrPayload?>(null) }
-    val leave: () -> Unit = onKeep ?: { ui = EnrollUi.Welcome }
+    val leave: () -> Unit = onKeep?.takeUnless { otherRoom } ?: { ui = EnrollUi.Welcome }
     val keepButton: @Composable () -> Unit = {
         if (onKeep != null) SecondaryButton(stringResource(R.string.cancel), onKeep)
     }
@@ -136,7 +138,7 @@ fun TabletEnrollmentFlow(
     }
     val isKid = expectedRole == "kid"
     val finder = remember { roomJoin ?: AndroidRoomJoin(context) }
-    val looksForRoom = onKeep == null && (ui == EnrollUi.Welcome || ui is EnrollUi.Compare)
+    val looksForRoom = (onKeep == null || otherRoom) && (ui == EnrollUi.Welcome || ui is EnrollUi.Compare)
     LaunchedEffect(looksForRoom) {
         if (!looksForRoom) return@LaunchedEffect
         ui =
@@ -158,10 +160,18 @@ fun TabletEnrollmentFlow(
         when (val state = ui) {
             EnrollUi.Welcome ->
                 LinkingCard(
-                    title = stringResource(if (removed) R.string.removed_title else R.string.welcome_title),
+                    title =
+                        stringResource(
+                            when {
+                                otherRoom -> R.string.other_room_title
+                                removed -> R.string.removed_title
+                                else -> R.string.welcome_title
+                            },
+                        ),
                     sentence =
                         stringResource(
                             when {
+                                otherRoom -> R.string.other_room_body
                                 !removed && isKid -> R.string.welcome_find_kid
                                 !removed -> R.string.welcome_find_manager
                                 isKid -> R.string.removed_body_kid
@@ -174,6 +184,9 @@ fun TabletEnrollmentFlow(
                         stringResource(if (removed && isKid) R.string.removed_relink_adult else R.string.scan_qr),
                     ) {
                         ui = context.lookForCode()
+                    }
+                    if (otherRoom && onKeep != null) {
+                        SecondaryButton(stringResource(R.string.other_room_keep), onKeep)
                     }
                 }
             is EnrollUi.Compare ->
@@ -234,7 +247,7 @@ fun TabletEnrollmentFlow(
                         lastPayload = state.payload
                         ui = EnrollUi.Linking
                     }
-                    SecondaryButton(stringResource(R.string.already_linked_keep), leave)
+                    SecondaryButton(stringResource(R.string.already_linked_keep), onKeep ?: leave)
                 }
             EnrollUi.Linking -> {
                 LinkingCard(

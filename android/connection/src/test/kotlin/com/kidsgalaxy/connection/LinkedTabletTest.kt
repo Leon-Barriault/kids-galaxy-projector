@@ -25,6 +25,7 @@ class LinkedTabletTest {
     val composeRule = createComposeRule()
 
     private lateinit var link: TabletLink
+    private var answer = LinkCheck.FINE
     private var readCode: (String) -> Unit = {}
     private var cancel: () -> Unit = {}
 
@@ -36,15 +37,16 @@ class LinkedTabletTest {
 
     private fun show(
         hasCard: Boolean = true,
-        isRemoved: Boolean = false,
+        check: LinkCheck = LinkCheck.FINE,
     ) {
+        answer = check
         composeRule.setContent {
             GalaxyTheme {
                 LinkedTablet(
                     expectedRole = "kid",
                     hasCard = hasCard,
                     baseUrl = "https://10.0.0.5:8443/",
-                    isRemoved = { isRemoved },
+                    check = { answer },
                     onLinked = {},
                     scanner = { onCancel, onCode ->
                         cancel = onCancel
@@ -82,8 +84,40 @@ class LinkedTabletTest {
 
     @Test
     fun `a tablet that was removed while it was off hears it at the start`() {
-        show(isRemoved = true)
+        show(check = LinkCheck.REFUSED)
         see("This tablet is no longer linked")
+    }
+
+    @Test
+    fun `a room that does not answer changes nothing`() {
+        show(check = LinkCheck.NO_ANSWER)
+        see("the app")
+    }
+
+    @Test
+    fun `a room that is erased while the app runs is another room, until somebody keeps the link`() {
+        show()
+        answer = LinkCheck.NO_ANSWER
+        composeRule.runOnIdle { link.onNoAnswer() }
+        see("the app")
+        answer = LinkCheck.OTHER_ROOM
+        composeRule.runOnIdle { link.onNoAnswer() }
+        see("This tablet belongs to another room.")
+        press("Keep this link")
+        composeRule.runOnIdle { link.onNoAnswer() }
+        see("the app")
+    }
+
+    @Test
+    fun `a tablet in another room says so, and may keep its link`() {
+        show(check = LinkCheck.OTHER_ROOM)
+        see("This tablet belongs to another room.")
+        press("Scan the QR code")
+        see("the camera looks")
+        composeRule.runOnIdle { cancel() }
+        see("This tablet belongs to another room.")
+        press("Keep this link")
+        see("the app")
     }
 
     @Test

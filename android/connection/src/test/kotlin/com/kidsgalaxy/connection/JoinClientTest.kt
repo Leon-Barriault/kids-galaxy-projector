@@ -13,10 +13,6 @@ import org.junit.Test
 import java.io.File
 import java.net.InetSocketAddress
 import java.nio.file.Files
-import java.security.KeyStore
-import java.security.SecureRandom
-import javax.net.ssl.KeyManagerFactory
-import javax.net.ssl.SSLContext
 
 /** A real room certificate on a real connection. Only the adult is played. */
 class JoinClientTest {
@@ -79,7 +75,7 @@ class JoinClientTest {
 
     private fun room(): HttpsServer {
         val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.httpsConfigurator = HttpsConfigurator(certificateOfTheRoom())
+        server.httpsConfigurator = HttpsConfigurator(ca.roomIdentity())
         server.createContext("/api/join") { exchange ->
             val body = exchange.requestBody.readBytes().decodeToString()
             when {
@@ -111,25 +107,6 @@ class JoinClientTest {
     ) {
         sendResponseHeaders(code, text.toByteArray().size.toLong())
         responseBody.use { it.write(text.toByteArray()) }
-    }
-
-    private fun certificateOfTheRoom(): SSLContext {
-        File(dir, "server.ext").writeText(
-            "basicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:127.0.0.1\n",
-        )
-        listOf(
-            "openssl req -new -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj /CN=room",
-            "openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt " +
-                "-days 2 -sha256 -extfile server.ext",
-            "openssl pkcs12 -export -inkey server.key -in server.crt -certfile ca.crt -out server.p12 " +
-                "-passout pass:test-pass",
-        ).forEach { ca.run(*it.split(" ").toTypedArray()) }
-        val password = "test-pass".toCharArray()
-        val keyStore = KeyStore.getInstance("PKCS12")
-        File(dir, "server.p12").inputStream().use { keyStore.load(it, password) }
-        val keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
-        keys.init(keyStore, password)
-        return SSLContext.getInstance("TLS").apply { init(keys.keyManagers, null, SecureRandom()) }
     }
 
     private companion object {

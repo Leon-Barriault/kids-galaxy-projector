@@ -54,12 +54,14 @@ class LaunchTest {
 
     @Test
     fun `when the wall does not answer, the planet and its friends are still there`() {
-        val viewModel = finishPlanet(name = "")
+        var asksAboutTheRoom = false
+        val viewModel = finishPlanet(name = "", onNoAnswer = { asksAboutTheRoom = true })
         composeRule.onNodeWithText("Moon").performClick()
         composeRule.onNodeWithTag(KidTestTags.LAUNCH).performClick()
 
         wall.answer.complete(Result.failure(IOException("no Wi-Fi")))
         composeRule.onNodeWithText("Oops!").assertIsDisplayed()
+        assertTrue("perhaps another room is here now", asksAboutTheRoom)
         composeRule.onNodeWithText("OK").performClick()
 
         composeRule.onNodeWithTag(KidTestTags.LAUNCH).assertIsDisplayed().assertIsEnabled()
@@ -83,8 +85,9 @@ class LaunchTest {
     private fun finishPlanet(
         name: String,
         onNotLinked: () -> Unit = {},
+        onNoAnswer: () -> Unit = {},
     ): DrawingViewModel {
-        val viewModel = composeRule.showKidTablet(wall, onNotLinked = onNotLinked)
+        val viewModel = composeRule.showKidTablet(wall, onNotLinked = onNotLinked, onNoAnswer = onNoAnswer)
         composeRule.onNodeWithTag(KidTestTags.STYLE_NEXT).performClick()
         composeRule.onNodeWithTag(KidTestTags.DRAW_NEXT).assertIsNotEnabled()
         if (name.isNotEmpty()) composeRule.onNodeWithTag(KidTestTags.NAME_FIELD).performTextInput(name)

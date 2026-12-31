@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kidsgalaxy.connection.GalaxyAutoReconnect
 import com.kidsgalaxy.connection.GalaxyPickerDialog
 import com.kidsgalaxy.connection.GalaxyTarget
+import com.kidsgalaxy.connection.LinkCheck
 import com.kidsgalaxy.connection.LinkedTablet
 import com.kidsgalaxy.connection.MutualTls
 import com.kidsgalaxy.connection.SessionClient
@@ -81,13 +82,20 @@ class MainActivity : ComponentActivity() {
             expectedRole = "manager",
             hasCard = hasCard,
             baseUrl = galaxy.baseUrl,
-            isRemoved = { BuildConfig.USE_MTLS && SessionClient.isRemoved(httpClient, galaxy.baseUrl, deviceName()) },
+            check = {
+                if (BuildConfig.USE_MTLS) {
+                    SessionClient.check(httpClient, galaxy.baseUrl, deviceName())
+                } else {
+                    LinkCheck.FINE
+                }
+            },
             onLinked = ::startWithTheNewCard,
         ) { link ->
             Tools(
                 galaxy = galaxy,
                 onConfigureGalaxy = { isPickingGalaxy = true },
                 onRefused = link.onRefused,
+                onNoAnswer = link.onNoAnswer,
             )
 
             if (isPickingGalaxy) {
@@ -124,6 +132,7 @@ class MainActivity : ComponentActivity() {
         galaxy: GalaxyTarget,
         onConfigureGalaxy: () -> Unit,
         onRefused: () -> Unit,
+        onNoAnswer: () -> Unit,
     ) {
         val languageStore = remember { SharedPreferencesUiLanguageStore(this) }
         val language = remember { languageStore.load() }
@@ -141,6 +150,7 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     managerViewModel.look()
+                    if (managerViewModel.uiState.value.lookError == ManagerError.Network) onNoAnswer()
                     tabletsViewModel.look()
                     delay(LOOK_EVERY_MILLIS)
                 }
