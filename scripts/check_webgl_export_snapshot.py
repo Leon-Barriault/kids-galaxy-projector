@@ -135,7 +135,7 @@ def main() -> int:
                 style="classic",
                 body_color="#ffffff" if index % 2 == 0 else "#2196F3",
             )
-            for index in range(11)
+            for index in range(19)
         ]
         snapshot_ids = [planet_id, *extra_planets]
 
@@ -169,7 +169,7 @@ def main() -> int:
         page.goto(f"{server.base}/", wait_until="load")
         wait_for(
             page,
-            "window.kidsGalaxy && window.kidsGalaxy.kidPlanets.size === 12",
+            "window.kidsGalaxy && window.kidsGalaxy.kidPlanets.size === 20",
             15_000,
         )
         # Waits for whichever surface stage owns the body. This used to wait on

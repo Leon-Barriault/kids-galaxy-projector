@@ -2,10 +2,10 @@ import * as THREE from 'three';
 
 import { bodyRadiusOf } from './BeveledPatchRelief.js';
 import { BARE_ROUGHNESS } from './ManifestMaps.js';
+import { QUIET_THEMES } from './MotionPolicy.js';
 
 export const STROKE_REPLAY_MS = 3000;
 
-const CALM_THEMES = new Set(['night-sky', 'remembrance-day']);
 /** One shader for every planet, so none has to be prepared while a child waits. */
 const SHADER_KEY = 'kids-galaxy-stroke-reveal';
 
@@ -21,7 +21,7 @@ export function shouldReplayStrokes(entity, behavior = {}, reducedMotion = false
   if (!entity?.celebrate) return false;
   if (!entity.drawingManifest?.strokes?.length) return false;
   if (!entity.mesh?.material?.userData?.kidsGalaxyStrokeRevealMap) return false;
-  return !reducedMotion && !CALM_THEMES.has(behavior?.theme);
+  return !reducedMotion && !QUIET_THEMES.has(behavior?.theme);
 }
 
 let nothingToHide = null;

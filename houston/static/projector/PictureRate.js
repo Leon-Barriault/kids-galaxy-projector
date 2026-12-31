@@ -1,7 +1,7 @@
 /**
  * Keep the wall moving evenly on any computer.
  *
- * Twelve planets are on the wall all day, and a warm laptop draws them half as
+ * Twenty planets are on the wall all day, and a warm laptop draws them half as
  * fast as a cold one. When too many pictures come late, the wall is drawn with a
  * few pixels less, one step at a time. From the back of a room a slightly softer
  * planet cannot be seen; a planet that jerks can. The words are not drawn here

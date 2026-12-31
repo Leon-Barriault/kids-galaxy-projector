@@ -53,7 +53,7 @@ Record the date, the PC name, and the setup checksum.
 
 ## The wall
 
-- [ ] The movement stays smooth with twelve planets, also with a holiday on the wall.
+- [ ] The movement stays smooth with twenty planets, also with a holiday on the wall.
 - [ ] When the wall opens, the little moon of a holiday greets for half a minute and leaves. A click on the name of the holiday brings it back.
 - [ ] The Sky tab shows the holidays of the province of the room, on the manager page and on the manager tablet.
 - [ ] Today only puts the words on the wall. The next morning they are gone.

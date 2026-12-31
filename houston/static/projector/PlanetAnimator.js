@@ -12,9 +12,9 @@ const TURN = Math.PI * 2;
  * nothing touches, nothing leaves the wall, nothing gets too small.
  */
 export const ORBITS = Object.freeze([
-  Object.freeze({ radius: 4.9, places: 3, inclination: 0.1, turn: 0.55 }),
-  Object.freeze({ radius: 9.4, places: 4, inclination: -0.07, turn: 1.25 }),
-  Object.freeze({ radius: 13.9, places: 5, inclination: 0.05, turn: 0.2 }),
+  Object.freeze({ radius: 4.9, places: 4, inclination: 0.1, turn: 0.55 }),
+  Object.freeze({ radius: 9.4, places: 7, inclination: -0.07, turn: 1.25 }),
+  Object.freeze({ radius: 13.9, places: 9, inclination: 0.05, turn: 0.2 }),
 ]);
 
 /** Every slot of the gallery, one after the other: which orbit, and where on it. */

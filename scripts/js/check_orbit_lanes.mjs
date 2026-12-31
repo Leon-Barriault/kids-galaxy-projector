@@ -1,7 +1,7 @@
 /**
  * A child can always find their planet.
  *
- * Twelve planets share three orbits. This measures the promises of that sky with
+ * Twenty planets share three orbits. This measures the promises of that sky with
  * the numbers the wall really uses: every planet has its own place, no two ever
  * touch, none leaves the wall, none gets too small to see from the back of the
  * room, and a planet keeps its place when others come and go.
@@ -18,7 +18,7 @@ const check = (name, ok, detail = '') => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 };
 
-const GALLERY = 12;
+const GALLERY = 20;
 const BODY_RADIUS = 1.05;
 /** Halloween, Easter and Christmas move a planet this far up or down. */
 const HOLIDAY_SWAY = 0.24;
@@ -41,7 +41,7 @@ const occupied = new Set();
 for (let index = 0; index < GALLERY; index += 1) {
   occupied.add(animator.assignSlot(`planet-${index}`, occupied, GALLERY));
 }
-check('twelve planets are given twelve places', occupied.size === GALLERY, [...occupied].join());
+check('twenty planets are given twenty places', occupied.size === GALLERY, [...occupied].join());
 const places = new Set(sky.map((orbit) => `${orbit.a.toFixed(4)}@${(orbit.M0 % TURN).toFixed(4)}`));
 check('no two places are the same spot', places.size === GALLERY, `${places.size}`);
 check('the gallery fills the shared orbits exactly', ORBITS.reduce((sum, { places: count }) => sum + count, 0) === GALLERY);

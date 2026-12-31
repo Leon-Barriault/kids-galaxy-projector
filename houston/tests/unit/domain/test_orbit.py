@@ -17,12 +17,12 @@ def test_assign_orbit_slot_probes_when_the_preferred_lane_is_taken():
     slot = assign_orbit_slot(colliding, occupied)
 
     assert slot not in occupied
-    assert 0 <= slot < 12
+    assert 0 <= slot < 20
 
 
 def test_twelve_planets_receive_twelve_lanes():
     occupied: set[int] = set()
-    for index in range(12):
+    for index in range(20):
         slot = assign_orbit_slot(f"world-{index}", occupied)
         occupied.add(slot)
-    assert occupied == set(range(12))
+    assert occupied == set(range(20))

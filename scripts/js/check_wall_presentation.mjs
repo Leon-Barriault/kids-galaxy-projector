@@ -1,7 +1,7 @@
 /**
  * Calm-sky speed, reduced motion, and the clean-wall HUD toggle.
  */
-import { effectivePlanetSpeed, wallPrefersCalmMotion } from './MotionPolicy.js';
+import { effectiveFriendSpeed, effectivePlanetSpeed, wallPrefersCalmMotion } from './MotionPolicy.js';
 import { applyCleanWall } from './WallPresentation.js';
 
 let failures = 0;
@@ -15,6 +15,10 @@ check(
   'normal speed stays at the manager value when calm sky is off',
   effectivePlanetSpeed({ planet_speed: 1.5, calm_mode: false }, false) === 1.5,
 );
+check('a moon circles its planet in the calm sky too', effectiveFriendSpeed({ calm_mode: true }, false) === 0.8);
+check('friends are never slower than the planets', effectiveFriendSpeed({ planet_speed: 1.5, calm_mode: false }, false) === 1.5);
+check('friends stay quiet on Remembrance Day', effectiveFriendSpeed({ calm_mode: true, theme: 'remembrance-day' }, false) === 0.25);
+check('friends respect a computer that asks for less motion', effectiveFriendSpeed({ calm_mode: false }, true) === 0.25);
 check('calm mode caps speed at 0.25', effectivePlanetSpeed({ planet_speed: 1.5, calm_mode: true }, false) === 0.25);
 check(
   'missing calm_mode uses the calm-sky default',

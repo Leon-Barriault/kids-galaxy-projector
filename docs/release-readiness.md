@@ -121,6 +121,6 @@ date and the result into the `gates.md` of the newest intent. A Windows room has
 - [ ] A kid tablet cannot delete a planet or clear the wall, and a manager tablet can. A tablet
       that was removed is refused, and a new code brings it back.
 - [ ] One planet in English and one in French arrive on the wall of the real projector. The wall
-      stays smooth with twelve planets and a holiday.
+      stays smooth with twenty planets and a holiday.
 - [ ] One card comes out of the printer, and one 3D file opens in the program of a 3D printer.
 - [ ] A safety copy brings the room back on another computer.

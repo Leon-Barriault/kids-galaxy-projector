@@ -83,7 +83,7 @@ const loader = new PlanetLoader({
   scene: {},
   animator: {},
   celebration: { show() {}, displayName: () => '', setPlanetName() {}, resetWaiting() {} },
-  gallerySize: 12,
+  gallerySize: 20,
   buildWatcher: new ProjectorBuildWatcher({ pageBuild: 'old', reload: () => { wallReloads += 1; }, storage: memoryStorage(), log: quiet }),
 });
 responses.push('old');

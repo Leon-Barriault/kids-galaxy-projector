@@ -26,11 +26,17 @@ from playwright.sync_api import sync_playwright
 
 from check_projector import FAILURES, Server, check, chromium_executable, wait_for
 
-# Twelve planets with every shape and every friend: a full wall.
+# Twenty planets with every shape and every friend: a full wall.
 PLANETS = [
     {"style": style, "companions": friends, "body_color": colour}
     for style in ("classic", "ringed", "cratered", "spiky")
-    for friends, colour in (("moon", "#1e6fd9"), ("satellite,stars", "#f8bbd9"), ("astronaut", "#7bc043"))
+    for friends, colour in (
+        ("moon", "#1e6fd9"),
+        ("satellite,stars", "#f8bbd9"),
+        ("astronaut", "#7bc043"),
+        ("moon,stars", "#ffd54f"),
+        ("satellite", "#ff8a65"),
+    )
 ]
 SEASONS = ("christmas", "easter", "default")
 # The first rounds fill what is kept on purpose: pictures shared by every planet
@@ -44,7 +50,7 @@ LATE_PROGRAMS = 2
 EVERY_PLANET_IS_FINISHED = """
 () => {
   const { kidPlanets, engine } = window.kidsGalaxy;
-  return kidPlanets.size === 12 && [...kidPlanets.values()].every(
+  return kidPlanets.size === 20 && [...kidPlanets.values()].every(
     (planet) => planet.mesh.material.userData.kidsGalaxyManifestStrokeSurface,
   );
 }

@@ -352,7 +352,7 @@ These routes require the manager role in secure deployments, by owner decision.
 - Shadows are a measured budget: the sun is a point light, so each caster is
   drawn six more times per frame. Planet bodies cast only when ringed, and always
   with their light body, also during a visit. Keep new casters small.
-- All twelve planets are on the wall at once. The mesh of a planet shows its
+- All twenty planets are on the wall at once. The mesh of a planet shows its
   light body (`wideBody`); the full one (`fullBody`) is for a close look and for
   the printed card. Ask `fullBody` about relief, and measure the wall on a real
   graphics card before adding to it.
@@ -429,7 +429,7 @@ useful next improvements:
 1. Continue migrating legacy projector prototype-extension stages into explicit
    stage collaborators as those modules are changed for real features.
 2. Keep accessibility semantics covered as new kid/manager controls are added.
-3. Measure the wall with a holiday and twelve planets on a laptop with Intel Iris Xe
+3. Measure the wall with a holiday and twenty planets on a laptop with Intel Iris Xe
    graphics, and walk both checklists in a real room
    ([release readiness](docs/release-readiness.md)).
 4. Register the developer and the signing key with Google: from January 2027 Android asks

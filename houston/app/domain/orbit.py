@@ -7,7 +7,7 @@ preferred hashed lane when it is free, otherwise the next free lane.
 
 from __future__ import annotations
 
-GALLERY_LANE_COUNT = 12
+GALLERY_LANE_COUNT = 20
 
 
 def hash_planet_id(planet_id: str) -> int:

@@ -5,7 +5,7 @@ import { SUN_RADIUS } from './LivingSun.js';
 const TURN = Math.PI * 2;
 const SEGMENTS = 256;
 /** The most planets one orbit holds, see ORBITS in PlanetAnimator.js. */
-const MOST_PLANETS = 5;
+const MOST_PLANETS = 9;
 /** How far behind its planet a line still glows, in radians. */
 const TAIL_LENGTH = 1.25;
 /** Half the width of the line at the middle of the gallery, in scene units. */
