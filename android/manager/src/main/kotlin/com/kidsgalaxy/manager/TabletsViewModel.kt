@@ -14,6 +14,7 @@ import com.kidsgalaxy.manager.data.MintedTokenDto
 import com.kidsgalaxy.manager.data.TabletDto
 import com.kidsgalaxy.manager.data.answerOrNull
 import com.kidsgalaxy.manager.data.responseOrNull
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -99,7 +100,6 @@ class TabletsViewModel(
     /** Look at the tablets of the room once. What is known stays when the room does not answer. */
     suspend fun look() {
         sharing.look()
-        watchForTablets()
         val tablets = answerOrNull { api.tablets() }?.tablets ?: return
         val isWaiting = _uiState.value.minted != null || sharing.state.value.role != null
         val arrived = if (isWaiting) tablets.firstOrNull(::isTheNewOne) else null
@@ -111,11 +111,16 @@ class TabletsViewModel(
         }
     }
 
-    /** While this tablet asks, a new tablet of this kind may ask to join. */
-    private suspend fun watchForTablets() {
+    /**
+     * While this tablet asks, a new tablet of this kind may ask to join. The room closes the door
+     * after 15 seconds of silence, so nothing slow may stand before this.
+     */
+    suspend fun watchForTablets() {
         val role = sharing.state.value.role ?: return
         val response = responseOrNull { api.watchForTablets(JoinWatchDto(role)) } ?: return
         if (role != sharing.state.value.role) return
+        if (response.code() == NOT_THERE) _uiState.update { it.copy(hearsTablets = false) }
+        if (!response.isSuccessful) return
         val asking =
             response
                 .body()
@@ -124,7 +129,7 @@ class TabletsViewModel(
                 .filter { it.id !in decided }
         _uiState.update {
             it.copy(
-                hearsTablets = response.isSuccessful,
+                hearsTablets = true,
                 asking = asking,
                 wasAllowed = it.wasAllowed && asking.isEmpty(),
                 joinTrouble = it.joinTrouble.takeIf { asking.isNotEmpty() },
@@ -146,18 +151,34 @@ class TabletsViewModel(
         _uiState.update { it.copy(isDeciding = true, joinTrouble = null) }
         viewModelScope.launch {
             val response = responseOrNull(request)
+            // Unless the person went back before the room answered.
+            if (role == sharing.state.value.role) show(response, id, isAllowed)
+            // The next question comes to the same place. A second tap must not answer it.
+            delay(PAUSE_AFTER_ANSWER_MILLIS)
             _uiState.update { it.copy(isDeciding = false) }
-            // The person went back before the room answered.
-            if (role != sharing.state.value.role) return@launch
-            if (response?.isSuccessful == true) {
-                decided += id
-                _uiState.update { state ->
-                    state.copy(asking = state.asking.filter { it.id != id }, wasAllowed = isAllowed)
-                }
-            } else {
-                val trouble = StepTrouble(AddStep.LINK, response?.let(::sentenceOf))
-                _uiState.update { it.copy(joinTrouble = trouble) }
+        }
+    }
+
+    private fun show(
+        response: Response<ResponseBody>?,
+        id: String,
+        isAllowed: Boolean,
+    ) {
+        // Not there any more: somebody else decided first, or the tablet has given up.
+        val isDone = response?.isSuccessful == true
+        if (isDone || response?.code() == NOT_THERE) {
+            decided += id
+            val wasAllowed = isAllowed && isDone
+            _uiState.update { state ->
+                state.copy(
+                    asking = state.asking.filter { it.id != id },
+                    wasAllowed = wasAllowed,
+                    // The room cancels the codes of this kind when it lets a tablet in.
+                    minted = state.minted.takeUnless { wasAllowed },
+                )
             }
+        } else {
+            _uiState.update { it.copy(joinTrouble = StepTrouble(AddStep.LINK, response?.let(::sentenceOf))) }
         }
     }
 
@@ -167,7 +188,10 @@ class TabletsViewModel(
 
     private fun isTheNewOne(tablet: TabletDto): Boolean {
         val action = lastAction
+        // Somebody else may add the other kind at the same time.
+        val role = sharing.state.value.role
         return tablet.status == "linked" &&
+            (role == null || tablet.role == role) &&
             tablet.serial !in serialsBefore &&
             (action !is LastQrAction.Relink || action.tabletId == tablet.tabletId)
     }
@@ -352,6 +376,8 @@ class TabletsViewModel(
     }
 
     companion object {
+        private const val NOT_THERE = 404
+        private const val PAUSE_AFTER_ANSWER_MILLIS = 1_000L
         private val ERROR_CODE = Regex(""""code"\s*:\s*"([^"]+)"""")
 
         fun factory(

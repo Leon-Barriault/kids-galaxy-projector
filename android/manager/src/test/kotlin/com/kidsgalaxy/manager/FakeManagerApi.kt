@@ -238,13 +238,15 @@ class FakeManagerApi : ManagerApi {
     private suspend fun decide(
         id: String,
         answers: MutableList<String>,
-    ): Response<ResponseBody> =
-        unlessRefused {
+    ): Response<ResponseBody> {
+        if (isOlder) return Response.error(404, "{}".toResponseBody(JSON))
+        return unlessRefused {
             answers += id
             asking = asking.mapValues { (_, waiting) -> waiting.filter { it.id != id } }
             beforeDecideAnswer()
             "{}".toResponseBody(JSON)
         }
+    }
 
     override suspend fun sharedApps(): Response<SharedAppsDto> {
         if (throwOnSharing) throw IOException("network down")

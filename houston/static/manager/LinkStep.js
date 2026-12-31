@@ -105,6 +105,8 @@ export class LinkStep {
       await (yes ? this.sharing.allowTablet(id) : this.sharing.refuseTablet(id));
       this.requests = this.requests.filter((request) => request.id !== id);
       this.allowed = yes;
+      // The room cancels the codes of this kind when it lets a tablet in.
+      if (yes) this.square = null;
       this.redraw();
     } catch (error) {
       this.complain((error instanceof Refused && error.detail) || this.words.say('somethingWentWrong'));

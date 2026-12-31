@@ -96,6 +96,7 @@ internal class ManagerTablet(
     fun look() =
         runBlocking {
             viewModel.look()
+            tabletsViewModel.watchForTablets()
             tabletsViewModel.look()
         }
 

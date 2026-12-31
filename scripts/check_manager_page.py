@@ -736,6 +736,20 @@ def joins_by_itself(browser: Browser, room: Room) -> None:
         timeout=10,
     )
     check(refused.status_code == 409, "the other kind of tablet cannot ask meanwhile")
+    # Somebody links a manager tablet elsewhere.
+    minted = httpx.post(
+        f"{room.base}/api/admin/tablets/enroll-tokens",
+        json={"role": "manager"},
+        headers=through_the_gateway("manager"),
+        timeout=10,
+    )
+    with page.expect_response("**/api/admin/tablets"):
+        room.link_a_tablet(minted.json()["token"])
+    page.wait_for_timeout(5_000)
+    check(
+        page.get_by_text("Waiting for the tablet…").count() == 1,
+        "a tablet of the other kind does not end the wait",
+    )
 
     number, path, word = room.ask_to_join("kid")
     on_screen = f"{number[:3]} {number[3:]}"

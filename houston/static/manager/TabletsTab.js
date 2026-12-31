@@ -65,6 +65,8 @@ export class TabletsTab {
 
   #isTheNewOne(tablet) {
     if (tablet.status !== 'linked' || this.before.has(tablet.serial)) return false;
+    // Somebody else may add the other kind at the same time.
+    if (this.adding && tablet.role !== this.adding.role) return false;
     return this.again === null || tablet.tablet_id === this.again;
   }
 

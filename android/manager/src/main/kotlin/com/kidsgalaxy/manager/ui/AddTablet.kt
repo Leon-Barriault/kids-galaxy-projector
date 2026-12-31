@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -357,7 +358,10 @@ private fun LinkStep(
     val left = if (minted == null) 0 else rememberSecondsLeft(minted, secondsLeft)
     StepCard(place, stringResource(R.string.step_link), isOn = left > 0 || state.asking.isNotEmpty()) {
         if (state.asking.isNotEmpty()) {
-            state.asking.forEach { JoinQuestion(it, state.isDeciding, onAllow, onRefuse) }
+            state.asking.forEach { request ->
+                // The buttons of one tablet must never become those of the next.
+                key(request.id) { JoinQuestion(request, state.isDeciding, onAllow, onRefuse) }
+            }
             Trouble(state.joinTrouble, AddStep.LINK)
         } else if (minted != null && left > 0) {
             CodePicture(
@@ -396,7 +400,6 @@ private fun JoinQuestion(
         text = "${request.number.take(3)} ${request.number.drop(3)}",
         style = MaterialTheme.typography.displayMedium,
         color = GalaxyColors.gold,
-        maxLines = 1,
         modifier = Modifier.keepScreenOn(),
     )
     Hint(stringResource(R.string.join_same))

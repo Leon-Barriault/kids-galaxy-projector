@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import okhttp3.MediaType.Companion.toMediaType
@@ -186,6 +187,7 @@ class TabletsViewModelTest {
             api.tablets = listOf(kid)
             api.asking = mapOf("kid" to listOf(newTablet))
             viewModel.look()
+            viewModel.watchForTablets()
             assertEquals("nobody adds a tablet", emptyList<String>(), api.watchedRoles)
 
             viewModel.addTablet()
@@ -218,7 +220,7 @@ class TabletsViewModelTest {
                 viewModel.refuse("q1")
                 advanceUntilIdle()
             }
-            viewModel.look()
+            viewModel.watchForTablets()
             assertEquals(listOf("q1"), api.refused)
             assertEquals(emptyList<JoinRequestDto>(), viewModel.uiState.value.asking)
             assertFalse(viewModel.uiState.value.wasAllowed)
@@ -230,10 +232,65 @@ class TabletsViewModelTest {
             api.asking = mapOf("kid" to listOf(newTablet))
             viewModel.addTablet()
             advanceUntilIdle()
-            api.beforeDecideAnswer = { viewModel.look() }
+            api.beforeDecideAnswer = { viewModel.watchForTablets() }
             viewModel.allow("q1")
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.wasAllowed)
+        }
+
+    @Test
+    fun `a second tap does not let the next tablet in`() =
+        runTest(dispatcher) {
+            val next = JoinRequestDto(id = "q2", number = "102030")
+            api.asking = mapOf("kid" to listOf(newTablet, next))
+            viewModel.addTablet()
+            advanceUntilIdle()
+            viewModel.allow("q1")
+            runCurrent()
+            assertEquals(listOf(next), viewModel.uiState.value.asking)
+            viewModel.allow("q2")
+            advanceUntilIdle()
+            assertEquals(listOf("q1"), api.allowed)
+            assertFalse(viewModel.uiState.value.isDeciding)
+        }
+
+    @Test
+    fun `a question that somebody else has answered goes away`() =
+        runTest(dispatcher) {
+            api.asking = mapOf("kid" to listOf(newTablet))
+            viewModel.addTablet()
+            advanceUntilIdle()
+            api.isOlder = true
+            viewModel.allow("q1")
+            advanceUntilIdle()
+            assertEquals(emptyList<JoinRequestDto>(), viewModel.uiState.value.asking)
+            assertFalse(viewModel.uiState.value.wasAllowed)
+            assertNull(viewModel.uiState.value.joinTrouble)
+        }
+
+    @Test
+    fun `an allowed tablet takes the code away, because the room has cancelled it`() =
+        runTest(dispatcher) {
+            api.asking = mapOf("kid" to listOf(newTablet))
+            viewModel.addTablet()
+            viewModel.mint("kid")
+            advanceUntilIdle()
+            assertNotNull(viewModel.uiState.value.minted)
+            viewModel.allow("q1")
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.minted)
+        }
+
+    @Test
+    fun `a tablet of the other kind does not end the wait`() =
+        runTest(dispatcher) {
+            viewModel.look()
+            viewModel.addTablet()
+            advanceUntilIdle()
+            api.tablets = listOf(newKid.copy(role = "manager", name = "Manager tablet 2"))
+            viewModel.look()
+            assertNull(viewModel.uiState.value.news)
+            assertEquals("kid", viewModel.sharing.state.value.role)
         }
 
     @Test
@@ -248,7 +305,7 @@ class TabletsViewModelTest {
             assertEquals(listOf("kid", "manager"), api.watchedRoles)
 
             viewModel.backToList()
-            viewModel.look()
+            viewModel.watchForTablets()
             assertEquals("the door closes", listOf("kid", "manager"), api.watchedRoles)
         }
 
