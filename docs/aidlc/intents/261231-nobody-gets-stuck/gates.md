@@ -12,4 +12,4 @@ Times are America/Toronto.
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | `fix/nobody-gets-stuck` | | | | |
+| B1 | [#140](https://github.com/Leon-Barriault/kids-galaxy-projector/pull/140) | 2026-12-31 | | | |
