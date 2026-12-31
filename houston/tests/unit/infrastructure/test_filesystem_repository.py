@@ -6,7 +6,9 @@ disk I/O, so faking it would test nothing.
 """
 
 import json
+import os
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -379,6 +381,43 @@ class TestOrbitLanes:
         newer_lane, older_lane = (planet.orbit_slot for planet in repo.recent(20))
         assert older_lane == older.orbit_slot
         assert newer_lane != older_lane
+
+
+class TestPowerCut:
+    """Windows and Linux can keep the name of a new file and lose what was in it."""
+
+    @pytest.mark.parametrize("damage", [b"", b"\0" * 400])
+    def test_a_picture_that_a_power_cut_emptied_is_not_a_planet(self, repo, tmp_path, damage):
+        kept = repo.save("aaaaaaaaaa", "Kept", PNG)
+        lost = repo.save("bbbbbbbbbb", "Lost", PNG)
+        (tmp_path / lost.filename).write_bytes(damage)
+        assert [planet.id for planet in repo.recent(20)] == [kept.id]
+        assert repo.latest().id == kept.id
+        assert repo.stored_ids() == {kept.id}
+
+    def test_it_is_said_once_without_the_name(self, repo, tmp_path, caplog):
+        lost = repo.save("bbbbbbbbbb", "Zoe", PNG)
+        (tmp_path / lost.filename).write_bytes(b"")
+        repo.recent(20)
+        repo.recent(20)
+        assert caplog.text.count("bbbbbbbbbb") == 1
+        assert "Zoe" not in caplog.text
+
+    def test_clearing_the_sky_removes_the_damaged_files_too(self, repo, tmp_path):
+        lost = repo.save("bbbbbbbbbb", "Lost", PNG)
+        (tmp_path / lost.filename).write_bytes(b"")
+        repo.clear()
+        assert list(tmp_path.iterdir()) == []
+
+    def test_the_picture_is_on_the_disk_before_it_gets_its_name(self, repo, monkeypatch):
+        order = []
+        sync, rename = os.fsync, Path.replace
+        monkeypatch.setattr(os, "fsync", lambda number: (order.append("disk"), sync(number)))
+        monkeypatch.setattr(
+            Path, "replace", lambda path, target: (order.append("name"), rename(path, target))[1]
+        )
+        repo.save("aaaaaaaaaa", "Kept", PNG)
+        assert order[:2] == ["disk", "name"]
 
 
 class TestTellsWhenAPlanetLeaves:

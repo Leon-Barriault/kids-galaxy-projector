@@ -15,7 +15,7 @@ from app.domain.planet_privacy import (
 from app.infrastructure.filesystem_repository import FileSystemPlanetRepository
 
 CHILD_NAME = "ZebulonQuill"
-ARTWORK = b"\x89PNG\r\nPNGARTWORKMARKER"
+ARTWORK = b"\x89PNG\r\n\x1a\nPNGARTWORKMARKER"
 
 
 def _write_planet(
@@ -85,7 +85,7 @@ def test_clear_names_is_safe_to_run_twice_and_the_list_is_blank(tmp_path: Path):
 def test_clear_covers_more_than_the_thirty_planets_kept_on_the_pc(tmp_path: Path):
     uploads = tmp_path / "uploads"
     for index in range(31):
-        _write_planet(uploads, f"id{index:02d}", f"Child{index:02d}Name", artwork=b"png")
+        _write_planet(uploads, f"id{index:02d}", f"Child{index:02d}Name", artwork=ARTWORK)
 
     assert clear_stored_planet_names(uploads) == 31
     assert len(list(uploads.glob("*.png"))) == 31
