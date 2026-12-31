@@ -27,4 +27,4 @@ Approved artifacts:
 | B1 | | | | | Waits for a tablet that may be wiped |
 | B3 | | | | | |
 | B4, the apps come with the room | `feat/apps-in-the-installer` | 2026-12-30 | Asked for: "make the key and build version 1.4.1" | 2026-12-30 17:25 | Léon found that 1.4.0 has no app to give. The same words are the decision to release 1.4.1. The physical checklist is open |
-| B5, join with a number | `feat/ask-to-join` | 2026-12-30 | | | Asked for on 2026-12-30 18:32: "yes this seems ok, let's do that". Not yet tried with a real tablet |
+| B5, join with a number | #135, `feat/ask-to-join` | 2026-12-30 | | | Asked for on 2026-12-30 18:32: "yes this seems ok, let's do that". Not yet tried with a real tablet |

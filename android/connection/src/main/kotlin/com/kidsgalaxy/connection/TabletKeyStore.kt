@@ -2,7 +2,9 @@ package com.kidsgalaxy.connection
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
+import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
@@ -16,9 +18,15 @@ object TabletKeyStore {
 
     fun activeAlias(context: Context): String = EnrollmentStore(context).activeAlias()
 
+    /**
+     * Whether a key is here that can show the card of this tablet. The keys of 1.4.1 and older
+     * cannot, and a key never changes: such a tablet has to be linked again.
+     */
     fun hasKey(alias: String = ALIAS): Boolean {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        return keyStore.containsAlias(alias)
+        val key = keyStore.getKey(alias, null) as? PrivateKey ?: return false
+        val info = KeyFactory.getInstance(key.algorithm, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java)
+        return KeyProperties.DIGEST_NONE in info.digests
     }
 
     fun generate(alias: String = ALIAS): Pair<PrivateKey, PublicKey> {
@@ -28,7 +36,9 @@ object TabletKeyStore {
             KeyGenParameterSpec
                 .Builder(alias, KeyProperties.PURPOSE_SIGN)
                 .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-                .setDigests(KeyProperties.DIGEST_SHA256)
+                // The request for a card needs SHA-256. A TLS connection makes the digest itself
+                // and asks for a signature without one.
+                .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
                 .setUserAuthenticationRequired(false)
                 .build(),
         )
