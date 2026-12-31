@@ -102,7 +102,8 @@ export class PlanetLoader {
     while (this.kidPlanets.size >= this.gallerySize) {
       let oldest = null;
       for (const entry of this.kidPlanets.values()) {
-        if (!oldest || entry.order < oldest.order) oldest = entry;
+        // Not by `order`: a planet whose picture came late got a new one.
+        if (!oldest || entry.sourcePayload.timestamp < oldest.sourcePayload.timestamp) oldest = entry;
       }
       if (!oldest) return;
       this.remove(oldest.id);

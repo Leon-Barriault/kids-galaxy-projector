@@ -193,6 +193,18 @@ await settled();
 check('a drawing that does not come is asked for again too', waiting.length === 1 && !loader.kidPlanets.has('j'));
 globalThis.fetch = answer;
 
+const full = Array.from({ length: 20 }, (_, index) => planet(`p${index}`, `Planet ${index}`));
+sky = full.toReversed();
+waiting.shift().callback();
+await settled();
+loader.loadTexture({ id: 'p0' }, loader.kidPlanets.get('p0'), 'p0');
+arrived.p0.failed();
+waiting.shift().callback();
+await settled();
+check('a full wall gets its oldest planet back', loader.kidPlanets.size === 20 && loader.kidPlanets.has('p0'));
+stream.planet({ data: JSON.stringify({ ...planet('p20', 'Planet 20'), has_planet: true }) });
+check('and it is still the first to leave', !loader.kidPlanets.has('p0') && loader.kidPlanets.has('p1'));
+
 console.log('\n6. without a stream it goes back to asking all the time');
 stream.error();
 check('only the quick question is left', running().length === 1 && running()[0] < 10000, running().join());
