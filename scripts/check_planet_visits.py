@@ -292,6 +292,11 @@ def main() -> int:
         page.evaluate(f"{VISITS}.handsOn = 60")
         wait_for(page, IN_THE_WIDE_VIEW, 40_000)
         wait_for(page, "window.kidsGalaxy.kidPlanets.size === 20", 20_000)
+        # The planets are painted one after the other. A slow computer needs its time for so many.
+        page.wait_for_function(
+            "() => [...window.kidsGalaxy.kidPlanets.values()].every((planet) => planet.isFinished)",
+            timeout=180_000,
+        )
         page.evaluate(f"{VISITS}.handsOn = 0; {PLAN}.rested = 0")
         lea = server.upload("Léa", body_color="#e91e63")
         wait_for(page, f"{PLAN}.current?.id === '{lea}'", 10_000)
