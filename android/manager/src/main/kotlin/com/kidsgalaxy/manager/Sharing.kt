@@ -185,11 +185,12 @@ class Sharing(
         _state.update { it.copy(link = null) }
         scope.launch { answerOrNull { api.stopSharing(role) } }
     }
-
-    private fun sentenceOf(refusal: Response<*>): String? =
-        try {
-            Gson().fromJson(refusal.errorBody()?.string(), RefusalDto::class.java)?.detail
-        } catch (_: JsonParseException) {
-            null
-        }
 }
+
+/** Why the room refused, in its own words. */
+internal fun sentenceOf(refusal: Response<*>): String? =
+    try {
+        Gson().fromJson(refusal.errorBody()?.string(), RefusalDto::class.java)?.detail
+    } catch (_: JsonParseException) {
+        null
+    }

@@ -202,6 +202,14 @@
     <string name="app_downloads">Téléchargements commencés\u00A0: %1$d</string>
     <string name="step_link">Associer à la salle</string>
     <string name="step_link_why">Ouvrez l’application sur la nouvelle tablette et touchez « Scanner le code QR ». Ce dernier code ne sert qu’une fois.</string>
+    <string name="step_link_finds">Ouvrez l’application sur la tablette. Elle trouve cette salle toute seule et montre un numéro.</string>
+    <string name="step_link_code">Si la tablette ne trouve rien, touchez « Scanner le code QR » sur la tablette et montrez-lui ce code.</string>
+    <string name="join_waiting">En attente de la tablette…</string>
+    <string name="join_asks">Une nouvelle tablette veut entrer.</string>
+    <string name="join_same">La tablette montre-t-elle ce numéro\u00A0?</string>
+    <string name="join_allow">Autoriser</string>
+    <string name="join_refuse">Non, refuser</string>
+    <string name="join_allowed">Autorisée. La tablette entre.</string>
     <string name="show_code">Afficher le code</string>
     <string name="back_to_tablets">Retour aux tablettes</string>
     <string name="qr_title_kid">Ajouter une tablette enfant</string>

@@ -927,10 +927,12 @@ bash scripts/get_app_files.sh
 
 6. Add later tablets from a manager tablet, or from the manager page of the computer.
    Choose Tablets, then Add a tablet. The three steps are the same.
+   The manager tablet shows the number too. Compare it there and choose Allow.
 
    **What you should see.** The new tablet is in the list.
 
    **If not.** If the manager tablet shows only the step Link it to the room, the computer has an older version. Update it.
+   If the manager tablet shows no number, its app is older. Use Show the code, or update the app.
 
 The codes never appear on the projector wall.
 

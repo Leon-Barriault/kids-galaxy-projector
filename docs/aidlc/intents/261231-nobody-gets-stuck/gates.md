@@ -7,10 +7,12 @@ Times are America/Toronto.
 
 - Not needed for B1. The bugfix profile goes from the problem statement to Construction.
 - Notes: On 2026-12-31 Léon asked to start `fix/nobody-gets-stuck`.
+- B2, a feature. Decision: "yes, gate 1 approved, start B2". Decided at: 2026-12-31.
 
 ## Gate 2: merge
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
 | B1 | [#140](https://github.com/Leon-Barriault/kids-galaxy-projector/pull/140) | 2026-12-31 | Approved: "the pr seems ok to merge" | 2026-12-31 | Merged as `59645bd` |
-| B3 | `chore/visible-warnings` | | | | |
+| B3 | [#141](https://github.com/Leon-Barriault/kids-galaxy-projector/pull/141) | 2026-12-31 | Approved: "merge to main" | 2026-12-31 | Merged as `9610706` |
+| B2 | `feat/manager-tablet-number` | | | | |

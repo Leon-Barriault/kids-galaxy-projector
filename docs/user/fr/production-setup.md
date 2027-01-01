@@ -926,10 +926,12 @@ bash scripts/get_app_files.sh
 
 6. Ajoutez les tablettes suivantes depuis une tablette de gestion, ou depuis la page de gestion de l’ordinateur.
    Choisissez Tablettes, puis Ajouter une tablette. Les trois étapes sont les mêmes.
+   La tablette de gestion montre aussi le numéro. Comparez-le là et choisissez Autoriser.
 
    **Ce que vous devez voir.** La nouvelle tablette est dans la liste.
 
    **Sinon.** Si la tablette de gestion montre seulement l’étape Associer à la salle, l’ordinateur a une version plus ancienne. Mettez-le à jour.
+   Si la tablette de gestion ne montre aucun numéro, son application est plus ancienne. Utilisez Afficher le code, ou mettez l’application à jour.
 
 Les codes n’apparaissent jamais sur le mur du projecteur.
 

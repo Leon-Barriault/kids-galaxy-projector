@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.kidsgalaxy.manager.MintFailure
+import com.kidsgalaxy.manager.data.JoinRequestDto
 import com.kidsgalaxy.manager.data.OneDaySkyDto
 import com.kidsgalaxy.manager.data.SharedAppDto
 import com.kidsgalaxy.manager.data.TabletDto
@@ -269,6 +270,39 @@ class ManagerToolsTest {
     }
 
     @Test
+    fun `a new tablet is let in once an adult has compared its number`() {
+        tablet.open(ManagerTab.TABLETS)
+        press("Add a tablet")
+        tablet.reach("Waiting for the tablet…").assertIsDisplayed()
+
+        room.asking = mapOf("kid" to listOf(JoinRequestDto(id = "q1", number = "482913")))
+        tablet.look()
+        tablet.reach("482 913").assertIsDisplayed()
+        tablet.reach("Does the tablet show this number?").assertIsDisplayed()
+        assertTrue(tablet.view.keepScreenOn)
+        press("Allow")
+        assertEquals(listOf("q1"), room.allowed)
+        tablet.reach("Allowed. The tablet is joining.").assertIsDisplayed()
+        composeRule.onNodeWithText("482 913").assertDoesNotExist()
+
+        room.tablets += TabletDto("t4", role = "kid", name = "Kid tablet 3", status = "linked", serial = "04")
+        tablet.look()
+        composeRule.onNodeWithText("Kid tablet 3 is linked").assertIsDisplayed()
+        assertFalse(tablet.view.keepScreenOn)
+    }
+
+    @Test
+    fun `a tablet with another number is refused`() {
+        room.asking = mapOf("kid" to listOf(JoinRequestDto(id = "q1", number = "482913")))
+        tablet.open(ManagerTab.TABLETS)
+        press("Add a tablet")
+        press("No, refuse")
+        assertEquals(listOf("q1"), room.refused)
+        assertEquals(emptyList<String>(), room.allowed)
+        tablet.reach("Waiting for the tablet…").assertIsDisplayed()
+    }
+
+    @Test
     fun `removed tablets can be cleared from the list`() {
         tablet.open(ManagerTab.TABLETS)
         tablet.reach("Manager tablets").assertIsDisplayed()
@@ -320,6 +354,7 @@ class ManagerToolsTest {
         tablet.open(ManagerTab.TABLETS)
         press("Add a tablet")
         composeRule.onNodeWithText("Join the Wi-Fi").assertDoesNotExist()
+        composeRule.onNodeWithText("Waiting for the tablet…").assertDoesNotExist()
         press("Show the code")
         composeRule.onNodeWithContentDescription("QR code that links one tablet").assertIsDisplayed()
     }

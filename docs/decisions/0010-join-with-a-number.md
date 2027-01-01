@@ -15,7 +15,7 @@ tablet knows nothing about the room, and anybody on the Wi-Fi can answer.
    hash of a random word. The room answers with a word of its own. The tablet then shows its
    word.
 2. Both work out six digits from the room's certificate, the tablet's key and both words. The
-   manager page and the tablet show them. An adult compares them and chooses Allow.
+   manager page or the manager app shows them, and the tablet too. An adult compares them and chooses Allow.
 3. The tablet can ask only while "Add a tablet" is open for its kind, and 15 seconds longer.
    Four questions at most wait at the same time, for three minutes at most.
 4. Allow makes a card in the same way as a QR code does. The rules for the first manager
@@ -40,4 +40,5 @@ password stands before both.
 
 ## Later
 
-The manager tablet still shows the QR code in its third step. It can use the same routes.
+Since version 1.7.0 the manager app shows the number too, over the same routes. Each kind of
+tablet has a door of its own, so two adults can add a kid tablet and a manager tablet at once.

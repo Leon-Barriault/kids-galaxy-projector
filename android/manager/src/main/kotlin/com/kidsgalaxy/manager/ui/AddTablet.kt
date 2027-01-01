@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ import com.kidsgalaxy.manager.StepTrouble
 import com.kidsgalaxy.manager.TabletsUiState
 import com.kidsgalaxy.manager.TabletsViewModel
 import com.kidsgalaxy.manager.data.AppLinkDto
+import com.kidsgalaxy.manager.data.JoinRequestDto
 import com.kidsgalaxy.manager.data.SharedAppDto
 import kotlin.math.roundToInt
 
@@ -111,6 +113,8 @@ internal fun AddTablet(
                             isNext = sharing.next == AddStep.LINK,
                             secondsLeft = viewModel::secondsLeft,
                             onShow = { viewModel.mint(role) },
+                            onAllow = viewModel::allow,
+                            onRefuse = viewModel::refuse,
                         )
                 }
             }
@@ -347,11 +351,19 @@ private fun LinkStep(
     isNext: Boolean,
     secondsLeft: () -> Int,
     onShow: () -> Unit,
+    onAllow: (id: String) -> Unit,
+    onRefuse: (id: String) -> Unit,
 ) {
     val minted = state.minted
     val left = if (minted == null) 0 else rememberSecondsLeft(minted, secondsLeft)
-    StepCard(place, stringResource(R.string.step_link), isOn = left > 0) {
-        if (minted != null && left > 0) {
+    StepCard(place, stringResource(R.string.step_link), isOn = left > 0 || state.asking.isNotEmpty()) {
+        if (state.asking.isNotEmpty()) {
+            state.asking.forEach { request ->
+                // The buttons of one tablet must never become those of the next.
+                key(request.id) { JoinQuestion(request, state.isDeciding, onAllow, onRefuse) }
+            }
+            Trouble(state.joinTrouble, AddStep.LINK)
+        } else if (minted != null && left > 0) {
             CodePicture(
                 pngBase64 = minted.qrPngBase64,
                 description = stringResource(R.string.qr_code),
@@ -361,14 +373,38 @@ private fun LinkStep(
             GoodNews(stringResource(R.string.qr_waiting))
             Sentence(stringResource(R.string.qr_expires_in, clockTime(left)), GalaxyColors.gold)
         } else {
+            if (state.hearsTablets) {
+                Hint(stringResource(R.string.step_link_finds))
+                GoodNews(stringResource(if (state.wasAllowed) R.string.join_allowed else R.string.join_waiting))
+            }
             EmptyCode {
                 StepButton(stringResource(R.string.show_code), isNext, isBusy = state.minting, onClick = onShow)
             }
-            Hint(stringResource(R.string.step_link_why))
+            Hint(stringResource(if (state.hearsTablets) R.string.step_link_code else R.string.step_link_why))
             if (minted != null) Sentence(stringResource(R.string.qr_expired_short), GalaxyColors.rose)
             state.mintError?.let { Sentence(mintErrorText(it), GalaxyColors.rose) }
         }
     }
+}
+
+/** The new tablet shows the same number, unless somebody stands in between. The adult looks at both. */
+@Composable
+private fun JoinQuestion(
+    request: JoinRequestDto,
+    isBusy: Boolean,
+    onAllow: (id: String) -> Unit,
+    onRefuse: (id: String) -> Unit,
+) {
+    GoodNews(stringResource(R.string.join_asks))
+    Text(
+        text = "${request.number.take(3)} ${request.number.drop(3)}",
+        style = MaterialTheme.typography.displayMedium,
+        color = GalaxyColors.gold,
+        modifier = Modifier.keepScreenOn(),
+    )
+    Hint(stringResource(R.string.join_same))
+    StepButton(stringResource(R.string.join_allow), isNext = true, isBusy) { onAllow(request.id) }
+    StepButton(stringResource(R.string.join_refuse), isNext = false, isBusy) { onRefuse(request.id) }
 }
 
 /** The place of a code that is not there yet, with the button that shows it. */

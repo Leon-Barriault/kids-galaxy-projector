@@ -33,6 +33,7 @@ import com.kidsgalaxy.manager.data.ApiFactory
 import com.kidsgalaxy.manager.ui.ManagerTools
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.net.URI
 
 /** As often as the manager page on the computer looks. */
@@ -148,6 +149,12 @@ class MainActivity : ComponentActivity() {
             )
         LaunchedEffect(managerViewModel, tabletsViewModel) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    while (true) {
+                        tabletsViewModel.watchForTablets()
+                        delay(LOOK_EVERY_MILLIS)
+                    }
+                }
                 while (true) {
                     managerViewModel.look()
                     if (managerViewModel.uiState.value.lookError == ManagerError.Network) onNoAnswer()

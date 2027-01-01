@@ -8,6 +8,7 @@ import androidx.core.view.drawToBitmap
 import com.kidsgalaxy.connection.UiLanguage
 import com.kidsgalaxy.look.PictureBook
 import com.kidsgalaxy.manager.R
+import com.kidsgalaxy.manager.data.JoinRequestDto
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
@@ -88,6 +89,10 @@ class ManagerTabletPicturesTest {
         keep("a new tablet")
         tablet.showAllCodes()
         keep("a new tablet, with its codes")
+        tablet.room.asking = mapOf("kid" to listOf(JoinRequestDto(id = "q1", number = "482913")))
+        tablet.look()
+        tablet.reach(R.string.join_same)
+        keep("a new tablet, with its number")
         tablet.reach(R.string.back_to_tablets).performClick()
         tablet.reach(R.string.tablet_relink).performClick()
         keep("a tablet is linked again")

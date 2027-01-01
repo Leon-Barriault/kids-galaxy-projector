@@ -120,6 +120,18 @@ def test_a_question_goes_when_the_page_is_left(joining, clock):
         joining.allow(asked.request_id)
 
 
+def test_two_adults_can_add_two_kinds_at_once(joining, clock):
+    asked = ask(joining, "kid")
+    clock.pass_by(10)
+    joining.watch("manager")
+    assert [item.request_id for item in joining.watch("kid")] == [asked.request_id]
+    clock.pass_by(10)
+    joining.watch("manager")
+    clock.pass_by(10)
+    with pytest.raises(JoinClosedError):
+        joining.ask("kid", CSR, PROMISE)
+
+
 def test_an_allowed_tablet_gets_its_card_after_the_page_is_left(joining, clock):
     asked = ask(joining)
     joining.allow(asked.request_id)

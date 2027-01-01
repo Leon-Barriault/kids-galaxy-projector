@@ -10,6 +10,9 @@ import com.kidsgalaxy.manager.data.DeleteResponse
 import com.kidsgalaxy.manager.data.EffectiveBehaviorDto
 import com.kidsgalaxy.manager.data.ForgottenDto
 import com.kidsgalaxy.manager.data.HolidayDto
+import com.kidsgalaxy.manager.data.JoinRequestDto
+import com.kidsgalaxy.manager.data.JoinRequestsDto
+import com.kidsgalaxy.manager.data.JoinWatchDto
 import com.kidsgalaxy.manager.data.ManagerApi
 import com.kidsgalaxy.manager.data.MintTokenDto
 import com.kidsgalaxy.manager.data.MintedTokenDto
@@ -88,7 +91,15 @@ class FakeManagerApi : ManagerApi {
     var isOlder: Boolean = false
     var throwOnSharing: Boolean = false
 
-    /** Why the room opens no link and keeps no Wi-Fi. */
+    /** The tablets that wait for an adult, by role. */
+    var asking: Map<String, List<JoinRequestDto>> = emptyMap()
+    var beforeWatchAnswer: suspend () -> Unit = {}
+    var beforeDecideAnswer: suspend () -> Unit = {}
+    val watchedRoles = mutableListOf<String>()
+    val allowed = mutableListOf<String>()
+    val refused = mutableListOf<String>()
+
+    /** Why the room opens no link, keeps no Wi-Fi and lets no tablet in. */
     var refusal: String? = null
     var beforeAppsAnswer: suspend () -> Unit = {}
     var beforeLinkAnswer: suspend () -> Unit = {}
@@ -210,6 +221,31 @@ class FakeManagerApi : ManagerApi {
         relinkCalls += 1
         lastRelinkId = id
         return mintedResponse(relinkRole)
+    }
+
+    override suspend fun watchForTablets(body: JoinWatchDto): Response<JoinRequestsDto> {
+        if (isOlder) return Response.error(404, "{}".toResponseBody(JSON))
+        watchedRoles += body.role
+        val answer = JoinRequestsDto(asking[body.role].orEmpty())
+        beforeWatchAnswer()
+        return Response.success(answer)
+    }
+
+    override suspend fun allowTablet(id: String): Response<ResponseBody> = decide(id, allowed)
+
+    override suspend fun refuseTablet(id: String): Response<ResponseBody> = decide(id, refused)
+
+    private suspend fun decide(
+        id: String,
+        answers: MutableList<String>,
+    ): Response<ResponseBody> {
+        if (isOlder) return Response.error(404, "{}".toResponseBody(JSON))
+        return unlessRefused {
+            answers += id
+            asking = asking.mapValues { (_, waiting) -> waiting.filter { it.id != id } }
+            beforeDecideAnswer()
+            "{}".toResponseBody(JSON)
+        }
     }
 
     override suspend fun sharedApps(): Response<SharedAppsDto> {
