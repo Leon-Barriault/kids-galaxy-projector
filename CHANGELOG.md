@@ -4,6 +4,33 @@ Released versions of Kids Galaxy Projector, in
 [Keep a Changelog](https://keepachangelog.com/) form. Work merged to `main`
 that is not tagged yet is staged in [UNRELEASED.md](UNRELEASED.md).
 
+## [1.7.0] - 2027-01-01
+
+The physical release validation is still open, as for 1.6.0. Nobody has tried the number on
+the manager tablet with real tablets yet.
+
+### Added
+
+- The manager tablet shows the number of a new tablet too, with Allow and No, refuse. The QR
+  code stays for a tablet that finds nothing.
+
+### Fixed
+
+- A forgotten manager PIN has a way out on Windows: Forget the manager PIN in the Start menu.
+  The planets and the tablets stay.
+- The wall asks again for a picture of a planet that did not load.
+- A drawing that a tablet sends twice, because the answer was lost, becomes one planet.
+- A power cut while a planet arrives no longer leaves an empty planet on the wall.
+- A tablet says when the room is another one, or was erased, and looks for the room that is here.
+- Two adults can add a kid tablet and a manager tablet at the same time. One closed the door
+  for the other.
+
+### Changed
+
+- The Windows gateway no longer writes a line for each request into a file that nothing limits.
+  Errors are still written.
+- The server opens only PNG and JPEG pictures, also when a file says that it is something else.
+
 ## [1.6.0] - 2026-12-31
 
 The physical release validation is still open, as for 1.5.0.
@@ -286,6 +313,7 @@ the real tablets, gateway and projector before a room is updated to this tag.
 - Raw exception text in responses to a rejected projector snapshot.
 - A relief-geometry test that had gone stale outside CI.
 
+[1.7.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Leon-Barriault/kids-galaxy-projector/compare/v1.4.0...v1.4.1

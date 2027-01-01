@@ -15,4 +15,4 @@ Times are America/Toronto.
 |---|---|---|---|---|---|
 | B1 | [#140](https://github.com/Leon-Barriault/kids-galaxy-projector/pull/140) | 2026-12-31 | Approved: "the pr seems ok to merge" | 2026-12-31 | Merged as `59645bd` |
 | B3 | [#141](https://github.com/Leon-Barriault/kids-galaxy-projector/pull/141) | 2026-12-31 | Approved: "merge to main" | 2026-12-31 | Merged as `9610706` |
-| B2 | `feat/manager-tablet-number` | | | | |
+| B2 | [#142](https://github.com/Leon-Barriault/kids-galaxy-projector/pull/142) | 2026-12-31 | Approved: "yes please merge" | 2027-01-01 | Merged as `e3da5dd`. Decision to release on 2027-01-01: "please perform a release". It is 1.7.0, with B1 and B3 |

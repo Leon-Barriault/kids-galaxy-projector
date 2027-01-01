@@ -11,6 +11,7 @@ checklist is walked, the notes of the version say so. See [BRANCHING.md](../BRAN
 | 1.4.1 | 2026-12-30 | green, with both tablet apps | open |
 | 1.5.0 | 2026-12-30 | green, with the night checks and an emulated tablet | open, joining with a number was tried with one phone |
 | 1.6.0 | 2026-12-31 | green, with the night checks and an emulated tablet | open |
+| 1.7.0 | 2027-01-01 | green, with the night checks and an emulated tablet | open |
 
 ## The audit of October 2026
 
