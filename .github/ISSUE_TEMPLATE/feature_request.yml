@@ -1,0 +1,60 @@
+name: Feature request
+description: Suggest a change for the tablets, the wall, or the room setup.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Kids Galaxy Projector is a family project for
+        children aged 4 to 10, on a trusted local network.
+
+        A new feature still goes through the project lifecycle in
+        [AI-DLC.md](https://github.com/Leon-Barriault/kids-galaxy-projector/blob/main/AI-DLC.md):
+        Léon decides what gets built. Please describe the need in plain words.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the project?
+      options:
+        - Kid tablet
+        - Manager tablet
+        - Manager page on the room computer
+        - Projector wall
+        - Windows installer or room setup
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Who is trying to do what, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+      description: Describe the change from the point of view of a child, a parent, or a volunteer.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways you considered
+      description: Optional. A workaround you already use is useful too.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues for the same idea.
+          required: true
+        - label: This request keeps the system on a local network, without putting the room on the internet.
+          required: true
+        - label: I agree to follow the Code of Conduct.
+          required: true

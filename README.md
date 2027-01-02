@@ -411,6 +411,14 @@ See [AI-DLC.md](AI-DLC.md) for the lifecycle. [BRANCHING.md](BRANCHING.md) has t
 
 ---
 
+## Community
+
+- [Contributing](CONTRIBUTING.md): local setup, branches, tests, and pull requests
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security policy](SECURITY.md): report a vulnerability in private
+
+---
+
 ## License
 
 Kids Galaxy Projector uses a **source-available dual-licensing model**.
