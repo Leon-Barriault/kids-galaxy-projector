@@ -428,6 +428,14 @@ Voir [AI-DLC.md](AI-DLC.md) pour le cycle de livraison. [BRANCHING.md](BRANCHING
 
 ---
 
+## Communauté
+
+- [Contribuer](CONTRIBUTING.md) : installation locale, branches, tests et pull requests (en anglais)
+- [Code de conduite](CODE_OF_CONDUCT.md) (en anglais)
+- [Politique de sécurité](SECURITY.md) : signaler une vulnérabilité en privé (en anglais)
+
+---
+
 ## Licence
 
 Projecteur Kids Galaxy utilise une **double licence à source disponible**.

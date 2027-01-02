@@ -1,0 +1,86 @@
+name: Bug report
+description: Something in the room, the tablets, or the wall is not working.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Kids Galaxy Projector runs on a local network.
+        Leave children's names, drawings, certificates, PINs, and linking codes
+        out of this issue.
+
+        For a security problem, use [private vulnerability reporting](https://github.com/Leon-Barriault/kids-galaxy-projector/security) instead of a public issue. See [SECURITY.md](https://github.com/Leon-Barriault/kids-galaxy-projector/blob/main/SECURITY.md).
+
+        Parents and room staff can also follow [When something goes wrong](https://github.com/Leon-Barriault/kids-galaxy-projector/blob/main/docs/user/en/troubleshooting.md).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - Kid tablet
+        - Manager tablet
+        - Manager page on the room computer
+        - Projector wall
+        - Windows installer or room computer
+        - Docker or development bench
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release tag, the Windows installer version, or the commit if you built from source.
+      placeholder: "v1.7.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How is the room running?
+      options:
+        - Windows installer (KidsGalaxyServer-Setup.exe)
+        - Docker Compose on a laptop or desktop
+        - Development bench (INSECURE_DEV)
+        - I am not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Walk through the steps in order.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Paste logs or add screenshots. Remove names, drawings, certificates, PINs, and linking codes first.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues for the same problem.
+          required: true
+        - label: This report is not a security vulnerability.
+          required: true
+        - label: I agree to follow the Code of Conduct.
+          required: true

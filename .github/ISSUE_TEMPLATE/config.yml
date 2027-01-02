@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Leon-Barriault/kids-galaxy-projector/security
+    about: Report a security problem in private. Please keep vulnerability details out of public issues.
+  - name: Room setup guides
+    url: https://github.com/Leon-Barriault/kids-galaxy-projector/blob/main/docs/user/en/install.md
+    about: Parents, teachers, and daycare staff can start with the plain-language install guides.
